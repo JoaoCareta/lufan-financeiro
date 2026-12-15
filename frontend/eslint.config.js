@@ -1,0 +1,133 @@
+import js from "@eslint/js";
+import globals from "globals";
+import reactHooks from "eslint-plugin-react-hooks";
+import sonarjs from "eslint-plugin-sonarjs";
+import tseslint from "typescript-eslint";
+
+// As fronteiras entre contextos não são regra de lint: cada pacote de packages/ exporta só o index.ts, e o
+// tests/package-graph.test.ts confere a dependência declarada contra a importada (D1 a D5).
+// Nome de campo que guarda dinheiro ou taxa: a conta com ele (BigInt, arredondamento) mora nos helpers de @finance/shared.
+const MONEY_NAME = "/cents|amount|balance|price|cost|fee|rate|total|payment|tax|interest|discount/i";
+const MONEY_MESSAGE = "Conta de dinheiro só nos helpers de @finance/shared.";
+const MONEY_TEXT = "Dinheiro se formata com @finance/shared.";
+// Conta entre dois valores; um texto de um lado faz da expressão uma concatenação.
+const ARITHMETIC = "BinaryExpression[operator=/^[-+*/%]$/][left.type!='Literal'][right.type!='Literal']";
+
+export default tseslint.config(
+  { ignores: ["dist", "coverage", "node_modules", "test-results", "packages/shared/src/api/schema.d.ts"] },
+  // Nenhum comentário cala uma regra: a correção mora no código, não num eslint-disable.
+  { linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: "error" } },
+  js.configs.recommended,
+  ...tseslint.configs.strict,
+  // As mesmas regras do SonarCloud no código de produção: o smell aparece no Fast, não depois do merge.
+  // Testes ficam de fora (o Sonar aplica outro conjunto a eles); o CI ainda barra issue nova no PR.
+  { ...sonarjs.configs.recommended, files: ["packages/*/src/**/*.{ts,tsx}"] },
+  {
+    files: ["**/*.{ts,tsx}"],
+    languageOptions: { globals: { ...globals.browser } },
+    plugins: { "react-hooks": reactHooks },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      "@typescript-eslint/no-non-null-assertion": "error",
+      "max-lines": ["error", { max: 200, skipBlankLines: true, skipComments: true }],
+      "max-lines-per-function": ["error", { max: 120, skipBlankLines: true, skipComments: true }],
+      "max-params": ["error", 4],
+      complexity: ["error", 12],
+    },
+  },
+  {
+    // Regras que dependem dos tipos, iguais às que o SonarCloud aplica (typescript:S6582).
+    files: ["packages/*/src/**/*.{ts,tsx}"],
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    rules: {
+      "@typescript-eslint/prefer-optional-chain": "error",
+      // Com tipos, estas regras do sonarjs passam a rodar, mas o perfil do SonarCloud não as aplica aqui.
+      "sonarjs/deprecation": "off",
+      "sonarjs/different-types-comparison": "off",
+      "sonarjs/function-return-type": "off",
+    },
+  },
+  {
+    files: ["packages/*/src/**/*.{ts,tsx}"],
+    ignores: ["packages/shared/src/api/**"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        { name: "fetch", message: "Use shared/api/http.ts." },
+        { name: "sessionStorage", message: "Use shared/commands." },
+        { name: "localStorage", message: "Use app/companyPreference.ts." },
+      ],
+    },
+  },
+  {
+    files: ["packages/shared/src/commands/**", "packages/app/src/companyPreference.ts"],
+    rules: { "no-restricted-globals": "off" },
+  },
+  {
+    // Limites com nome: só 0, 1, -1 e 100 aparecem soltos.
+    files: ["packages/*/src/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-magic-numbers": [
+        "error",
+        {
+          ignore: [0, 1, -1, 100, "0n", "1n", "-1n", "100n"],
+          ignoreArrayIndexes: true,
+          ignoreDefaultValues: true,
+          ignoreClassFieldInitialValues: true,
+          ignoreEnums: true,
+          ignoreNumericLiteralTypes: true,
+          ignoreReadonlyClassProperties: true,
+          ignoreTypeIndexes: true,
+        },
+      ],
+    },
+  },
+  {
+    // Dinheiro e percentual se formatam e se calculam só em @finance/shared.
+    files: ["packages/*/src/**/*.{ts,tsx}"],
+    ignores: ["packages/shared/src/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "NewExpression[callee.property.name='NumberFormat'] Property[key.name='style'][value.value=/^(currency|percent)$/]",
+          message: "Dinheiro e percentual se formatam com @finance/shared.",
+        },
+        { selector: `CallExpression[callee.name='BigInt'][arguments.0.name=${MONEY_NAME}]`, message: MONEY_MESSAGE },
+        {
+          selector: `CallExpression[callee.name='BigInt'][arguments.0.property.name=${MONEY_NAME}]`,
+          message: MONEY_MESSAGE,
+        },
+        { selector: "CallExpression[callee.object.name='Math'][callee.property.name='round']", message: MONEY_MESSAGE },
+        // Soma, desconto e conversão de dinheiro: o texto concatenado ("&direct=" + minorUnits(...)) não é conta.
+        { selector: `${ARITHMETIC} > CallExpression[callee.name='minorUnits']`, message: MONEY_MESSAGE },
+        { selector: `${ARITHMETIC} > Identifier[name=${MONEY_NAME}]`, message: MONEY_MESSAGE },
+        { selector: "CallExpression[callee.property.name='toFixed']", message: MONEY_MESSAGE },
+        // "R$ " seguido de um valor é dinheiro formatado à mão; o rótulo "Valor (R$)" não é.
+        { selector: "BinaryExpression[operator='+'] > Literal[value=/R[$] *$/]", message: MONEY_TEXT },
+        { selector: "TemplateElement[value.raw=/R[$] *$/]", message: MONEY_TEXT },
+        {
+          selector: "MemberExpression[property.name='toLocaleString'] > BinaryExpression:has(Literal[value=100])",
+          message: "Percentual se formata com @finance/shared.",
+        },
+      ],
+    },
+  },
+  {
+    files: ["*.mjs"],
+    languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    files: ["tests/**", "e2e/**"],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    rules: {
+      // Cenários de teste são roteiros lineares: tamanho e ramos acompanham a história contada.
+      "max-lines": "off",
+      "max-lines-per-function": "off",
+      "max-params": "off",
+      complexity: "off",
+      "@typescript-eslint/no-explicit-any": "off",
+    },
+  },
+);

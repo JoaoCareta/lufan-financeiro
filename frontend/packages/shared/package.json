@@ -1,0 +1,27 @@
+{
+  "name": "@finance/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./api/http": "./src/api/http.ts",
+    "./api/schema": "./src/api/schema.d.ts",
+    "./commands/useIdempotentCommand": "./src/commands/useIdempotentCommand.ts",
+    "./domain/plural": "./src/domain/plural.ts",
+    "./format/dates": "./src/format/dates.ts",
+    "./format/money": "./src/format/money.ts",
+    "./navigation/routes": "./src/navigation/routes.ts",
+    "./reads/usePagedRead": "./src/reads/usePagedRead.tsx",
+    "./reads/useRead": "./src/reads/useRead.ts",
+    "./session/CompanySession": "./src/session/CompanySession.tsx",
+    "./ui/AmountInput": "./src/ui/AmountInput.tsx",
+    "./ui/ConfirmDialog": "./src/ui/ConfirmDialog.tsx",
+    "./ui/EntryArea": "./src/ui/EntryArea.tsx",
+    "./ui/EntryForm": "./src/ui/EntryForm.tsx",
+    "./ui/ReadError": "./src/ui/ReadError.tsx",
+    "./ui/StatusLine": "./src/ui/StatusLine.tsx",
+    "./ui/base.css": "./src/ui/base.css",
+    "./ui/forms": "./src/ui/forms.ts",
+    "./ui/motion.css": "./src/ui/motion.css"
+  }
+}

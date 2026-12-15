@@ -1,0 +1,119 @@
+import { test, expect, type Page } from "@playwright/test";
+import { menu } from "../packages/app/src/menu";
+import { checkNotNull } from "../tests/support/checkNotNull";
+import { ACCOUNTS, companyPicker, fillLogin, openAdministration, signIn } from "./demo";
+
+const status = async (page: Page, path: string, authorization: string) =>
+  (await page.request.get("/api/" + path, { headers: { authorization } })).status();
+
+/** O grupo, o Sair e o menu cabem na largura, sem um cobrir o outro nem rolar a página para o lado. */
+async function checkHeader(page: Page) {
+  const labels = menu.map((entry) => entry.label);
+  const nav = page.getByRole("navigation", { name: "Menu principal" });
+  const buttons = nav.getByRole("button");
+  const banner = page.getByRole("banner");
+  await expect(buttons).toHaveText(labels);
+  for (const width of [320, 375, 736, 1572]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [context, logout, navigation, content] = (
+      await Promise.all([
+        banner.locator(".station-context").boundingBox(),
+        banner.getByRole("button", { name: "Sair" }).boundingBox(),
+        nav.boundingBox(),
+        page.getByRole("main").boundingBox(),
+      ])
+    ).map((box) => checkNotNull(box, "caixa do cabeçalho"));
+    expect(Math.abs(context.y + context.height / 2 - logout.y - logout.height / 2)).toBeLessThanOrEqual(1);
+    expect(logout.x).toBeGreaterThan(context.x + context.width);
+    expect(logout.x + logout.width).toBeGreaterThan(width * 0.9);
+    expect(navigation.y).toBeGreaterThanOrEqual(Math.max(context.y + context.height, logout.y + logout.height));
+    expect(navigation.y + navigation.height).toBeLessThanOrEqual(content.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+}
+
+test("o endereço antigo abre o sistema, com a política de segurança da página ativa", async ({ page }) => {
+  const blocked: string[] = [];
+  page.on("console", (message) => {
+    if (message.text().includes("Content Security Policy")) blocked.push(message.text());
+  });
+  const response = await page.request.get("/lancamentos");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-security-policy"]).toContain("connect-src 'self'");
+  await signIn(page, ACCOUNTS.otherGroup, "/lancamentos");
+  await expect(page.getByRole("heading", { level: 1, name: "Permissões" })).toBeVisible();
+  await expect(page).toHaveURL((url) => url.pathname === "/" && url.search === "?page=access");
+  expect(blocked).toEqual([]);
+});
+
+test("o cabeçalho cabe do celular ao monitor largo", async ({ page }) => {
+  await openAdministration(page);
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await checkHeader(page);
+});
+
+test("quem só consulta entra na empresa, sem tela nem API de administração", async ({ page }) => {
+  const authorization = await signIn(page, ACCOUNTS.viewer);
+  await expect(page.getByRole("heading", { name: "Nenhum módulo liberado" })).toBeVisible();
+  await expect(page.getByRole("banner").locator('dt:text-is("Empresa") + dd')).toBeVisible();
+  await expect(page.getByRole("button", { name: "Permissões" })).toHaveCount(0);
+  const context = await page.request.get("/api/me/context", { headers: { authorization } });
+  const { companies } = (await context.json()) as { companies: { id: string }[] };
+  expect(await status(page, `companies/${companies[0].id}/administration`, authorization)).toBe(403);
+});
+
+test("quem não tem concessão não vê empresa nenhuma", async ({ page }) => {
+  await signIn(page, ACCOUNTS.none);
+  await expect(page.getByRole("heading", { name: "Nenhuma empresa liberada" })).toBeVisible();
+});
+
+test("o administrador escolhe e retoma a empresa, e não alcança a do outro grupo", async ({ page, browser }) => {
+  test.slow(); // Dois logins no mesmo teste.
+  const authorization = await signIn(page, ACCOUNTS.admin);
+  await expect(page.getByRole("heading", { name: "Escolha uma empresa" })).toBeVisible();
+  const select = companyPicker(page);
+  await expect(select.locator("option")).toHaveCount(3);
+  for (const index of [1, 2]) {
+    await select.selectOption({ index });
+    await expect(page.getByRole("heading", { level: 1, name: "Permissões" })).toBeVisible();
+  }
+  const chosen = await select.inputValue();
+  await page.reload();
+  await expect(select).toHaveValue(chosen);
+
+  const other = await browser.newPage({ baseURL: test.info().project.use.baseURL });
+  try {
+    const foreign = await signIn(other, ACCOUNTS.otherGroup);
+    expect(await status(other, `companies/${chosen}/administration`, foreign)).toBe(403);
+    expect(await status(page, `companies/${chosen}/administration`, authorization)).toBe(200);
+  } finally {
+    await other.close();
+  }
+});
+
+test("a troca de pessoa no mesmo computador não mostra nada da anterior", async ({ page }) => {
+  test.slow(); // Dois logins no mesmo teste.
+  await openAdministration(page);
+  const chosen = await companyPicker(page).inputValue();
+  const people = page.getByRole("navigation", { name: "Pessoas" });
+  await expect(people).toBeVisible();
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page.locator("#username")).toBeVisible();
+  const contextRequest = page.waitForRequest((r) => r.url().endsWith("/api/me/context"));
+  await fillLogin(page, ACCOUNTS.none);
+  const { authorization } = await (await contextRequest).allHeaders();
+  const blocked = page.getByRole("heading", { name: "Nenhuma empresa liberada" });
+  await expect(blocked).toBeVisible();
+  await page.goBack();
+  // Voltar passa de novo pelo login, que devolve ao sistema com o código na URL: o goto só depois do estado final, ou ele
+  // aborta a navegação que ainda corre.
+  await page.waitForURL((url) => !url.pathname.startsWith("/auth/") && !url.href.includes("code="));
+  await expect(blocked).toBeVisible();
+  await expect(people).toHaveCount(0);
+  await page.goto("/");
+  await expect(blocked).toBeVisible();
+  await page.reload();
+  await expect(blocked).toBeVisible();
+  await expect(people).toHaveCount(0);
+  expect(await status(page, `companies/${chosen}/administration`, authorization)).toBe(403);
+});

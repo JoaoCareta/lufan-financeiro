@@ -1,0 +1,56 @@
+import { useCallback, useEffect, useState } from "react";
+import type { Page, Route } from "@finance/shared/navigation/routes";
+
+/**
+ * Rotas na query string (`/?page=parties&partyId=...`). O caminho é sempre `/`, então recarregar a tela não depende de
+ * reescrita no servidor, e o fragmento fica livre para o retorno do login OIDC. Um endereço antigo (`/lancamentos`) perde o
+ * caminho ao abrir.
+ */
+type Read = (key: string) => string | undefined;
+
+/** Cada página lê só os seus parâmetros; os demais são ignorados. */
+const parsers: Record<Page, (text: Read) => Route> = {
+  parties: (text) => ({ page: "parties", partyId: text("partyId") }),
+  access: () => ({ page: "access" }),
+};
+
+export function toSearch(route: Route): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(route)) if (value !== undefined) params.set(key, value);
+  return "?" + params.toString();
+}
+
+/** Lê a rota da URL. Uma página ausente ou desconhecida pede Parceiros, e o menu a troca pela primeira liberada. */
+export function fromSearch(search: string): Route {
+  const params = new URLSearchParams(search);
+  const page = params.get("page") ?? "";
+  const parse = Object.hasOwn(parsers, page) ? parsers[page as Page] : parsers.parties;
+  return parse((key) => params.get(key) || undefined);
+}
+
+/** Estado da rota sincronizado com o histórico do navegador, inclusive o botão Voltar. */
+export function useRoute() {
+  const [route, setRoute] = useState<Route>(() => fromSearch(window.location.search));
+  useEffect(() => {
+    const { pathname, search } = window.location;
+    if (pathname !== "/") window.history.replaceState(null, "", "/" + search);
+    const restore = () => setRoute(fromSearch(window.location.search));
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+  const navigate = useCallback((next: Route) => {
+    const search = toSearch(next);
+    if (search !== window.location.search) window.history.pushState(null, "", search);
+    setRoute(next);
+  }, []);
+  /**
+   * A tela aberta no lugar da pedida ([from], proibida): o endereço passa a ser o dela, sem entrada nova no histórico. Se
+   * o endereço já pede outra tela (um clique no menu chegou antes do efeito que redireciona), nada muda.
+   */
+  const replace = useCallback((from: Route, next: Route) => {
+    if (toSearch(fromSearch(window.location.search)) !== toSearch(from)) return;
+    window.history.replaceState(null, "", toSearch(next));
+    setRoute(next);
+  }, []);
+  return { route, navigate, replace };
+}

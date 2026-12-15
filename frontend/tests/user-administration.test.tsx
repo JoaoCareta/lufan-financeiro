@@ -1,0 +1,675 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { expect, test, vi } from "vitest";
+import { UserAdministration } from "../packages/access/src";
+import { ApiError } from "../packages/shared/src/api/http";
+import { checkNotNull } from "./support/checkNotNull";
+import { renderWithCompany } from "./support/renderWithCompany";
+
+const maria = {
+  id: "p1",
+  name: "Maria",
+  login: "maria",
+  email: "maria@exemplo.test",
+  administrator: false,
+  profileId: null as string | null,
+  revision: 1,
+  rules: [] as object[],
+  effective: [] as object[],
+};
+const joao = { ...maria, id: "p2", name: "João", login: "joao", administrator: true };
+const reader = {
+  id: "pr1",
+  name: "Consulta",
+  description: "Vê os parceiros sem alterar.",
+  rights: ["parties.open"],
+  revision: 3,
+  members: 0,
+};
+const modules = [
+  {
+    id: "parties",
+    name: "Parceiros",
+    actions: [
+      { key: "parties.open", label: "Consultar", requires: [] },
+      { key: "parties.write", label: "Cadastrar e alterar", requires: ["parties.open", "parties.data.contacts"] },
+    ],
+    fields: [{ key: "parties.data.contacts", label: "Documentos e contatos", requires: ["parties.open"] }],
+  },
+  {
+    id: "admin",
+    name: "Permissões",
+    actions: [{ key: "admin.open", label: "Administrar usuários", requires: [] }],
+    fields: [],
+  },
+];
+
+type Data = { people?: object[]; profiles?: object[] };
+type Answer = (path: string, method: string, body?: unknown) => unknown;
+
+/** O servidor de administração: lê de [data], confirma os comandos e deixa [answer] responder antes quando devolve algo. */
+function server({ people = [maria], profiles = [reader] }: Data = {}, answer: Answer = () => undefined) {
+  return vi.fn(async (path: string, method = "GET", body?: unknown): Promise<unknown> => {
+    const answered = answer(path, method, body);
+    if (answered !== undefined) return answered;
+    if (method === "DELETE") return undefined;
+    if (method !== "GET") return { id: "id-do-servidor" };
+    const person = /^administration\/people\/([^/?]+)$/.exec(path);
+    if (person) return (people as { id: string }[]).find((p) => p.id === person[1]);
+    if (path.startsWith("administration/people")) return { items: people, next: null };
+    return { modules, profiles };
+  });
+}
+type Server = ReturnType<typeof server>;
+
+const refuse = (verb: string, status: number, message?: string): Answer => {
+  return (_, method) => {
+    if (method === verb) throw new ApiError(status, message);
+  };
+};
+const open = (api: Server) => renderWithCompany(<UserAdministration />, { api });
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const clickWhenReady = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
+const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label, { exact: true });
+const fill = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
+const box = (label: string) => field("Parceiros · " + label);
+const marked = () =>
+  ["Consultar", "Cadastrar e alterar", "Documentos e contatos"].filter((label) => box(label).checked);
+const sent = (api: Server, verb: string) =>
+  checkNotNull(
+    api.mock.calls.find(([, method]) => method === verb),
+    verb,
+  );
+
+test("nada aparece quando a leitura falha, e a nova tentativa lê de novo", async () => {
+  const api = server({}, () => {
+    throw Error();
+  });
+  open(api);
+  await screen.findByText("Administração de usuários indisponível.");
+  expect(screen.queryByRole("button", { name: "Cadastrar usuário" })).toBeNull();
+  click("Tentar novamente");
+  await waitFor(() => expect(api).toHaveBeenCalledTimes(2));
+});
+
+test("incluir uma pessoa pede nome, login, e-mail e senha temporária", async () => {
+  const api = server();
+  open(api);
+  await clickWhenReady("Cadastrar usuário");
+  const credentials = ["Nome", "Login", "E-mail", "Senha temporária"];
+  expect(credentials.map((label) => [label, field(label).required])).toEqual([
+    ["Nome", true],
+    ["Login", true],
+    ["E-mail", false],
+    ["Senha temporária", true],
+  ]);
+  expect(field("Login").maxLength).toBe(64);
+  const password = field("Senha temporária");
+  expect([password.type, password.autocomplete, password.minLength, password.maxLength]).toEqual([
+    "password",
+    "new-password",
+    12,
+    128,
+  ]);
+  fill("Nome", "  Miguel ");
+  fill("Login", "miguel");
+  fill("E-mail", " miguel@exemplo.test ");
+  fill("Senha temporária", "Senha-de-teste-01");
+  click("Salvar usuário");
+  await screen.findByText("Alterações confirmadas.");
+  const [path, , body] = sent(api, "POST");
+  expect(path).toBe("administration/people");
+  expect(body).toEqual({
+    id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    name: "Miguel",
+    login: "miguel",
+    email: "miguel@exemplo.test",
+    temporaryPassword: "Senha-de-teste-01",
+    administrator: false,
+    profileId: null,
+    rules: [],
+  });
+  // O servidor escolhe o id: a pessoa nova abre por ele, e não pela chave de reenvio.
+  await waitFor(() => expect(api.mock.calls.map(([read]) => read)).toContain("administration/people/id-do-servidor"));
+});
+
+test("o cadastro sem resposta é reenviado com a mesma chave", async () => {
+  let online = false;
+  const api = server({}, (_, method) => {
+    if (method === "POST" && !online) throw Error("sem rede");
+  });
+  open(api);
+  await clickWhenReady("Cadastrar usuário");
+  fill("Nome", "Miguel");
+  fill("Login", "miguel");
+  fill("Senha temporária", "Senha-de-teste-01");
+  click("Salvar usuário");
+  expect((await screen.findByRole("alert")).textContent).toContain("O servidor não confirmou a operação.");
+  online = true;
+  click("Salvar usuário");
+  await screen.findByText("Alterações confirmadas.");
+  const keys = api.mock.calls
+    .filter(([, method]) => method === "POST")
+    .map(([, , body]) => (body as { id: string }).id);
+  expect(keys).toHaveLength(2);
+  expect(new Set(keys).size).toBe(1);
+});
+
+test("dois cliques em Salvar enviam um pedido só, e a tela espera a resposta", async () => {
+  let confirm: (value: object) => void = () => undefined;
+  const api = server({}, (_, method) =>
+    method === "PUT" ? new Promise<object>((resolve) => (confirm = resolve)) : undefined,
+  );
+  open(api);
+  await clickWhenReady("Editar usuário");
+  const form = checkNotNull(field("Nome").form, "formulário");
+  fireEvent.submit(form);
+  fireEvent.submit(form);
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Salvando…" }).disabled).toBe(true);
+  expect(api.mock.calls.filter(([, method]) => method === "PUT")).toHaveLength(1);
+  confirm({});
+  await screen.findByText("Alterações confirmadas.");
+});
+
+test("o administrador não tem perfil nem regra pessoal na tela, e o tipo de acesso é o único controle", async () => {
+  const api = server();
+  open(api);
+  await clickWhenReady("Editar usuário");
+  fireEvent.change(screen.getByLabelText("Perfil"), { target: { value: "pr1" } });
+  fireEvent.change(screen.getByLabelText("Tipo de acesso"), { target: { value: "admin" } });
+  expect(screen.queryByLabelText("Perfil")).toBeNull();
+  expect(screen.queryByText("Permissões por módulo")).toBeNull();
+  expect(
+    screen.getByRole("combobox", {
+      name: "Tipo de acesso",
+      description: "Concede acesso total ao Financeiro e permite nomear outros administradores.",
+    }),
+  ).toBeTruthy();
+  click("Salvar alterações");
+  await screen.findByText("Alterações confirmadas.");
+  expect(sent(api, "PUT")[2]).toMatchObject({ administrator: true, profileId: null, revision: 1 });
+});
+
+test("o acesso efetivo mostra o que o servidor calculou em cada módulo", async () => {
+  const effective = [
+    { moduleId: "parties", access: "Consultar" },
+    { moduleId: "admin", access: "Sem acesso" },
+    { moduleId: "novo", access: "Consultar" },
+  ];
+  open(server({ people: [{ ...maria, effective }] }));
+  const heading = await screen.findByRole("heading", { name: "Acesso efetivo" });
+  const summary = checkNotNull(heading.parentElement, "resumo");
+  expect([...summary.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Parceiros", "Permissões", "novo"]);
+  expect([...summary.querySelectorAll("dd")].map((dd) => dd.textContent)).toEqual([
+    "Consultar",
+    "Sem acesso",
+    "Consultar",
+  ]);
+});
+
+test("a lista diz o papel de cada um, e a pessoa escolhida aparece no detalhe", async () => {
+  open(server({ people: [{ ...maria, profileId: "pr1" }, joao, { ...joao, id: "p3", administrator: false }] }));
+  expect(await screen.findByText("maria · Consulta")).toBeTruthy();
+  expect(screen.getByText("Nenhuma permissão concedida.")).toBeTruthy();
+  const people = screen.getByRole("navigation", { name: "Pessoas" });
+  expect([...people.querySelectorAll("small")].map((role) => role.textContent)).toEqual([
+    "Consulta",
+    "Administrador",
+    "Sem perfil",
+  ]);
+  fireEvent.click(within(people).getByRole("button", { name: /João\s*Administrador/ }));
+  expect(await screen.findByText("joao · Administrador")).toBeTruthy();
+});
+
+test("a primeira pessoa da lista não toma o lugar de uma escolhida antes de o efeito rodar", async () => {
+  open(server({ people: [maria, joao] }));
+  fireEvent.click(await screen.findByRole("button", { name: /João/ }));
+  expect(await screen.findByRole("heading", { name: "João" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "Maria" })).toBeNull();
+});
+
+const fields = ["Nome", "Login", "E-mail", "Senha temporária"];
+const invalid = () => fields.filter((label) => field(label).getAttribute("aria-invalid"));
+
+test.each([
+  [400, "Nome inválido", ["Nome"]],
+  [409, "Login já cadastrado", ["Login"]],
+  [409, "E-mail em uso", ["E-mail"]],
+  [409, "Login ou e-mail em uso", ["Login", "E-mail"]],
+  [400, "Use uma senha temporária diferente do login", ["Senha temporária"]],
+])("a recusa %i %s marca o campo dela, sem Recarregar cadastros, até o campo mudar", async (status, refusal, cited) => {
+  open(server({}, refuse("PUT", status, refusal)));
+  await clickWhenReady("Editar usuário");
+  click("Salvar alterações");
+  expect((await screen.findByRole("alert")).textContent).toBe(refusal);
+  expect(invalid()).toEqual(cited);
+  expect(screen.queryByRole("button", { name: "Recarregar cadastros" })).toBeNull();
+  const other = fields.filter((label) => !cited.includes(label))[0];
+  fireEvent.input(field(other), { target: { value: "outro" } });
+  expect(invalid()).toEqual(cited);
+  fireEvent.input(field(cited[0]), { target: { value: "maria.souza@exemplo.test" } });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(invalid()).toEqual([]);
+});
+
+test("o nome acima de 128 caracteres fica inteiro no campo, marcado, e não é enviado", async () => {
+  const api = server();
+  open(api);
+  await clickWhenReady("Editar usuário");
+  fill("Nome", "n".repeat(129));
+  click("Salvar alterações");
+  expect(field("Nome").value).toHaveLength(129);
+  expect(field("Nome").getAttribute("aria-invalid")).toBe("true");
+  expect(screen.getByRole("alert").textContent).toContain("Use até 128 caracteres.");
+  expect(api.mock.calls.some(([, method]) => method === "PUT")).toBe(false);
+});
+
+test("o campo inválido diz o que falta, e a edição recusada deixa o foco no aviso e o que foi digitado", async () => {
+  open(server({}, refuse("PUT", 503)));
+  await clickWhenReady("Editar usuário");
+  const save = screen.getByRole("button", { name: "Salvar alterações" });
+  fill("Nome", "   ");
+  fireEvent.click(save);
+  expect(screen.getByRole("alert").textContent).toContain("Informe o nome do usuário.");
+  fireEvent.input(field("Nome"), { target: { value: "Nome revisado" } });
+  expect(screen.queryByRole("alert")).toBeNull();
+  fireEvent.click(save);
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain(
+    "O servidor não confirmou a operação. Confira o cadastro antes de tentar novamente. Se o problema persistir, peça à administração para verificar o serviço de identidades.",
+  );
+  expect(document.activeElement).toBe(alert);
+  expect(save.compareDocumentPosition(alert) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(field("Nome").value).toBe("Nome revisado");
+  expect(within(alert).getByRole("button", { name: "Recarregar cadastros" })).toBeTruthy();
+});
+
+test.each([
+  ["com o texto do servidor", "O cadastro foi alterado. Atualize a página."],
+  ["sem texto", undefined],
+])("o conflito de revisão %s mantém o formulário e oferece recarregar", async (_, refusal) => {
+  const api = server({}, refuse("PUT", 409, refusal));
+  open(api);
+  await clickWhenReady("Editar usuário");
+  fill("Nome", "Maria atualizada");
+  click("Salvar alterações");
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain(refusal ?? "Confira o cadastro atual antes de salvar novamente.");
+  expect(invalid()).toEqual([]);
+  expect(field("Nome").value).toBe("Maria atualizada");
+  expect(sent(api, "PUT").slice(0, 3)).toEqual([
+    "administration/people/p1",
+    "PUT",
+    expect.objectContaining({ name: "Maria atualizada", revision: 1 }),
+  ]);
+  click("Recarregar cadastros");
+  expect(await screen.findByRole("heading", { name: "Maria" })).toBeTruthy();
+});
+
+test("quem tem o login em branco mantém login e senha ao mudar o nome", async () => {
+  const api = server({ people: [{ ...maria, login: "" }] });
+  open(api);
+  await clickWhenReady("Editar usuário");
+  const login = screen.getByRole<HTMLInputElement>("textbox", { name: "Login", description: /manter o login atual/i });
+  expect(login.checkValidity()).toBe(true);
+  expect(field("Senha temporária").required).toBe(false);
+  fill("Nome", "Maria atualizada");
+  click("Salvar alterações");
+  await screen.findByText("Alterações confirmadas.");
+  const body = sent(api, "PUT")[2];
+  expect(body).toMatchObject({ name: "Maria atualizada", login: "" });
+  expect(body).not.toHaveProperty("temporaryPassword");
+});
+
+test("a senha temporária digitada vai como foi escrita e some ao reabrir", async () => {
+  const api = server();
+  open(api);
+  await clickWhenReady("Editar usuário");
+  fill("Senha temporária", " Senha de teste ");
+  click("Salvar alterações");
+  await clickWhenReady("Editar usuário");
+  expect(sent(api, "PUT")[2]).toMatchObject({ temporaryPassword: " Senha de teste " });
+  expect(field("Senha temporária").value).toBe("");
+});
+
+test("o e-mail de recuperação se edita, e a tela avisa que a senha de um administrador é só dele", async () => {
+  const api = server({ people: [joao] });
+  open(api);
+  await clickWhenReady("Editar usuário");
+  expect([field("E-mail").type, field("E-mail").value]).toEqual(["email", "maria@exemplo.test"]);
+  expect(screen.getByText(/só pode ser trocada por ele mesmo/)).toBeTruthy();
+  fill("E-mail", "  nova@exemplo.test ");
+  click("Salvar alterações");
+  await screen.findByText("Alterações confirmadas.");
+  expect(sent(api, "PUT")[2]).toMatchObject({ email: "nova@exemplo.test" });
+});
+
+test("a exclusão diz o nome que fica nos registros e só grava depois de confirmar, com a revisão", async () => {
+  const api = server();
+  open(api);
+  await clickWhenReady("Excluir usuário");
+  expect(screen.getByText("Maria (Removido)")).toBeTruthy();
+  click("Cancelar");
+  expect(api.mock.calls.some(([, method]) => method === "DELETE")).toBe(false);
+  await clickWhenReady("Excluir usuário");
+  click("Confirmar exclusão");
+  await screen.findByText("Exclusão confirmada.");
+  expect(sent(api, "DELETE")).toEqual(["administration/people/p1?revision=1", "DELETE"]);
+});
+
+test("sem ninguém cadastrado, a tela diz isso e oferece cadastrar", async () => {
+  open(server({ people: [] }));
+  expect(await screen.findByText("Nenhum usuário cadastrado.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Cadastrar usuário" })).toBeTruthy();
+});
+
+test("a busca vai ao servidor depois da pausa na digitação e diz quando ninguém foi encontrado", async () => {
+  const api = server({}, (path) => (path.includes("?q=") ? { items: [], next: null } : undefined));
+  open(api);
+  fireEvent.change(await screen.findByLabelText("Buscar pessoa"), { target: { value: "  Ana Paula " } });
+  expect(await screen.findByText("Nenhuma pessoa encontrada.")).toBeTruthy();
+  expect(api.mock.calls.map(([path]) => path)).toContain("administration/people?q=Ana%20Paula");
+});
+
+test("a busca recusada mostra o motivo, e a que falha avisa, sem dizer que ninguém foi encontrado", async () => {
+  const api = server({}, (path) => {
+    if (path.endsWith("?q=m")) throw new ApiError(400, "Busca recusada pelo servidor.");
+    if (path.endsWith("?q=ma")) throw Error();
+  });
+  open(api);
+  const search = await screen.findByLabelText("Buscar pessoa");
+  fireEvent.change(search, { target: { value: "m" } });
+  expect(await screen.findByText("Busca recusada pelo servidor.")).toBeTruthy();
+  expect(search.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.queryByText("Nenhuma pessoa encontrada.")).toBeNull();
+  fireEvent.change(search, { target: { value: "ma" } });
+  expect(await screen.findByText("Lista de pessoas indisponível.")).toBeTruthy();
+});
+
+test("a busca acima do limite é recusada pela tela, com o campo marcado, sem ir ao servidor", async () => {
+  const api = server();
+  open(api);
+  const search = await screen.findByLabelText("Buscar pessoa");
+  fireEvent.change(search, { target: { value: "  " + "m".repeat(101) + " " } });
+  expect(screen.getByRole("alert").textContent).toBe("Busque com até 100 caracteres.");
+  expect(search.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.queryByText("Nenhuma pessoa encontrada.")).toBeNull();
+  await new Promise((settled) => setTimeout(settled, 350));
+  expect(api.mock.calls.filter(([path]) => path.includes("?q="))).toEqual([]);
+});
+
+test("a lista de pessoas pagina por Próximos e Anteriores", async () => {
+  const api = server({ people: [maria, joao] }, (path) => {
+    if (path === "administration/people") return { items: [maria], next: "c 1" };
+    if (path === "administration/people?after=c%201") return { items: [joao], next: null };
+    return undefined;
+  });
+  open(api);
+  await clickWhenReady("Próximos");
+  expect(await screen.findByRole("button", { name: /João/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Próximos" })).toBeNull();
+  click("Anteriores");
+  expect(await screen.findByRole("button", { name: "Próximos" })).toBeTruthy();
+});
+
+test("o perfil escolhido já marca o que concede, e a pessoa grava só a diferença para ele", async () => {
+  const api = server();
+  open(api);
+  await clickWhenReady("Editar usuário");
+  expect(marked()).toEqual([]);
+  fireEvent.change(screen.getByLabelText("Perfil"), { target: { value: "pr1" } });
+  expect(screen.getByText("Vê os parceiros sem alterar.")).toBeTruthy();
+  expect(marked()).toEqual(["Consultar"]);
+  expect(screen.getByText("Parceiros · 1 de 3 marcadas")).toBeTruthy();
+  fireEvent.click(screen.getByLabelText("Marcar todos · Parceiros"));
+  expect(marked()).toHaveLength(3);
+  fireEvent.click(screen.getByLabelText("Desmarcar todos · Parceiros"));
+  expect(marked()).toEqual([]);
+  click("Salvar alterações");
+  await screen.findByText("Alterações confirmadas.");
+  expect(sent(api, "PUT")[2]).toMatchObject({
+    profileId: "pr1",
+    rules: [{ key: "parties.open", decision: "deny" }],
+  });
+});
+
+test("na pessoa, a caixa marca o que ela exige, a tela explica por quê, e desmarcar tira o que depende dela", async () => {
+  const api = server();
+  open(api);
+  await clickWhenReady("Editar usuário");
+  expect(
+    screen.getByText(
+      "“Cadastrar e alterar” pede “Consultar” e “Documentos e contatos”: marcar uma caixa marca também o que ela pede, e desmarcar tira o que depende dela.",
+    ),
+  ).toBeTruthy();
+  fireEvent.click(box("Cadastrar e alterar"));
+  expect(marked()).toHaveLength(3);
+  fireEvent.click(box("Documentos e contatos"));
+  expect(marked()).toEqual(["Consultar"]);
+  click("Salvar alterações");
+  await screen.findByText("Alterações confirmadas.");
+  expect(sent(api, "PUT")[2]).toMatchObject({ rules: [{ key: "parties.open", decision: "allow" }] });
+});
+
+test("a regra que ficou sem o que exige é recusada com o texto do servidor", async () => {
+  const refusal = "Marque Consultar e Documentos e contatos em Parceiros para Cadastrar e alterar";
+  open(server({}, refuse("PUT", 400, refusal)));
+  await clickWhenReady("Editar usuário");
+  click("Salvar alterações");
+  expect((await screen.findByRole("alert")).textContent).toBe(refusal);
+  expect(invalid()).toEqual([]);
+});
+
+test("administrar usuários não é permissão de perfil nem de pessoa", async () => {
+  open(server());
+  await clickWhenReady("Editar usuário");
+  expect(screen.queryByLabelText("Permissões · Administrar usuários")).toBeNull();
+  click("Cancelar");
+  click("Gerenciar perfis");
+  click("Criar perfil");
+  expect(screen.queryByLabelText("Permissões · Administrar usuários")).toBeNull();
+});
+
+test("cria um perfil com descrição e acessos", async () => {
+  const api = server();
+  open(api);
+  await clickWhenReady("Gerenciar perfis");
+  click("Criar perfil");
+  fill("Nome do perfil", " Cadastro ");
+  fill("Descrição", " Inclui parceiros ");
+  fireEvent.click(box("Cadastrar e alterar"));
+  expect(marked()).toHaveLength(3);
+  fireEvent.click(box("Consultar"));
+  expect(marked()).toEqual([]);
+  fireEvent.click(screen.getByLabelText("Marcar todos · Parceiros"));
+  click("Salvar perfil");
+  await screen.findByText("Alterações confirmadas.");
+  const [path, , body] = sent(api, "POST");
+  expect(path).toBe("administration/profiles");
+  expect(body).toEqual({
+    id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    name: "Cadastro",
+    description: "Inclui parceiros",
+    rights: ["parties.open", "parties.write", "parties.data.contacts"],
+  });
+  click("Voltar às pessoas");
+  expect(await screen.findByRole("heading", { name: "Pessoas e acessos" })).toBeTruthy();
+});
+
+test("o perfil sem nome ou sem acesso nenhum é recusado na tela, e a recusa sai quando se corrige", async () => {
+  const api = server();
+  open(api);
+  await clickWhenReady("Gerenciar perfis");
+  click("Criar perfil");
+  expect(screen.queryByRole("alert")).toBeNull();
+  click("Salvar perfil");
+  expect(screen.getByRole("alert").textContent).toBe("Informe o nome do perfil.");
+  fill("Nome do perfil", "p".repeat(129));
+  expect(screen.getByRole("alert").textContent).toBe("Use até 128 caracteres no nome do perfil (tem 129).");
+  expect(field("Nome do perfil").getAttribute("aria-invalid")).toBe("true");
+  fill("Nome do perfil", "Cadastro");
+  expect(screen.queryByRole("alert")).toBeNull();
+  click("Salvar perfil");
+  expect(screen.getByRole("alert").textContent).toBe("Marque ao menos um acesso.");
+  fireEvent.click(screen.getByLabelText("Marcar todos · Parceiros"));
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(api.mock.calls.some(([, method]) => method === "POST")).toBe(false);
+});
+
+test("o nome de perfil repetido fica marcado até mudar", async () => {
+  open(server({}, refuse("POST", 409, "Já existe um perfil com esse nome")));
+  await clickWhenReady("Gerenciar perfis");
+  click("Criar perfil");
+  fill("Nome do perfil", "Consulta");
+  fireEvent.click(box("Consultar"));
+  click("Salvar perfil");
+  await waitFor(() => expect(field("Nome do perfil").getAttribute("aria-invalid")).toBe("true"));
+  fill("Nome do perfil", "Cadastro");
+  expect(field("Nome do perfil").getAttribute("aria-invalid")).toBeNull();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+const confirmation = (title: string) =>
+  [...checkNotNull(screen.getByRole("heading", { name: title }).parentElement, title).querySelectorAll("p")].map(
+    (p) => p.textContent,
+  );
+
+test("o perfil em uso avisa quantos o usam ao editar e ao excluir, e a exclusão leva a revisão", async () => {
+  const api = server({ profiles: [{ ...reader, members: 1 }] });
+  open(api);
+  await clickWhenReady("Gerenciar perfis");
+  expect(screen.getByText("1 pessoa")).toBeTruthy();
+  click("Editar perfil");
+  expect(screen.getByText("1 pessoa usa este perfil; as mudanças valem para ela.")).toBeTruthy();
+  click("Salvar perfil");
+  await screen.findByText("Alterações confirmadas.");
+  expect(sent(api, "PUT").slice(0, 3)).toEqual([
+    "administration/profiles/pr1",
+    "PUT",
+    { name: "Consulta", description: "Vê os parceiros sem alterar.", rights: ["parties.open"], revision: 3 },
+  ]);
+  await clickWhenReady("Excluir perfil");
+  expect(confirmation("Excluir Consulta?")).toEqual([
+    "1 pessoa usa este perfil e perderá os acessos dele. Sua conta e seus registros serão preservados.",
+  ]);
+  click("Confirmar exclusão");
+  await screen.findByText("Exclusão confirmada.");
+  expect(sent(api, "DELETE")).toEqual(["administration/profiles/pr1?revision=3", "DELETE"]);
+});
+
+test.each([
+  [2, "2 pessoas usam este perfil e perderão os acessos dele. Suas contas e seus registros serão preservados."],
+  [0, "Ninguém usa este perfil."],
+])("excluir um perfil com %i pessoas diz quem perde os acessos", async (members, text) => {
+  open(server({ profiles: [{ ...reader, members }] }));
+  await clickWhenReady("Gerenciar perfis");
+  click("Excluir perfil");
+  expect(confirmation("Excluir Consulta?")).toEqual([text]);
+  click("Cancelar");
+  expect(screen.getByRole("heading", { name: "Perfis de acesso" })).toBeTruthy();
+});
+
+test("sem perfil nenhum, a tela diz isso", async () => {
+  open(server({ profiles: [] }));
+  await clickWhenReady("Gerenciar perfis");
+  expect(screen.getByText("Nenhum perfil cadastrado.")).toBeTruthy();
+});
+
+test.each([
+  [403, "Acesso negado."],
+  [404, "O cadastro não existe mais. Recarregue os cadastros para ver a lista atual."],
+  [500, "O servidor não confirmou a operação. Confira os dados antes de reenviar."],
+  [503, "O servidor não confirmou a operação. Confira os dados antes de reenviar."],
+])("a exclusão recusada com %i avisa e deixa recarregar os perfis", async (status, message) => {
+  open(server({}, refuse("DELETE", status)));
+  await clickWhenReady("Gerenciar perfis");
+  click("Excluir perfil");
+  click("Confirmar exclusão");
+  await screen.findByText(message);
+  click("Recarregar cadastros");
+  expect(await screen.findByRole("heading", { name: "Consulta" })).toBeTruthy();
+});
+
+const entry = {
+  id: 90,
+  at: "2026-12-03T12:00:00Z",
+  actorName: "Administrador" as string | null,
+  action: "admin.grant",
+  target: "matriz/p1",
+  result: "allowed",
+  reason: "administrator=false → true",
+  ip: "203.0.113.7" as string | null,
+  occurrences: 1,
+  lastAt: null as string | null,
+};
+
+test("o histórico mostra quem fez o quê, soma negativas, troca ids por nomes e pagina para trás", async () => {
+  const person = "1433ce95-2b48-43dd-849f-b083b9b135ef";
+  const denied = {
+    ...entry,
+    id: 89,
+    actorName: null,
+    action: "parties.open",
+    result: "denied",
+    reason: "",
+    occurrences: 12,
+    lastAt: "2026-12-03T12:00:40Z",
+    ip: null,
+  };
+  const login = { ...denied, id: 88, action: "context.read", occurrences: 1, lastAt: null };
+  const renamed = { ...entry, id: 86, action: "access.profile", target: `matriz/${person}`, reason: "- → pr1" };
+  const api = server({}, (path) => {
+    if (path === "administration/history")
+      return { entries: [entry, denied, login, renamed], next: 86, names: { [person]: "Bia" } };
+    if (path === "administration/history?before=86")
+      return { entries: [{ ...entry, id: 10, action: "custom.key" }], next: null, names: {} };
+    return undefined;
+  });
+  renderWithCompany(<UserAdministration />, { api, companyId: "matriz" });
+  await clickWhenReady("Histórico de acessos");
+  const table = await screen.findByRole("table");
+  const rows = [...table.querySelectorAll("tbody tr")].map((row) =>
+    [...row.querySelectorAll("td")].map((cell) => cell.textContent),
+  );
+  expect(rows[0]).toEqual([
+    "03/12/2026, 09:00:00",
+    "Administrador",
+    "Tornou administrador",
+    "p1",
+    "Permitido",
+    "Tipo de acesso: Personalizado → Administrador",
+    "203.0.113.7",
+  ]);
+  expect(rows[1]).toEqual([
+    "03/12/2026, 09:00:00 até 03/12/2026, 09:00:40",
+    "Conta desconhecida",
+    "Parceiros · Consultar",
+    "p1",
+    "Negado (12 vezes)",
+    "",
+    "—",
+  ]);
+  expect(rows[2][2]).toBe("Tentou entrar no Financeiro");
+  expect(rows[3].slice(2, 6)).toEqual(["Trocou o perfil", "Bia", "Permitido", "sem perfil → Consulta"]);
+  click("Mais antigos");
+  expect(await screen.findByText("custom.key")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Mais antigos" })).toBeNull();
+  click("Mais recentes");
+  expect(await screen.findByText("Tornou administrador")).toBeTruthy();
+  click("Voltar");
+  expect(await screen.findByText("Pessoas e acessos")).toBeTruthy();
+});
+
+test("o histórico indisponível oferece nova tentativa", async () => {
+  let fail = true;
+  const api = server({}, (path) => {
+    if (!path.startsWith("administration/history")) return undefined;
+    if (fail) throw new ApiError(503);
+    return { entries: [], next: null, names: {} };
+  });
+  open(api);
+  await clickWhenReady("Histórico de acessos");
+  expect(await screen.findByText(/Histórico indisponível/)).toBeTruthy();
+  fail = false;
+  click("Tentar novamente");
+  expect(await screen.findByText("Nenhum registro.")).toBeTruthy();
+});

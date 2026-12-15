@@ -1,0 +1,128 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { createProfile, fillLogin, firstSignIn, openAdministration } from "./demo";
+
+test("um administrador cadastra outro, que entra, e revoga o acesso dele com a tela aberta", async ({
+  page,
+  browser,
+}) => {
+  test.slow();
+  const login = "teste-" + randomUUID();
+  const initial = "Temporaria-" + randomUUID();
+  const personal = "Pessoal-" + randomUUID();
+  const name = "Administradora de teste " + login.slice(-8);
+  const renamed = "edicao." + login.slice(-8);
+  const detail = page.locator(".ua-detail");
+  const button = (label: string) => page.getByRole("button", { name: label, exact: true });
+  async function reopenRenamedPerson() {
+    await page.reload();
+    await page.getByRole("navigation", { name: "Pessoas" }).getByRole("button").filter({ hasText: renamed }).click();
+    await expect(detail.getByRole("heading", { name: renamed, exact: true })).toBeVisible();
+  }
+  await openAdministration(page);
+  await button("Cadastrar usuário").click();
+  await page.getByLabel("Nome", { exact: true }).fill(name);
+  await page.getByLabel("Login", { exact: true }).fill(login);
+  await page.getByLabel(/^E-mail/).fill(login + "@demonstracao.test");
+  await page.getByLabel(/^Senha temporária/).fill(initial);
+  await page.getByLabel("Tipo de acesso").selectOption("admin");
+  await button("Salvar usuário").click();
+  await expect(detail.getByRole("heading", { name, exact: true })).toBeVisible();
+  await button("Editar usuário").click();
+  const editName = page.getByLabel("Nome", { exact: true });
+  await editName.fill("   ");
+  await button("Salvar alterações").click();
+  await expect(page.getByText("Informe o nome do usuário. Use até 128 caracteres.", { exact: true })).toBeInViewport();
+  await editName.fill(renamed);
+  await page.getByLabel("Tipo de acesso").selectOption("custom");
+  await page.route("**/administration/people/*", (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await button("Salvar alterações").click();
+  const error = page.getByRole("alert");
+  await expect(error).toContainText("O servidor não confirmou a operação.");
+  await expect(error).toBeFocused();
+  await expect(error).toBeInViewport();
+  await expect(editName).toHaveValue(renamed);
+  await page.getByLabel("Tipo de acesso").selectOption("admin");
+  await button("Salvar alterações").click();
+  await expect(page.getByText("Alterações confirmadas.", { exact: true })).toBeInViewport();
+  await reopenRenamedPerson();
+  await expect(detail.getByText(login + " · Administrador", { exact: true })).toBeVisible();
+
+  const other = await browser.newPage({ baseURL: test.info().project.use.baseURL });
+  try {
+    await firstSignIn(other, login, initial, personal);
+    await other.getByLabel("Trocar empresa").selectOption({ index: 1 });
+    await expect(other.getByRole("button", { name: "Cadastrar usuário", exact: true })).toBeVisible();
+    const session = await other.evaluate(() => performance.timeOrigin);
+    await button("Editar usuário").click();
+    await page.getByLabel("Tipo de acesso").selectOption("custom");
+    await button("Salvar alterações").click();
+    await expect(button("Editar usuário")).toBeVisible();
+    // Sem recarregar a página, a conferência seguinte do contexto tira a tela de quem perdeu o acesso.
+    await other.bringToFront();
+    await expect(other.getByRole("heading", { name: /^Nenhum(a empresa liberada| módulo liberado)$/ })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(other.getByRole("button", { name: "Cadastrar usuário", exact: true })).toHaveCount(0);
+    expect(await other.evaluate(() => performance.timeOrigin)).toBe(session);
+    await reopenRenamedPerson();
+    await expect(detail.getByText(login + " · Sem perfil", { exact: true })).toBeVisible();
+
+    await other.getByRole("button", { name: "Sair", exact: true }).click();
+    await expect(other.locator("#username")).toBeVisible();
+    const replacement = "Temporaria-" + randomUUID();
+    await button("Editar usuário").click();
+    await page.getByLabel(/^Senha temporária/).fill(replacement);
+    await button("Salvar alterações").click();
+    await expect(button("Editar usuário")).toBeVisible();
+    await fillLogin(other, login, personal);
+    await expect(other.locator('[id^="input-error"]').first()).toBeVisible();
+    await fillLogin(other, login, replacement);
+    await expect(other.locator("#password-new")).toBeVisible();
+  } finally {
+    await other.close();
+  }
+});
+
+test("a pessoa com perfil entra só com o que ele concede e, excluída, perde o acesso com a tela aberta", async ({
+  page,
+  browser,
+}) => {
+  test.slow(); // Dois logins no mesmo teste.
+  await openAdministration(page);
+  const company = await page.getByLabel("Trocar empresa").inputValue();
+  const name = "Perfil de teste " + randomUUID().slice(0, 8);
+  // "Cadastrar e alterar" exige as outras duas: sem a tela marcar junto, o servidor recusaria o perfil.
+  await createProfile(page, name, "Cadastrar e alterar");
+
+  const login = "perfil-" + randomUUID();
+  const password = "Temporaria-" + randomUUID();
+  await page.getByRole("button", { name: "Voltar às pessoas" }).click();
+  await page.getByRole("button", { name: "Cadastrar usuário" }).click();
+  await page.getByLabel("Nome", { exact: true }).fill("Pessoa " + login.slice(-8));
+  await page.getByLabel("Login", { exact: true }).fill(login);
+  await page.getByLabel(/^Senha temporária/).fill(password);
+  await page.getByLabel("Perfil", { exact: true }).selectOption({ label: name });
+  await page.getByRole("button", { name: "Salvar usuário" }).click();
+  await expect(page.locator(".ua-detail").getByText(`${login} · ${name}`, { exact: true })).toBeVisible();
+
+  const person = await browser.newPage({ baseURL: test.info().project.use.baseURL });
+  try {
+    const authorization = await firstSignIn(person, login, password, "Pessoal-" + randomUUID());
+    const status = async (path: string) =>
+      (await person.request.get("/api/" + path, { headers: { authorization } })).status();
+    await expect(person.getByRole("heading", { name: "Nenhum módulo liberado" })).toBeVisible();
+    expect(await status("me/context")).toBe(200);
+    expect(await status(`companies/${company}/administration`)).toBe(403);
+    await page.getByRole("button", { name: "Excluir usuário" }).click();
+    await page.getByRole("button", { name: "Confirmar exclusão" }).click();
+    await expect(page.getByRole("navigation", { name: "Pessoas" })).toBeVisible();
+    // O mesmo token deixa de valer na hora, e a tela aberta fecha na conferência seguinte do contexto.
+    expect(await status("me/context")).toBe(403);
+    await person.bringToFront();
+    await expect(person.getByText("Acesso negado")).toBeVisible({ timeout: 20_000 });
+    await expect(person.getByRole("heading", { name: "Nenhum módulo liberado" })).toHaveCount(0);
+  } finally {
+    await person.close();
+  }
+});

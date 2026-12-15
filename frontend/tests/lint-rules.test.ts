@@ -1,0 +1,118 @@
+import { ESLint, type Linter } from "eslint";
+import { resolve } from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+
+/**
+ * O caso errado de cada regra do lint do front: número solto, dinheiro formatado ou calculado
+ * fora de `@finance/shared`, e um `eslint-disable` que não cala mais nada. O texto é lido como se fosse de um pacote; sem os
+ * tipos do projeto, que um arquivo de mentira não tem, a única regra tipada da configuração fica de fora.
+ */
+const untyped: Linter.Config = {
+  files: ["**/*.{ts,tsx}"],
+  languageOptions: { parserOptions: { projectService: false } },
+  rules: { "@typescript-eslint/prefer-optional-chain": "off" },
+};
+const eslint = new ESLint({ cwd: resolve(import.meta.dirname, ".."), overrideConfig: untyped });
+// A primeira análise carrega a configuração e os plugins: sob carga passa dos 5 s de um caso, então acontece antes deles.
+const LOAD_MILLIS = 180_000;
+
+async function rules(text: string, path = "packages/payables/src/fixture.ts"): Promise<string[]> {
+  const [result] = await eslint.lintText(text, { filePath: path });
+  return result.messages.map((message) => message.ruleId ?? message.message);
+}
+
+describe("lint do front", () => {
+  beforeAll(() => eslint.lintText("", { filePath: "packages/payables/src/fixture.ts" }), LOAD_MILLIS);
+
+  it("reprova número solto e aceita 0, 1, -1 e 100", async () => {
+    expect(await rules("export const late = (days: number) => days > 7;\n")).toContain(
+      "@typescript-eslint/no-magic-numbers",
+    );
+    expect(await rules("export const share = (part: number) => (part * 100) / 1 - 0;\n")).toEqual([]);
+  });
+
+  it("reprova moeda e porcentagem formatadas fora de @finance/shared", async () => {
+    for (const style of ['style: "currency", currency: "BRL"', 'style: "percent"']) {
+      const text = `export const shown = new Intl.NumberFormat("pt-BR", { ${style} });\n`;
+      expect(await rules(text), style).toContain("no-restricted-syntax");
+      expect(await rules(text, "packages/shared/src/fixture.ts"), style).toEqual([]);
+    }
+  });
+
+  it("reprova conta de dinheiro fora de @finance/shared", async () => {
+    expect(
+      await rules("export const cents = (item: { amountCents: string }) => BigInt(item.amountCents);\n"),
+    ).toContain("no-restricted-syntax");
+    expect(await rules("export const cents = (amount: string) => BigInt(amount);\n")).toContain("no-restricted-syntax");
+    expect(await rules("export const whole = (value: number) => Math.round(value);\n")).toContain(
+      "no-restricted-syntax",
+    );
+    expect(await rules("export const id = (key: string) => BigInt(key);\n")).toEqual([]);
+  });
+
+  it("reprova soma, desconto e texto de dinheiro montados fora de @finance/shared", async () => {
+    const units = 'import { minorUnits } from "@finance/shared/format/money";\n';
+    const wrong = [
+      units + "export const total = (values: string[]) => values.reduce((sum, v) => sum + minorUnits(v), 0n);\n",
+      "export const open = (due: number, payment: number) => due - payment;\n",
+      "export const owed = (balance: number, interest: number) => balance + interest;\n",
+      "export const net = (amount: number, tax: number) => amount - tax;\n",
+      "export const text = (value: number) => value.toFixed(1);\n",
+      'export const brl = (text: string) => "Total · R$ " + text;\n',
+      "export const brl = (text: string) => `R$ ${text}`;\n",
+      'export const share = (part: number, whole: number) => ((100 * part) / whole).toLocaleString("pt-BR");\n',
+    ];
+    for (const text of wrong) expect(await rules(text), text).toContain("no-restricted-syntax");
+    const right = [
+      units + 'export const query = (direct: string) => "&direct=" + minorUnits(direct);\n',
+      units + "export const late = (due: string, paid: string) => minorUnits(due) > minorUnits(paid);\n",
+      'export const label = "Valor líquido (R$)";\n',
+      'export const amount = (value: string) => Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 1 });\n',
+    ];
+    for (const text of right) expect(await rules(text), text).toEqual([]);
+  });
+
+  it("reprova arquivo, função, lista de parâmetros e ramos acima do limite, e deixa os testes de fora", async () => {
+    const lines = (count: number, indent = "") => Array(count).fill(`${indent}console.log("a");\n`).join("");
+    const branches = Array(13).fill('  if (a) console.log("a");\n').join("");
+    const wrong = {
+      "max-lines": lines(201),
+      "max-lines-per-function": `export function long() {\n${lines(120, "  ")}}\n`,
+      "max-params": "export const many = (a: number, b: number, c: number, d: number, e: number) => [a, b, c, d, e];\n",
+      complexity: `export function branched(a: boolean) {\n${branches}}\n`,
+    };
+    for (const [rule, text] of Object.entries(wrong)) {
+      expect(await rules(text), rule).toContain(rule);
+      expect(await rules(text, "tests/fixture.test.ts"), rule).toEqual([]);
+    }
+  });
+
+  it("reprova o ! de não nulo também em testes e em e2e", async () => {
+    const wrong = "export const last = (lines: string[]) => lines.at(-1)!;\n";
+    const right =
+      'import { checkNotNull } from "../tests/support/checkNotNull";\n' +
+      'export const last = (lines: string[]) => checkNotNull(lines.at(-1), "última linha");\n';
+    for (const path of ["tests/fixture.test.ts", "e2e/fixture.spec.ts"]) {
+      expect(await rules(wrong, path), path).toContain("@typescript-eslint/no-non-null-assertion");
+      expect(await rules(right, path), path).toEqual([]);
+    }
+  });
+
+  it("reprova fetch e armazenamento do navegador fora da porta de cada um", async () => {
+    const wrong: [string, string][] = [
+      ['export const read = () => fetch("/api/ready");\n', "packages/shared/src/api/fixture.ts"],
+      ['export const last = () => localStorage.getItem("x");\n', "packages/app/src/companyPreference.ts"],
+      ['export const draft = () => sessionStorage.getItem("x");\n', "packages/shared/src/commands/fixture.ts"],
+    ];
+    for (const [text, home] of wrong) {
+      expect(await rules(text), text).toContain("no-restricted-globals");
+      expect(await rules(text, home), home).toEqual([]);
+    }
+  });
+
+  it("não deixa comentário calar uma regra", async () => {
+    const text =
+      "// eslint-disable-next-line @typescript-eslint/no-magic-numbers\nexport const late = (days: number) => days > 7;\n";
+    expect(await rules(text)).toContain("@typescript-eslint/no-magic-numbers");
+  });
+});

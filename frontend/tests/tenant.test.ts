@@ -1,0 +1,114 @@
+import { act, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { loadTenant } from "../packages/shared/src/api/http";
+
+const tenant = {
+  name: "Cliente Demonstração",
+  realm: "demonstracao",
+  authUrl: "https://login.demonstracao.test/auth",
+  clientId: "financeiro-web",
+};
+
+const reply = (status: number, body?: unknown) =>
+  vi.fn(async () => new Response(body === undefined ? null : JSON.stringify(body), { status }));
+
+/** O Keycloak que a página criaria: guarda o que recebeu e entra na hora, a não ser que o teste diga outra coisa. */
+const identity = {
+  token: "jwt" as string | undefined,
+  created: vi.fn(),
+  init: vi.fn(() => Promise.resolve(true)),
+  updateToken: vi.fn(() => Promise.resolve(true)),
+  logout: vi.fn(() => Promise.resolve()),
+};
+
+/** Abre a página como o navegador: `#root` no documento e o `main.tsx` lido do zero. */
+async function openPage(get: typeof fetch) {
+  vi.stubGlobal("fetch", get);
+  document.body.innerHTML = '<div id="root"></div>';
+  await act(async () => {
+    await import("../packages/app/src/main");
+  });
+}
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.clearAllMocks();
+  identity.token = "jwt";
+  vi.doMock("keycloak-js", () => ({
+    default: function (options: object) {
+      identity.created(options);
+      return identity;
+    },
+  }));
+});
+
+afterEach(() => {
+  vi.doUnmock("keycloak-js");
+  document.body.innerHTML = "";
+});
+
+test("o endereço leva ao cliente e ao login dele", async () => {
+  const get = reply(200, tenant);
+  await expect(loadTenant(get)).resolves.toEqual(tenant);
+  expect(get).toHaveBeenCalledWith("/api/tenant", { headers: { Accept: "application/json" } });
+});
+
+test("endereço sem cliente não inicia login, e falha da API não vira cliente", async () => {
+  await expect(loadTenant(reply(404))).resolves.toBeNull();
+  await expect(loadTenant(reply(503))).rejects.toThrow("Cliente indisponível.");
+});
+
+test("o login abre no endereço que o cliente informa, e não no da página", async () => {
+  const context = { accountId: "a", companies: [] };
+  await openPage(
+    vi.fn(async (path) => Response.json(path === "/api/tenant" ? tenant : context)) as unknown as typeof fetch,
+  );
+  expect(identity.created).toHaveBeenCalledWith({
+    url: tenant.authUrl,
+    realm: "demonstracao",
+    clientId: "financeiro-web",
+  });
+  expect(identity.init).toHaveBeenCalledWith({
+    onLoad: "login-required",
+    pkceMethod: "S256",
+    checkLoginIframe: false,
+  });
+  expect(await screen.findByRole("heading", { name: "Nenhuma empresa liberada" })).toBeTruthy();
+  expect(identity.updateToken).toHaveBeenCalledWith(15);
+});
+
+const opened = (path: unknown) => Response.json(path === "/api/tenant" ? tenant : { accountId: "a", companies: [] });
+
+test("sair esquece os comandos guardados e volta ao endereço da página", async () => {
+  sessionStorage.setItem("finance.command.x", "1");
+  await openPage(vi.fn(async (path) => opened(path)) as unknown as typeof fetch);
+  (await screen.findByRole("button", { name: "Sair" })).click();
+  expect(identity.logout).toHaveBeenCalledWith({ redirectUri: window.location.origin });
+  expect(sessionStorage.getItem("finance.command.x")).toBeNull();
+});
+
+test("a sessão sem token pede para entrar de novo, sem mostrar empresa nenhuma", async () => {
+  identity.token = undefined;
+  await openPage(vi.fn(async (path) => opened(path)) as unknown as typeof fetch);
+  expect(await screen.findByRole("heading", { name: "Entre novamente." })).toBeTruthy();
+});
+
+test("o endereço sem cliente avisa e não abre login nenhum", async () => {
+  await openPage(reply(404));
+  expect((await screen.findByRole("alert")).textContent).toBe("Empresa não encontrada.");
+  expect(identity.created).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["a API não responde", () => openPage(reply(503))],
+  [
+    "o Keycloak não responde",
+    () => {
+      identity.init.mockRejectedValueOnce(Error("sem rede"));
+      return openPage(reply(200, tenant));
+    },
+  ],
+])("quando %s, a página avisa que o login está indisponível", async (_, open) => {
+  await open();
+  expect((await screen.findByRole("alert")).textContent).toBe("Login indisponível. Recarregue para tentar novamente.");
+});

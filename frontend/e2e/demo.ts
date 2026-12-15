@@ -1,0 +1,64 @@
+import { expect, type Page } from "@playwright/test";
+
+/** As contas da demonstração local (`seed/demo` e `infra/realm.json`), pelo login de cada uma. */
+export const ACCOUNTS = {
+  /** Administra as duas empresas do primeiro grupo. */
+  admin: "administrador",
+  viewer: "consulta",
+  /** Cadastra parceiros, sem ver documentos e contatos. */
+  clerk: "cadastro",
+  none: "sem-concessao",
+  /** Administra a única empresa do segundo grupo. */
+  otherGroup: "administrador-outro",
+};
+const PASSWORD = "demo-financeiro";
+
+/** Preenche o login do Keycloak, já aberto na página. */
+export async function fillLogin(page: Page, user: string, password = PASSWORD) {
+  await page.locator("#username").fill(user);
+  await page.locator("#password").fill(password);
+  await page.locator("#kc-login").click();
+}
+
+/** Entra por [path] e devolve a autorização que a tela usa na API. */
+export async function signIn(page: Page, user: string, path = "/"): Promise<string> {
+  const context = page.waitForRequest((request) => request.url().endsWith("/api/me/context"));
+  await page.goto(path, { waitUntil: "domcontentloaded" });
+  await fillLogin(page, user);
+  const { authorization } = await (await context).allHeaders();
+  expect(authorization).toBeTruthy();
+  return authorization;
+}
+
+/** O primeiro acesso de quem foi cadastrado com a senha [temporary]: o login exige a senha pessoal antes de entrar. */
+export async function firstSignIn(page: Page, user: string, temporary: string, personal: string): Promise<string> {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await fillLogin(page, user, temporary);
+  await page.locator("#password-new").fill(personal);
+  await page.locator("#password-confirm").fill(personal);
+  const context = page.waitForRequest((request) => request.url().endsWith("/api/me/context"));
+  await page.locator('button[type="submit"], input[type="submit"]').first().click();
+  return (await (await context).allHeaders()).authorization;
+}
+
+export const companyPicker = (page: Page) => page.getByLabel("Trocar empresa");
+
+/** Entra como administrador e abre a primeira empresa dele, que cai na tela de permissões. */
+export async function openAdministration(page: Page): Promise<string> {
+  const authorization = await signIn(page, ACCOUNTS.admin);
+  // A primeira opção é o convite para escolher.
+  await companyPicker(page).selectOption({ index: 1 });
+  await expect(page.getByRole("heading", { level: 1, name: "Permissões" })).toBeVisible();
+  return authorization;
+}
+
+/** Cria, a partir da lista de pessoas, o perfil [name] com a permissão [action] de Parceiros e fica na lista de perfis. */
+export async function createProfile(page: Page, name: string, action: string) {
+  await page.getByRole("button", { name: "Gerenciar perfis" }).click();
+  await page.getByRole("button", { name: "Criar perfil" }).click();
+  await page.getByLabel("Nome do perfil").fill(name);
+  await page.locator("summary").filter({ hasText: "Parceiros" }).click();
+  await page.getByRole("checkbox", { name: "Parceiros · " + action }).check();
+  await page.getByRole("button", { name: "Salvar perfil" }).click();
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+}
