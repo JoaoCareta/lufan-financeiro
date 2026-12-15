@@ -1,0 +1,23 @@
+package finance.access.api
+
+import finance.shared.kernel.Keyed
+
+/**
+ * Permissão do catálogo: ação de um módulo (`<módulo>.<ação>`) ou campo protegido (`<módulo>.data.<campo>`).
+ * A chave é o texto gravado nas regras das pessoas e nos perfis e enviado à interface; no código, só a constante.
+ */
+enum class Permission(override val key: String) : Keyed {
+    PARTIES_OPEN("parties.open"),
+    PARTIES_WRITE("parties.write"),
+
+    /** CPF ou CNPJ, e-mail, telefone e endereço do parceiro. */
+    PARTIES_CONTACTS("parties.data.contacts"),
+
+    ADMIN_OPEN("admin.open"),
+    ;
+
+    /** Módulo dono da chave (`parties`, `admin`). */
+    val module: String get() = key.substringBefore('.')
+
+    override fun toString() = key
+}

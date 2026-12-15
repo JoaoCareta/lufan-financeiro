@@ -26,7 +26,7 @@ class WebErrorsTest {
         val handler = ErrorHandler()
         assertEquals(ErrorBody("Login em uso."), handler.domain(DomainError.Conflict("Login em uso")).body)
         assertEquals(ErrorBody("Pessoa não encontrada."), handler.domain(DomainError.NotFound("Pessoa não encontrada")).body)
-        val stale = "O cadastro foi alterado. Atualize a ficha."
+        val stale = "O cadastro foi alterado. Atualize a página."
         assertEquals(ErrorBody(stale), handler.domain(DomainError.Invalid(stale)).body)
     }
 }

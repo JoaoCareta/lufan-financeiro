@@ -4,4 +4,6 @@ rootProject.name = "lufan-financeiro"
 include(":platform:kernel")
 include(":platform:persistence")
 include(":platform:web")
+include(":platform:access-api")
+include(":platform:access")
 include(":tools:mutation-filter")
