@@ -2,20 +2,14 @@ package finance.access.domain
 
 import finance.shared.kernel.GroupId
 import finance.shared.kernel.Login
-import finance.shared.kernel.Shown
 import finance.shared.kernel.Text
-import finance.shared.kernel.conflict
 import finance.shared.kernel.ensure
-import finance.shared.kernel.ensureNoConflict
-import java.time.Instant
 import java.util.UUID
 
-private const val RECORD_NAME_MAX = 128
 private const val EMAIL_MAX = 254
 private val EMAIL = Regex("""[^\s@]+@[^\s@]+\.[^\s@]+""")
 private const val PASSWORD_MIN = 12
 private const val PASSWORD_MAX = 128
-private const val DESCRIPTION_MAX = 255
 
 /**
  * Id de uma pessoa nova, gerado no servidor. A chave enviada pela tela só serve para reconhecer o reenvio dentro do mesmo
@@ -42,7 +36,7 @@ class PersonInput(
     val trimmedLogin get() = login?.trim().orEmpty()
 
     /** Nulo numa edição mantém o e-mail atual; vazio o apaga. */
-    val trimmedEmail get() = email?.trim()
+    val trimmedEmail get() = email?.let(Text::clean)
 
     fun validate() {
         ensure(temporaryPassword == null || temporaryPassword.length in PASSWORD_MIN..PASSWORD_MAX) {
@@ -117,95 +111,3 @@ fun personChanges(prior: AdminPerson, input: PersonInput): String = listOf(
     .joinToString(";") { (key, before, after) -> "$key=${encoded(before)} → ${encoded(after)}" }
 
 private fun encoded(text: String) = text.replace("%", "%25").replace(";", "%3B")
-
-/** Perfil enviado pela administração: permissões nomeadas e reaproveitáveis, que valem na empresa. */
-data class ProfileInput(
-    val name: String,
-    val description: String = "",
-    val rights: Set<String> = emptySet(),
-    val revision: Int? = null,
-    val id: UUID? = null,
-) {
-    val trimmedName get() = name.trim()
-    val trimmedDescription get() = description.trim()
-
-    fun validate() {
-        ensure(trimmedName.length in 1..RECORD_NAME_MAX && trimmedDescription.length <= DESCRIPTION_MAX) { "Nome ou descrição inválida" }
-        ensure(rights.isNotEmpty()) { "Marque ao menos um acesso" }
-        rights.forEach(::validatePermissionKey)
-        validateRequirements({ it in rights })
-    }
-
-    /** Dois perfis da empresa não têm o mesmo nome, sem contar caixa, acento nem espaço nas pontas. */
-    fun requireFreeName(id: UUID, profiles: List<AdminProfile>) {
-        val key = Text.key(trimmedName)
-        ensureNoConflict(profiles.none { it.id != id && Text.key(it.name) == key }) { "Já existe um perfil com esse nome" }
-    }
-
-    fun rules() = asRules(rights)
-}
-
-data class AdminProfile(
-    val id: UUID,
-    val name: String,
-    val description: String,
-    val rights: Set<String>,
-    val revision: Int,
-    /** Quantas pessoas ativas usam o perfil. */
-    val members: Int = 0,
-) {
-    fun replays(input: ProfileInput) =
-        revision == 1 && name == input.trimmedName && description == input.trimmedDescription && rights == input.rights
-
-    fun rules() = asRules(rights)
-}
-
-/** Os direitos de um perfil como regras, para o histórico registrar cada chave que muda ([ruleChanges]). */
-private fun asRules(rights: Set<String>) = rights.map { PersonRule(it, Decision.ALLOW) }
-
-/** O que a tela de administração lê de uma vez; as pessoas vêm à parte, numa lista paginada. */
-data class DirectoryView(val modules: List<PermissionModule>, val profiles: List<AdminProfile>)
-
-/** Linha do histórico de acessos. Negativas repetidas no mesmo minuto somam em [occurrences] até [lastAt]. */
-data class AuditEntry(
-    val id: Long,
-    val at: Instant,
-    /** Quem fez, com "(Removido)" quando a conta já foi removida. */
-    val actorName: Shown.Account?,
-    val action: String,
-    val target: String,
-    val result: String,
-    val reason: String,
-    val ip: String?,
-    val occurrences: Int,
-    val lastAt: Instant?,
-)
-
-/**
- * Página do histórico, da mais recente para a mais antiga; [next] pede a seguinte. [names] dá o nome das pessoas que o alvo
- * ou o motivo citam pelo id, inclusive as removidas, e o dos perfis já excluídos, que a tela não acha mais no diretório.
- */
-data class AuditPage(val entries: List<AuditEntry>, val next: Long?, val names: Map<String, Shown> = emptyMap())
-
-private val CITED_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
-
-/** Os ids citados no alvo e no motivo das [entries]. */
-fun citedIds(entries: List<AuditEntry>): Set<UUID> =
-    entries.flatMap { entry -> CITED_ID.findAll(entry.target + " " + entry.reason).map { UUID.fromString(it.value) } }.toSet()
-
-/** Toda edição informa a revisão que a pessoa leu; uma revisão diferente indica edição concorrente. */
-fun requireRevision(actual: Int, expected: Int?) {
-    if (actual != expected) staleRecord()
-}
-
-fun staleRecord(): Nothing = conflict("O cadastro foi alterado. Atualize a página.")
-
-/**
- * Criação com id escolhido pelo cliente: a repetição dos mesmos dados devolve o gravado ([existing], desta empresa). O id em
- * uso com outro conteúdo, nesta ou em outra empresa ([taken]), recusa como cadastro alterado, sem dizer onde ele existe.
- */
-fun <T : Any> replayedCreation(existing: T?, taken: Boolean, replays: (T) -> Boolean): T? {
-    if (existing != null && replays(existing)) return existing
-    if (taken) staleRecord()
-    return null
-}

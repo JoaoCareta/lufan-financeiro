@@ -34,8 +34,8 @@ class TenantAuthenticationTest {
         assertFalse(TenantAuthentication.forFinance(null))
     }
 
-    /** O token bem assinado do mesmo emissor, mas de outra API, é recusado: a regra acima está ligada ao validador. */
-    @Test fun aWellSignedTokenForAnotherApiIsRefused() {
+    /** Bem assinado não basta: a outra API, o vencido e o de outro emissor são recusados pelo validador do realm. */
+    @Test fun aWellSignedTokenStillNeedsTheAudienceTheIssuerAndToBeInForce() {
         val keys = JWKSet(key.toPublicJWK()).toString().toByteArray()
         val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
         server.createContext("/certs") { exchange ->
@@ -45,8 +45,16 @@ class TenantAuthenticationTest {
         server.start()
         try {
             val manager = TenantAuthentication { "http://localhost:${server.address.port}/certs" }.resolve(issuer)
-            assertTrue(manager.authenticate(BearerTokenAuthenticationToken(token("financeiro-api"))).isAuthenticated)
-            assertThrows<InvalidBearerTokenException> { manager.authenticate(BearerTokenAuthenticationToken(token("erp-api"))) }
+            assertTrue(manager.authenticate(BearerTokenAuthenticationToken(token())).isAuthenticated)
+            val refused = mapOf(
+                "outra API" to token(audience = "erp-api"),
+                // A folga do relógio é de 60 segundos: cinco minutos não cabem nela.
+                "vencido" to token(expiresAt = Instant.now().minusSeconds(300)),
+                "outro emissor" to token(issuer = "https://login.example/realms/outro"),
+            )
+            for ((reason, token) in refused) {
+                assertThrows<InvalidBearerTokenException>(reason) { manager.authenticate(BearerTokenAuthenticationToken(token)) }
+            }
         } finally {
             server.stop(0)
         }
@@ -56,9 +64,12 @@ class TenantAuthenticationTest {
         assertThrows<InvalidBearerTokenException> { TenantAuthentication { null }.resolve(issuer) }
     }
 
-    private fun token(audience: String): String {
-        val claims = JWTClaimsSet.Builder().issuer(issuer).subject("ana").audience(audience)
-            .expirationTime(Date.from(Instant.now().plusSeconds(60))).build()
+    private fun token(
+        audience: String = "financeiro-api",
+        issuer: String = this.issuer,
+        expiresAt: Instant = Instant.now().plusSeconds(60),
+    ): String {
+        val claims = JWTClaimsSet.Builder().issuer(issuer).subject("ana").audience(audience).expirationTime(Date.from(expiresAt)).build()
         return SignedJWT(JWSHeader.Builder(JWSAlgorithm.RS256).keyID(key.keyID).build(), claims)
             .apply { sign(RSASSASigner(key)) }.serialize()
     }

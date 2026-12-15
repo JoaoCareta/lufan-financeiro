@@ -31,6 +31,9 @@ annotation class ScopedProjection
 enum class CompanyModule(override val key: String) : Keyed {
     ADMINISTRATION("administration"),
     PARTIES("parties"),
+    ;
+
+    override fun toString() = key
 }
 
 /** Declara, no controller, o módulo das rotas `/api/companies/{company}/...`. Uma rota de empresa sem a marca falha fechada. */
@@ -58,6 +61,9 @@ interface Authorizer {
 /** Operação de negócio sensível, gravada na auditoria do Acesso com quem fez, onde e o quê. */
 enum class AuditedOperation(override val key: String) : Keyed {
     PARTY_DEACTIVATE("parties.deactivate"),
+    ;
+
+    override fun toString() = key
 }
 
 /** Grava a operação na auditoria do Acesso, na mesma transação do comando. */

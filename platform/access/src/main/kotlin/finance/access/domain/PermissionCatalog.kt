@@ -52,11 +52,13 @@ object PermissionCatalog {
         return (shown.actions.take(1) + shown.fields).map { it.key }
     }
 
-    /** A recusa da permissão [key] concedida sem o que ela exige, com o nome do que falta, ou nula quando nada falta. */
-    fun unmet(key: String, granted: (String) -> Boolean): String? {
-        val missing = requires(key).filterNot { granted(it.key) }.map { label(it.key) }
-        if (missing.isEmpty()) return null
-        return "Marque ${Text.series(missing)} em ${named(key.substringBefore('.')).name} para ${label(key)}"
+    /** O que a permissão [key] exige e [granted] não concede. */
+    fun missing(key: String, granted: (String) -> Boolean): List<Permission> = requires(key).filterNot { granted(it.key) }
+
+    /** A recusa da permissão [key] concedida sem tudo o que ela exige: diz o que marcar, pelo nome da tela. */
+    fun requirement(key: String, granted: (String) -> Boolean): String {
+        val missing = Text.series(missing(key, granted).map { label(it.key) })
+        return "Marque $missing em ${named(key.substringBefore('.')).name} para ${label(key)}"
     }
 
     private fun named(id: String) = modules.single { it.id == id }

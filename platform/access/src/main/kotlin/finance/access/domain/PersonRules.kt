@@ -1,6 +1,7 @@
 package finance.access.domain
 
 import finance.access.api.Permission
+import finance.shared.kernel.DomainError
 import finance.shared.kernel.Keyed
 import finance.shared.kernel.ensure
 
@@ -35,11 +36,13 @@ fun validateRules(rules: List<PersonRule>) {
  * que já existia em [before], como a de quem usa um perfil que encolheu, não é desta gravação e não a impede.
  */
 fun validateRequirements(granted: (String) -> Boolean, before: (String) -> Boolean = { false }) {
-    val refusal = (unmet(granted) - unmet(before).toSet()).firstOrNull()
-    ensure(refusal == null) { refusal.orEmpty() }
+    val (key) = (gaps(granted) - gaps(before)).firstOrNull() ?: return
+    throw DomainError.Invalid(PermissionCatalog.requirement(key, granted))
 }
 
-private fun unmet(granted: (String) -> Boolean) = PermissionCatalog.keys.filter(granted).mapNotNull { PermissionCatalog.unmet(it, granted) }
+/** Cada permissão concedida com uma das que lhe faltam. */
+private fun gaps(granted: (String) -> Boolean): Set<Pair<String, Permission>> =
+    PermissionCatalog.keys.filter(granted).flatMap { key -> PermissionCatalog.missing(key, granted).map { key to it } }.toSet()
 
 /** Mudanças de regra para a auditoria: cada chave alterada com a decisão anterior e a nova (`inherit` quando ausente). */
 fun ruleChanges(before: List<PersonRule>, after: List<PersonRule>): List<Pair<String, String>> {

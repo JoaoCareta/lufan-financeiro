@@ -51,15 +51,21 @@ class IdentityChangeTest {
         assertNull(IdentityChange(prior.copy(login = ""), PersonInput("Ana", "")).storedLogin)
     }
 
-    @Test fun onlyTheOwnerResetsAnAdministratorsPassword() {
-        val reset = IdentityChange(prior, PersonInput("Ana", temporaryPassword = password))
-        reset.requirePasswordReset({ true }) { error("não consulta") }
-        reset.requirePasswordReset({ false }) { false }
-        assertEquals(
-            "Um administrador não redefine a senha de outro administrador",
-            conflict { reset.requirePasswordReset({ false }) { true } },
+    /** A senha, o login e o e-mail levam à conta: com a recuperação de senha, quem troca o e-mail entra como o dono. */
+    @Test fun onlyTheOwnerChangesHowAnAdministratorSignsIn() {
+        val changes = mapOf(
+            "Um administrador não redefine a senha de outro administrador" to PersonInput("Ana", temporaryPassword = password),
+            "Um administrador não altera o login de outro administrador" to PersonInput("Ana", "outra"),
+            "Um administrador não altera o e-mail de outro administrador" to PersonInput("Ana", email = "outra@x.example"),
         )
-        IdentityChange(prior, PersonInput("Bia")).requirePasswordReset({ error("não consulta") }) { true }
+        for ((message, input) in changes) {
+            val change = IdentityChange(prior, input)
+            change.requireOwner({ true }) { error("não consulta") }
+            change.requireOwner({ false }) { false }
+            assertEquals(message, conflict { change.requireOwner({ false }) { true } })
+        }
+        // O nome não leva à conta, e reenviar o login e o e-mail gravados não os muda.
+        IdentityChange(prior, PersonInput("Bia", "ana", email = "ana@x.example")).requireOwner({ error("não consulta") }) { true }
     }
 
     /** O diretório de identidades só traz o status; a recusa e a mensagem têm nome aqui. */

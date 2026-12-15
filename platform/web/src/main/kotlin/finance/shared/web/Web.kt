@@ -58,8 +58,8 @@ class ErrorHandler {
     }
 }
 
-/** Conta autenticada da requisição corrente. */
+/** Conta autenticada da requisição corrente; sem conta ou sem o assunto no token, a negativa. */
 fun currentActor(): Actor {
     val jwt = SecurityContextHolder.getContext().authentication?.principal as? Jwt ?: forbidden()
-    return Actor(jwt.issuer.toString(), jwt.subject)
+    return Actor(jwt.issuer.toString(), jwt.subject ?: forbidden())
 }

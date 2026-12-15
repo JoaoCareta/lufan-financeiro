@@ -74,6 +74,8 @@ class AuthorityTest {
         assertFalse(profile(Permission.PARTIES_OPEN).scope(Permission.PARTIES_OPEN).allowsField(Permission.PARTIES_CONTACTS))
         val reader = profile(Permission.PARTIES_OPEN, Permission.PARTIES_CONTACTS)
         assertTrue(reader.scope(Permission.PARTIES_OPEN).allowsField(Permission.PARTIES_CONTACTS))
+        // O campo vale pela ação: quem vê os contatos na consulta não os tem numa gravação que lhe falta.
+        assertFalse(reader.scope(Permission.PARTIES_WRITE).allowsField(Permission.PARTIES_CONTACTS))
     }
 
     /** O escopo só responde pelos campos protegidos do módulo da ação. */

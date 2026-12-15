@@ -1,7 +1,9 @@
 package finance
 
+import finance.access.api.AuditedOperation
 import finance.access.api.CompanyModule
 import finance.access.api.Permission
+import finance.access.domain.AuditAction
 import finance.access.domain.Decision
 import finance.access.domain.PermissionCatalog
 import finance.access.domain.PersonRule
@@ -11,6 +13,7 @@ import finance.access.domain.validatePermissionKey
 import finance.access.domain.validateRequirements
 import finance.access.domain.validateRules
 import finance.shared.kernel.DomainError
+import finance.shared.kernel.Keyed
 import finance.shared.kernel.keyed
 import finance.shared.kernel.stored
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -60,6 +63,12 @@ class PermissionRulesTest {
             listOf(Permission.PARTIES_OPEN, Permission.PARTIES_CONTACTS),
             PermissionCatalog.wholeRecord(CompanyModule.PARTIES),
         )
+    }
+
+    @Test fun everyKeyedEnumWritesItsOwnKey() {
+        for (entry in CompanyModule.entries + AuditedOperation.entries + Permission.entries + Decision.entries + AuditAction.entries) {
+            assertEquals((entry as Keyed).key, entry.toString())
+        }
     }
 
     @Test fun storedDecisionsResolveAndAnUnknownOneIsCorruptData() {
@@ -113,6 +122,9 @@ class PermissionRulesTest {
             "Marque Consultar e Documentos e contatos em Parceiros para Cadastrar e alterar",
             refusal { validateRequirements(grants(listOf(allow("parties.write")), emptySet()), before = broken) },
         )
+        // Diminuir a falta que já existia não abre outra: antes faltavam a consulta e os contatos, agora só a consulta.
+        val write = listOf(allow("parties.write"))
+        validateRequirements(grants(write, setOf("parties.open")), before = grants(write, emptySet()))
         val denied = grants(listOf(deny("parties.open")), setOf("parties.open", "parties.data.contacts"))
         assertEquals(message, refusal { validateRequirements(denied) })
     }

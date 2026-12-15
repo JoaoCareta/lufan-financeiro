@@ -54,9 +54,12 @@ class AdministrationRulesTest {
         assertEquals(3 to uuid(1), input.revision to input.id)
         assertEquals(listOf("Ana", "ana", "ana@x.example"), with(input) { listOf(trimmedName, trimmedLogin, trimmedEmail) })
         assertEquals("", PersonInput("Ana").trimmedLogin)
+        assertEquals("ana@x.example", PersonInput("Ana", email = "\u200Bana@x\u200B.example ").trimmedEmail)
         assertFalse(password in input.toString())
         val profile = ProfileInput(" Líder ", " Escritório ", revision = 4, id = uuid(2))
         assertEquals(listOf<Any?>(" Líder ", " Escritório ", 4, uuid(2)), with(profile) { listOf(name, description, revision, id) })
+        val pasted = ProfileInput("Lí\u200Bder \u200B", "\u200BEscritório")
+        assertEquals("Líder" to "Escritório", pasted.trimmedName to pasted.trimmedDescription)
     }
 
     @Test fun personNameLoginAndPasswordHaveBounds() {
@@ -161,7 +164,9 @@ class AdministrationRulesTest {
         ProfileInput("L", "d".repeat(255), setOf("parties.open")).validate()
         ProfileInput("L".repeat(128), rights = setOf("parties.open")).validate()
         val bounds = "Nome ou descrição inválida"
-        assertEquals(bounds, refusal { ProfileInput(" ", rights = setOf("parties.open")).validate() })
+        for (blank in listOf(" ", "\u200B")) {
+            assertEquals(bounds, refusal { ProfileInput(blank, rights = setOf("parties.open")).validate() })
+        }
         assertEquals(bounds, refusal { ProfileInput("N".repeat(129), rights = setOf("parties.open")).validate() })
         assertEquals(bounds, refusal { ProfileInput("Líder", "d".repeat(256), setOf("parties.open")).validate() })
         assertEquals("Marque ao menos um acesso", refusal { ProfileInput("Vazio").validate() })
