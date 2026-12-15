@@ -36,6 +36,12 @@ data class Authority(
     /** As permissões anunciadas à interface: só as que valem, inclusive os campos protegidos. */
     fun advertised(): List<Permission> = Permission.entries.filter { holds(it.key) }
 
+    /** A primeira das [actions] que não vale, ou nula quando todas valem. Uma rota não pode exigir nenhuma. */
+    fun denied(actions: List<Permission>): Permission? {
+        check(actions.isNotEmpty()) { "Rota sem ação" }
+        return actions.firstOrNull { !holds(it.key) }
+    }
+
     /** O que o cadastro mostra por módulo, com os rótulos das ações que a pessoa usa. */
     fun summary(): List<EffectiveModule> = PermissionCatalog.modules.map { module ->
         EffectiveModule(module.id, Shown.Granted(module.actions.filter { holds(it.key.key) }.map { it.label }))
@@ -45,6 +51,5 @@ data class Authority(
      * A primeira permissão que falta para uma rota que devolve registros completos do [module], ou nula quando a conta passa.
      * Sem módulo declarado, a rota falha fechada: é a marca que falta no controller, não uma negativa de acesso.
      */
-    fun wholeRecordsDenial(module: CompanyModule?): Permission? =
-        PermissionCatalog.wholeRecord(module ?: forbidden()).firstOrNull { !holds(it.key) }
+    fun wholeRecordsDenial(module: CompanyModule?): Permission? = denied(PermissionCatalog.wholeRecord(module ?: forbidden()))
 }

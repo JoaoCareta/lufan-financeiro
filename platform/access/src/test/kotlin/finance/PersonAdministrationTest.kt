@@ -1,0 +1,151 @@
+package finance
+
+import finance.access.domain.Decision
+import finance.access.domain.PersonInput
+import finance.access.domain.PersonRule
+import finance.access.domain.ProfileInput
+import finance.access.domain.personId
+import finance.shared.kernel.DomainError
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.util.UUID
+
+/** Os comandos de pessoa: travam antes de ler, gravam, auditam, publicam e só então mudam o diretório. */
+@Tag("unit")
+class PersonAdministrationTest {
+    private val access = AccessFixture()
+    private val matriz = access.matriz
+    private val filial = access.filial
+    private val bossId = UUID(0, 1)
+    private val anaId = UUID(0, 2)
+    private val boss = access.person(bossId, "chefe", listOf(matriz, filial), administrator = true)
+    private val password = "x".repeat(12)
+    private val open = PersonRule("parties.open", Decision.ALLOW)
+    private val contacts = PersonRule("parties.data.contacts", Decision.ALLOW)
+    private val lock = "trava o grupo de matriz"
+    private val published = "publica AdministrationChanged(company=matriz)"
+    private val stale = "O cadastro foi alterado. Atualize a página."
+
+    private fun conflict(block: () -> Unit) = assertThrows<DomainError.Conflict>(block).message
+
+    private fun newcomer(name: String, login: String, key: UUID? = UUID(0, 9), profile: UUID? = null, vararg rules: PersonRule) =
+        PersonInput(name, login, id = key, temporaryPassword = password, profileId = profile, rules = rules.toList())
+
+    private fun create(input: PersonInput) = access.people.createPerson(boss, matriz, input)
+
+    private fun update(id: UUID, input: PersonInput) = access.people.updatePerson(boss, matriz, id, input)
+
+    @Test fun aNewPersonIsWrittenAfterTheLockAndPublishedLast() {
+        val profile = access.profileService.createProfile(boss, matriz, ProfileInput("Consulta", rights = setOf("parties.open")))
+        access.journal.clear()
+        val person = create(newcomer("Ana", "ana", profile = profile.id, rules = arrayOf(contacts)))
+        assertEquals(personId(access.group, UUID(0, 9)), person.id)
+        assertEquals(listOf("Ana", "ana", 1, profile.id), with(person) { listOf(name, login, revision, profileId) })
+        assertEquals(listOf(contacts), person.rules)
+        val writes = listOf("cria o login", "cria a conta", "cria a pessoa")
+        val audits = listOf("audita access.profile", "audita access.rule", "audita account.create")
+        assertEquals(listOf(lock) + writes + audits + published, access.journal)
+        assertTrue("account.create matriz/${person.id} allowed Administração de acessos" in access.trail)
+        assertTrue("access.rule matriz/${person.id}/parties.data.contacts allowed inherit → allow" in access.trail)
+    }
+
+    /** Dois cliques em "Salvar" criam uma pessoa só; a mesma chave com outro conteúdo, ou noutra empresa, é conflito. */
+    @Test fun aRepeatedCreationReturnsThePersonWithoutAnotherWrite() {
+        val ana = newcomer("Ana", "ana")
+        val person = create(ana)
+        access.journal.clear()
+        assertEquals(person, create(ana))
+        assertEquals(listOf(lock), access.journal)
+        assertEquals(stale, conflict { create(newcomer("Bia", "ana")) })
+        assertEquals(stale, conflict { access.people.createPerson(boss, filial, ana) })
+        // Sem a chave da tela, cada pedido é uma pessoa.
+        val others = listOf("caio", "caio.b").map { create(newcomer("Caio", it, key = null)).id }
+        assertEquals(3, (others + person.id).toSet().size)
+    }
+
+    @Test fun aRefusedCreationNeverReachesTheDirectory() {
+        assertThrows<DomainError.Invalid> { create(newcomer("Bia", "bia", rules = arrayOf(contacts))) }
+        assertThrows<DomainError.Invalid> { create(newcomer(" ", "bia")) }
+        assertThrows<DomainError.Invalid> { create(PersonInput("Bia", "bia")) }
+        assertEquals("Login já cadastrado", conflict { create(newcomer("Bia", "chefe")) })
+        val missing = assertThrows<DomainError.NotFound> { create(newcomer("Bia", "bia", profile = UUID(0, 7))) }
+        assertEquals("Perfil não encontrado", missing.message)
+        assertEquals(setOf(lock), access.journal.toSet())
+    }
+
+    @Test fun onlyAnAdministratorWritesAndTheDenialIsTheOnlyTrace() {
+        val reader = access.person(anaId, "ana", listOf(matriz))
+        assertThrows<DomainError.Forbidden> { access.people.createPerson(reader, matriz, newcomer("Bia", "bia")) }
+        assertThrows<DomainError.Forbidden> { access.people.updatePerson(reader, matriz, bossId, PersonInput("Chefe", revision = 1)) }
+        assertThrows<DomainError.Forbidden> { access.people.deletePerson(reader, matriz, bossId, 1) }
+        assertEquals(listOf("admin.open matriz denied Sem acesso efetivo"), access.trail)
+    }
+
+    /** O nome vale em todas as empresas da pessoa: a revisão avança nelas, e o diretório muda por último. */
+    @Test fun anEditAdvancesTheRevisionAndTheDirectoryComesLast() {
+        access.person(anaId, "ana", listOf(matriz, filial))
+        val edited = update(anaId, PersonInput("Ana Maria", revision = 1))
+        assertEquals("Ana Maria" to 2, edited.name to edited.revision)
+        assertEquals(2, access.held.getValue(filial to anaId).revision)
+        val writes = listOf("grava a conta", "grava a pessoa", "audita account.update")
+        assertEquals(listOf(lock) + writes + published + "muda o login de assunto-ana", access.journal)
+        assertEquals(stale, conflict { update(anaId, PersonInput("Ana", revision = 1)) })
+        assertEquals("Login já cadastrado", conflict { update(anaId, PersonInput("Ana", "chefe", revision = 2)) })
+        val missing = assertThrows<DomainError.NotFound> { update(UUID(0, 8), PersonInput("Ana", revision = 1)) }
+        assertEquals("Pessoa não encontrada", missing.message)
+    }
+
+    /** Só as regras mudam: elas são desta empresa, e nem a conta nem o diretório se mexem. */
+    @Test fun aChangeOfAccessStaysInTheCompany() {
+        access.person(anaId, "ana", listOf(matriz, filial))
+        val manager = access.person(UUID(0, 3), "gerente", listOf(matriz), administrator = true)
+        val edited = access.people.updatePerson(manager, matriz, anaId, PersonInput("Ana", revision = 1, rules = listOf(open)))
+        assertEquals(listOf(open), edited.rules)
+        assertEquals(listOf(lock, "grava a pessoa", "audita access.rule", "audita account.update", published), access.journal)
+        assertEquals(1, access.held.getValue(filial to anaId).revision)
+        // Mudar o nome ou remover a pessoa exige administrar também a filial.
+        assertThrows<DomainError.Forbidden> { access.people.updatePerson(manager, matriz, anaId, PersonInput("Bia", revision = 2)) }
+        assertEquals("admin.open filial denied Sem acesso efetivo", access.trail.last())
+        assertThrows<DomainError.Forbidden> { access.people.deletePerson(manager, matriz, anaId, 2) }
+        assertEquals("Ana" to "ana", with(access.saved.getValue(anaId)) { name to login })
+    }
+
+    /** O que já faltava, por um perfil que encolheu, não impede a edição; a falta que ela mesma abre, sim. */
+    @Test fun anEditIsHeldOnlyByTheGapItOpens() {
+        access.person(anaId, "ana", listOf(matriz))
+        val input = PersonInput("Ana", revision = 1, rules = listOf(contacts))
+        assertThrows<DomainError.Invalid> { update(anaId, input) }
+        access.held[matriz to anaId] = AccessFixture.Policy(false, null, listOf(contacts))
+        assertEquals(2, update(anaId, input).revision)
+    }
+
+    @Test fun anAdministratorChangesTheirOwnSignInButNotAnotherAdministrators() {
+        access.person(anaId, "ana", listOf(matriz), administrator = true)
+        val refusal = conflict { update(anaId, PersonInput("Ana", revision = 1, temporaryPassword = password)) }
+        assertEquals("Um administrador não redefine a senha de outro administrador", refusal)
+        val own = PersonInput("Chefe", "chefe.novo", true, revision = 1, temporaryPassword = password)
+        assertEquals("chefe.novo" to 2, with(update(bossId, own)) { login to revision })
+        assertTrue("account.password.reset matriz/$bossId allowed Administração de acessos" in access.trail)
+    }
+
+    @Test fun aDirectoryRefusalReachesTheCallerToUndoTheTransaction() {
+        access.person(anaId, "ana", listOf(matriz))
+        access.directoryRefusal = DomainError.Unavailable("Diretório de identidades indisponível")
+        assertThrows<DomainError.Unavailable> { update(anaId, PersonInput("Bia", revision = 1)) }
+        assertThrows<DomainError.Unavailable> { create(newcomer("Caio", "caio")) }
+        assertTrue("cria a conta" !in access.journal)
+    }
+
+    @Test fun aRemovedPersonLeavesEveryCompanyAndTheLoginIsDisabledLast() {
+        access.person(anaId, "ana", listOf(matriz, filial))
+        assertEquals(stale, conflict { access.people.deletePerson(boss, matriz, anaId, 2) })
+        access.journal.clear()
+        access.people.deletePerson(boss, matriz, anaId, 1)
+        assertEquals(setOf(matriz to bossId, filial to bossId), access.held.keys)
+        val writes = listOf(lock, "remove a conta", "audita account.remove", published)
+        assertEquals(writes + "desativa o login de assunto-ana", access.journal)
+    }
+}

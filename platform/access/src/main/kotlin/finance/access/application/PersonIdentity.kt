@@ -1,0 +1,55 @@
+package finance.access.application
+
+import finance.access.domain.AdminPerson
+import finance.access.domain.IdentityChange
+import finance.access.domain.PersonInput
+import finance.access.domain.requireFreeLogin
+import finance.shared.kernel.Actor
+import finance.shared.kernel.CompanyId
+import finance.shared.kernel.GroupId
+import org.springframework.stereotype.Component
+import java.util.UUID
+
+/**
+ * A conta da pessoa e o login dela no diretório de identidades, os mesmos em todas as empresas do grupo: mudá-los, ou remover
+ * a conta, exige administrar todas elas. O diretório muda por último ([send], [disable]): uma recusa dele desfaz a transação.
+ */
+@Component
+class PersonIdentity(
+    private val accounts: AccountRepository,
+    private val policies: PersonPolicyRepository,
+    private val authorities: AuthorityRepository,
+    private val authorization: AuthorizationService,
+    private val directory: DirectoryIdentity,
+) {
+    /** O diretório vem antes, porque a conta nasce ligada ao assunto que ele devolve; repetir a criação retoma o mesmo login. */
+    fun create(actor: Actor, group: GroupId, id: UUID, input: PersonInput) {
+        requireFreeLogin(accounts.loginTaken(actor.issuer, input.trimmedLogin, id))
+        val subject = directory.provision(actor.issuer, id, input)
+        accounts.create(id, group, Actor(actor.issuer, subject), input)
+    }
+
+    /** Grava na conta o nome, o login e o e-mail novos, que valem em todas as empresas da pessoa. */
+    fun save(actor: Actor, company: CompanyId, prior: AdminPerson, change: IdentityChange) {
+        if (change.none) return
+        val id = prior.id
+        requireAdminEverywhere(actor, id)
+        change.requireOwner({ authorities.account(actor)?.id == id }) { policies.administratorAnywhere(id) }
+        requireFreeLogin(accounts.loginTaken(accounts.identity(id).issuer, change.login, id))
+        accounts.rename(id, change)
+        policies.advanceOthers(company, id)
+    }
+
+    fun send(id: UUID, change: IdentityChange) {
+        if (!change.none) directory.update(accounts.identity(id), change)
+    }
+
+    fun remove(actor: Actor, id: UUID) {
+        requireAdminEverywhere(actor, id)
+        accounts.remove(id)
+    }
+
+    fun disable(id: UUID) = directory.disable(accounts.identity(id))
+
+    private fun requireAdminEverywhere(actor: Actor, id: UUID) = authorization.requireAdmin(actor, policies.companiesOf(id))
+}

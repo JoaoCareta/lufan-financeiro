@@ -1,8 +1,26 @@
 package finance.access.domain
 
+import finance.shared.kernel.CompanyId
 import finance.shared.kernel.Shown
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+
+/** Uma linha que a administração grava no histórico: a ação, o que mudou e, numa regra, a permissão que ela concede ou nega. */
+data class AccessChange(val action: AuditAction, val detail: String = "", val permission: String? = null) {
+    /** O motivo gravado; a operação que não diz o que mudou leva o nome da tela. */
+    val reason get() = detail.ifEmpty { "Administração de acessos" }
+
+    /** O alvo começa pela empresa, segue com o [id] do cadastro e termina com a permissão da regra. */
+    fun target(company: CompanyId, id: UUID) = listOfNotNull(company, id, permission).joinToString("/")
+}
+
+/** Uma linha por regra que muda. */
+internal fun ruleHistory(before: List<PersonRule>, after: List<PersonRule>): List<AccessChange> =
+    ruleChanges(before, after).map { (key, change) -> AccessChange(AuditAction.ACCESS_RULE, change, key) }
+
+/** Negativas repetidas da mesma pessoa, ação e alvo dentro desta janela somam numa linha só do histórico. */
+val DENIAL_WINDOW: Duration = Duration.ofMinutes(1)
 
 /** Linha do histórico de acessos. Negativas repetidas no mesmo minuto somam em [occurrences] até [lastAt]. */
 data class AuditEntry(
@@ -23,7 +41,17 @@ data class AuditEntry(
  * Página do histórico, da mais recente para a mais antiga; [next] pede a seguinte. [names] dá o nome das pessoas que o alvo
  * ou o motivo citam pelo id, inclusive as removidas, e o dos perfis já excluídos, que a tela não acha mais no diretório.
  */
-data class AuditPage(val entries: List<AuditEntry>, val next: Long?, val names: Map<String, Shown> = emptyMap())
+data class AuditPage(val entries: List<AuditEntry>, val next: Long?, val names: Map<UUID, Shown> = emptyMap()) {
+    companion object {
+        const val SIZE = 50
+
+        /** A página das [rows], lidas com uma linha a mais que [SIZE]: se ela vier, há outra página. */
+        fun of(rows: List<AuditEntry>): AuditPage {
+            val entries = rows.take(SIZE)
+            return AuditPage(entries, if (rows.size > SIZE) entries.last().id else null)
+        }
+    }
+}
 
 private val CITED_ID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 

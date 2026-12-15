@@ -2,13 +2,14 @@ package finance
 
 import finance.access.domain.AdminPerson
 import finance.access.domain.AdminProfile
+import finance.access.domain.Authority
 import finance.access.domain.Decision
 import finance.access.domain.IdentityChange
 import finance.access.domain.PersonInput
+import finance.access.domain.PersonRecord
 import finance.access.domain.PersonRule
 import finance.access.domain.ProfileInput
 import finance.access.domain.grants
-import finance.access.domain.personChanges
 import finance.access.domain.personId
 import finance.access.domain.replayedCreation
 import finance.access.domain.requireRevision
@@ -145,20 +146,6 @@ class AdministrationRulesTest {
         assertTrue(replays(email = null, person = saved.copy(email = "")))
     }
 
-    /** O histórico grava só o que mudou no cadastro, com o `%` e o `;` do texto codificados. */
-    @Test fun anEditRecordsWhatChangedInThePersonRecord() {
-        val prior = person("Júlia", "julia")
-        val promoted = PersonInput("Júlia", "julia.costa", true, profileId = uuid(4), email = "julia.costa@x.example")
-        assertEquals(
-            "login=julia → julia.costa;email= → julia.costa@x.example;profile=- → ${uuid(4)};administrator=false → true",
-            personChanges(prior, promoted),
-        )
-        assertEquals("name=Júlia → Júlia %3B Costa 100%25", personChanges(prior, PersonInput(" Júlia ; Costa 100% ", email = "")))
-        assertEquals("profile=${uuid(4)} → -", personChanges(prior.copy(profileId = uuid(4)), PersonInput("Júlia")))
-        // Login em branco e e-mail nulo mantêm os atuais: o cadastro não mudou.
-        assertEquals("", personChanges(prior.copy(email = "j@x.example"), PersonInput("Júlia", "")))
-    }
-
     @Test fun profilesNeedANameAndAtLeastOneAccess() {
         ProfileInput(" Líder ", " ", setOf("parties.open")).validate()
         ProfileInput("L", "d".repeat(255), setOf("parties.open")).validate()
@@ -198,6 +185,17 @@ class AdministrationRulesTest {
         for (same in listOf("Lider", " LÍDER ", "Líder")) {
             assertEquals("Já existe um perfil com esse nome", conflict { ProfileInput(same).requireFreeName(uuid(2), profiles) })
         }
+    }
+
+    /** A pessoa mostrada na administração junta o cadastro ao que a autoridade dela alcança. */
+    @Test fun aPersonIsTheRecordWithTheAccessSheHas() {
+        val record = PersonRecord(uuid(1), "Ana", "ana", "ana@x.example", uuid(3), 4)
+        val access = Authority(uuid(1), GroupId("grupo"), administrator = false, personal = listOf(open), profile = emptySet())
+        assertEquals(
+            AdminPerson(uuid(1), "Ana", "ana", false, 4, listOf(open), access.summary(), uuid(3), "ana@x.example"),
+            record.withAccess(access),
+        )
+        assertTrue(record.withAccess(access.copy(administrator = true)).administrator)
     }
 
     @Test fun staleRevisionsAreConflicts() {

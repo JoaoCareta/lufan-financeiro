@@ -93,19 +93,46 @@ data class AdminPerson(
 /** Linha da lista paginada de pessoas; o cadastro com o acesso efetivo vem de `people/{id}`. */
 data class PersonEntry(val id: UUID, val name: String, val login: String, val administrator: Boolean, val profileId: UUID?)
 
-/** Nome, login, revisão e e-mail de uma conta na empresa. */
-data class PersonRecord(val name: String, val login: String, val revision: Int, val email: String = "")
+/** O cadastro gravado de uma pessoa na empresa; o que ela alcança vem da [Authority] dela. */
+data class PersonRecord(val id: UUID, val name: String, val login: String, val email: String, val profileId: UUID?, val revision: Int) {
+    fun withAccess(access: Authority) =
+        AdminPerson(id, name, login, access.administrator, revision, access.personal, access.summary(), profileId, email)
+}
+
+/**
+ * O que a gravação deixa no histórico: a senha redefinida, o perfil, cada regra e o papel de administrador que mudam e, por
+ * último, a própria operação. Sem [prior], a pessoa é nova.
+ */
+fun personHistory(prior: AdminPerson?, input: PersonInput): List<AccessChange> = buildList {
+    if (prior != null && input.temporaryPassword != null) add(AccessChange(AuditAction.ACCOUNT_PASSWORD_RESET))
+    if (prior?.profileId != input.profileId) {
+        add(AccessChange(AuditAction.ACCESS_PROFILE, "${shown(prior?.profileId)} → ${shown(input.profileId)}"))
+    }
+    addAll(ruleHistory(prior?.rules.orEmpty(), input.rules))
+    if ((prior?.administrator == true) != input.administrator) {
+        add(AccessChange(if (input.administrator) AuditAction.ADMIN_GRANT else AuditAction.ADMIN_REVOKE))
+    }
+    add(
+        if (prior == null) {
+            AccessChange(AuditAction.ACCOUNT_CREATE)
+        } else {
+            AccessChange(AuditAction.ACCOUNT_UPDATE, recordChanges(prior, input))
+        },
+    )
+}
+
+private fun shown(profile: UUID?) = profile?.toString() ?: "-"
 
 /**
  * O que a edição muda no cadastro, para o histórico: `chave=antes → depois;...`, só o que mudou, na ordem nome, login, e-mail,
  * perfil e administrador. O `%` e o `;` do texto vêm codificados; o perfil vai pelo id (`-` sem perfil), e a tela põe o nome.
  * Login em branco e e-mail nulo mantêm os atuais. Vazio quando o cadastro não mudou (só as regras, que têm linhas próprias).
  */
-fun personChanges(prior: AdminPerson, input: PersonInput): String = listOf(
+private fun recordChanges(prior: AdminPerson, input: PersonInput): String = listOf(
     Triple("name", prior.name, input.trimmedName),
     Triple("login", prior.login, input.trimmedLogin.ifEmpty { prior.login }),
     Triple("email", prior.email, input.trimmedEmail ?: prior.email),
-    Triple("profile", prior.profileId?.toString() ?: "-", input.profileId?.toString() ?: "-"),
+    Triple("profile", shown(prior.profileId), shown(input.profileId)),
     Triple("administrator", prior.administrator.toString(), input.administrator.toString()),
 ).filter { (_, before, after) -> before != after }
     .joinToString(";") { (key, before, after) -> "$key=${encoded(before)} → ${encoded(after)}" }

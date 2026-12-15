@@ -12,7 +12,6 @@ import finance.access.domain.DirectoryView
 import finance.access.domain.EffectiveModule
 import finance.access.domain.PermissionCatalog
 import finance.access.domain.PersonEntry
-import finance.access.domain.PersonRecord
 import finance.access.domain.PersonRule
 import finance.access.domain.WorkContext
 import finance.access.domain.citedIds
@@ -79,10 +78,6 @@ class AdministrationJsonTest {
             """{"id":"${uuid(5)}","name":"Bia","login":"bia","administrator":true,"profileId":"${uuid(3)}"}""",
             json.writeValueAsString(PersonEntry(uuid(5), "Bia", "bia", true, uuid(3))),
         )
-        assertEquals(
-            """{"name":"Ana","login":"ana","revision":4,"email":"ana@x.example"}""",
-            json.writeValueAsString(PersonRecord("Ana", "ana", 4, "ana@x.example")),
-        )
     }
 
     @Test fun auditHistoryTravelsWithEveryColumnAndTheNextCursor() {
@@ -94,8 +89,8 @@ class AdministrationJsonTest {
         assertEquals(
             """{"entries":[{"id":7,"at":"2026-12-03T11:30:00Z","actorName":"Ana (Removido)","action":"account.create",""" +
                 """"target":"bia","result":"allowed","reason":"Admissão","ip":"10.0.0.1","occurrences":2,""" +
-                """"lastAt":"2026-12-03T11:31:00Z"}],"next":6,"names":{"5":"Perfil antigo"}}""",
-            json.writeValueAsString(AuditPage(listOf(entry), 6, mapOf("5" to Shown.Plain("Perfil antigo")))),
+                """"lastAt":"2026-12-03T11:31:00Z"}],"next":6,"names":{"${uuid(5)}":"Perfil antigo"}}""",
+            json.writeValueAsString(AuditPage(listOf(entry), 6, mapOf(uuid(5) to Shown.Plain("Perfil antigo")))),
         )
         // A página leva o nome de quem o alvo ou o motivo citam pelo id, para a tela não mostrar o id.
         val cited = listOf(

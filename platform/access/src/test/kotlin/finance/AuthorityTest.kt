@@ -90,6 +90,17 @@ class AuthorityTest {
         for (action in Permission.entries) assertFalse(typo.scope(action).granted, action.key)
     }
 
+    /** A rota que pede várias ações nega pela primeira que falta, na ordem em que as declara. */
+    @Test fun theFirstMissingActionIsTheDenial() {
+        val reader = profile(Permission.PARTIES_OPEN)
+        assertNull(reader.denied(listOf(Permission.PARTIES_OPEN)))
+        assertEquals(
+            Permission.PARTIES_WRITE,
+            reader.denied(listOf(Permission.PARTIES_OPEN, Permission.PARTIES_WRITE, Permission.ADMIN_OPEN)),
+        )
+        assertEquals("Rota sem ação", assertThrows<IllegalStateException> { administrator.denied(emptyList()) }.message)
+    }
+
     /** A rota que devolve registros completos diz a primeira permissão que falta; sem módulo declarado, falha fechada. */
     @Test fun aWholeRecordRouteNeedsTheModuleWithEveryField() {
         val reader = profile(Permission.PARTIES_OPEN)

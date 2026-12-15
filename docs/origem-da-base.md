@@ -14,7 +14,7 @@ Cada tarefa da fundação acrescenta aqui a parte que traz.
 | `platform/persistence/` | tudo | recebeu do kernel o que é SQL: `FilteredQuery`, com a busca por texto (`containing`), e `IN_CHUNK` |
 | `platform/web/` | segurança, erros, rotas, prontidão, endereço do cliente, valores do kernel no JSON e limites de leitura | a API aceita só a audiência `financeiro-api`; abaixo |
 | `platform/access-api/` | permissões, marcas das rotas, `Authorizer`, escopo do registro, auditoria de operação, trava e calendário da empresa | abaixo |
-| `platform/access/` | o domínio: autoridade, catálogo, regras pessoais, pessoas, perfis, histórico e login por cliente | abaixo |
+| `platform/access/` | autoridade, catálogo, regras pessoais, pessoas, perfis, histórico, login por cliente, diretório de identidades, rotas e repositórios | as tabelas foram reescritas em três migrações, sem o histórico do ERP; abaixo |
 | `scripts/` | `modules.py` (só `modules` e `junit_reports`), `check_test_results.py`, `lint-requirements.txt` | um `settings.gradle.kts` sem módulo agora reprova |
 | `.github/workflows/` | testes unitários, qualidade do back-end, Ruff e mutação do back-end | a mutação usa o espelho do Maven, como os outros jobs |
 
@@ -34,6 +34,19 @@ Do Acesso saíram:
 - `Capability` (o resumo do que a tela pode fazer) e a revisão de acesso: a lista `actions` de cada empresa já traz todas as ações e os campos que valem, e a tela decide por ela.
 
 A autoridade ficou com três fontes: o papel de administrador, a regra pessoal e o perfil, nessa ordem. No ERP, a conferência do que uma regra exige comparava as regras antigas com o perfil novo; aqui o antes e o depois usam cada um o próprio perfil. "Cadastrar e alterar" exige também o campo protegido "Documentos e contatos", porque quem não vê o campo o apagaria ao salvar.
+
+As tabelas do Acesso nascem sem setores, sem equipes e sem colunas que repetem um estado:
+
+- a conta removida é a que tem `removed_at`, e o cliente suspenso é o que tem `suspended_at`; não há `active` em nenhuma das duas;
+- toda chave estrangeira leva o grupo ou a empresa junto do id, e por isso `user_policy` tem `group_id` e `access_profile_right` tem `company_id`, que um gatilho preenche;
+- `removed_record` guarda conta e perfil excluídos, e `access_audit` guarda o grupo e a empresa, sem setor.
+
+Também mudou o que está em volta delas:
+
+- o login de cada cliente vem só da linha dele em `tenant`: saíram a instalação de um cliente só (`OIDC_*`) e o nome do cliente de serviço por linha, que aqui é sempre `financeiro-directory`;
+- o segredo do diretório é um arquivo por realm (`<realm>.secret`), na pasta de `FINANCE_DIRECTORY_SECRETS`; saiu a variável com um segredo único;
+- o que os serviços e os repositórios decidiam (o histórico de cada gravação, a página do histórico, a ação que falta, a janela das negativas repetidas) foi para o domínio, com teste;
+- o login e o e-mail de um administrador, como a senha, só o próprio titular muda.
 
 ## Como trazer uma correção do ERP
 

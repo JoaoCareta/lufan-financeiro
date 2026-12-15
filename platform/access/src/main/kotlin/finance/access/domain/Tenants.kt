@@ -1,12 +1,5 @@
 package finance.access.domain
 
-import finance.shared.kernel.GroupId
-
-/**
- * Cliente (tenant): um grupo de empresas com o próprio emissor de login (realm do Keycloak) e o próprio endereço.
- */
-data class TenantRealm(val group: GroupId, val realm: String, val directoryClient: String)
-
 /** O que a tela precisa para levar ao login do cliente: nome exibido, realm e cliente público do login. */
 data class TenantLogin(val name: String, val realm: String, val clientId: String = WEB_CLIENT) {
     companion object {

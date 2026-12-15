@@ -12,7 +12,6 @@ import finance.access.domain.requireFreeLogin
 import finance.shared.kernel.DomainError
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -34,11 +33,11 @@ class IdentityChangeTest {
         assertTrue(same.none)
         assertFalse(same.renamed)
         assertEquals(listOf(null, null, null, null), with(same) { listOf(newLogin, newName, newEmail, password) })
-        assertEquals("ana" to "ana@x.example", same.storedLogin to same.storedEmail)
+        assertEquals("ana" to "ana@x.example", same.login to same.storedEmail)
         val all = IdentityChange(prior, PersonInput(" Bia ", " bia ", temporaryPassword = password, email = " "))
         assertEquals(listOf("bia", "Bia", "", password), with(all) { listOf(newLogin, newName, newEmail, password) })
         assertEquals("Bia", all.name)
-        assertEquals("bia" to null, all.storedLogin to all.storedEmail)
+        assertEquals("bia" to null, all.login to all.storedEmail)
         assertTrue(all.renamed)
         assertFalse(all.none)
         for (input in listOf(PersonInput("Ana", "outra"), PersonInput("Bea"), PersonInput("Ana", email = "a@b.example"))) {
@@ -48,7 +47,6 @@ class IdentityChangeTest {
         assertFalse(reset.renamed)
         assertFalse(reset.none)
         assertEquals("Informe o login do usuário", refusal { IdentityChange(prior, PersonInput("Ana", " ")) })
-        assertNull(IdentityChange(prior.copy(login = ""), PersonInput("Ana", "")).storedLogin)
     }
 
     /** A senha, o login e o e-mail levam à conta: com a recuperação de senha, quem troca o e-mail entra como o dono. */

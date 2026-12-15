@@ -49,6 +49,10 @@ data class AdminProfile(
     fun rules() = asRules(rights)
 }
 
+/** O que a gravação deixa no histórico: cada direito que muda e, por último, a própria operação. Sem [prior], o perfil é novo. */
+fun profileHistory(prior: AdminProfile?, input: ProfileInput): List<AccessChange> = ruleHistory(prior?.rules().orEmpty(), input.rules()) +
+    AccessChange(if (prior == null) AuditAction.PROFILE_CREATE else AuditAction.PROFILE_UPDATE)
+
 /** Os direitos de um perfil como regras, para o histórico registrar cada chave que muda ([ruleChanges]). */
 private fun asRules(rights: Set<String>) = rights.map { PersonRule(it, Decision.ALLOW) }
 

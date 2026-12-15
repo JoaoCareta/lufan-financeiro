@@ -1,0 +1,56 @@
+package finance.access.application
+
+import finance.access.domain.AccessChange
+import finance.access.domain.AdminProfile
+import finance.access.domain.AuditAction
+import finance.access.domain.ProfileInput
+import finance.access.domain.profileHistory
+import finance.access.domain.replayedCreation
+import finance.access.domain.requireRevision
+import finance.shared.kernel.Actor
+import finance.shared.kernel.CompanyId
+import finance.shared.kernel.notFound
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
+import org.springframework.transaction.annotation.Transactional
+import java.util.UUID
+
+internal const val PROFILE_MISSING = "Perfil não encontrado"
+
+/** Administração dos perfis: conjuntos nomeados de permissões, com nome único na empresa. */
+@Service
+class ProfileAdministrationService(private val gate: AdministrationGate, private val profiles: ProfileRepository) {
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    fun createProfile(actor: Actor, company: CompanyId, input: ProfileInput): AdminProfile {
+        gate.lockedGroup(actor, company)
+        input.validate()
+        val id = input.id ?: UUID.randomUUID()
+        replayedCreation(profiles.profile(company, id), profiles.exists(id)) { it.replays(input) }?.let { return it }
+        input.requireFreeName(id, profiles.profiles(company))
+        profiles.create(company, id, input)
+        gate.done(actor, company, id, profileHistory(null, input))
+        return profile(company, id)
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    fun updateProfile(actor: Actor, company: CompanyId, id: UUID, input: ProfileInput): AdminProfile {
+        gate.lockedGroup(actor, company)
+        input.validate()
+        val prior = profile(company, id)
+        requireRevision(prior.revision, input.revision)
+        input.requireFreeName(id, profiles.profiles(company))
+        profiles.update(company, id, input)
+        gate.done(actor, company, id, profileHistory(prior, input))
+        return profile(company, id)
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    fun deleteProfile(actor: Actor, company: CompanyId, id: UUID, revision: Int) {
+        gate.lockedGroup(actor, company)
+        requireRevision(profile(company, id).revision, revision)
+        profiles.remove(company, id)
+        gate.done(actor, company, id, listOf(AccessChange(AuditAction.PROFILE_REMOVE)))
+    }
+
+    private fun profile(company: CompanyId, id: UUID): AdminProfile = profiles.profile(company, id) ?: notFound(PROFILE_MISSING)
+}

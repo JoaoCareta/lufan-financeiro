@@ -16,7 +16,7 @@ enum class AuditAction(override val key: String) : Keyed {
     ACCESS_RULE("access.rule"),
     ACCESS_PROFILE("access.profile"),
 
-    /** Negativa ao montar o contexto: conta inativa ou fora do grupo da empresa. */
+    /** Negativa ao montar o contexto: conta desconhecida ou fora da empresa. */
     CONTEXT_READ("context.read"),
     ;
 
