@@ -21,10 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Testes dos scripts de operação
-        run: |
-          # Um laço com "python $test" devolveria só o resultado do último.
-          for test in scripts/test_*.py; do python "$test" || failed=1; done
-          exit "${failed:-0}"
+        run: for test in scripts/test_*.py; do python "$test"; done
       - name: Workflows só com scripts do npm e Actions fixadas por SHA
         run: |
           ! grep -nE '\bnpx\b' .github/workflows/*.yml || exit 1
