@@ -4,3 +4,4 @@ Contas a pagar e a receber, tesouraria, DRE e fluxo de caixa para pequenas e mé
 
 - O que é e para onde vai: [plano mestre](docs/plano-mestre.md).
 - O que está sendo construído agora: [plano da fundação](docs/plano-fundacao.md).
+- De onde veio a base técnica: [origem da base](docs/origem-da-base.md).

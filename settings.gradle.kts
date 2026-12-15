@@ -1,0 +1,5 @@
+// Cada módulo aplica um plugin de convenção de build-logic (finance.kotlin, finance.spring, finance.app); a raiz não tem build.gradle.kts.
+pluginManagement { includeBuild("build-logic") }
+rootProject.name = "lufan-financeiro"
+include(":platform:kernel")
+include(":tools:mutation-filter")
