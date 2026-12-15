@@ -33,6 +33,11 @@ class DueDateTest {
         assertEquals(LocalDate.of(2028, 1, 15), DueDate.monthly(LocalDate.of(2027, 12, 15), 1))
     }
 
+    @Test fun monthlyCountsOnlyForward() {
+        val backwards = assertThrows<DomainError.Invalid> { DueDate.monthly(LocalDate.of(2027, 1, 31), -1) }
+        assertEquals("Uma parcela não vence antes da primeira", backwards.message)
+    }
+
     @Test fun monthlyNeverLeavesTheSupportedRange() {
         assertEquals(BusinessDate.LAST_QUERY, DueDate.monthly(BusinessDate.LAST_QUERY, 0))
         assertEquals(refusal, assertThrows<DomainError.Invalid> { DueDate.monthly(BusinessDate.LAST_QUERY, 1) }.message)

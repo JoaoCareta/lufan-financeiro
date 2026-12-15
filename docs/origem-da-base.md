@@ -10,8 +10,8 @@ Cada tarefa da fundação acrescenta aqui a parte que traz.
 |---|---|---|
 | `gradle/`, `gradlew*`, `detekt*.yml`, `ruff.toml` | tudo | o apelido `jackson-annotations` do catálogo de versões, que só os contratos da fábrica usavam |
 | `build-logic/`, `tools/mutation-filter/` | tudo | só os nomes |
-| `platform/kernel/` | erros, paginação, `Keyed`, textos, datas, dinheiro, `Shown`, `FilteredQuery` | abaixo |
-| `platform/persistence/` | tudo | só os nomes |
+| `platform/kernel/` | erros, paginação, `Keyed`, textos, datas, dinheiro, `Shown` | abaixo |
+| `platform/persistence/` | tudo | recebeu do kernel o que é SQL: `FilteredQuery`, com a busca por texto (`containing`), e `IN_CHUNK` |
 | `platform/web/` | segurança, erros, rotas, prontidão, endereço do cliente, valores do kernel no JSON e limites de leitura | a API aceita só a audiência `financeiro-api`; abaixo |
 | `platform/access-api/` | permissões, marcas das rotas, `Authorizer`, escopo do registro, auditoria de operação, trava e calendário da empresa | abaixo |
 | `platform/access/` | o domínio: autoridade, catálogo, regras pessoais, pessoas, perfis, histórico e login por cliente | abaixo |

@@ -42,16 +42,4 @@ object Search {
         ensure(text.length <= MAX) { "Busque com até $MAX caracteres" }
         return text
     }
-
-    /** Padrão `like` que acha [text] em qualquer posição, com `%`, `_` e `\` tratados como texto. */
-    fun contains(text: String) = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-
-    /**
-     * Condição que acha o padrão de [contains] em [column] sem diferenciar caixa nem acento ("sao jorge" acha "São
-     * Jorge"). As colunas são binárias: sem o `collate`, a comparação seria exata.
-     */
-    fun like(column: String) = "$column collate utf8mb4_unicode_ci like ?"
 }
-
-/** Ids por consulta num `in (...)` com parâmetros; não tem relação com o tamanho da página. */
-const val IN_CHUNK = 500

@@ -3,7 +3,6 @@ package finance
 import finance.shared.kernel.BusinessDate
 import finance.shared.kernel.Caps
 import finance.shared.kernel.DomainError
-import finance.shared.kernel.IN_CHUNK
 import finance.shared.kernel.Login
 import finance.shared.kernel.Money
 import finance.shared.kernel.Page
@@ -158,16 +157,12 @@ class KernelInputsTest {
         for (bad in listOf("7", "x~a")) assertThrows<DomainError.Invalid> { pageCursor(bad, 2) { it[0].toLong() } }
     }
 
-    /** A busca das listas é limpa, limitada e acha `%`, `_` e `\` como texto; `in (...)` vai em lotes de 500. */
-    @Test fun searchIsCleanBoundedAndMatchesLikeWildcardsLiterally() {
+    /** A busca das listas é limpa e limitada; vazia, é a falta de busca. */
+    @Test fun searchIsCleanAndBounded() {
         assertNull(Search.of(null))
         assertNull(Search.of(" \u200B "))
         assertEquals("Ana", Search.of(" A\u0000na "))
         assertEquals("x".repeat(Search.MAX), Search.of("x".repeat(Search.MAX)))
         assertEquals("Busque com até 100 caracteres", assertThrows<DomainError.Invalid> { Search.of("x".repeat(Search.MAX + 1)) }.message)
-        assertEquals("%50\\% a\\_b c\\\\d%", Search.contains("50% a_b c\\d"))
-        // O banco compara sem caixa e sem acento ("sao jorge" acha "São Jorge").
-        assertEquals("supplier collate utf8mb4_unicode_ci like ?", Search.like("supplier"))
-        assertEquals(500, IN_CHUNK)
     }
 }

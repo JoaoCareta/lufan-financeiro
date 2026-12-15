@@ -12,3 +12,9 @@ fun <T : Any> JdbcOperations.one(sql: String, type: Class<T>, vararg args: Any?)
 
 /** Linha que sempre existe (recém-gravada ou travada); nenhuma ou mais de uma é invariante quebrada. */
 fun <T : Any> JdbcOperations.one(sql: String, mapper: RowMapper<T>, vararg args: Any?): T = query(sql, mapper, *args).single()
+
+/** Ids por consulta num `in (...)` com parâmetros; não tem relação com o tamanho da página. */
+const val IN_CHUNK = 500
+
+/** Os `?` de um `in (...)`, um por valor. */
+fun placeholders(values: Collection<*>): String = values.joinToString(",") { "?" }

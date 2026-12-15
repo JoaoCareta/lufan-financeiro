@@ -59,7 +59,6 @@ class KernelValuesTest {
         assertEquals(500, Reason.of("r".repeat(500)).text.length)
         assertThrows<DomainError.Invalid> { Reason.of("   ") }
         assertThrows<DomainError.Invalid> { Reason.of("r".repeat(501)) }
-        assertEquals("empresa" to "grupo", CompanyId("empresa").toString() to GroupId("grupo").toString())
         assertEquals("empresa" to "grupo", (CompanyId("empresa") as Any).toString() to (GroupId("grupo") as Any).toString())
     }
 

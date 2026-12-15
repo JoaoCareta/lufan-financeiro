@@ -1,6 +1,6 @@
 package finance
 
-import finance.shared.kernel.FilteredQuery
+import finance.shared.adapters.persistence.FilteredQuery
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -19,5 +19,12 @@ class FilteredQueryTest {
         assertEquals(listOf<Any>("c", 2, "x", "y", 101), args.toList())
         val (bare, none) = FilteredQuery("select 1").page("id", 1)
         assertEquals("select 1 order by id limit ?" to listOf<Any>(1), bare to none.toList())
+    }
+
+    /** O banco compara sem caixa e sem acento ("sao jorge" acha "São Jorge"); `%`, `_` e `\` digitados são texto. */
+    @Test fun aSearchFindsTheTextAnywhereAndReadsWildcardsLiterally() {
+        val (sql, args) = FilteredQuery("select 1 where true").containing("name", "50% a_b c\\d").containing("login", null).page("id", 1)
+        assertEquals("select 1 where true and name collate utf8mb4_unicode_ci like ? order by id limit ?", sql)
+        assertEquals(listOf<Any>("%50\\% a\\_b c\\\\d%", 1), args.toList())
     }
 }

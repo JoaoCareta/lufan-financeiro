@@ -13,5 +13,8 @@ object DueDate {
      * O vencimento [index] meses depois de [first]. A conta parte sempre do primeiro, e não do anterior: 31/01 vence em 28/02
      * e volta a vencer em 31/03.
      */
-    fun monthly(first: LocalDate, index: Int): LocalDate = of(first.plusMonths(index.toLong()))
+    fun monthly(first: LocalDate, index: Int): LocalDate {
+        ensure(index >= 0) { "Uma parcela não vence antes da primeira" }
+        return of(first.plusMonths(index.toLong()))
+    }
 }
