@@ -10,7 +10,8 @@ const packages = readdirSync("packages").filter(
 );
 // Pelo shell, porque o stryker de node_modules/.bin é um .cmd no Windows; as aspas impedem o shell de expandir o glob.
 const failed = packages.filter((name) => {
-  const run = spawnSync(`stryker run --mutate "packages/${name}/src/domain/**/*.ts"`, {
+  // Fora do CI a máquina é dividida com outros trabalhos: dois processos bastam.
+  const run = spawnSync(`stryker run --mutate "packages/${name}/src/domain/**/*.ts"${process.env.CI ? "" : " -c 2"}`, {
     stdio: "inherit",
     shell: true,
   });

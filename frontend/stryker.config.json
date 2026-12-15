@@ -8,7 +8,6 @@
   "jsonReporter": { "fileName": "../reports/mutation/ui.json" },
   "coverageAnalysis": "perTest",
   "thresholds": { "high": 95, "low": 90, "break": 90 },
-  "concurrency": 2,
   "inPlace": true,
   "disableTypeChecks": false
 }

@@ -11,7 +11,19 @@ const MONEY_NAME = "/cents|amount|balance|price|cost|fee|rate|total|payment|tax|
 const MONEY_MESSAGE = "Conta de dinheiro só nos helpers de @finance/shared.";
 const MONEY_TEXT = "Dinheiro se formata com @finance/shared.";
 // Conta entre dois valores; um texto de um lado faz da expressão uma concatenação.
-const ARITHMETIC = "BinaryExpression[operator=/^[-+*/%]$/][left.type!='Literal'][right.type!='Literal']";
+const ARITHMETIC =
+  ":matches(BinaryExpression[operator=/^[-+*/%]$/], AssignmentExpression[operator=/^[-+*/%]=$/])" +
+  "[left.type!='Literal'][right.type!='Literal']";
+// Dinheiro virando número: `Number(x)`, `parseFloat(x)`, `Number.parseFloat(x)` e `BigInt(x)`.
+const TO_NUMBER =
+  "CallExpression:matches([callee.name=/^(BigInt|Number|parseFloat)$/], [callee.property.name='parseFloat'])";
+
+/** Os globais com porta própria, pelo nome solto ou por `window`, `globalThis` e `self`. */
+const DOORS = [
+  { name: "fetch", message: "Use shared/api/http.ts." },
+  { name: "sessionStorage", message: "Use shared/commands." },
+  { name: "localStorage", message: "Use app/companyPreference.ts." },
+];
 
 export default tseslint.config(
   { ignores: ["dist", "coverage", "node_modules", "test-results", "packages/shared/src/api/schema.d.ts"] },
@@ -51,17 +63,18 @@ export default tseslint.config(
     files: ["packages/*/src/**/*.{ts,tsx}"],
     ignores: ["packages/shared/src/api/**"],
     rules: {
-      "no-restricted-globals": [
+      "no-restricted-globals": ["error", ...DOORS],
+      "no-restricted-properties": [
         "error",
-        { name: "fetch", message: "Use shared/api/http.ts." },
-        { name: "sessionStorage", message: "Use shared/commands." },
-        { name: "localStorage", message: "Use app/companyPreference.ts." },
+        ...["window", "globalThis", "self"].flatMap((object) =>
+          DOORS.map(({ name, message }) => ({ object, property: name, message })),
+        ),
       ],
     },
   },
   {
     files: ["packages/shared/src/commands/**", "packages/app/src/companyPreference.ts"],
-    rules: { "no-restricted-globals": "off" },
+    rules: { "no-restricted-globals": "off", "no-restricted-properties": "off" },
   },
   {
     // Limites com nome: só 0, 1, -1 e 100 aparecem soltos.
@@ -94,15 +107,13 @@ export default tseslint.config(
             "NewExpression[callee.property.name='NumberFormat'] Property[key.name='style'][value.value=/^(currency|percent)$/]",
           message: "Dinheiro e percentual se formatam com @finance/shared.",
         },
-        { selector: `CallExpression[callee.name='BigInt'][arguments.0.name=${MONEY_NAME}]`, message: MONEY_MESSAGE },
-        {
-          selector: `CallExpression[callee.name='BigInt'][arguments.0.property.name=${MONEY_NAME}]`,
-          message: MONEY_MESSAGE,
-        },
+        { selector: `${TO_NUMBER}[arguments.0.name=${MONEY_NAME}]`, message: MONEY_MESSAGE },
+        { selector: `${TO_NUMBER}[arguments.0.property.name=${MONEY_NAME}]`, message: MONEY_MESSAGE },
         { selector: "CallExpression[callee.object.name='Math'][callee.property.name='round']", message: MONEY_MESSAGE },
         // Soma, desconto e conversão de dinheiro: o texto concatenado ("&direct=" + minorUnits(...)) não é conta.
         { selector: `${ARITHMETIC} > CallExpression[callee.name='minorUnits']`, message: MONEY_MESSAGE },
         { selector: `${ARITHMETIC} > Identifier[name=${MONEY_NAME}]`, message: MONEY_MESSAGE },
+        { selector: `${ARITHMETIC} > MemberExpression[property.name=${MONEY_NAME}]`, message: MONEY_MESSAGE },
         { selector: "CallExpression[callee.property.name='toFixed']", message: MONEY_MESSAGE },
         // "R$ " seguido de um valor é dinheiro formatado à mão; o rótulo "Valor (R$)" não é.
         { selector: "BinaryExpression[operator='+'] > Literal[value=/R[$] *$/]", message: MONEY_TEXT },

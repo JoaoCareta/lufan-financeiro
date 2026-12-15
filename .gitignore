@@ -5,6 +5,7 @@ build/
 /frontend/dist/
 /frontend/coverage/
 /frontend/test-results/
+/frontend/.stryker-tmp/
 /frontend/*.tsbuildinfo
 /reports/
 .env*

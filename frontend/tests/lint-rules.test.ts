@@ -57,6 +57,11 @@ describe("lint do front", () => {
       "export const open = (due: number, payment: number) => due - payment;\n",
       "export const owed = (balance: number, interest: number) => balance + interest;\n",
       "export const net = (amount: number, tax: number) => amount - tax;\n",
+      "export const left = (t: { total: number; paid: number }) => t.total - t.paid;\n",
+      "export const sum = (xs: { amount: number }[]) => xs.reduce((s, x) => s + x.amount, 0);\n",
+      "export function add(xs: { amount: number }[]) {\n  let s = 0;\n  for (const x of xs) s += x.amount;\n  return s;\n}\n",
+      "export const due = (amount: string, fee: string) => Number(amount) + Number(fee);\n",
+      "export const value = (line: { fee: string }) => Number.parseFloat(line.fee);\n",
       "export const text = (value: number) => value.toFixed(1);\n",
       'export const brl = (text: string) => "Total · R$ " + text;\n',
       "export const brl = (text: string) => `R$ ${text}`;\n",
@@ -107,6 +112,11 @@ describe("lint do front", () => {
     for (const [text, home] of wrong) {
       expect(await rules(text), text).toContain("no-restricted-globals");
       expect(await rules(text, home), home).toEqual([]);
+      for (const owner of ["window", "globalThis", "self"]) {
+        const reached = text.replace(/=> (?=fetch|local|session)/, `=> ${owner}.`);
+        expect(await rules(reached), reached).toContain("no-restricted-properties");
+        expect(await rules(reached, home), reached).toEqual([]);
+      }
     }
   });
 
