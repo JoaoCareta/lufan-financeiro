@@ -1,0 +1,42 @@
+name: Verificação do Financeiro
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Cada tarefa da fundação liga aqui o job do que entrega (docs/plano-fundacao.md, Tarefa 1b).
+jobs:
+  harness:
+    name: Scripts e contrato
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Testes dos scripts de operação
+        run: |
+          # Um laço com "python $test" devolveria só o resultado do último.
+          for test in scripts/test_*.py; do python "$test" || failed=1; done
+          exit "${failed:-0}"
+      - name: Workflows só com scripts do npm e Actions fixadas por SHA
+        run: |
+          ! grep -nE '\bnpx\b' .github/workflows/*.yml || exit 1
+          ! grep -nE '^ *(- )?uses: ' .github/workflows/*.yml | grep -vE '@[0-9a-f]{40}( |$)'
+
+  verify:
+    name: Verificação final
+    if: always()
+    needs: [harness]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Exigir sucesso de todos os jobs
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
+      - run: echo "Todos os portões verdes."
