@@ -59,9 +59,6 @@ object DecimalText {
     }
 }
 
-/** Representação decimal canônica usada nos contratos: sem zeros à direita e sem notação científica. */
-fun BigDecimal.plain(): String = stripTrailingZeros().toPlainString()
-
 /** Valor em reais com centavos. Iguais pelo valor; no contrato, texto com duas casas. */
 class Money private constructor(val amount: BigDecimal) : Comparable<Money> {
     operator fun plus(other: Money) = Money(amount + other.amount)

@@ -11,15 +11,19 @@ Cada tarefa da fundação acrescenta aqui a parte que traz.
 | `gradle/`, `gradlew*`, `detekt*.yml`, `ruff.toml` | tudo | o apelido `jackson-annotations` do catálogo de versões, que só os contratos da fábrica usavam |
 | `build-logic/`, `tools/mutation-filter/` | tudo | só os nomes |
 | `platform/kernel/` | erros, paginação, `Keyed`, textos, datas, dinheiro, `Shown`, `FilteredQuery` | abaixo |
+| `platform/persistence/` | tudo | só os nomes |
+| `platform/web/` | segurança, erros, rotas, prontidão, endereço do cliente, valores do kernel no JSON e limites de leitura | a API aceita só a audiência `financeiro-api`; abaixo |
 | `scripts/` | `modules.py` (só `modules` e `junit_reports`), `check_test_results.py`, `lint-requirements.txt` | um `settings.gradle.kts` sem módulo agora reprova |
 | `.github/workflows/` | testes unitários, qualidade do back-end, Ruff e mutação do back-end | a mutação usa o espelho do Maven, como os outros jobs |
 
 Do kernel saíram:
 
-- o que descreve a fábrica: `Route.kt`, `CatalogChanged`, `OrderLabel`, `Quantity`, `UnitCost`, `BasisPoints`, os tetos de kits, unidades e preço unitário, os limites de etapa, canal de venda, ficha e estoque, e em `Shown`, `Finished`, `ContractUnit`, `Reach` e `Label`;
-- o que só os contextos da fábrica usavam: `browserOffset`, `Text.ALPHABETICAL`, `Limits.NOTE`, `Caps.text`, `DecimalText.parsePositive` e as contas soltas sobre `BigDecimal` e `Long` (`fitsTyped`, `requireTyped`, `roundedTyped`, `roundedToCents`, `dividedToCents`, `dividedToNearest`).
+- o que descreve a fábrica: `Route.kt`, `CatalogChanged`, `OrderLabel`, `Quantity`, `UnitCost`, `BasisPoints`, os tetos de kits, unidades e preço unitário, os limites de etapa, canal de venda, ficha e estoque, e em `Shown`, `Finished`, `ContractUnit`, `Reach`, `Label`, `Reais` e `Percent`;
+- o que só os contextos da fábrica usavam: `browserOffset`, `Text.ALPHABETICAL`, `Limits.NOTE`, `Caps.text`, `DecimalText.parsePositive`, `BigDecimal.plain` e as contas soltas sobre `BigDecimal` e `Long` (`fitsTyped`, `requireTyped`, `roundedTyped`, `roundedToCents`, `dividedToCents`, `dividedToNearest`).
 
 Entraram `Money.minus`, `Money.split` e `DueDate`.
+
+Do web saíram os leitores de campo do corpo JSON (`integerAtLeast`, `allow`, `optionalText`, `decimalText`, `positiveDecimal`, `listOrSingle`, `materialItem` e os demais) e os leitores de etapa e de quantidade do `ValueJson`: só os controladores da fábrica os usavam, e boa parte servia a `PATCH`, que aqui não existe. A primeira rota que receber dinheiro traz o `decimalText` de volta: ele recusa o número do JSON e só aceita o texto, que `moneyText` confere.
 
 ## Como trazer uma correção do ERP
 

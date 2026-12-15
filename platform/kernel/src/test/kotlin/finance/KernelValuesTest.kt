@@ -15,7 +15,6 @@ import finance.shared.kernel.ensure
 import finance.shared.kernel.ensureNoConflict
 import finance.shared.kernel.ensureNotNull
 import finance.shared.kernel.keyed
-import finance.shared.kernel.plain
 import finance.shared.kernel.stored
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -53,8 +52,6 @@ class KernelValuesTest {
     }
 
     @Test fun decimalHelpersAndReason() {
-        assertEquals("1.5", d("1.500").plain())
-        assertEquals("100", d("1E+2").plain())
         assertTrue(DecimalText.matches("123456789012.12"))
         assertFalse(DecimalText.matches("1234567890123"))
         assertFalse(DecimalText.matches("1,5"))

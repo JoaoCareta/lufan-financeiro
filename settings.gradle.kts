@@ -2,4 +2,6 @@
 pluginManagement { includeBuild("build-logic") }
 rootProject.name = "lufan-financeiro"
 include(":platform:kernel")
+include(":platform:persistence")
+include(":platform:web")
 include(":tools:mutation-filter")
