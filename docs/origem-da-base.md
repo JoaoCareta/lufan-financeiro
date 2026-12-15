@@ -43,7 +43,7 @@ As tabelas do Acesso nascem sem setores, sem equipes e sem colunas que repetem u
 
 Também mudou o que está em volta delas:
 
-- o login de cada cliente vem só da linha dele em `tenant`: saíram a instalação de um cliente só (`OIDC_*`) e o nome do cliente de serviço por linha, que aqui é sempre `financeiro-directory`;
+- o login de cada cliente vem só da linha dele em `tenant`: saíram a instalação de um cliente só (`OIDC_*`) e o nome do cliente de serviço por linha, que aqui é sempre `financeiro-directory`; `/api/tenant` devolve também o endereço do login (`authUrl`), que é o emissor sem o realm;
 - o segredo do diretório é um arquivo por realm (`<realm>.secret`), na pasta de `FINANCE_DIRECTORY_SECRETS`; saiu a variável com um segredo único;
 - o que os serviços e os repositórios decidiam (o histórico de cada gravação, a página do histórico, a ação que falta, a janela das negativas repetidas) foi para o domínio, com teste;
 - o login e o e-mail de um administrador, como a senha, só o próprio titular muda.

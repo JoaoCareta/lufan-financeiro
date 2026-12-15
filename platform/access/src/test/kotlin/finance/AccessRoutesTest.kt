@@ -15,7 +15,6 @@ import finance.access.application.TenantRepository
 import finance.access.domain.Decision
 import finance.access.domain.PersonRule
 import finance.access.domain.TenantAddress
-import finance.access.domain.TenantLogin
 import finance.shared.kernel.Actor
 import finance.shared.web.ErrorHandler
 import finance.shared.web.ValueJson
@@ -61,7 +60,7 @@ class AccessRoutesTest {
     private val tenants = object : TenantRepository {
         override fun realm(issuer: String) = null
 
-        override fun addresses() = listOf(TenantAddress("acme.example", TenantLogin("Acme", "acme")))
+        override fun addresses() = listOf(TenantAddress("acme.example", "Acme", "acme", "https://login.example/realms/acme"))
 
         override fun count() = 2
     }
@@ -196,8 +195,9 @@ class AccessRoutesTest {
 
     /** O endereço é o que o navegador abriu: o proxy repassa o original, que pode trazer a porta e os proxies do caminho. */
     @Test fun theLoginIsOfTheAddressTheBrowserOpened() {
+        val login = """{"name":"Acme","realm":"acme","authUrl":"https://login.example","clientId":"financeiro-web"}"""
         for (host in listOf("acme.example", "ACME.example:8443", " acme.example , proxy.local")) {
-            assertEquals("Acme", json.readTree(call("GET", "/api/tenant", host = host).second)["name"].asString(), host)
+            assertEquals(200 to login, call("GET", "/api/tenant", host = host), host)
         }
         val unknown = 404 to """{"error":"Empresa não encontrada."}"""
         for (host in listOf("outro.example", "", null)) assertEquals(unknown, call("GET", "/api/tenant", host = host), host)

@@ -2,7 +2,6 @@ package finance.access.adapters.persistence
 
 import finance.access.application.TenantRepository
 import finance.access.domain.TenantAddress
-import finance.access.domain.TenantLogin
 import finance.shared.adapters.persistence.one
 import finance.shared.web.TrustedIssuers
 import org.springframework.jdbc.core.JdbcTemplate
@@ -25,8 +24,8 @@ class JdbcTenants(private val db: JdbcTemplate) :
     ).firstOrNull()
 
     override fun addresses(): List<TenantAddress> = db.query(
-        "select t.web_host,g.name,t.realm from tenant t join business_group g on g.id=t.group_id where t.suspended_at is null",
-    ) { row, _ -> TenantAddress(row.getString(1), TenantLogin(row.getString(2), row.getString(3))) }
+        "select t.web_host,g.name,t.realm,t.issuer from tenant t join business_group g on g.id=t.group_id where t.suspended_at is null",
+    ) { row, _ -> TenantAddress(row.getString(1), row.getString(2), row.getString(3), row.getString(4)) }
 
     override fun count(): Int = db.one("select count(*) from tenant", Int::class.java)
 }
