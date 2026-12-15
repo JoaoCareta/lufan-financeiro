@@ -1,9 +1,13 @@
 import React, { useEffect } from "react";
-import { accessRole, type Directory, type Person, type PersonEntry, type Screen } from "../domain/administration";
+import { useRead } from "@finance/shared/reads/useRead";
+import { useApi } from "@finance/shared/session/CompanySession";
+import { ReadError } from "@finance/shared/ui/ReadError";
+import { administrationPaths } from "../api";
+import { accessRole, type Directory, type Person, type PersonEntry } from "../domain/administration";
 import type { Administration } from "./useAdministration";
 import { usePeopleSearch } from "./usePeopleSearch";
 
-type Props = { person?: Person; directory: Directory; open: (screen: Screen) => void };
+type Props = { directory: Directory; admin: Administration; version: number };
 
 function AccessIcon({ denied }: Readonly<{ denied: boolean }>) {
   return (
@@ -41,7 +45,16 @@ function EffectiveAccess({ person, directory }: Readonly<{ person: Person; direc
   );
 }
 
-function PersonDetails({ person, directory, open }: Readonly<Props & { person: Person }>) {
+/** A pessoa escolhida na lista, lida à parte: a falha oferece nova tentativa, sem tirar a lista da tela. */
+function PersonDetails({ directory, admin, version }: Readonly<Props>) {
+  const { personId, open } = admin;
+  const { value: person, reload } = useRead<Person>(
+    useApi(),
+    personId ? administrationPaths.person(personId) : null,
+    version,
+  );
+  if (person === "error") return <ReadError message="Cadastro da pessoa indisponível." retry={reload} />;
+  if (!person) return personId && <output>Consultando a pessoa…</output>;
   return (
     <section className="ua-card ua-detail">
       <div className="ua-heading">
@@ -49,7 +62,7 @@ function PersonDetails({ person, directory, open }: Readonly<Props & { person: P
           <h3>{person.name}</h3>
           <small>{[person.login, accessRole(directory, person)].filter(Boolean).join(" · ")}</small>
         </div>
-        <button type="button" onClick={() => open("editPerson")}>
+        <button type="button" onClick={() => open("editPerson", { person })}>
           Editar usuário
         </button>
       </div>
@@ -58,7 +71,7 @@ function PersonDetails({ person, directory, open }: Readonly<Props & { person: P
         <EffectiveAccess person={person} directory={directory} />
       </section>
       <div className="ua-tools">
-        <button type="button" className="ua-danger" onClick={() => open("deletePerson")}>
+        <button type="button" className="ua-danger" onClick={() => open("deletePerson", { person })}>
           Excluir usuário
         </button>
       </div>
@@ -71,14 +84,14 @@ type ListProps = Props & {
   /** Busca recusada pelo servidor: o motivo vem no [nav], no lugar de "Nenhuma pessoa encontrada". */
   refused: boolean;
   nav: React.ReactNode;
+  retry: () => void;
   search: string;
   setSearch: (search: string) => void;
-  select: (id: string) => void;
 };
 
 /** Lista paginada de pessoas, com busca, ao lado do resumo de acesso calculado pelo servidor para a selecionada. */
-function PeopleDirectory({ people, refused, nav, search, setSearch, select, ...props }: Readonly<ListProps>) {
-  const { person, directory } = props;
+function PeopleDirectory({ people, refused, nav, retry, search, setSearch, ...props }: Readonly<ListProps>) {
+  const { admin, directory } = props;
   return (
     <div className="ua-directory">
       <nav className="ua-card ua-person-list" aria-label="Pessoas">
@@ -91,12 +104,12 @@ function PeopleDirectory({ people, refused, nav, search, setSearch, select, ...p
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        {people === "error" && <output>Lista de pessoas indisponível.</output>}
+        {people === "error" && <ReadError message="Lista de pessoas indisponível." retry={retry} />}
         {people === null && <output>Consultando pessoas…</output>}
         {Array.isArray(people) && !people.length && !refused && <p>Nenhuma pessoa encontrada.</p>}
         {Array.isArray(people) &&
           people.map((p) => (
-            <button key={p.id} type="button" aria-pressed={person?.id === p.id} onClick={() => select(p.id)}>
+            <button key={p.id} type="button" aria-pressed={admin.personId === p.id} onClick={() => admin.select(p.id)}>
               <span className="ua-avatar" aria-hidden="true">
                 {p.name.slice(0, 1)}
               </span>
@@ -108,23 +121,13 @@ function PeopleDirectory({ people, refused, nav, search, setSearch, select, ...p
           ))}
         {nav}
       </nav>
-      {person ? <PersonDetails {...props} person={person} /> : <output>Consultando a pessoa…</output>}
+      <PersonDetails {...props} />
     </div>
   );
 }
 
-export function PeopleOverview({
-  directory,
-  admin,
-  person,
-  version,
-}: Readonly<{
-  directory: Directory;
-  admin: Administration;
-  person?: Person;
-  version: number;
-}>) {
-  const { search, setSearch, list } = usePeopleSearch(version);
+export function PeopleOverview({ directory, admin, version }: Readonly<Props>) {
+  const { search, setSearch, nobody, list } = usePeopleSearch(version);
   const first = Array.isArray(list.items) ? list.items[0]?.id : undefined;
   const { personId, setPerson } = admin;
   // Sem pessoa escolhida, a primeira da lista aparece no detalhe. O valor atual decide, não o desta renderização: um
@@ -151,19 +154,19 @@ export function PeopleOverview({
           </button>
         </div>
       </div>
-      {!search && Array.isArray(list.items) && !list.items.length ? (
+      {nobody ? (
         <p>Nenhum usuário cadastrado.</p>
       ) : (
         <PeopleDirectory
           people={list.items}
           refused={list.refusal !== null}
           nav={list.nav}
+          retry={list.reload}
           search={search}
           setSearch={setSearch}
-          person={person}
           directory={directory}
-          open={admin.open}
-          select={admin.select}
+          admin={admin}
+          version={version}
         />
       )}
     </>

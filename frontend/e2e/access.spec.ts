@@ -17,7 +17,7 @@ async function checkHeader(page: Page) {
     await page.setViewportSize({ width, height: 800 });
     const [context, logout, navigation, content] = (
       await Promise.all([
-        banner.locator(".station-context").boundingBox(),
+        banner.locator(".app-context").boundingBox(),
         banner.getByRole("button", { name: "Sair" }).boundingBox(),
         nav.boundingBox(),
         page.getByRole("main").boundingBox(),
@@ -39,7 +39,9 @@ test("o endereço antigo abre o sistema, com a política de segurança da págin
   });
   const response = await page.request.get("/lancamentos");
   expect(response.status()).toBe(200);
-  expect(response.headers()["content-security-policy"]).toContain("connect-src 'self'");
+  expect(response.headers()["content-security-policy"]).toBe(
+    "default-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+  );
   await signIn(page, ACCOUNTS.otherGroup, "/lancamentos");
   await expect(page.getByRole("heading", { level: 1, name: "Permissões" })).toBeVisible();
   await expect(page).toHaveURL((url) => url.pathname === "/" && url.search === "?page=access");

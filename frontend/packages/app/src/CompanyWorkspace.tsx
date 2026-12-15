@@ -5,17 +5,14 @@ import { CompanySessionContext, type CompanySession } from "@finance/shared/sess
 import { allowedRoute, menu, visibleMenu } from "./menu";
 import { toSearch } from "./navigation";
 import { screens } from "./pages";
-import { UnsavedDialog, useUnsavedEdits } from "./ReloadGuard";
+import { UnsavedDialog, type UnsavedEdits } from "./ReloadGuard";
 
-export function StationHeader({
-  controls,
-  children,
-}: Readonly<{ controls: React.ReactNode; children?: React.ReactNode }>) {
+export function AppHeader({ controls, children }: Readonly<{ controls: React.ReactNode; children?: React.ReactNode }>) {
   return (
-    <header className="station-header">
-      <div className="station-bar">
-        <div className="station-identity">
-          <div className="station-brand">
+    <header className="app-header">
+      <div className="app-bar">
+        <div className="app-identity">
+          <div className="app-brand">
             <strong>Lufan Financeiro</strong>
           </div>
           {controls}
@@ -45,12 +42,14 @@ export function CompanyWorkspace({
   session,
   route,
   redirect,
+  edits,
   controls,
 }: Readonly<{
   session: CompanySession;
   route: Route;
   /** Troca a rota pedida pela aberta, inclusive no endereço, sem entrada nova no histórico. */
   redirect: (from: Route, to: Route) => void;
+  edits: UnsavedEdits;
   controls: React.ReactNode;
 }>) {
   const { company, api: rootApi, accountId, navigate } = session;
@@ -66,7 +65,6 @@ export function CompanyWorkspace({
   const entries = visibleMenu(company);
   const page = current?.page;
   const label = menu.find((entry) => entry.page === page)?.label;
-  const edits = useUnsavedEdits();
   const [reloads, setReloads] = useState(0);
   const [asking, setAsking] = useState<Page | null>(null);
   /** A aba aberta remonta e relê tudo; outra aba troca de tela. As duas descartam o que não foi salvo. */
@@ -81,9 +79,9 @@ export function CompanyWorkspace({
   }
   return (
     <CompanySessionContext.Provider value={value}>
-      <StationHeader controls={controls}>
+      <AppHeader controls={controls}>
         {entries.length > 0 && (
-          <nav className="station-nav" aria-label="Menu principal">
+          <nav className="app-nav" aria-label="Menu principal">
             {entries.map((entry) => (
               <button
                 key={entry.page}
@@ -96,7 +94,7 @@ export function CompanyWorkspace({
             ))}
           </nav>
         )}
-      </StationHeader>
+      </AppHeader>
       {asking && <UnsavedDialog leaving={asking !== page} proceed={() => go(asking)} close={() => setAsking(null)} />}
       <main className="workspace-content" key={JSON.stringify(current) + "#" + reloads} {...edits.watch}>
         {page ? <h1>{label}</h1> : <NothingReleased />}

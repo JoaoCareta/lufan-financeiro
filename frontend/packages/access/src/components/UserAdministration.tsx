@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { loaded, useRead } from "@finance/shared/reads/useRead";
+import { useRead } from "@finance/shared/reads/useRead";
 import { useApi } from "@finance/shared/session/CompanySession";
 import { ReadError } from "@finance/shared/ui/ReadError";
 import { StatusLine } from "@finance/shared/ui/StatusLine";
 import { administrationPaths } from "../api";
-import type { Directory, Person } from "../domain/administration";
+import type { Directory } from "../domain/administration";
 import { AccessHistory } from "./AccessHistory";
 import { DeleteConfirmation } from "./DeleteConfirmation";
 import { PeopleOverview } from "./PeopleDirectory";
@@ -20,8 +20,9 @@ function focusFeedback(notice: HTMLDivElement | null) {
   notice?.focus();
 }
 
-function personScreen({ directory, admin, person }: ScreenProps & { person?: Person }) {
+function personScreen({ directory, admin }: ScreenProps) {
   const { screen, busy, open, submit } = admin;
+  const { person } = admin.opened;
   const common = { directory, busy, refusal: admin.refusal("people"), onCancel: () => open("people") };
   if (screen === "newPerson")
     return (
@@ -54,24 +55,19 @@ function personScreen({ directory, admin, person }: ScreenProps & { person?: Per
   return null;
 }
 
-function overviewScreen({ directory, admin, person, version }: Versioned & { person?: Person }) {
+function Overview({ directory, admin, version }: Readonly<Versioned>) {
   if (admin.screen === "history") return <AccessHistory back={() => admin.open("people")} directory={directory} />;
   if (admin.screen === "profiles") return <ProfilesOverview directory={directory} admin={admin} />;
-  return <PeopleOverview directory={directory} admin={admin} person={person} version={version} />;
+  return <PeopleOverview directory={directory} admin={admin} version={version} />;
 }
 
 /** Tela da lista que o erro deixa recarregar: perfis ou pessoas. */
 const listScreen = (screen: string) => (screen.toLowerCase().includes("profile") ? "profiles" : "people");
 
 function AdministrationScreen({ directory, admin, version }: Readonly<Versioned>) {
-  const api = useApi();
-  const detail = useRead<Person>(api, admin.personId ? administrationPaths.person(admin.personId) : null, version);
-  const person = loaded(detail.value) ?? undefined;
-  const profile = directory.profiles.find((p) => p.id === admin.profileId);
   return (
-    personScreen({ directory, admin, person }) ??
-    profileScreen({ directory, admin, profile }) ??
-    overviewScreen({ directory, admin, person, version })
+    personScreen({ directory, admin }) ??
+    profileScreen({ directory, admin }) ?? <Overview directory={directory} admin={admin} version={version} />
   );
 }
 

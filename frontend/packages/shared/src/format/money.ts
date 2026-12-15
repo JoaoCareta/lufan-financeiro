@@ -1,5 +1,3 @@
-import { TYPED_DIGITS } from "../domain/decimal";
-
 /** Casas dos centavos. */
 const CENT_DIGITS = 2;
 
@@ -23,11 +21,5 @@ export function currency(cents: bigint): string {
 /** `R$ 1.234,50`, com o negativo como em [currency]. */
 export const money = (value: string) => currency(minorUnits(value));
 
-/** Texto de um campo em reais: ponto vira vírgula, só dígitos e uma vírgula, no máximo duas casas. */
-export function moneyText(raw: string): string {
-  const [whole, ...rest] = raw
-    .replaceAll(".", ",")
-    .replace(/[^\d,]/g, "")
-    .split(",");
-  return rest.length ? whole + "," + rest.join("").slice(0, TYPED_DIGITS) : whole;
-}
+/** O valor do servidor (`1234.5`) como se escreve num campo em reais (`1234,5`). O que a pessoa digita não passa por aqui. */
+export const amountText = (value: string) => value.replace(".", ",");

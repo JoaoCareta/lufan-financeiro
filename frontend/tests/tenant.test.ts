@@ -112,3 +112,16 @@ test.each([
   await open();
   expect((await screen.findByRole("alert")).textContent).toBe("Login indisponível. Recarregue para tentar novamente.");
 });
+
+/** O Keycloak apaga o token quando o login recusa a renovação; na falha de rede, o token continua lá. */
+test.each([
+  ["sem rede, a tela avisa que volta sozinha", "jwt", /^Sem conexão com o servidor/],
+  ["sessão encerrada, a tela pede para entrar de novo", undefined, /^Entre novamente/],
+])("a renovação falhou: %s", async (_, left, heading) => {
+  identity.updateToken.mockImplementationOnce(() => {
+    identity.token = left;
+    return Promise.reject(undefined as unknown as Error);
+  });
+  await openPage(vi.fn(async (path) => opened(path)) as unknown as typeof fetch);
+  expect(await screen.findByRole("heading", { name: heading })).toBeTruthy();
+});

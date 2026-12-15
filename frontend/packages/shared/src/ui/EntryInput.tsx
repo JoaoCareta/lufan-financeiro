@@ -1,6 +1,6 @@
 import React from "react";
 import { todayIn } from "../format/dates";
-import { moneyText } from "../format/money";
+import { amountText } from "../format/money";
 import { useTimeZone } from "../session/CompanySession";
 import { AmountInput } from "./AmountInput";
 import type { EntryField } from "./entryValues";
@@ -65,7 +65,7 @@ export function EntryInput({ field, stored, invalid, onInvalid }: Readonly<Input
     <label>
       {field.label}
       {field.kind === "money" ? (
-        <AmountInput {...common} defaultValue={moneyText(value)} />
+        <AmountInput {...common} defaultValue={stored ?? amountText(value)} />
       ) : (
         <input {...common} {...bounds} type={type} step={type === "number" ? "1" : undefined} defaultValue={value} />
       )}

@@ -1,21 +1,16 @@
 import React from "react";
-import { moneyText } from "../format/money";
+import { TYPED_PATTERN } from "../domain/decimal";
 
-/** Todo campo em reais: troca ponto por vírgula e corta além de duas casas enquanto a pessoa digita. */
-export function AmountInput(
-  props: Readonly<Omit<React.InputHTMLAttributes<HTMLInputElement>, "type" | "onChange" | "value">>,
-) {
+/** Todo campo em reais. O texto fica como a pessoa escreveu; quem lê o valor é `parseDecimal`, e o que ele não lê é recusado. */
+export function AmountInput(props: Readonly<Omit<React.ComponentProps<"input">, "type">>) {
   return (
     <input
-      pattern="\d+(,\d{1,2})?"
-      title="Use até duas casas decimais, com vírgula"
+      pattern={TYPED_PATTERN}
+      title="Use vírgula nos centavos, como 1.234,56"
       {...props}
       type="text"
       inputMode="decimal"
       autoComplete="off"
-      onChange={(e) => {
-        e.target.value = moneyText(e.target.value);
-      }}
     />
   );
 }

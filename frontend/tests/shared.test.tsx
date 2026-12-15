@@ -15,7 +15,7 @@ import { forgetAllCommands, useIdempotentCommand } from "../packages/shared/src/
 import { hasExtraPlaces, parseDecimal, TYPED_DECIMALS_REFUSAL } from "../packages/shared/src/domain/decimal";
 import { counted, pluralOf } from "../packages/shared/src/domain/plural";
 import { formatDate, formatDateTime, todayIn } from "../packages/shared/src/format/dates";
-import { minorUnits, money, moneyText } from "../packages/shared/src/format/money";
+import { amountText, minorUnits, money } from "../packages/shared/src/format/money";
 import type { Route } from "../packages/shared/src/navigation/routes";
 import { usePagedRead } from "../packages/shared/src/reads/usePagedRead";
 import { useRead } from "../packages/shared/src/reads/useRead";
@@ -26,17 +26,44 @@ import { renderWithCompany } from "./support/renderWithCompany";
 afterEach(() => vi.restoreAllMocks());
 
 describe("decimal", () => {
-  test("aceita vírgula, devolve o texto canônico e respeita 12 inteiros e 2 casas", () => {
-    expect(parseDecimal(" 1,25 ")).toBe("1.25");
-    expect(parseDecimal("7")).toBe("7");
-    expect(parseDecimal("999999999999.99")).toBe("999999999999.99");
-    for (const bad of ["", "1.", ".5", "-1", "1e3", "1.125", "1000000000000", "x1", "1x"])
-      expect(parseDecimal(bad), bad).toBeNull();
+  test("lê o que se digita em português: vírgula nos centavos, ponto só no milhar", () => {
+    const read: [string, string][] = [
+      [" 1,25 ", "1.25"],
+      ["7", "7"],
+      ["0,5", "0.5"],
+      ["1500", "1500"],
+      ["1.500", "1500"],
+      ["1.234,56", "1234.56"],
+      ["12.345.678,9", "12345678.9"],
+      ["999.999.999.999,99", "999999999999.99"],
+      ["999999999999,99", "999999999999.99"],
+      ["R$ 1.234,56", "1234.56"],
+      ["R$\u00a010", "10"],
+    ];
+    for (const [typed, value] of read) expect(parseDecimal(typed), typed).toBe(value);
+  });
+  test("recusa o ambíguo e o malformado, sem adivinhar", () => {
+    const doubtful = [
+      "1.5",
+      "10.50",
+      "0.500",
+      "012.500",
+      "1.23",
+      "1234.567",
+      "1.2345",
+      "1.234.56",
+      "1,234.56",
+      "1.23,4",
+    ];
+    const broken = ["", "1,", ",5", "1.", ".500", "-1", "1e3", "1,125", "1,2,3", "x1", "1x", "US$ 1", "1 R$"];
+    const long = ["1000000000000", "1.000.000.000.000", "1000000000000,00"];
+    for (const bad of [...doubtful, ...broken, ...long]) expect(parseDecimal(bad), bad).toBeNull();
   });
   test("o número bem formado com mais de 2 casas recebe a mesma recusa do servidor", () => {
     expect(TYPED_DECIMALS_REFUSAL).toBe("Informe no máximo 2 casas decimais.");
-    for (const extra of ["0,125", " 1.0001 ", "-0.125", "123456789012.123"]) expect(hasExtraPlaces(extra)).toBe(true);
-    for (const fine of ["0,12", "1", "abc", "1,", "1e-7", "1234567890123.123", "x0.125", "0.125x"])
+    for (const extra of ["0,125", " 1,0001 ", "1.234,567", "123456789012,123"])
+      expect(hasExtraPlaces(extra), extra).toBe(true);
+    for (const fine of ["0,12", "1", "abc", "1,", "1e-7", "1234567890123,123", "x0,125", "0,125x", "1.500", "0.125"])
       expect(hasExtraPlaces(fine), fine).toBe(false);
   });
 });
@@ -68,8 +95,9 @@ describe("dinheiro", () => {
     expect(money("90071992547409.99")).toBe("R$\u00a090.071.992.547.409,99");
     expect(minorUnits("-12.345")).toBe(-1234n);
   });
-  test("o texto em reais corta o sinal de menos e a 3ª casa", () => {
-    expect(["-5", "1.234", "1,2,3", "R$ 10"].map(moneyText)).toEqual(["5", "1,23", "1,23", "10"]);
+  test("o valor do servidor, com ponto nos centavos, vira o texto que o campo aceita de volta", () => {
+    expect(["1234.5", "0.01", "7", ""].map(amountText)).toEqual(["1234,5", "0,01", "7", ""]);
+    for (const value of ["1234.5", "0.01", "1500"]) expect(parseDecimal(amountText(value))).toBe(value);
   });
 });
 

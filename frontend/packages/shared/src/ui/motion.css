@@ -5,7 +5,7 @@
     --motion-control: 140ms ease-out;
   }
 
-  @keyframes station-page-in {
+  @keyframes page-in {
     from {
       opacity: 0.55;
       translate: 0 8px;
@@ -16,7 +16,7 @@
     }
   }
 
-  @keyframes station-panel-in {
+  @keyframes panel-in {
     from {
       opacity: 0.65;
       translate: 0 4px;
@@ -27,7 +27,7 @@
     }
   }
 
-  @keyframes station-feedback-in {
+  @keyframes feedback-in {
     from {
       opacity: 0.55;
     }
@@ -36,7 +36,7 @@
     }
   }
 
-  @keyframes station-nav-in {
+  @keyframes nav-in {
     from {
       scale: 0.4 1;
       opacity: 0.5;
@@ -47,22 +47,22 @@
     }
   }
 
-  .station-nav button[aria-current]::after {
-    animation: station-nav-in 180ms var(--motion-enter);
+  .app-nav button[aria-current]::after {
+    animation: nav-in 180ms var(--motion-enter);
   }
 
   .workspace-content {
-    animation: station-page-in 220ms var(--motion-enter);
+    animation: page-in 220ms var(--motion-enter);
   }
 
   .workspace-status,
   .workspace-content > .company-picker,
   [role="alert"] {
-    animation: station-feedback-in 140ms ease-out;
+    animation: feedback-in 140ms ease-out;
   }
 
   details[open] > :not(summary) {
-    animation: station-panel-in 180ms var(--motion-enter);
+    animation: panel-in 180ms var(--motion-enter);
   }
 
   :where(button, select, input, summary) {

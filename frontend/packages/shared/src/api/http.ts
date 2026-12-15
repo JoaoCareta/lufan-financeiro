@@ -78,6 +78,7 @@ export function apiUrl(path: string): string {
 }
 
 type Session = {
+  /** Rejeita com `ApiError` 401 só quando a sessão acabou; outra falha é passageira, como a de rede. */
   token: () => Promise<string>;
   /** Chamado em 401 e 403: a sessão ou as permissões mudaram e o contexto deve ser relido. */
   onAccessLost: (path: string) => void;
@@ -88,10 +89,10 @@ export function createHttpClient({ token, onAccessLost }: Session): ApiClient {
     let credential: string;
     try {
       credential = await token();
-    } catch {
+    } catch (error) {
       signal?.throwIfAborted();
-      onAccessLost(path);
-      throw new ApiError(Status.UNAUTHORIZED);
+      if (error instanceof ApiError) onAccessLost(path);
+      throw error;
     }
     signal?.throwIfAborted();
     const response = await fetch(apiUrl(path), {

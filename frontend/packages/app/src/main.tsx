@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
 import Keycloak from "keycloak-js";
-import { loadTenant, type Tenant } from "@finance/shared/api/http";
+import { ApiError, loadTenant, Status, type Tenant } from "@finance/shared/api/http";
 import { forgetAllCommands } from "@finance/shared/commands/useIdempotentCommand";
 import "@finance/shared/ui/base.css";
 import "@finance/shared/ui/motion.css";
@@ -17,9 +17,14 @@ const unavailable = () => root.render(<p role="alert">Login indisponível. Recar
 /** O login fica onde o cliente informa (`authUrl`), que pode ser outro endereço que não o da página. */
 function start({ authUrl, realm, clientId }: Tenant) {
   const identity = new Keycloak({ url: authUrl, realm, clientId });
+  /** O Keycloak só apaga o token quando a sessão acabou; com ele lá, a renovação falhou no caminho e a próxima tenta de novo. */
   async function token(): Promise<string> {
-    await identity.updateToken(TOKEN_MIN_VALIDITY_S);
-    if (!identity.token) throw new Error("Sessão sem token");
+    const renewed = await identity.updateToken(TOKEN_MIN_VALIDITY_S).then(
+      () => true,
+      () => false,
+    );
+    if (!identity.token) throw new ApiError(Status.UNAUTHORIZED);
+    if (!renewed) throw new Error("Login fora do ar");
     return identity.token;
   }
   identity

@@ -1,92 +1,9 @@
-import React, { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { ApiError, createHttpClient, Status } from "@finance/shared/api/http";
-import type { components } from "@finance/shared/api/schema";
+import React, { type ReactNode, useState } from "react";
 import type { Company } from "@finance/shared/session/CompanySession";
-import { forgetCompany, rememberCompany, rememberedCompany } from "./companyPreference";
-import { CompanyWorkspace, StationHeader } from "./CompanyWorkspace";
+import { CompanyWorkspace, AppHeader } from "./CompanyWorkspace";
 import { useRoute } from "./navigation";
-
-/** Intervalo da conferência do contexto da sessão, com a aba visível. */
-const CONTEXT_CHECK_MS = 10_000;
-
-type Context = components["schemas"]["WorkContext"];
-
-/** O primeiro acesso sem rede (ou com o servidor fora do ar); a conferência seguinte tenta de novo sozinha. */
-const OFFLINE = "Sem conexão com o servidor. A tela volta sozinha quando a rede voltar.";
-
-/** Falha de rede, ou do servidor fora do ar: passageira, não diz nada sobre o acesso da pessoa (só 401 e 403 dizem). */
-const transient = (error: unknown) =>
-  !(error instanceof ApiError) || (error.status !== Status.UNAUTHORIZED && error.status !== Status.FORBIDDEN);
-
-/**
- * Contexto da pessoa: empresas, permissões e empresa escolhida. 401 e 403 fazem o contexto ser relido, e a
- * cada 10 s com a aba visível, no foco e ao voltar à aba ele é relido para aplicar permissões alteradas.
- */
-function useAccountContext(token: () => Promise<string>) {
-  const [context, setContext] = useState<Context | null>(null);
-  const [selected, setSelected] = useState("");
-  const [generation, setGeneration] = useState(0);
-  const [message, setMessage] = useState("");
-  const api = useMemo(
-    () =>
-      createHttpClient({
-        token,
-        onAccessLost: (path) => {
-          if (path !== "me/context") setGeneration((n) => n + 1);
-        },
-      }),
-    [token],
-  );
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    let pending = false;
-    async function refresh() {
-      if (pending) return;
-      pending = true;
-      // Uma resposta retida no caminho não trava as releituras seguintes: cada uma expira no intervalo da conferência.
-      const request = AbortSignal.any([signal, AbortSignal.timeout(CONTEXT_CHECK_MS)]);
-      try {
-        const next = await api<Context>("me/context", "GET", undefined, request);
-        const current =
-          next.companies.length === 1 ? next.companies[0] : rememberedCompany(next.accountId, next.companies);
-        setSelected(current?.id ?? "");
-        if (!current) forgetCompany(next.accountId);
-        setContext(next);
-        setMessage("");
-      } catch (error) {
-        if (request.aborted) return;
-        // Sem rede, a empresa já aberta continua na tela, com o que a pessoa escolheu ou digitou.
-        const passing = transient(error);
-        setContext((current) => (passing ? current : null));
-        setMessage(passing ? OFFLINE : (error as Error).message);
-      } finally {
-        pending = false;
-      }
-    }
-    const visible = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    void refresh();
-    const timer = window.setInterval(visible, CONTEXT_CHECK_MS);
-    window.addEventListener("focus", visible);
-    document.addEventListener("visibilitychange", visible);
-    return () => {
-      controller.abort();
-      window.clearInterval(timer);
-      window.removeEventListener("focus", visible);
-      document.removeEventListener("visibilitychange", visible);
-    };
-  }, [api, generation]);
-  const choose = useCallback(
-    (id: string) => {
-      setSelected(id);
-      if (context) rememberCompany(context.accountId, context.companies, id);
-    },
-    [context],
-  );
-  return { api, context, selected, choose, message };
-}
+import { UnsavedDialog, useUnsavedEdits } from "./ReloadGuard";
+import { useAccountContext, type Context } from "./useAccountContext";
 
 type Picker = { context: Context; selected: string; choose: (id: string) => void };
 
@@ -141,9 +58,9 @@ function Controls({
 }>) {
   const groupName = (company ?? context?.companies[0])?.groupName;
   return (
-    <div className="station-controls">
+    <div className="app-controls">
       {groupName !== undefined && (
-        <div className="station-context">
+        <div className="app-context">
           <dl>
             <div>
               <dt>Grupo</dt>
@@ -177,32 +94,41 @@ export function AppShell({ token, logout }: Readonly<{ token: () => Promise<stri
   const { api, context, selected, choose, message } = useAccountContext(token);
   const { route, navigate, replace } = useRoute();
   const company = context?.companies.find((c) => c.id === selected);
+  const edits = useUnsavedEdits();
+  /** A empresa escolhida com algo não salvo na tela, à espera da confirmação. */
+  const [asking, setAsking] = useState("");
+  function change(id: string) {
+    edits.forget();
+    choose(id);
+    navigate({ page: "parties" });
+  }
   const picker = context && context.companies.length > 1 && (
     <CompanyPicker
       context={context}
       selected={selected}
-      choose={(id) => {
-        choose(id);
-        navigate({ page: "parties" });
-      }}
+      choose={(id) => (edits.pending() ? setAsking(id) : change(id))}
     />
   );
   const controls = <Controls context={context} company={company} picker={picker} logout={logout} />;
   if (context && company) {
     return (
-      <CompanyWorkspace
-        // Uma permissão alterada remonta a empresa: descarta dados, detalhes e rascunhos, mas mantém a rota.
-        key={context.accountId + "/" + company.id + "/" + JSON.stringify(company.actions)}
-        session={{ company, accountId: context.accountId, api, navigate }}
-        route={route}
-        redirect={replace}
-        controls={controls}
-      />
+      <>
+        {asking && <UnsavedDialog leaving proceed={() => change(asking)} close={() => setAsking("")} />}
+        <CompanyWorkspace
+          // Uma permissão alterada remonta a empresa: descarta dados, detalhes e rascunhos, mas mantém a rota.
+          key={context.accountId + "/" + company.id + "/" + JSON.stringify(company.actions)}
+          session={{ company, accountId: context.accountId, api, navigate }}
+          route={route}
+          redirect={replace}
+          edits={edits}
+          controls={controls}
+        />
+      </>
     );
   }
   return (
     <>
-      <StationHeader controls={controls} />
+      <AppHeader controls={controls} />
       <main className="workspace-content">
         <h1 key={message || (context ? "ready" : "loading")} className="workspace-status">
           {statusText(message, context)}

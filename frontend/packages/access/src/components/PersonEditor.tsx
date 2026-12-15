@@ -88,7 +88,8 @@ export function PersonEditor({
       login: formText(data, "login").trim(),
       email: formText(data, "email").trim(),
       administrator,
-      rules,
+      // O administrador alcança tudo: as regras e o perfil que a tela deixou de mostrar não vão junto.
+      rules: administrator ? [] : rules,
       profileId: administrator ? null : profileId,
       ...(temporaryPassword && { temporaryPassword }),
     });

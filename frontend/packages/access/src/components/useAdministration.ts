@@ -4,7 +4,9 @@ import { saveDirectoryEntry } from "../api";
 import {
   administrationError,
   type DirectoryKind,
+  type Person,
   type PersonInput,
+  type Profile,
   type ProfileInput,
   type Screen,
 } from "../domain/administration";
@@ -15,6 +17,12 @@ type DirectoryCommand = {
   item?: { id: string; revision: number };
   data?: PersonInput | ProfileInput;
 };
+
+/**
+ * O cadastro que o formulário ou a exclusão abriu, como estava na hora. Os valores e a revisão que vão no envio saem dele, da
+ * mesma leitura: uma releitura que chega com o formulário aberto não troca a revisão debaixo dos valores antigos.
+ */
+type Opened = { person?: Person; profile?: Profile };
 
 /** Campo do formulário que a recusa do servidor cita, pelo texto dela (o `name` do campo). */
 const citedFields: [RegExp, string][] = [
@@ -50,7 +58,7 @@ function commandEntry({ mode, item, data }: DirectoryCommand, createId: string) 
 export function useAdministration(api: ApiClient, refresh: () => void) {
   const [screen, setScreen] = useState<Screen>("people");
   const [personId, setPersonId] = useState("");
-  const [profileId, setProfileId] = useState("");
+  const [opened, setOpened] = useState<Opened>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [fault, setFault] = useState(false);
@@ -66,10 +74,11 @@ export function useAdministration(api: ApiClient, refresh: () => void) {
     setMessage("");
     setRefused(null);
   }
-  function open(next: Screen) {
+  function open(next: Screen, item: Opened = {}) {
     if (pending.current) return;
     if (next === "newPerson" || next === "newProfile") createId.current = crypto.randomUUID();
     clear();
+    setOpened(item);
     setScreen(next);
   }
   function select(id: string) {
@@ -121,8 +130,7 @@ export function useAdministration(api: ApiClient, refresh: () => void) {
     screen,
     personId,
     setPerson: setPersonId,
-    profileId,
-    setProfile: setProfileId,
+    opened,
     busy,
     message,
     fault,

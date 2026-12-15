@@ -50,7 +50,7 @@ test("a recusa sem texto do servidor orienta a conferir os dados e a permissão"
 test("sem resposta, os campos ficam travados e o reenvio leva a mesma chave e os mesmos valores", async () => {
   const submit = vi.fn().mockRejectedValueOnce(Error("rede")).mockResolvedValueOnce({});
   const view = form([amount, choice, count], submit);
-  fill("Valor", "10,50");
+  fill("Valor", "1.010,50");
   fill("Conta", "a");
   fill("Parcelas", "3");
   await send();
@@ -58,12 +58,12 @@ test("sem resposta, os campos ficam travados e o reenvio leva a mesma chave e os
   view.unmount();
   form([amount, { ...choice, options: [] }, count], submit);
   expect(screen.getByRole<HTMLFieldSetElement>("group", { name: "Registrar" }).disabled).toBe(true);
-  expect(screen.getByLabelText<HTMLInputElement>("Valor").value).toBe("10,50");
+  expect(screen.getByLabelText<HTMLInputElement>("Valor").value).toBe("1.010,50");
   // A conta saiu das opções entre um envio e outro: o valor enviado continua visível.
   expect(screen.getByLabelText<HTMLSelectElement>("Conta").value).toBe("a");
   await send("Reenviar registrar");
   expect(submit.mock.calls[1]).toEqual(submit.mock.calls[0]);
-  expect(submit.mock.calls[0][1]).toEqual({ amount: "10.50", account: "a", installments: 3 });
+  expect(submit.mock.calls[0][1]).toEqual({ amount: "1010.50", account: "a", installments: 3 });
 });
 
 test("o rascunho guardado em outro formato não volta à tela", () => {
@@ -91,7 +91,9 @@ test("o campo barrado pelo navegador sai como frase da tela, marcado e com o foc
   fill("Valor", "5,");
   expect(screen.queryByText("Valor: informe um valor.")).toBeNull();
   await send();
-  expect(screen.getByText("Valor: informe um valor com até 12 dígitos inteiros e duas casas decimais.")).toBeTruthy();
+  expect(
+    screen.getByText("Valor: informe um valor como 1.234,56, com até 12 dígitos inteiros e duas casas decimais."),
+  ).toBeTruthy();
   fill("Valor", "0");
   fill("Data", "1999-12-31");
   await send();

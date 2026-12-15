@@ -1,13 +1,14 @@
 import { counted } from "@finance/shared/domain/plural";
-import type { Directory, Profile } from "../domain/administration";
+import type { Directory } from "../domain/administration";
 import { DeleteConfirmation } from "./DeleteConfirmation";
 import { ProfileEditor } from "./ProfileEditor";
 import type { Administration } from "./useAdministration";
 
 type ScreenProps = { directory: Directory; admin: Administration };
 
-export function profileScreen({ directory, admin, profile }: ScreenProps & { profile?: Profile }) {
+export function profileScreen({ directory, admin }: ScreenProps) {
   const { screen, busy, open, submit } = admin;
+  const { profile } = admin.opened;
   const common = { directory, busy, refusal: admin.refusal("profiles"), onCancel: () => open("profiles") };
   if (screen === "newProfile")
     return (
@@ -43,10 +44,6 @@ export function profileScreen({ directory, admin, profile }: ScreenProps & { pro
 
 /** Os perfis da empresa, com quem usa cada um. */
 export function ProfilesOverview({ directory, admin }: Readonly<ScreenProps>) {
-  const pick = (next: "editProfile" | "deleteProfile", profile: Profile) => {
-    admin.setProfile(profile.id);
-    admin.open(next);
-  };
   return (
     <>
       <div className="ua-heading">
@@ -74,10 +71,10 @@ export function ProfilesOverview({ directory, admin }: Readonly<ScreenProps>) {
               </small>
             </p>
             <div className="ua-tools">
-              <button type="button" onClick={() => pick("editProfile", profile)}>
+              <button type="button" onClick={() => admin.open("editProfile", { profile })}>
                 Editar perfil
               </button>
-              <button type="button" className="ua-danger" onClick={() => pick("deleteProfile", profile)}>
+              <button type="button" className="ua-danger" onClick={() => admin.open("deleteProfile", { profile })}>
                 Excluir perfil
               </button>
             </div>

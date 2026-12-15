@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { UserAdministration } from "../packages/access/src";
 import { ApiError } from "../packages/shared/src/api/http";
@@ -672,4 +672,147 @@ test("o histórico indisponível oferece nova tentativa", async () => {
   fail = false;
   click("Tentar novamente");
   expect(await screen.findByText("Nenhum registro.")).toBeTruthy();
+});
+
+const puts = (api: Server) => api.mock.calls.filter(([, method]) => method === "PUT");
+
+/** Uma releitura que só responde quando o teste manda. */
+function held() {
+  let release: (value: unknown) => void = () => undefined;
+  const answer = new Promise((done) => (release = done));
+  return { answer, release };
+}
+
+/**
+ * Depois de salvar, a releitura pode demorar. Se os valores antigos saíssem com a revisão nova, a permissão recém-retirada
+ * voltaria sem conflito nenhum. A pessoa só volta a ser editável com a leitura nova; o perfil, que fica na lista, abre como
+ * estava e leva a revisão antiga, que o servidor recusa.
+ */
+test("a pessoa recém-salva só volta a ser editável com os valores e a revisão da leitura nova", async () => {
+  const granted = { ...maria, rules: [{ key: "parties.open", decision: "allow" }] };
+  const reread = held();
+  let saved = false;
+  const api = server({ people: [granted] }, (path, method) => {
+    if (method === "PUT") saved = true;
+    else if (saved && path === "administration/people/p1") return reread.answer;
+  });
+  open(api);
+  await clickWhenReady("Editar usuário");
+  fireEvent.click(box("Consultar"));
+  click("Salvar alterações");
+  await screen.findByText("Alterações confirmadas.");
+  expect(screen.queryByRole("button", { name: /^(Editar|Excluir) usuário$/ })).toBeNull();
+  await act(async () => reread.release({ ...granted, name: "Maria Lima", rules: [], revision: 2 }));
+  click("Editar usuário");
+  expect([field("Nome").value, marked()]).toEqual(["Maria Lima", []]);
+  click("Salvar alterações");
+  await waitFor(() => expect(puts(api)).toHaveLength(2));
+  expect(puts(api)[1][2]).toMatchObject({ name: "Maria Lima", rules: [], revision: 2 });
+});
+
+test("o perfil reaberto logo depois de salvar não leva valores de uma leitura com a revisão de outra", async () => {
+  const writer = { ...reader, rights: ["parties.open", "parties.data.contacts"] };
+  const reread = held();
+  let saved = false;
+  const api = server({ profiles: [writer] }, (path, method) => {
+    if (method === "PUT") saved = true;
+    else if (saved && path === "administration") return reread.answer;
+  });
+  open(api);
+  await clickWhenReady("Gerenciar perfis");
+  click("Editar perfil");
+  fireEvent.click(box("Documentos e contatos"));
+  click("Salvar perfil");
+  await screen.findByText("Alterações confirmadas.");
+  click("Editar perfil");
+  await act(async () => reread.release({ modules, profiles: [{ ...reader, name: "Leitura", revision: 4 }] }));
+  expect([field("Nome do perfil").value, marked()]).toEqual(["Consulta", ["Consultar", "Documentos e contatos"]]);
+  click("Salvar perfil");
+  await waitFor(() => expect(puts(api)).toHaveLength(2));
+  expect(puts(api)[1][2]).toMatchObject({
+    name: "Consulta",
+    rights: writer.rights,
+    revision: 3,
+  });
+});
+
+test("a exclusão do perfil leva a revisão que a tela mostrava quando foi pedida", async () => {
+  const reread = held();
+  let saved = false;
+  const api = server({}, (path, method) => {
+    if (method === "PUT") saved = true;
+    else if (saved && path === "administration") return reread.answer;
+  });
+  open(api);
+  await clickWhenReady("Gerenciar perfis");
+  click("Editar perfil");
+  click("Salvar perfil");
+  await screen.findByText("Alterações confirmadas.");
+  click("Excluir perfil");
+  await act(async () => reread.release({ modules, profiles: [{ ...reader, members: 2, revision: 4 }] }));
+  click("Confirmar exclusão");
+  await waitFor(() => expect(sent(api, "DELETE")[0]).toBe("administration/profiles/pr1?revision=3"));
+});
+
+test("o cadastro que não pôde ser lido avisa e oferece nova tentativa, sem parecer que ainda consulta", async () => {
+  let down = true;
+  const api = server({}, (path) => {
+    if (down && path === "administration/people/p1") throw new ApiError(503);
+  });
+  open(api);
+  expect((await screen.findByRole("alert")).textContent).toContain("Cadastro da pessoa indisponível.");
+  expect(screen.queryByText("Consultando a pessoa…")).toBeNull();
+  down = false;
+  click("Tentar novamente");
+  expect(await screen.findByRole("button", { name: "Editar usuário" })).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a lista que não pôde ser lida oferece nova tentativa, e nenhuma pessoa parece estar em consulta", async () => {
+  let down = true;
+  const api = server({}, (path) => {
+    if (down && path === "administration/people") throw new ApiError(503);
+  });
+  open(api);
+  expect((await screen.findByRole("alert")).textContent).toContain("Lista de pessoas indisponível.");
+  expect(screen.queryByText("Consultando a pessoa…")).toBeNull();
+  down = false;
+  click("Tentar novamente");
+  expect(await screen.findByRole("button", { name: "Editar usuário" })).toBeTruthy();
+});
+
+test("limpar a busca que não achou ninguém mantém o campo e o foco até a lista voltar", async () => {
+  const unfiltered = held();
+  let searched = false;
+  const api = server({}, (path) => {
+    if (path.includes("?q=")) {
+      searched = true;
+      return { items: [], next: null };
+    }
+    if (searched && path === "administration/people") return unfiltered.answer;
+  });
+  open(api);
+  const search = await screen.findByLabelText<HTMLInputElement>("Buscar pessoa");
+  search.focus();
+  fireEvent.change(search, { target: { value: "zz" } });
+  await screen.findByText("Nenhuma pessoa encontrada.");
+  fireEvent.change(search, { target: { value: "" } });
+  const whole = () => api.mock.calls.filter(([path]) => path === "administration/people").length;
+  expect(screen.queryByText("Nenhum usuário cadastrado.")).toBeNull();
+  await waitFor(() => expect(whole()).toBe(2));
+  expect(screen.queryByText("Nenhum usuário cadastrado.")).toBeNull();
+  expect(document.activeElement).toBe(search);
+  await act(async () => unfiltered.release({ items: [maria], next: null }));
+  expect(screen.getByRole("button", { name: /Maria/, pressed: true })).toBeTruthy();
+  expect(document.activeElement).toBe(search);
+});
+
+test("quem passa a administrador não leva as regras pessoais que a tela deixou de mostrar", async () => {
+  const api = server({ people: [{ ...maria, rules: [{ key: "parties.open", decision: "allow" }] }] });
+  open(api);
+  await clickWhenReady("Editar usuário");
+  fill("Tipo de acesso", "admin");
+  click("Salvar alterações");
+  await screen.findByText("Alterações confirmadas.");
+  expect(sent(api, "PUT")[2]).toMatchObject({ administrator: true, rules: [], profileId: null });
 });

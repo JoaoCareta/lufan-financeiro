@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { AppShell } from "../packages/app/src/AppShell";
+import { ApiError } from "../packages/shared/src/api/http";
 
 const company = {
   id: "matriz",
@@ -150,4 +151,44 @@ test("com a aba escondida a conferência espera; ao voltar, ela acontece", async
   view.unmount();
   vi.advanceTimersByTime(20_000);
   expect(reads()).toBe(3);
+});
+
+/**
+ * A renovação do token passa pelo login, que pode estar fora do ar com o servidor de pé. Isso não diz nada sobre a sessão:
+ * só o login que encerrou a sessão (401) fecha a empresa.
+ */
+test("a renovação do token que falha pela rede mantém a empresa e o que foi digitado; a sessão encerrada fecha", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string) => (path === "/api/me/context" ? context([company]) : Response.json(directory))),
+  );
+  const token = vi.fn(async () => "jwt");
+  render(<AppShell token={token} logout={() => {}} />);
+  await typeDraft();
+  token.mockRejectedValue(new Error("Login fora do ar"));
+  await focus();
+  expect(draft()).toBe("Miguel");
+  fireEvent.change(screen.getByLabelText("Login"), { target: { value: "miguel" } });
+  fireEvent.submit(screen.getByLabelText("Nome"));
+  expect((await screen.findByRole("alert")).textContent).toContain("O servidor não confirmou a operação.");
+  expect(draft()).toBe("Miguel");
+  token.mockRejectedValue(new ApiError(401));
+  await focus();
+  expect(await screen.findByText("Entre novamente.")).toBeTruthy();
+  expect(draft()).toBeUndefined();
+});
+
+test("trocar a empresa em outra aba do navegador não troca a desta nem apaga o que foi digitado", async () => {
+  const other = { ...company, id: "filial", name: "Filial" };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string) => (path === "/api/me/context" ? context([company, other]) : Response.json(directory))),
+  );
+  localStorage.setItem("finance.company.a", "matriz");
+  shell();
+  await typeDraft();
+  localStorage.setItem("finance.company.a", "filial");
+  await focus();
+  expect(screen.getByLabelText<HTMLSelectElement>("Trocar empresa").value).toBe("matriz");
+  expect(draft()).toBe("Miguel");
 });

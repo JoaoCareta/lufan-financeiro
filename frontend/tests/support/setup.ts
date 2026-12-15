@@ -3,7 +3,7 @@ import { afterEach, vi } from "vitest";
 
 /**
  * Nenhuma tela testada espera relógio: um findBy só aguarda trabalho de CPU (respostas simuladas, que resolvem na hora, e
- * renderização), às vezes em cadeia, como a OS que só depois de aberta pede o custeio. Com a máquina carregada esse
+ * renderização), às vezes em cadeia, como o cadastro que só é lido depois da lista de pessoas. Com a máquina carregada esse
  * trabalho fica dez vezes mais lento e passa de 1 s, o padrão; 5 s cobre isso com folga e cabe no limite do teste.
  */
 configure({ asyncUtilTimeout: 5000 });

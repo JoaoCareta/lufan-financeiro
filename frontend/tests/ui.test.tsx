@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { AppShell } from "../packages/app/src/AppShell";
 import { allowedRoute, visibleMenu } from "../packages/app/src/menu";
 import { screens } from "../packages/app/src/pages";
+import { ApiError } from "../packages/shared/src/api/http";
 import type { Company } from "../packages/shared/src/session/CompanySession";
 import { checkNotNull } from "./support/checkNotNull";
 
@@ -100,9 +101,9 @@ test("um valor adulterado no navegador não escolhe empresa", async () => {
   expect(localStorage.getItem("finance.company.a")).toBeNull();
 });
 
-test("entrada indisponível e conta suspensa não mostram empresa nenhuma", async () => {
+test("sessão encerrada e conta suspensa não mostram empresa nenhuma", async () => {
   const token = vi.fn(async () => "jwt");
-  token.mockRejectedValueOnce(Error());
+  token.mockRejectedValueOnce(new ApiError(401));
   const app = render(<AppShell token={token} logout={() => {}} />);
   expect(await screen.findByText("Entre novamente.")).toBeTruthy();
   app.unmount();

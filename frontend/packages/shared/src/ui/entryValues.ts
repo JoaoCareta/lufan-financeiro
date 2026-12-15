@@ -1,6 +1,6 @@
 import { hasExtraPlaces, parseDecimal, TYPED_DECIMALS_REFUSAL } from "../domain/decimal";
 import { formatDate } from "../format/dates";
-import { moneyText } from "../format/money";
+import { amountText } from "../format/money";
 
 /**
  * Campo de formulário com a conversão central: `integer` vira número, `money` vira o decimal canônico (o contrato usa texto
@@ -37,9 +37,9 @@ export function decimalRefusal(fields: EntryField[], raw: Raw): EntryRefusal | n
     if (decimal === null)
       return hasExtraPlaces(text)
         ? { name: field.name, text: TYPED_DECIMALS_REFUSAL }
-        : refusal(field, "informe um valor com até 12 dígitos inteiros e duas casas decimais.");
+        : refusal(field, "informe um valor como 1.234,56, com até 12 dígitos inteiros e duas casas decimais.");
     if (field.min !== undefined && Number(decimal) < Number(field.min))
-      return refusal(field, "informe um valor a partir de " + moneyText(field.min) + ".");
+      return refusal(field, "informe um valor a partir de " + amountText(field.min) + ".");
   }
   return null;
 }
