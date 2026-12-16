@@ -29,11 +29,8 @@ value class Reason private constructor(val text: String) {
     }
 }
 
-/** Limites de texto e de escala decimal comuns aos contratos e às colunas do banco. */
+/** Limites comuns aos contratos e às colunas do banco. */
 object Limits {
-    /** Nome de um cadastro ou da pessoa na auditoria, VARCHAR(160). */
-    const val NAME = 160
-
     /** Casas de qualquer decimal que uma pessoa digita. */
     const val TYPED_SCALE = 2
 }
