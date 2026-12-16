@@ -17,6 +17,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.ByteBuffer
 import java.nio.file.Files
+import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.Flow
 
@@ -29,7 +30,7 @@ private const val ORIGIN = "http://directory.example"
  * o pedido passaria do limite. Quem prova o pedido pela rede, ao Keycloak, é a jornada `user-administration.spec.ts`.
  */
 class DirectoryFixture : AutoCloseable {
-    class Call(val line: String, val bearer: String?, val body: String)
+    class Call(val line: String, val bearer: String?, val body: String, val limit: Duration?)
 
     val issuer = "https://login.example/realms/grupo"
     val account: UUID = UUID(0, 1)
@@ -48,7 +49,7 @@ class DirectoryFixture : AutoCloseable {
         if (Thread.interrupted()) throw InterruptedException()
         if (!online) throw ConnectException()
         val line = "${request.method()} ${request.uri().toString().removePrefix(ORIGIN)}"
-        calls += Call(line, request.headers().firstValue("Authorization").orElse(null), text(request))
+        calls += Call(line, request.headers().firstValue("Authorization").orElse(null), text(request), request.timeout().orElse(null))
         val (status, reply, location) = if (line.endsWith("/token")) Triple(token.first, token.second, null) else users(request.method())
         val headers = HttpHeaders.of(location?.let { mapOf("Location" to listOf(it)) }.orEmpty()) { _, _ -> true }
         return mock(HttpResponse::class.java).also {
