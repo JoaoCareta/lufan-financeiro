@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import type { AccessModule } from "../packages/access/src/domain/administration";
 import {
@@ -27,21 +29,18 @@ const names: HistoryNames = {
   modules,
 };
 
-/** As chaves de `AuditAction` e de `AuditedOperation` do servidor. */
+/** As chaves do enum [name], lidas do código do servidor: a operação nova sem rótulo apareceria crua para o administrador. */
+function serverKeys(file: string, name: string) {
+  const source = readFileSync(resolve(__dirname, "../../platform", file), "utf8");
+  const body = source.split(`enum class ${name}(`)[1]?.split("\n}")[0] ?? "";
+  const keys = [...body.matchAll(/(?<=^\s*\w+\(")[^"]+(?="\))/gm)].map(String);
+  if (!keys.length) throw new Error(`Nenhuma chave de ${name} em ${file}`);
+  return keys;
+}
+
 const audited = [
-  "account.create",
-  "account.update",
-  "account.remove",
-  "account.password.reset",
-  "admin.grant",
-  "admin.revoke",
-  "profile.create",
-  "profile.update",
-  "profile.remove",
-  "access.rule",
-  "access.profile",
-  "context.read",
-  "parties.deactivate",
+  ...serverKeys("access/src/main/kotlin/finance/access/domain/AuditAction.kt", "AuditAction"),
+  ...serverKeys("access-api/src/main/kotlin/finance/access/api/Authorization.kt", "AuditedOperation"),
 ];
 
 describe("rótulo do histórico", () => {
