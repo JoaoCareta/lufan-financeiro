@@ -103,6 +103,12 @@ class TestInventoryTest(unittest.TestCase):
             "unit|finance.PartyTest#lists",
         ])
 
+    def test_update_moves_the_class_that_changed_suite(self):
+        source = "finance/app/src/test/kotlin/finance/PartyTest.kt"
+        self.files[source] = SOURCE.replace("unit", "architecture")
+        self.save()
+        self.assertEqual(updated(self.root), sorted(INVENTORY.replace("unit|", "architecture|").splitlines()))
+
     def test_update_keeps_a_test_skipped_in_this_run(self):
         self.files[REPORT] = GRADLE.replace(
             'name="lists()" classname="finance.PartyTest"/>', 'name="lists()" classname="finance.PartyTest"><skipped/></testcase>')
