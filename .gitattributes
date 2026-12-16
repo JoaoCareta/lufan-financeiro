@@ -5,3 +5,5 @@ gradlew text eol=lf
 *.pdf binary
 .githooks/* text eol=lf
 *.sh text eol=lf
+# Gerado por npm run api:types, sempre com \n: sem isto, o arquivo aparece alterado no Windows depois de cada verificação.
+frontend/packages/shared/src/api/schema.d.ts text eol=lf
