@@ -10,6 +10,7 @@ import finance.access.domain.personHistory
 import finance.access.domain.personId
 import finance.access.domain.replayedCreation
 import finance.access.domain.requireRevision
+import finance.access.domain.requireRoleKept
 import finance.shared.kernel.Actor
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.notFound
@@ -50,6 +51,7 @@ class PersonAdministrationService(
         input.validate()
         val prior = gate.person(company, id)
         requireRevision(prior.revision, input.revision)
+        prior.requireRoleKept(input, { identity.owns(actor, id) }) { policies.administrators(listOf(company)) }
         input.validateRequirements(rights(company, input.profileId), grants(prior.rules, rights(company, prior.profileId)))
         val change = IdentityChange(prior, input)
         identity.save(actor, company, prior, change)

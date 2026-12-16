@@ -142,6 +142,9 @@ class AccessFixture {
         override fun companiesOf(account: UUID) = held.keys.filter { it.second == account }.map { it.first }
 
         override fun administratorAnywhere(account: UUID) = held.any { it.key.second == account && it.value.administrator }
+
+        override fun administrators(companies: Collection<CompanyId>) = held.filter { it.value.administrator }.keys
+            .filter { it.first in companies }.groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
     }
 
     private val profiles = object : ProfileRepository {

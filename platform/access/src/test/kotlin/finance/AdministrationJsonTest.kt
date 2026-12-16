@@ -66,11 +66,16 @@ class AdministrationJsonTest {
     }
 
     @Test fun peopleTravelWithTheirRoleProfileAndEffectiveAccess() {
-        val effective = listOf(EffectiveModule("parties", Shown.Granted(listOf("Consultar"))))
+        val effective = listOf(
+            EffectiveModule("parties", Shown.Granted(listOf("Consultar"))),
+            EffectiveModule("admin", Shown.Granted(emptyList())),
+        )
         val person = AdminPerson(uuid(4), "Ana", "ana", true, 2, listOf(open), effective, uuid(3), "ana@x.example")
         assertEquals(
             """{"id":"${uuid(4)}","name":"Ana","login":"ana","administrator":true,"revision":2,""" +
-                """"rules":[{"key":"parties.open","decision":"allow"}],"effective":[{"moduleId":"parties","access":"Consultar"}],""" +
+                """"rules":[{"key":"parties.open","decision":"allow"}],""" +
+                """"effective":[{"moduleId":"parties","access":"Consultar","granted":true},""" +
+                """{"moduleId":"admin","access":"Sem acesso","granted":false}],""" +
                 """"profileId":"${uuid(3)}","email":"ana@x.example"}""",
             json.writeValueAsString(person),
         )

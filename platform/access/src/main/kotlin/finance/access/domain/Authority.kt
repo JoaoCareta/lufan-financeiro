@@ -8,8 +8,13 @@ import finance.shared.kernel.Shown
 import finance.shared.kernel.forbidden
 import java.util.UUID
 
-/** Resumo de um módulo para o cadastro da pessoa: as ações que valem, ou nenhuma; o texto é escrito na web. */
-data class EffectiveModule(val moduleId: String, val access: Shown.Granted)
+/**
+ * Resumo de um módulo para o cadastro da pessoa: as ações que valem, ou nenhuma; o texto é escrito na web. A tela sabe se há
+ * acesso por [granted], sem comparar o texto.
+ */
+data class EffectiveModule(val moduleId: String, val access: Shown.Granted) {
+    val granted get() = access.actions.isNotEmpty()
+}
 
 /**
  * O que uma conta alcança numa empresa.

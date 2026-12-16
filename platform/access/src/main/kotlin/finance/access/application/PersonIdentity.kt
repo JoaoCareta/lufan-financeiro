@@ -3,6 +3,7 @@ package finance.access.application
 import finance.access.domain.AdminPerson
 import finance.access.domain.IdentityChange
 import finance.access.domain.PersonInput
+import finance.access.domain.requireAnotherAdministrator
 import finance.access.domain.requireFreeLogin
 import finance.shared.kernel.Actor
 import finance.shared.kernel.CompanyId
@@ -34,7 +35,7 @@ class PersonIdentity(
         if (change.none) return
         val id = prior.id
         requireAdminEverywhere(actor, id)
-        change.requireOwner({ authorities.account(actor)?.id == id }) { policies.administratorAnywhere(id) }
+        change.requireOwner({ owns(actor, id) }) { policies.administratorAnywhere(id) }
         requireFreeLogin(accounts.loginTaken(accounts.identity(id).issuer, change.login, id))
         accounts.rename(id, change)
         policies.advanceOthers(company, id)
@@ -44,8 +45,12 @@ class PersonIdentity(
         if (!change.none) directory.update(accounts.identity(id), change)
     }
 
+    /** Se a conta de quem chama é a da própria pessoa. */
+    fun owns(actor: Actor, id: UUID) = authorities.account(actor)?.id == id
+
     fun remove(actor: Actor, id: UUID) {
         requireAdminEverywhere(actor, id)
+        requireAnotherAdministrator(id, policies.administrators(policies.companiesOf(id)))
         accounts.remove(id)
     }
 

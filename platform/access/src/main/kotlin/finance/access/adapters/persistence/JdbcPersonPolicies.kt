@@ -4,6 +4,7 @@ import finance.access.application.PersonPolicyRepository
 import finance.access.domain.PersonInput
 import finance.access.domain.PersonRule
 import finance.shared.adapters.persistence.one
+import finance.shared.adapters.persistence.placeholders
 import finance.shared.kernel.CompanyId
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
@@ -51,4 +52,10 @@ class JdbcPersonPolicies(private val db: JdbcTemplate) : PersonPolicyRepository 
 
     override fun administratorAnywhere(account: UUID) =
         db.one("select count(*) from user_policy where account_id=? and administrator", Int::class.java, account) > 0
+
+    override fun administrators(companies: Collection<CompanyId>): Map<CompanyId, Set<UUID>> = db.query(
+        "select company_id,account_id from user_policy where administrator and company_id in (${placeholders(companies)})",
+        { row, _ -> CompanyId(row.getString(1)) to row.getObject(2, UUID::class.java) },
+        *companies.map { it.value }.toTypedArray(),
+    ).groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }
 }

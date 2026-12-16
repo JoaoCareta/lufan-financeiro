@@ -7,6 +7,7 @@ import finance.access.domain.ProfileInput
 import finance.access.domain.personId
 import finance.shared.kernel.DomainError
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -124,11 +125,35 @@ class PersonAdministrationTest {
 
     @Test fun anAdministratorChangesTheirOwnSignInButNotAnotherAdministrators() {
         access.person(anaId, "ana", listOf(matriz), administrator = true)
-        val refusal = conflict { update(anaId, PersonInput("Ana", revision = 1, temporaryPassword = password)) }
+        val takeover = PersonInput("Ana", administrator = true, revision = 1, temporaryPassword = password)
+        val refusal = conflict { update(anaId, takeover) }
         assertEquals("Um administrador não redefine a senha de outro administrador", refusal)
         val own = PersonInput("Chefe", "chefe.novo", true, revision = 1, temporaryPassword = password)
         assertEquals("chefe.novo" to 2, with(update(bossId, own)) { login to revision })
         assertTrue("account.password.reset matriz/$bossId allowed Administração de acessos" in access.trail)
+    }
+
+    /** Rebaixar outro administrador abriria caminho para, na edição seguinte, trocar a senha dele: só ele larga o papel. */
+    @Test fun onlyTheOwnerDropsTheAdministratorRoleAndNeverTheLastOne() {
+        access.person(anaId, "ana", listOf(matriz), administrator = true)
+        val refusal = conflict { update(anaId, PersonInput("Ana", revision = 1)) }
+        assertEquals("Um administrador não tira o papel de outro administrador", refusal)
+        assertEquals(setOf(lock), access.journal.toSet())
+        assertFalse(update(bossId, PersonInput("Chefe", revision = 1)).administrator)
+        // O chefe ainda administra a filial, sozinho: lá ele não larga o papel.
+        val last = conflict { access.people.updatePerson(boss, filial, bossId, PersonInput("Chefe", revision = 1)) }
+        assertEquals("A empresa precisa de ao menos um administrador", last)
+        assertTrue(access.held.getValue(filial to bossId).administrator)
+    }
+
+    @Test fun theLastAdministratorOfAnyCompanyIsNotRemovedEvenByThemselves() {
+        access.person(anaId, "ana", listOf(matriz), administrator = true)
+        val last = conflict { access.people.deletePerson(boss, matriz, bossId, 1) }
+        assertEquals("A empresa precisa de ao menos um administrador", last)
+        assertEquals(listOf(lock), access.journal)
+        access.held[filial to anaId] = AccessFixture.Policy(true, null, emptyList())
+        access.people.deletePerson(boss, matriz, bossId, 1)
+        assertEquals(setOf(matriz to anaId, filial to anaId), access.held.keys)
     }
 
     @Test fun aDirectoryRefusalReachesTheCallerToUndoTheTransaction() {

@@ -126,5 +126,6 @@ class AuthorityTest {
             listOf(listOf("Consultar", "Cadastrar e alterar"), listOf("Administrar usuários")),
             administrator.summary().map { it.access.actions },
         )
+        assertEquals(listOf(true, false), contactless.summary().map { it.granted })
     }
 }

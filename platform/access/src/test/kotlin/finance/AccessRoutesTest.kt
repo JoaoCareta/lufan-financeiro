@@ -130,6 +130,7 @@ class AccessRoutesTest {
         val person = ok("POST", "$administration/people", body)
         val fields = setOf("id", "name", "login", "email", "administrator", "profileId", "rules", "effective", "revision")
         assertEquals(fields, person.fields())
+        assertEquals(setOf("moduleId", "access", "granted"), person["effective"][0].fields())
         assertEquals("Consultar", person["effective"][0]["access"].asString())
         val path = "$administration/people/${person["id"].asString()}"
         assertEquals(person, ok("GET", path))
