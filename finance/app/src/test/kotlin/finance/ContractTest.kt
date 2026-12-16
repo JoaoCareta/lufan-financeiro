@@ -3,6 +3,7 @@ package finance
 import com.fasterxml.jackson.annotation.JsonProperty
 import finance.harness.RepoFiles
 import finance.portrait.routes
+import finance.shared.web.PUBLIC_ROUTES
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -62,8 +63,10 @@ class ContractTest @Autowired constructor(
         for ((route, form) in forms) assertSameFields(route, form, bodies.getValue(route))
     }
 
+    private fun resolved(node: JsonNode) = node["\$ref"]?.let { contract.at(it.stringValue().removePrefix("#")) } ?: node
+
     private fun assertSameFields(where: String, schema: JsonNode, type: KType) {
-        val form = schema["\$ref"]?.let { contract.at(it.stringValue().removePrefix("#")) } ?: schema
+        val form = resolved(schema)
         if (form.has("items")) return assertSameFields(where, form["items"], checkNotNull(type.arguments.single().type))
         val fields = form["properties"]
             ?: return assertNotEquals("object", form.path("type").asString("object"), "$where: o esquema não diz os campos de $type")
@@ -86,27 +89,33 @@ class ContractTest @Autowired constructor(
     private fun required(field: KParameter) = !field.isOptional &&
         (!field.type.isMarkedNullable || field.findAnnotation<JsonProperty>()?.required == true)
 
-    /** Estas rotas declaram só as respostas que produzem. */
+    /** Estas rotas declaram só as respostas que produzem, e toda a que pede login, a recusa do token e a falta do login. */
     @Test fun declaredResponsesAreTheOnesTheRoutesProduce() {
         fun codes(path: String) = contract["paths"][path]["get"]["responses"].propertyNames().toSet()
         assertEquals(setOf("200", "404"), codes("/api/tenant"))
-        assertEquals(setOf("200", "401", "403"), codes("/api/me/context"))
+        assertEquals(setOf("200", "401", "403", "503"), codes("/api/me/context"))
         assertEquals(setOf("200", "503"), codes("/api/ready"))
-        assertEquals(setOf("200", "401"), codes("/api/ready/detail"))
+        assertEquals(setOf("200", "401", "503"), codes("/api/ready/detail"))
+        val silent = contract["paths"].properties().filter { (path, _) -> path !in PUBLIC_ROUTES }.flatMap { (path, operations) ->
+            operations.properties().filter { (_, it) -> !it["responses"].propertyNames().containsAll(listOf("401", "503")) }
+                .map { (method, _) -> "$method $path" }
+        }
+        assertEquals(emptyList<String>(), silent)
     }
 
     /** A tela lê a mensagem de todo erro no mesmo corpo. Só a prontidão é diferente: o 503 dela é a própria resposta. */
     @Test fun everyErrorHasTheSameBody() {
+        val schema = "/content/application~1json/schema/\$ref"
         val bodies = contract["paths"].properties().flatMap { (path, operations) ->
             operations.properties().flatMap { (method, operation) ->
                 operation["responses"].properties().filter { (code, _) -> code in listOf("400", "404", "409", "503") }
-                    .map { (code, response) -> "$method $path $code" to response.at("/content/application~1json/schema/\$ref").asString() }
+                    .map { (code, response) -> "$method $path $code" to resolved(response).at(schema).asString() }
             }
         }
         assertTrue(bodies.isNotEmpty())
         assertEquals(
             listOf("get /api/ready 503" to "#/components/schemas/Readiness"),
-            bodies.filter { (_, schema) -> schema != "#/components/schemas/ErrorBody" },
+            bodies.filter { (_, body) -> body != "#/components/schemas/ErrorBody" },
         )
     }
 

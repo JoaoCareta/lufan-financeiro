@@ -50,7 +50,8 @@
             "description": "Operação concluída",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReadinessDetail"}}}
           },
-          "401": {"description": "Credencial inválida"}
+          "401": {"description": "Credencial inválida"},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
     },
@@ -64,7 +65,8 @@
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkContext"}}}
           },
           "401": {"description": "Credencial inválida"},
-          "403": {"description": "Conta sem acesso"}
+          "403": {"description": "Conta sem acesso"},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
     },
@@ -78,7 +80,8 @@
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DirectoryView"}}}
           },
           "401": {"description": "Credencial inválida"},
-          "403": {"description": "Exige administrador da empresa"}
+          "403": {"description": "Exige administrador da empresa"},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
     },
@@ -95,7 +98,8 @@
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AuditPage"}}}
           },
           "401": {"description": "Credencial inválida"},
-          "403": {"description": "Exige administrador da empresa"}
+          "403": {"description": "Exige administrador da empresa"},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
     },
@@ -114,7 +118,8 @@
           },
           "400": {"description": "Busca ou página inválida", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
           "401": {"description": "Credencial inválida"},
-          "403": {"description": "Exige administrador da empresa"}
+          "403": {"description": "Exige administrador da empresa"},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       },
       "post": {
@@ -133,7 +138,7 @@
           "401": {"description": "Credencial inválida"},
           "403": {"description": "Exige administrador da empresa"},
           "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
-          "503": {"description": "Diretório de identidade indisponível", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
     },
@@ -151,7 +156,8 @@
           },
           "401": {"description": "Credencial inválida"},
           "403": {"description": "Exige administrador da empresa"},
-          "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+          "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       },
       "put": {
@@ -174,7 +180,7 @@
           "403": {"description": "Exige administrador da empresa. Alterar nome, login ou senha exige administração em todas as empresas da conta."},
           "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
           "409": {"description": "Revisão desatualizada, cadastro conflitante, conta ou papel de outro administrador, ou a empresa ficaria sem administrador", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
-          "503": {"description": "Diretório de identidade indisponível", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       },
       "delete": {
@@ -191,7 +197,7 @@
           "403": {"description": "Exige administrador da empresa"},
           "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
           "409": {"description": "Revisão desatualizada, ou uma empresa ficaria sem administrador", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
-          "503": {"description": "Diretório de identidade indisponível", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
     },
@@ -211,7 +217,8 @@
           "400": {"description": "Dados inválidos", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
           "401": {"description": "Credencial inválida"},
           "403": {"description": "Exige administrador da empresa"},
-          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
     },
@@ -235,7 +242,8 @@
           "401": {"description": "Credencial inválida"},
           "403": {"description": "Exige administrador da empresa"},
           "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
-          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       },
       "delete": {
@@ -251,7 +259,8 @@
           "401": {"description": "Credencial inválida"},
           "403": {"description": "Exige administrador da empresa"},
           "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
-          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
     },
@@ -276,7 +285,8 @@
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
           },
           "401": {"description": "Credencial inválida"},
-          "403": {"description": "Exige consultar parceiros"}
+          "403": {"description": "Exige consultar parceiros"},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       },
       "post": {
@@ -303,7 +313,8 @@
           "409": {
             "description": "Documento de outro parceiro da empresa, ou pedido já usado com outros dados",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
-          }
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
     },
@@ -329,7 +340,8 @@
           "404": {
             "description": "Parceiro não encontrado na empresa",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
-          }
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       },
       "put": {
@@ -361,12 +373,19 @@
           "409": {
             "description": "Revisão desatualizada, ou documento de outro parceiro da empresa",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
-          }
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
     }
   },
   "components": {
+    "responses": {
+      "LoginUnavailable": {
+        "description": "Login fora de alcance: sem ele não dá para conferir o token nem gravar uma pessoa",
+        "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+      }
+    },
     "securitySchemes": {
       "bearer": {
         "type": "http",

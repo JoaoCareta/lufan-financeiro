@@ -59,7 +59,15 @@ class TenantAuthentication(private val issuers: TrustedIssuers) : Authentication
                     JwtClaimValidator<List<String>?>(JwtClaimNames.AUD, ::forFinance),
                 ),
             )
-            ProviderManager(JwtAuthenticationProvider(decoder))
+            val login = ProviderManager(JwtAuthenticationProvider(decoder))
+            AuthenticationManager { token ->
+                try {
+                    login.authenticate(token)
+                } catch (outage: AuthenticationServiceException) {
+                    // A falha original nem sempre diz de que login é, e quem opera precisa saber.
+                    throw AuthenticationServiceException("$jwks: ${outage.message}", outage)
+                }
+            }
         }
     }
 

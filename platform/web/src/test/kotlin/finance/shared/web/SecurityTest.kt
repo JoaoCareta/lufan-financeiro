@@ -4,14 +4,18 @@ import finance.shared.web.TestLogin.Companion.token
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Import
@@ -34,14 +38,17 @@ private const val SECRET = "detalhe interno"
  * O 401 encerra a sessão na tela e leva junto o que a pessoa digitou, então só o token recusado pode recebê-lo.
  */
 @Tag("unit")
+@ExtendWith(OutputCaptureExtension::class)
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, classes = [SecurityTest.Api::class])
 class SecurityTest @Autowired constructor(@param:Value("\${local.server.port}") private val port: Int) {
-    @Test fun theLoginOutOfReachIsAnOutageAndNotTheEndOfTheSession() {
+    /** A falha original não diz de que login é ("Malformed Jwk set"): o aviso no log leva o endereço das chaves. */
+    @Test fun theLoginOutOfReachIsAnOutageAndNotTheEndOfTheSession(output: CapturedOutput) {
         for (login in listOf("mudo", "lento", "com-erro", "fechado")) {
             val response = get("/api/probe", token(REALMS + login))
             assertEquals(503, response.statusCode(), login)
             assertEquals("""{"error":"O login não respondeu. Tente de novo em instantes."}""", response.body(), login)
             assertEquals("application/json;charset=UTF-8", response.headers().firstValue("Content-Type").get(), login)
+            assertTrue("Login fora de alcance: ${Api().issuers().jwks(REALMS + login)}: " in output.out, login)
         }
     }
 

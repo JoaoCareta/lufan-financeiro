@@ -127,6 +127,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         put?: never;
@@ -177,6 +178,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         put?: never;
@@ -229,6 +231,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         put?: never;
@@ -284,6 +287,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         put?: never;
@@ -350,6 +354,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         put?: never;
@@ -410,15 +415,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorBody"];
                     };
                 };
-                /** @description Diretório de identidade indisponível */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorBody"];
-                    };
-                };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         delete?: never;
@@ -479,6 +476,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorBody"];
                     };
                 };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         /** Editar pessoa pela revisão do cadastro */
@@ -548,15 +546,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorBody"];
                     };
                 };
-                /** @description Diretório de identidade indisponível */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorBody"];
-                    };
-                };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         post?: never;
@@ -624,15 +614,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorBody"];
                     };
                 };
-                /** @description Diretório de identidade indisponível */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["ErrorBody"];
-                    };
-                };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         options?: never;
@@ -706,6 +688,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorBody"];
                     };
                 };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         delete?: never;
@@ -789,6 +772,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorBody"];
                     };
                 };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         post?: never;
@@ -856,6 +840,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorBody"];
                     };
                 };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         options?: never;
@@ -926,6 +911,7 @@ export interface paths {
                     };
                     content?: never;
                 };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         put?: never;
@@ -989,6 +975,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorBody"];
                     };
                 };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         delete?: never;
@@ -1061,6 +1048,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorBody"];
                     };
                 };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         /**
@@ -1133,6 +1121,7 @@ export interface paths {
                         "application/json": components["schemas"]["ErrorBody"];
                     };
                 };
+                503: components["responses"]["LoginUnavailable"];
             };
         };
         post?: never;
@@ -1406,7 +1395,17 @@ export interface components {
             revision: number;
         };
     };
-    responses: never;
+    responses: {
+        /** @description Login fora de alcance: sem ele não dá para conferir o token nem gravar uma pessoa */
+        LoginUnavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorBody"];
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
     headers: never;
