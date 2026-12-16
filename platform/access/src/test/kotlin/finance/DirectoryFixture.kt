@@ -66,8 +66,11 @@ class DirectoryFixture : AutoCloseable {
         return IdentityChange(prior, input(login, name, password, email))
     }
 
+    /** O diretório sai do ar, com a configuração e o segredo no lugar. */
+    fun stop() = server.stop(0)
+
     override fun close() {
-        server.stop(0)
+        stop()
         secrets.toFile().deleteRecursively()
     }
 }

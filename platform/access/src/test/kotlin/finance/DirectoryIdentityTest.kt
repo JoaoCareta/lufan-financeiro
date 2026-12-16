@@ -1,5 +1,8 @@
 package finance
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import finance.shared.kernel.Actor
 import finance.shared.kernel.DomainError
 import org.junit.jupiter.api.AfterEach
@@ -9,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.slf4j.LoggerFactory
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 
@@ -24,6 +28,10 @@ class DirectoryIdentityTest {
 
     @AfterEach fun close() = fixture.close()
 
+    private val noEmail = mapOf("email" to "", "emailVerified" to false)
+
+    private fun verified(email: String) = mapOf("email" to email, "emailVerified" to true)
+
     private fun tree(value: Any): JsonNode = json.valueToTree(value)
 
     private fun provision(email: String? = null) = directory.provision(issuer, fixture.account, fixture.input(email = email))
@@ -35,8 +43,23 @@ class DirectoryIdentityTest {
 
     private fun found(vararg accounts: String) {
         val rows = accounts.map { """{"id":"id-de-maria","username":"MARIA","attributes":{"financeiroAccountId":["$it"]}}""" }
-        fixture.users = { method -> if (method == "GET") Triple(200, rows.toString(), null) else Triple(409, "", null) }
+        reply("GET" to Triple(200, rows.toString(), null), "POST" to Triple(409, "", null))
     }
+
+    /** O que o diretório responde a cada método; o que não está aqui dá certo, sem corpo. */
+    private fun reply(vararg replies: Pair<String, Triple<Int, String, String?>>) {
+        fixture.users = { method -> replies.toMap()[method] ?: Triple(204, "", null) }
+    }
+
+    /** O cadastro de Maria como vai numa criação, sem o e-mail. */
+    private val user = mapOf(
+        "username" to "maria",
+        "firstName" to "Maria",
+        "enabled" to true,
+        "attributes" to mapOf("financeiroAccountId" to listOf(fixture.account.toString())),
+        "requiredActions" to listOf("UPDATE_PASSWORD"),
+        "credentials" to listOf(mapOf("type" to "password", "value" to "Temporaria-4567", "temporary" to true)),
+    )
 
     /** O segredo e a sessão são do realm da conta, e a senha temporária obriga a troca no primeiro acesso. */
     @Test fun aNewLoginIsCreatedInTheRealmOfTheClientAndAsksForAnotherPassword() {
@@ -46,24 +69,17 @@ class DirectoryIdentityTest {
         val (session, creation) = fixture.calls
         assertEquals("grant_type=client_credentials&client_id=financeiro-directory&client_secret=segredo-do-grupo", session.body)
         assertEquals("Bearer sessao", creation.bearer)
-        val user = mapOf(
-            "username" to "maria",
-            "firstName" to "Maria",
-            "email" to "maria@x.example",
-            "emailVerified" to true,
-            "enabled" to true,
-            "attributes" to mapOf("financeiroAccountId" to listOf(fixture.account.toString())),
-            "requiredActions" to listOf("UPDATE_PASSWORD"),
-            "credentials" to listOf(mapOf("type" to "password", "value" to "Temporaria-4567", "temporary" to true)),
-        )
-        assertEquals(tree(user), json.readTree(creation.body))
+        assertEquals(tree(user + verified("maria@x.example")), json.readTree(creation.body))
+        provision()
+        assertEquals(tree(user), json.readTree(fixture.calls.last().body))
     }
 
     /** A criação repetida só retoma o login que traz o id desta conta; nunca toma o de outra pessoa. */
     @Test fun aRepeatedCreationResumesOnlyTheLoginOfTheSameAccount() {
         found(fixture.account.toString())
         assertEquals("id-de-maria", provision())
-        assertEquals("GET $users?exact=true&briefRepresentation=false&username=maria", fixture.calls.last().line)
+        val search = "GET $users?exact=true&briefRepresentation=false&username=maria"
+        assertEquals(listOf(search, "PUT $users/id-de-maria"), fixture.calls.takeLast(2).map { it.line })
         for (others in listOf(arrayOf("outra-conta"), arrayOf(fixture.account.toString(), "outra-conta"))) {
             found(*others)
             assertEquals("Login em uso", refusal<DomainError.Conflict> { provision() })
@@ -71,19 +87,38 @@ class DirectoryIdentityTest {
         found()
         assertEquals("E-mail em uso", refusal<DomainError.Conflict> { provision("maria@x.example") })
         for (row in listOf("""{"username":"outra"}""", """{"username":"maria"}""")) {
-            fixture.users = { method -> if (method == "GET") Triple(200, "[$row]", null) else Triple(409, "", null) }
+            reply("GET" to Triple(200, "[$row]", null), "POST" to Triple(409, "", null))
             assertEquals("Login em uso", refusal<DomainError.Conflict> { provision() })
         }
+        assertEquals(1, fixture.calls.count { it.line.startsWith("PUT") })
     }
 
-    @Test fun anEditSendsOnlyWhatChanged() {
-        val credential = listOf(mapOf("type" to "password", "value" to "Temporaria-7890", "temporary" to true))
+    /**
+     * A tentativa anterior pode ter criado o login com um e-mail errado e se perdido no caminho. Se a retomada não gravasse o
+     * que foi enviado agora, a recuperação de senha continuaria indo para o endereço de outra pessoa.
+     */
+    @Test fun aResumedCreationWritesWhatWasSentNow() {
+        found(fixture.account.toString())
+        provision("maria@x.example")
+        assertEquals(tree(user + verified("maria@x.example")), json.readTree(fixture.calls.last().body))
+        provision()
+        assertEquals(tree(user + noEmail), json.readTree(fixture.calls.last().body))
+        val taken = Triple(409, """{"errorMessage":"User exists with same email"}""", null)
+        val found = """[{"id":"id-de-maria","username":"maria","attributes":{"financeiroAccountId":["${fixture.account}"]}}]"""
+        reply("GET" to Triple(200, found, null), "POST" to Triple(409, "", null), "PUT" to taken)
+        assertEquals("E-mail em uso", refusal<DomainError.Conflict> { provision("maria@x.example") })
+    }
+
+    /** O login, o nome e o e-mail vão juntos: uma edição que se perdeu no caminho é corrigida pela seguinte. */
+    @Test fun anEditSendsTheWholeIdentity() {
+        val credentials = mapOf("credentials" to listOf(mapOf("type" to "password", "value" to "Temporaria-7890", "temporary" to true)))
+        val before = mapOf("username" to "maria", "firstName" to "Maria") + verified("antigo@x.example")
         val edits = listOf(
-            fixture.change(login = "maria.p", name = "Maria P.") to mapOf("username" to "maria.p", "firstName" to "Maria P."),
-            fixture.change(name = "Maria P.") to mapOf("firstName" to "Maria P."),
-            fixture.change(password = "Temporaria-7890") to mapOf("credentials" to credential),
-            fixture.change(email = "maria@x.example") to mapOf("email" to "maria@x.example", "emailVerified" to true),
-            fixture.change(email = "") to mapOf("email" to "", "emailVerified" to false),
+            fixture.change(login = "maria.p", name = "Maria P.") to before + mapOf("username" to "maria.p", "firstName" to "Maria P."),
+            fixture.change(name = "Maria P.") to before + mapOf("firstName" to "Maria P."),
+            fixture.change(password = "Temporaria-7890") to before + credentials,
+            fixture.change(email = "maria@x.example") to before + verified("maria@x.example"),
+            fixture.change(email = "") to before + noEmail,
         )
         for ((change, sent) in edits) {
             directory.update(maria, change)
@@ -128,12 +163,38 @@ class DirectoryIdentityTest {
         fixture.users = { Triple(201, "", null) }
         unavailable { provision() }
         val nameless = """[{"username":"maria","attributes":{"financeiroAccountId":["${fixture.account}"]}}]"""
-        fixture.users = { method -> if (method == "GET") Triple(200, nameless, null) else Triple(409, "", null) }
+        reply("GET" to Triple(200, nameless, null), "POST" to Triple(409, "", null))
         unavailable { provision() }
         for (refused in listOf(401 to "", 200 to "{}")) {
             fixture.token = refused
             unavailable { provision() }
         }
+    }
+
+    /** Quem opera a instalação descobre o motivo no log, com o realm e o status, sem o segredo nem o que o diretório devolveu. */
+    @Test fun aFailureIsLoggedWithoutTheSecretNorTheReply() {
+        val logger = LoggerFactory.getLogger("finance.directory") as Logger
+        val lines = ListAppender<ILoggingEvent>().also {
+            it.start()
+            logger.addAppender(it)
+        }
+        fixture.users = { Triple(403, "corpo-do-diretorio", null) }
+        unavailable { directory.update(maria, fixture.change(login = "paulo")) }
+        fixture.token = 401 to "corpo-do-diretorio"
+        unavailable { provision() }
+        unavailable { directory.disable(Actor("https://login.example/realms/sem-segredo", "x")) }
+        fixture.token = 200 to ""
+        fixture.stop()
+        unavailable { directory.disable(maria) }
+        logger.detachAppender(lines)
+        val logged = lines.list.map { it.formattedMessage }
+        val reasons = listOf("status=403", "token status=401", "no secret", "ConnectException")
+        assertEquals(
+            reasons.zip(listOf("grupo", "grupo", "sem-segredo", "grupo")) { reason, realm ->
+                "directory realm=$realm $reason"
+            },
+            logged,
+        )
     }
 
     /** Emissor sem cliente ativo, realm sem segredo ou processo sem configuração: nada chega ao diretório. */
@@ -160,7 +221,7 @@ class DirectoryIdentityTest {
         } finally {
             Thread.interrupted()
         }
-        fixture.close()
-        unavailable { fixture.directory(fixture.settings(secrets = System.getProperty("java.io.tmpdir"))).disable(maria) }
+        fixture.stop()
+        unavailable { directory.disable(maria) }
     }
 }
