@@ -28,11 +28,12 @@ import kotlin.reflect.KType
 import kotlin.reflect.KVisibility
 import kotlin.reflect.full.declaredFunctions
 import kotlin.reflect.full.primaryConstructor
+import kotlin.reflect.full.starProjectedType
 import kotlin.reflect.jvm.isAccessible
 
 /**
  * Retrato do JSON de cada tipo que uma rota devolve, com tudo o que ele contém, montado duas vezes com valores de exemplo
- * (booleanos verdadeiros e depois falsos). Uma propriedade renomeada, removida ou calculada de outro jeito muda o retrato: a mudança
+ * (booleanos verdadeiros e depois falsos). O corpo que uma rota lê é conferido com o contrato, no `ContractTest`. Uma propriedade renomeada, removida ou calculada de outro jeito muda o retrato: a mudança
  * de contrato tem de ser intencional. Para aceitar a nova forma, apague `contract/domain-json.txt` e rode o teste de novo.
  */
 @Tag("unit")
@@ -47,8 +48,13 @@ class DomainJsonContractTest {
         .filter { it.visibility == KVisibility.PUBLIC && "finance." in it.returnType.toString() }
         .map { it.returnType }.distinct().sortedBy { it.toString() }
 
+    /** O que falta retratar: as respostas e, achadas ao montá-las, as formas de cada tipo fechado. No exemplo só aparece a primeira. */
+    private val pending = ArrayDeque(responses)
+
     @Test fun domainJsonMatchesTheRecordedContract() {
-        val current = responses.joinToString("\n") { "$it\n  ${render(it, true)}\n  ${render(it, false)}" }
+        val current = generateSequence {
+            pending.removeFirstOrNull()
+        }.distinct().joinToString("\n") { "$it\n  ${render(it, true)}\n  ${render(it, false)}" }
         val recorded = javaClass.getResource("/contract/domain-json.txt")?.readText()
         if (recorded == null) {
             val file = RepoFiles.root.resolve("finance/app/src/test/resources/contract/domain-json.txt").toPath()
@@ -61,7 +67,7 @@ class DomainJsonContractTest {
 
     /** Um exemplo que não monta é falha do teste, nunca uma linha do retrato: a resposta ficaria sem contrato conferido. */
     private fun render(type: KType, flag: Boolean): String = try {
-        json.writeValueAsString(Sample(flag).of(type, "", 0, emptyMap()))
+        json.writeValueAsString(Sample(flag, pending::addAll).of(type, "", 0, emptyMap()))
     } catch (e: Exception) {
         val cause = generateSequence<Throwable>(e) { it.cause }.firstOrNull { it !is InvocationTargetException } ?: e
         fail("Sem exemplo para $type: ensine o tipo a Sample", cause)
@@ -73,12 +79,15 @@ class DomainJsonContractTest {
     }
 
     /** Valores determinísticos: [flag] alterna booleanos, números, datas e constantes de enum entre as duas montagens. */
-    private class Sample(private val flag: Boolean) {
+    private class Sample(private val flag: Boolean, private val alsoPortray: (List<KType>) -> Unit) {
         /** [bound] liga os parâmetros de tipo da classe aos argumentos de quem a usa (`Page<PersonEntry>`). */
         private fun build(type: KClass<*>, depth: Int, bound: Map<KClassifier, KType> = emptyMap()): Any {
             check(depth < DEPTH_MAX) { "aninhamento profundo demais em ${type.simpleName}" }
             type.objectInstance?.let { return it }
-            if (type.isSealed) return build(type.sealedSubclasses.first(), depth + 1)
+            if (type.isSealed) {
+                alsoPortray(type.sealedSubclasses.map { it.starProjectedType })
+                return build(type.sealedSubclasses.first(), depth + 1)
+            }
             val constructor = type.primaryConstructor ?: error("sem construtor primário em ${type.simpleName}")
             constructor.isAccessible = true
             return constructor.callBy(

@@ -25,3 +25,12 @@ finance.shared.kernel.Page<finance.access.domain.PersonEntry>
 finance.shared.kernel.Page<finance.parties.application.PartyView>
   {"items":[{"id":"97eec02a-aeb3-3880-b313-add2d2f40d3e","name":"name-a","roles":["customer"],"document":"document-a","email":"email-a","phone":"phone-a","address":"address-a","active":true,"revision":7}],"next":"next-a"}
   {"items":[{"id":"b881c66d-25f8-363d-aec2-8f1468006b1f","name":"name-b","roles":["employee"],"document":"document-b","email":"email-b","phone":"phone-b","address":"address-b","active":false,"revision":3}],"next":"next-b"}
+finance.shared.kernel.Shown.Account
+  "name-a (Removido)"
+  "name-b"
+finance.shared.kernel.Shown.Granted
+  "actions-a"
+  "actions-b"
+finance.shared.kernel.Shown.Plain
+  "text-a"
+  "text-b"
