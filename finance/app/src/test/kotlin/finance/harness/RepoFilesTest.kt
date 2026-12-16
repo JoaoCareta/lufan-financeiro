@@ -47,6 +47,14 @@ class RepoFilesTest {
         assertEquals(listOf("menu.ts"), RepoFiles.frontSources(root).map { it.name })
     }
 
+    @Test fun migrationsComeInVersionOrder(@TempDir root: File) {
+        root.resolve("settings.gradle.kts").writeText("")
+        for (name in listOf("V10__sample_c.sql", "V2__sample_b.sql", "V1__sample_a.sql")) {
+            root.resolve("src/main/resources/db/sample/$name").apply { parentFile.mkdirs() }.writeText("")
+        }
+        assertEquals(listOf("V1", "V2", "V10"), RepoFiles.migrations(root).map { it.name.substringBefore("__") })
+    }
+
     @Test fun packageComesFromThePackageLine() {
         assertEquals("finance.harness", RepoFiles.packageOf(RepoFiles.kotlinTest().first { it.name == "RepoFiles.kt" }))
     }

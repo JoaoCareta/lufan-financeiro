@@ -5,6 +5,7 @@ import finance.BoundariesTest
 import finance.MigrationLayoutTest
 import finance.PermissionKeysTest
 import finance.TableOwnershipTest
+import finance.VocabularyTest
 import finance.access.adapters.persistence.JdbcLoopFixture
 import finance.access.api.CycleBackFixture
 import finance.access.application.AdministrationFixture
@@ -15,8 +16,17 @@ import finance.access.domain.TransactionalFixture
 import finance.access.domain.UnkeyedFixture
 import finance.access.domain.WholeTransactionalFixture
 import finance.sample.LooseFixture
+import finance.sample.adapters.persistence.JdbcReadFixture
+import finance.sample.adapters.web.ReadsFixture
+import finance.sample.adapters.web.WritingInterceptorFixture
+import finance.sample.api.ReceiptStatusFixture
 import finance.sample.application.CycleFixture
 import finance.sample.application.LeakFixture
+import finance.sample.application.ReadQueriesFixture
+import finance.sample.application.ReadRepositoryFixture
+import finance.sample.application.WholeReadQueriesFixture
+import finance.sample.domain.SettlementPartFixture
+import finance.sample.domain.TitleStatusFixture
 import finance.shared.adapters.persistence.SchemaModule
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -533,6 +543,141 @@ class HarnessSelfTest {
         assertEquals(
             listOf("unmarked sem GROWS nem BOUNDED", "twice em GROWS e BOUNDED", "gone marcada e não existe"),
             TableOwnershipTest.everyTableDeclaresItsGrowth(listOf(migration), setOf("twice"), setOf("twice", "gone")),
+        )
+    }
+
+    /**
+     * Um exemplo por parte: o comando, o caso de uso sem transação (numa lambda), o que não abre uma, o repositório chamado
+     * pela porta e o interceptador. As duas leituras boas e o comando do `POST` passam.
+     */
+    @Test fun readsNeverWrite() {
+        val violations = BoundariesTest.readsNeverWrite(
+            classes(
+                ReadsFixture::class.java,
+                WritingInterceptorFixture::class.java,
+                ReadQueriesFixture::class.java,
+                WholeReadQueriesFixture::class.java,
+                ReadRepositoryFixture::class.java,
+                JdbcReadFixture::class.java,
+            ),
+        )
+        val sample = "finance.sample"
+        assertEquals(
+            setOf(
+                "$sample.adapters.web.ReadsFixture.readsByCommand() chama $sample.application.ReadQueriesFixture.command()",
+                "$sample.adapters.web.ReadsFixture.readsInLambda() chama $sample.application.ReadQueriesFixture.loose()",
+                "$sample.adapters.web.ReadsFixture.readsUnopened() chama $sample.application.ReadQueriesFixture.unopened()",
+                "$sample.adapters.web.ReadsFixture.readsByRepository() chama $sample.adapters.persistence.JdbcReadFixture.settle()",
+                "$sample.adapters.web.WritingInterceptorFixture.preHandle(${listOf(
+                    "jakarta.servlet.http.HttpServletRequest",
+                    "jakarta.servlet.http.HttpServletResponse",
+                    "java.lang.Object",
+                ).joinToString()}) chama $sample.application.ReadQueriesFixture.command()",
+            ).map { "$it sem readOnly = true" }.toSet(),
+            violations.toSet(),
+        )
+    }
+
+    /**
+     * Cada tabela é um caso. Reprovam: `cash`, em que o código só inclui; `fee`, só na lista; `half`, com um gatilho só; `swapped`,
+     * cujo gatilho guarda outra tabela; `noted`, com o gatilho num comentário; `dropped` e `mute`, que numa migração seguinte perdem
+     * o gatilho ou a recusa dele; e `child`, apagada em cascata, que o gatilho não vê. Passam: `good`, `title`, que o código altera,
+     * e `draft`, marcada como editável.
+     */
+    @Test fun ledgersAreAppendOnly() {
+        fun guard(table: String, event: String, on: String = table, body: String = "signal sqlstate '45000'") =
+            "create or replace trigger ${table}_append_only_$event before $event on $on for each row $body$$\n"
+        val tables = listOf("cash", "fee", "half", "mute", "swapped", "dropped", "noted", "child", "good", "title", "draft")
+        val first = tables.joinToString("") { "create table $it (id int);\n" } + "delimiter $$\n" +
+            listOf("dropped", "mute", "child", "good").joinToString("") { guard(it, "update") + guard(it, "delete") } +
+            guard("half", "update") +
+            guard("swapped", "update") + guard("swapped", "delete", on = "title") +
+            guard("noted", "update") + "-- " + guard("noted", "delete")
+        val second = "drop trigger dropped_append_only_delete;\n" +
+            guard("mute", "delete", body = "set @seen = 'signal sqlstate no texto'") +
+            "alter table child drop column note, add constraint fk_child_id foreign key (id) references title (id) on delete cascade;\n"
+        val code = listOf("cash", "title", "draft").joinToString("") { "val $it = \"insert into $it(id) values(?)\"\n" } +
+            "val change = \"update title set id=?\"\n// \"delete from cash\"\n"
+        val violations = TableOwnershipTest.ledgersAreAppendOnly(
+            listOf(file("V1__sample_ledgers.sql", first), file("V2__sample_ledgers.sql", second)),
+            listOf(file("LedgerFixture.kt", code)),
+            listed = setOf("fee"),
+            editable = setOf("draft", "title"),
+        )
+        assertEquals(
+            listOf("cash update", "cash delete", "fee update", "fee delete", "half delete", "mute delete", "swapped delete")
+                .plus(listOf("dropped delete", "noted delete")).map { it.split(" ") }
+                .map { (table, event) -> "$table sem ${table}_append_only_$event" }.toSet() +
+                setOf("child muda em cascata, sem passar pelo gatilho", "title em EDITABLE, mas o código não só inclui nela"),
+            violations.map { it.substringBefore(" que recuse") }.toSet(),
+        )
+    }
+
+    /** Palavra inteira de um identificador, no singular ou no plural: `stockholder` passa, e o que está num texto também. */
+    @Test fun neutralVocabulary() {
+        val kotlin = """
+            package finance.sample
+
+            import erp.stock.Item
+
+            val sector = "corte"
+            val PLANT_IDS = 1
+            class CuttingMachine
+            val stockholder = "stock" // workbook
+            val implantation = reproduction + interpreter
+        """.trimIndent()
+        val sql = """
+            -- kanban
+            /* plant */
+            create table stock_item (
+              production_at date,
+              kind enum('machine'),
+              note varchar(9) default 'a plant'
+            );
+        """.trimIndent()
+        val front = """
+            import { Item } from "@erp/shared";
+            import { board } from './kanbanBoard';
+            const mode = 'production'; // stock
+            /* machine */
+            const workbooks = `plant`;
+            const text = <p title="sector">Produção</p>;
+        """.trimIndent()
+        val violations = VocabularyTest.neutralVocabulary(
+            listOf(file("Word.kt", kotlin), file("V1__sample_word.sql", sql), file("Word.tsx", front)),
+        )
+        assertEquals(
+            listOf("Word.kt: erp", "Word.kt: stock", "Word.kt: sector", "Word.kt: plant", "Word.kt: machine") +
+                listOf("V1__sample_word.sql: stock", "V1__sample_word.sql: production") +
+                listOf("Word.tsx: erp", "Word.tsx: kanban", "Word.tsx: workbooks"),
+            violations.map { it.substringBefore(" em ") },
+        )
+    }
+
+    /**
+     * Na coluna, no valor e na chave, com a constante de outro nome. A multa por atraso (`late_fee`) não é o estado, e a frase de um
+     * gatilho ou de um comentário não é coluna.
+     */
+    @Test fun overdueIsDerived() {
+        val sql = """
+            -- overdue
+            create table title (
+              status enum('open', 'overdue') not null,
+              is_late boolean,
+              vencido boolean,
+              contas_atrasadas int,
+              late_fee decimal(15,2),
+              translate varchar(9)
+            );
+            signal sqlstate '45000' set message_text = 'Título vencido';
+        """.trimIndent()
+        assertEquals(
+            listOf("overdue", "is_late", "vencido", "contas_atrasadas").map { "V1__sample_title.sql: $it" } +
+                listOf("TitleStatusFixture.OVERDUE", "TitleStatusFixture.CLOSED_LATE", "ReceiptStatusFixture.PENDING"),
+            VocabularyTest.overdueIsDerived(
+                classes(TitleStatusFixture::class.java, SettlementPartFixture::class.java, ReceiptStatusFixture::class.java),
+                listOf(file("V1__sample_title.sql", sql)),
+            ),
         )
     }
 

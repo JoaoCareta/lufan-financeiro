@@ -66,6 +66,7 @@ Entraram:
 - a regra `aRequestHoldsOneConnection`, que proíbe `REQUIRES_NEW`, `NESTED` e `NOT_SUPPORTED` no código de produção: um pedido nunca segura uma conexão enquanto pede outra;
 - a descoberta no lugar das listas fixas: o contexto vem do pacote, a pasta de migrações vem do disco (`RepoFiles.migrationModules()`) e precisa de um `SchemaModule`, e o módulo que a aplicação não junta reprova;
 - `everyRuleHasASelfTest`: regra sem um teste de mesmo nome no `HarnessSelfTest`, ou que ele nunca chama, não passa;
+- as regras do domínio financeiro: `neutralVocabulary`, `readsNeverWrite`, `ledgersAreAppendOnly` e `overdueIsDerived`. O `ReadOnlyTransactionTest` prova no banco o que `readsNeverWrite` supõe;
 - `Demo` e `TestTenants`, com os ids da demonstração e os cadastros que cada teste cria para si, e `FakeDirectory`, o diretório de identidades dos testes;
 - em `ResponseContractTest`, a recusa do campo que a API devolve e o `docs/openapi.json` não declara.
 

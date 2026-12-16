@@ -48,6 +48,11 @@ object RepoFiles {
         .flatMap { it.listFiles().orEmpty().filter { module -> module.isDirectory && module.name != "callback" } }
         .also { check(it.isNotEmpty()) { "Nenhuma pasta de migração em db" } }
 
+    /** As migrações de `db/` de todos os módulos, na ordem das versões: o que uma muda vale sobre as anteriores. */
+    fun migrations(root: File = this.root): List<File> = resources("db", root)
+        .flatMap { db -> db.walk().filter { it.extension == "sql" } }
+        .sortedBy { it.name.substringAfter('V').substringBefore("__").toIntOrNull() ?: 0 }
+
     /** O TypeScript de `frontend/packages`. */
     fun frontSources(root: File = this.root): List<File> =
         root.resolve("frontend/packages").walk().filter { it.isFile && it.extension in setOf("ts", "tsx") }.toList()
