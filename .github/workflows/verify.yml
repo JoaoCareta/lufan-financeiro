@@ -138,6 +138,14 @@ jobs:
         with: {name: architecture-evidence, path: incoming/architecture}
       # O relatório de cobertura do finance:app soma as execuções das outras suítes, guardadas em reports/unit e reports/architecture.
       - run: for suite in unit architecture; do mkdir -p reports && cp -r "incoming/$suite" "reports/$suite"; done
+      # O Docker Hub recusa o acesso das máquinas do GitHub. O espelho tem as mesmas imagens, fixadas por digest, e o daemon só volta ao
+      # Docker Hub se ele falhar.
+      - &docker-mirror
+        name: Imagens do Docker Hub pelo espelho
+        run: |
+          jq '."registry-mirrors" = ["https://mirror.gcr.io"]' /etc/docker/daemon.json > "$RUNNER_TEMP/daemon.json"
+          sudo cp "$RUNNER_TEMP/daemon.json" /etc/docker/daemon.json
+          sudo systemctl restart docker
       - shell: pwsh
         run: ./scripts/verify.ps1 -Stage Integration
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -173,6 +181,7 @@ jobs:
       - run: |
           mkdir -p finance/app/build/install
           tar xf incoming/*.tar -C finance/app/build/install
+      - *docker-mirror
       - shell: pwsh
         run: ./scripts/verify.ps1 -Stage ${{ matrix.stage }} -Built
       # Na falha, vão junto o trace e a tela do Playwright e o log dos contêineres. O trace leva a senha da demonstração, que já é
