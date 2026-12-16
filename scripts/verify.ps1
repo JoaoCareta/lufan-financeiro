@@ -3,19 +3,23 @@
 # - Integration: ensaio de atualização do banco, retratos da API e testes de banco;
 # - Portraits: só os retratos, da API e das telas; com -Update, grava os atuais por cima, para revisar a diferença no git;
 # - E2E: as jornadas no navegador, com o ambiente inteiro no ar; com -Built, que só o CI usa, sobre o que outro job já compilou;
+# - Operations: carga, parada forçada da API, cópia e restauração do banco, com o ambiente inteiro no ar; aceita -Built, como o E2E;
 # - All: tudo o que o CI exige, menos o Sonar.
 # Cada execução usa um projeto do Compose só dela, com banco em memória, e o remove no fim. O All cobra a cobertura também das linhas
 # que mudaram desde -Base.
-param([string]$Base = 'origin/master', [ValidateSet('All','Fast','Integration','E2E','Portraits')][string]$Stage = 'All',
+param([string]$Base = 'origin/master', [ValidateSet('All','Fast','Integration','E2E','Operations','Portraits')][string]$Stage = 'All',
     [ValidateRange(1,65535)][int]$DatabasePort = 55443, [ValidateRange(1,65535)][int]$WebPort = 18091, [switch]$Update, [switch]$Built)
 . "$PSScriptRoot/common.ps1"
 if ($Update -and $Stage -ne 'Portraits') { throw '-Update só vale com -Stage Portraits' }
-if ($Built -and ($Stage -ne 'E2E' -or -not $env:CI)) { throw '-Built só vale com -Stage E2E, no CI: aqui o que está compilado pode ser antigo' }
+if ($Built -and ($Stage -notin 'E2E','Operations' -or -not $env:CI)) {
+    throw '-Built só vale com -Stage E2E ou Operations, no CI: aqui o que está compilado pode ser antigo'
+}
 if ($Stage -in 'All','Fast') {
     Get-ChildItem scripts/test_*.py | ForEach-Object { python $_.FullName }
     # Ruff fixado por hash num ambiente próprio: o que o Sonar acusaria nos scripts cai aqui, antes do merge.
     $lint = Initialize-Python 'lint-python' 'scripts/lint-requirements.txt'
     & $lint -m ruff check
+    python scripts/catalog.py
     Frontend @('run','lint')
     Frontend @('run','typecheck')
     Frontend @('run','api:types')
@@ -75,7 +79,7 @@ Invoke-Isolated {
     }
     # A página, o login e a API no ar, sobre o banco recém-semeado: os testes do Gradle gravaram no que eles usaram.
     function Start-Screens {
-        if ($Stage -ne 'E2E') { docker compose -p $project up -d --wait --force-recreate db }
+        if ($Stage -in 'All','Portraits') { docker compose -p $project up -d --wait --force-recreate db }
         # O que os contêineres montam é refeito: o estágio nunca testa uma compilação antiga.
         if (-not $Built) { Build-Finance }
         Start-Finance $project $WebPort
@@ -115,10 +119,20 @@ Invoke-Isolated {
             Wait-Endpoint "$env:WEB_ORIGIN/api/ready"
             Invoke-Browser 'history' 'history.spec.ts'
         }
+        if ($Stage -in 'All','Operations') {
+            if ($Stage -eq 'Operations') { Start-Screens }
+            # O teste derruba a API e troca o banco por um vazio: é por aqui que os comandos dele só alcançam este projeto.
+            $env:COMPOSE_PROJECT_NAME = $project
+            $env:FINANCE_COMPARE_PYTHON = Initialize-Python 'migration-python' 'scripts/migration-requirements.txt'
+            $env:FINANCE_COMPARE_PASSWORD = $env:DB_PASSWORD
+            Invoke-Browser 'operations' '--config', 'operations.config.ts'
+        }
         if ($Stage -eq 'All') {
             python scripts/coverage.py --base $Base
             python scripts/acceptance.py
             python scripts/inventory.py --check
+            # Cada rota, permissão, página e fato está no mapa, e cada prova citada passou nesta execução.
+            python scripts/behavior_map.py
         }
     } catch {
         # O lado do servidor da falha, que os contêineres levam com eles. O erro mostrado é sempre este, e não o de guardar o log ou

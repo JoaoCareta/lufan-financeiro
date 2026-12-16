@@ -147,7 +147,7 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node } },
   },
   {
-    files: ["tests/**", "e2e/**"],
+    files: ["tests/**", "e2e/**", "operations/**"],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: {
       // Cenários de teste são roteiros lineares: tamanho e ramos acompanham a história contada.
