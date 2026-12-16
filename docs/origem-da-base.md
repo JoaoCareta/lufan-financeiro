@@ -71,10 +71,13 @@ Entraram:
 No ambiente e na verificação:
 
 - a demonstração é nova: dois grupos que entram pelo mesmo realm, três empresas e cinco contas, com os mesmos ids no banco, no realm e no `Demo.kt` dos testes. Ligada sem `FINANCE_DEMO_ISSUER` e `FINANCE_DEMO_JWKS`, a aplicação não sobe;
-- o segredo do cliente de serviço do diretório é sorteado na primeira subida e chega à API como arquivo, como em produção;
+- o segredo do cliente de serviço do diretório é sorteado na primeira subida e chega à API como arquivo, como em produção. Ele fica fora da cópia do projeto, porque os volumes valem para todas as cópias da máquina;
+- a API usa a conta que só lê e grava dados também no ambiente local, e não só na verificação;
+- o proxy sobrescreve o `X-Forwarded-For`: o endereço que entra no histórico é o da conexão, e não o que o pedido diz;
+- todo script roda com as variáveis de ambiente isoladas (`Invoke-Isolated`) e diz qual arquivo do Compose usa;
 - o ensaio de atualização parte sempre da `master`. Enquanto ela não tem banco, ele parte da própria revisão e percorre os mesmos passos;
 - nenhum script tem lista de módulos ou de contextos: a cobertura mede cada projeto do `settings.gradle.kts` e cada pacote do front, com o piso de 90% em cada um. O mapa de comportamento dá um arquivo a cada contexto e reprova o contexto sem arquivo;
-- `check_test_results.py` reprova também o teste que falhou e o que foi pulado, a não ser que o ensaio de atualização o tenha aprovado. `advisories.py` reprova todo aviso que não seja sabidamente baixo ou médio, e ganhou teste;
+- `check_test_results.py` reprova também o teste que falhou e o que foi pulado, a não ser que o ensaio de atualização o tenha aprovado. `advisories.py` reprova todo aviso que não seja sabidamente baixo ou médio, e a resposta cortada, e ganhou teste. `inventory.py` reprova também o teste novo que ainda não entrou no inventário, e `acceptance.py`, o contexto sem cenário;
 - `junit.py` lê os relatórios para todos os scripts, com uma regra só para o teste que rodou mais de uma vez.
 
 Ficaram no ERP os scripts de publicação, de segredos e de cadastro de cliente em produção, os da virada do banco antigo, os da planilha e o `ncloc.py`, que nada chamava.

@@ -2,5 +2,8 @@
 param([switch]$Volumes)
 . "$PSScriptRoot/common.ps1"
 $arguments = @(if ($Volumes) { '-v' })
-docker compose -p lufan-financeiro-dev down @arguments
-if ($Volumes) { Remove-Item .finance-local/directory.secret -ErrorAction Ignore }
+Invoke-Isolated {
+    $env:COMPOSE_FILE = $LocalCompose
+    docker compose -p lufan-financeiro-dev down @arguments
+}
+if ($Volumes) { Remove-Item -LiteralPath $DirectorySecret -ErrorAction Ignore }

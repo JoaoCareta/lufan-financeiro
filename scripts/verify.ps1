@@ -4,15 +4,16 @@
 # - Portraits: só os retratos; com -Update, grava os atuais por cima, para revisar a diferença no git;
 # - E2E: as jornadas no navegador, com o ambiente inteiro no ar;
 # - All: tudo o que o CI exige, menos o Sonar.
-# Cada execução usa um projeto do Compose só dela, com banco em memória, e o remove no fim.
-param([string]$Base, [ValidateSet('All','Fast','Integration','E2E','Portraits')][string]$Stage = 'All',
+# Cada execução usa um projeto do Compose só dela, com banco em memória, e o remove no fim. O All cobra a cobertura também das linhas
+# que mudaram desde -Base.
+param([string]$Base = 'origin/master', [ValidateSet('All','Fast','Integration','E2E','Portraits')][string]$Stage = 'All',
     [ValidateRange(1,65535)][int]$DatabasePort = 55443, [ValidateRange(1,65535)][int]$WebPort = 18091, [switch]$Update)
 . "$PSScriptRoot/common.ps1"
 if ($Update -and $Stage -ne 'Portraits') { throw '-Update só vale com -Stage Portraits' }
 if ($Stage -in 'All','Fast') {
     Get-ChildItem scripts/test_*.py | ForEach-Object { python $_.FullName }
     # Ruff fixado por hash num ambiente próprio: o que o Sonar acusaria nos scripts cai aqui, antes do merge.
-    $lint = Initialize-Python 'lint-python' @('--require-hashes', '--only-binary=:all:', '-r', 'scripts/lint-requirements.txt')
+    $lint = Initialize-Python 'lint-python' 'scripts/lint-requirements.txt'
     & $lint -m ruff check
     Frontend @('run','lint')
     Frontend @('run','typecheck')
@@ -34,84 +35,82 @@ if ($Stage -eq 'All') {
     python scripts/advisories.py
 }
 
-$project = 'finance-check-' + [guid]::NewGuid().ToString('N')
-$env:COMPOSE_FILE = 'compose.yaml' + [IO.Path]::PathSeparator + 'infra/compose.verify.yaml'
-$env:DB_PORT = "$DatabasePort"
-$env:WEB_PORT = "$WebPort"
-$env:WEB_ORIGIN = "http://localhost:$WebPort"
-$env:DB_URL = "jdbc:mariadb://localhost:$DatabasePort/finance"
-$env:DB_USER = 'finance'
-$env:DB_PASSWORD = New-Secret
-$env:FINANCE_VERIFY_ROOT_PASSWORD = New-Secret
-$env:FINANCE_APP_PASSWORD = New-Secret
-$env:FINANCE_DIRECTORY_SECRET = New-Secret
-# A verificação usa os dados inventados (seed/demo). O emissor e o endereço das chaves são os que o compose.yaml dá à API: ela
-# pode subir depois sobre o banco que os testes migraram. Os testes não contatam o diretório; só conferem que está configurado.
-$env:FINANCE_DEMO = 'true'
-$env:FINANCE_DEMO_ISSUER = "$env:WEB_ORIGIN/auth/realms/demonstracao"
-$env:FINANCE_DEMO_JWKS = 'http://identity:8080/auth/realms/demonstracao/protocol/openid-connect/certs'
-$env:FINANCE_DIRECTORY_BASE = 'http://identity:8080/auth'
-$env:FINANCE_DIRECTORY_SECRETS = '/run/secrets'
-# Os testes usam a conta que só lê e grava dados, como a API; as migrações, a dona do esquema.
-function Use-DataAccount([scriptblock]$Run) {
-    $owner = $env:DB_USER, $env:DB_PASSWORD
-    $env:DB_MIGRATE_USER, $env:DB_MIGRATE_PASSWORD = $owner
-    $env:DB_USER, $env:DB_PASSWORD = 'finance_app', $env:FINANCE_APP_PASSWORD
-    try { & $Run }
-    finally {
-        $env:DB_USER, $env:DB_PASSWORD = $owner
-        $env:DB_MIGRATE_USER = $null
-        $env:DB_MIGRATE_PASSWORD = $null
+Invoke-Isolated {
+    $project = 'finance-check-' + [guid]::NewGuid().ToString('N')
+    $env:COMPOSE_FILE = $VerifyCompose
+    $env:DB_PORT = "$DatabasePort"
+    $env:WEB_PORT = "$WebPort"
+    $env:WEB_ORIGIN = "http://localhost:$WebPort"
+    $env:DB_URL = "jdbc:mariadb://localhost:$DatabasePort/finance"
+    $env:DB_USER = 'finance'
+    $env:DB_PASSWORD = New-Secret
+    $env:FINANCE_VERIFY_ROOT_PASSWORD = New-Secret
+    $env:FINANCE_APP_PASSWORD = New-Secret
+    $env:FINANCE_DIRECTORY_SECRET = New-Secret
+    # A verificação usa os dados inventados (seed/demo). O emissor e o endereço das chaves são os que o compose.yaml dá à API: ela
+    # pode subir depois sobre o banco que os testes migraram. Os testes não contatam o diretório; só conferem que está configurado.
+    $env:FINANCE_DEMO = 'true'
+    $env:FINANCE_DEMO_ISSUER = "$env:WEB_ORIGIN/auth/realms/demonstracao"
+    $env:FINANCE_DEMO_JWKS = 'http://identity:8080/auth/realms/demonstracao/protocol/openid-connect/certs'
+    $env:FINANCE_DIRECTORY_BASE = 'http://identity:8080/auth'
+    $env:FINANCE_DIRECTORY_SECRETS = '/run/secrets'
+    # Os testes usam a conta que só lê e grava dados, como a API; as migrações, a dona do esquema.
+    function Use-DataAccount([scriptblock]$Tests) {
+        Invoke-Isolated {
+            $env:DB_MIGRATE_USER, $env:DB_MIGRATE_PASSWORD = $env:DB_USER, $env:DB_PASSWORD
+            $env:DB_USER, $env:DB_PASSWORD = 'finance_app', $env:FINANCE_APP_PASSWORD
+            & $Tests
+        }
     }
-}
-# Os retratos (system-portrait.txt e http-portrait.txt) leem o banco recém-semeado, antes de qualquer teste que grave. O
-# resultado fica em reports/portrait, porque a rodada seguinte do Gradle apaga o dela. Se um retrato diverge, o atual
-# (finance/app/build/portrait) vai junto, para comparar com o comitado.
-function Invoke-Portrait {
-    Remove-Item finance/app/build/portrait, reports/portrait -Recurse -ErrorAction Ignore
-    try { & $Gradle test --rerun '-PtestSuite=portrait' }
-    finally {
-        New-Item -ItemType Directory -Force reports/portrait | Out-Null
-        Copy-Item finance/app/build/test-results/test/TEST-finance.portrait.*.xml, finance/app/build/portrait/*.txt reports/portrait/ -ErrorAction Ignore
+    # Os retratos (system-portrait.txt e http-portrait.txt) leem o banco recém-semeado, antes de qualquer teste que grave. O
+    # resultado fica em reports/portrait, porque a rodada seguinte do Gradle apaga o dela. Se um retrato diverge, o atual
+    # (finance/app/build/portrait) vai junto, para comparar com o comitado.
+    function Invoke-Portrait {
+        Remove-Item finance/app/build/portrait, reports/portrait -Recurse -ErrorAction Ignore
+        try { & $Gradle test --rerun '-PtestSuite=portrait' }
+        finally {
+            New-Item -ItemType Directory -Force reports/portrait | Out-Null
+            Copy-Item finance/app/build/test-results/test/TEST-finance.portrait.*.xml, finance/app/build/portrait/*.txt reports/portrait/ -ErrorAction Ignore
+        }
     }
-}
-try {
-    New-Item -ItemType Directory -Force reports | Out-Null
-    docker compose -p $project up -d --wait db
-    if ($Stage -in 'All','Integration') {
-        & "$PSScriptRoot/upgrade.ps1" -Project $project
-        # No CI, as suítes unitária e de arquitetura rodam em outros jobs, e o relatório de cobertura soma as execuções delas.
-        $suite = if ($Stage -eq 'All') { 'all' } else { 'integration' }
-        Use-DataAccount { Invoke-Portrait; & $Gradle test --rerun jacocoTestReport "-PtestSuite=$suite" }
-        python scripts/check_test_results.py
+    try {
+        New-Item -ItemType Directory -Force reports | Out-Null
+        docker compose -p $project up -d --wait db
+        if ($Stage -in 'All','Integration') {
+            & "$PSScriptRoot/upgrade.ps1" -Project $project
+            # No CI, as suítes unitária e de arquitetura rodam em outros jobs, e o relatório de cobertura soma as execuções delas.
+            $suite = if ($Stage -eq 'All') { 'all' } else { 'integration' }
+            Use-DataAccount { Invoke-Portrait; & $Gradle test --rerun jacocoTestReport "-PtestSuite=$suite" }
+            python scripts/check_test_results.py
+        }
+        if ($Stage -eq 'Portraits') {
+            # O inventário vem antes, dos resultados que os estágios anteriores deixaram: o Gradle dos retratos os apaga.
+            if ($Update) { python scripts/inventory.py --update }
+            $env:FINANCE_PORTRAIT_UPDATE = "$($Update.IsPresent)".ToLowerInvariant()
+            Use-DataAccount { Invoke-Portrait }
+        }
+        if ($Stage -eq 'All') {
+            python scripts/coverage.py --base $Base
+            python scripts/acceptance.py
+            python scripts/inventory.py --check
+        }
+        if ($Stage -eq 'E2E') {
+            # O que os contêineres montam é refeito: o estágio nunca testa uma compilação antiga.
+            Build-Finance
+            Start-Finance $project $WebPort
+            Frontend @('exec','--','playwright','install','chromium')
+            # O retrato das telas lê a demonstração intocada, antes de qualquer jornada gravar nela.
+            $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME = '../reports/portrait.xml'
+            Frontend @('run','e2e','--','portrait.spec.ts')
+            $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME = '../reports/journeys.xml'
+            # A marca tira as duas specs que rodam sozinhas: uma alternância ('|') na expressão seria um pipe para o npm.cmd.
+            Frontend @('run','e2e','--','--grep-invert','@sozinho')
+            docker compose -p $project restart api
+            Wait-Endpoint "$env:WEB_ORIGIN/api/ready"
+            $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME = '../reports/history.xml'
+            Frontend @('run','e2e','--','history.spec.ts')
+        }
+    } finally {
+        docker compose -p $project down -v --remove-orphans
     }
-    if ($Stage -eq 'Portraits') {
-        # O inventário vem antes, dos resultados que os estágios anteriores deixaram: o Gradle dos retratos os apaga.
-        if ($Update) { python scripts/inventory.py --update }
-        $env:FINANCE_PORTRAIT_UPDATE = "$($Update.IsPresent)".ToLowerInvariant()
-        try { Use-DataAccount { Invoke-Portrait } } finally { $env:FINANCE_PORTRAIT_UPDATE = $null }
-    }
-    if ($Stage -eq 'All') {
-        if ($Base) { python scripts/coverage.py --base $Base } else { python scripts/coverage.py }
-        python scripts/acceptance.py
-        python scripts/inventory.py --check
-    }
-    if ($Stage -eq 'E2E') {
-        # O que os contêineres montam é refeito: o estágio nunca testa uma compilação antiga.
-        Build-Finance
-        Start-Finance $project $WebPort
-        Frontend @('exec','--','playwright','install','chromium')
-        # O retrato das telas lê a demonstração intocada, antes de qualquer jornada gravar nela.
-        $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME = '../reports/portrait.xml'
-        Frontend @('run','e2e','--','portrait.spec.ts')
-        $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME = '../reports/journeys.xml'
-        # A marca tira as duas specs que rodam sozinhas: uma alternância ('|') na expressão seria um pipe para o npm.cmd.
-        Frontend @('run','e2e','--','--grep-invert','@sozinho')
-        docker compose -p $project restart api
-        Wait-Endpoint "$env:WEB_ORIGIN/api/ready"
-        $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME = '../reports/history.xml'
-        Frontend @('run','e2e','--','history.spec.ts')
-    }
-} finally {
-    docker compose -p $project down -v --remove-orphans
 }
