@@ -23,6 +23,8 @@ A página abre em <http://localhost:18090>. As contas de demonstração e a senh
 
 ## Como verificar
 
+Um **retrato** é um arquivo versionado com o que o sistema faz hoje: as rotas, as permissões e as respostas. Um teste o compara com o sistema no ar, e qualquer diferença reprova.
+
 ```powershell
 ./scripts/verify.ps1 -Stage Fast          # sem Docker: estilo, arquitetura, regras de domínio e front
 ./scripts/verify.ps1 -Stage Integration   # com banco: migrações, retratos da API e testes de banco
@@ -30,9 +32,7 @@ A página abre em <http://localhost:18090>. As contas de demonstração e a senh
 ./scripts/verify.ps1                      # tudo o que o CI exige, menos o Sonar
 ```
 
-O Fast roda sozinho antes de cada push.
-
-Um **retrato** é um arquivo versionado com o que o sistema faz hoje: as rotas, as permissões e as respostas. Um teste o compara com o sistema no ar, e qualquer diferença reprova. Quando a mudança é de propósito, `./scripts/verify.ps1 -Stage Portraits -Update` grava o retrato novo, e a diferença é revista no PR.
+O Fast roda sozinho antes de cada push. Quando uma mudança altera um retrato de propósito, `./scripts/verify.ps1 -Stage Portraits -Update` grava o novo, e a diferença é revista no PR.
 
 O [mapa de comportamento](comportamento/README.md) é conferido com os resultados de uma verificação completa: rode `./scripts/verify.ps1` e, em seguida, `python scripts/behavior_map.py`.
 

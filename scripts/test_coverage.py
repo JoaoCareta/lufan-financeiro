@@ -17,6 +17,11 @@ class CoverageGateTest(unittest.TestCase):
         self.assertEqual(set(MODULES.values()), kotlin | packages)
         self.assertLessEqual({"platform/access", "finance/app", "frontend/packages/app"}, set(MODULES.values()))
 
+    def test_the_front_report_names_files_from_the_root(self):
+        # O coverage.py e o Sonar procuram o arquivo pelo caminho do relatório; sem esta opção, ele partiria de frontend/.
+        config = (ROOT / "frontend/vitest.config.ts").read_text(encoding="utf-8")
+        self.assertIn('["lcov", { projectRoot: ".." }]', config)
+
     def test_the_threshold_is_inclusive_even_for_small_changes(self):
         data = {folder + "Example": {1: [1, 1, 0, 0]} for folder in MODULES}
         path = FOLDERS["frontend/packages/access"] + "Example"
