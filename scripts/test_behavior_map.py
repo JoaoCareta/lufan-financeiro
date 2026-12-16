@@ -172,7 +172,10 @@ class BehaviorMapTest(unittest.TestCase):
 
     def test_a_context_without_a_file_fails(self):
         self.files["finance/app/src/test/resources/contract/system-portrait.txt"] += "event|finance.sales.api.SaleCreated\n"
-        self.save()
+        # O arquivo copiado de outro contexto, ainda com a linha dele, não é o do contexto novo.
+        self.files["docs/comportamento/vendas.md"] = (
+            "# Vendas\n\nContexto: `access`.\n\n## Fatos publicados\n\n| Fato | Prova |\n|---|---|\n| `SaleCreated` | `PeopleTest#lists()` |\n")
+        self.assertEqual(self.gaps(), ["contexto sales: nenhum arquivo com a linha \"Contexto: `sales`\""])
         with self.assertRaisesRegex(SystemExit, "sales"):
             write(self.root)
 

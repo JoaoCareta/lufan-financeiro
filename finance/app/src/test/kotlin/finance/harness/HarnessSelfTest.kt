@@ -562,6 +562,8 @@ class HarnessSelfTest {
         assertFalse(QueryChecks.scans(QueryChecks.Plan("account", "ALL", null), "select * from account"))
         assertTrue(QueryChecks.scans(QueryChecks.Plan("h", "ALL", null), "select h.id from access_audit h where h.reason=?"))
         assertFalse(QueryChecks.scans(QueryChecks.Plan("a", "ALL", null), "select a.id from account a"))
+        val reused = "select a.id from account a where exists (select 1 from access_audit a where a.reason=?)"
+        assertTrue(QueryChecks.scans(QueryChecks.Plan("a", "ALL", null), reused))
     }
 
     @Test fun onlyTheOwnerQueriesItsTables() = assertCites(

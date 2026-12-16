@@ -139,28 +139,32 @@ def check(root=ROOT):
     root = Path(root)
     executed = [case for report in all_reports(root) for case in cases(report)]
     expected, found, table = mapped(root)
-    return coverage_gaps(expected, found) + [gap for path, number, row in table for gap in proof_gaps(path, number, row, executed)]
+    proofs = [gap for path, number, row in table for gap in proof_gaps(path, number, row, executed)]
+    return context_gaps(root) + coverage_gaps(expected, found) + proofs
 
 
-def context_file(owner, contexts):
-    """O arquivo do mapa do contexto da classe; o que não é de um contexto (a aplicação, o Spring) é da plataforma, o `shared`."""
-    package = re.match(r"finance\.(\w+)\.", owner)
-    context = package[1] if package else "shared"
-    if context not in contexts:
-        raise SystemExit(f"Nenhum arquivo de docs/comportamento com a linha \"Contexto: `{context}`\"")
-    return contexts[context]
+def context_files(root):
+    """Contexto → o arquivo do mapa que diz ser dele."""
+    return {found[1]: path.name for path in files_of_the_map(root) if (found := CONTEXT.search(path.read_text(encoding="utf-8")))}
+
+
+def context_gaps(root):
+    """Contexto do retrato sem arquivo no mapa."""
+    missing = sorted(set(owners(root).values()) - context_files(root).keys())
+    return [f"contexto {context}: nenhum arquivo com a linha \"Contexto: `{context}`\"" for context in missing]
 
 
 def owners(root):
-    """Rota e fato do retrato → arquivo do mapa do contexto dono, pelo pacote da classe."""
-    contexts = {found[1]: path.name for path in files_of_the_map(root) if (found := CONTEXT.search(path.read_text(encoding="utf-8")))}
-    files = {}
+    """Rota e fato do retrato → contexto dono, pelo pacote da classe. O que não é de um contexto (a aplicação, o Spring) é da
+    plataforma, o `shared`."""
+    contexts = {}
     for line in (root / PORTRAIT).read_text(encoding="utf-8").splitlines():
         kind, value, *rest = line.split("|") + [""]
         key = {"route": ("rota", " ".join(value.split())), "event": ("fato", simple(value))}.get(kind)
         if key:
-            files[key] = context_file(rest[0] if kind == "route" else value, contexts)
-    return files
+            package = re.match(r"finance\.(\w+)\.", rest[0] if kind == "route" else value)
+            contexts[key] = package[1] if package else "shared"
+    return contexts
 
 
 def append_row(path, section, row):
@@ -179,12 +183,15 @@ def write(root=ROOT):
     """Linha nova, para descrever e provar, de cada rota e fato do retrato que o mapa não tem, no arquivo do contexto dono.
     Devolve o que gravou e as lacunas que ficam com quem implementa: permissão, página e item repetido."""
     root = Path(root)
+    if gaps := context_gaps(root):
+        raise SystemExit("\n".join(gaps))
     expected, found, _ = mapped(root)
-    files, written = owners(root), []
+    contexts, names, written = owners(root), context_files(root), []
     for kind, section in NEW_ROWS.items():
         for key in sorted(expected[kind] - found[kind].keys()):
-            append_row(root / "docs/comportamento" / files[kind, key], section, NEW_ROW.format(key))
-            written.append(f"{files[kind, key]}: {kind} {key} (descreva e prove)")
+            name = names[contexts[kind, key]]
+            append_row(root / "docs/comportamento" / name, section, NEW_ROW.format(key))
+            written.append(f"{name}: {kind} {key} (descreva e prove)")
     return written + coverage_gaps(*mapped(root)[:2])
 
 

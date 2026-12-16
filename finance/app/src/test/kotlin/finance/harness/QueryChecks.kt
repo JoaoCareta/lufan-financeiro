@@ -67,12 +67,16 @@ class QueryChecks :
             listOf("sem EXPLAIN (${e.mostSpecificCause.message}): ${sql.take(SHOWN)}")
         }
 
-        fun scans(plan: Plan, sql: String): Boolean = table(plan, sql) in TableOwnershipTest.grows && plan.keys == null &&
+        fun scans(plan: Plan, sql: String): Boolean = tables(plan, sql).any { it in TableOwnershipTest.grows } && plan.keys == null &&
             (plan.type == "ALL" || plan.type == "index" && !limited.containsMatchIn(sql))
 
-        /** O `EXPLAIN` dá o apelido da tabela (`from party p`): o nome dela está no próprio comando. */
-        private fun table(plan: Plan, sql: String): String? =
-            Regex("""(?i)\b(?:from|join)\s+(\w+)\s+(?:as\s+)?${plan.table}\b""").find(sql)?.groupValues?.get(1) ?: plan.table
+        /**
+         * O `EXPLAIN` dá o apelido da tabela (`from party p`): o nome dela está no próprio comando. O apelido usado para mais de
+         * uma não diz de qual é a linha: valem todas.
+         */
+        private fun tables(plan: Plan, sql: String): List<String?> =
+            Regex("""(?i)\b(?:from|join)\s+(\w+)\s+(?:as\s+)?${plan.table}\b""").findAll(sql).map { it.groupValues[1] }.toList()
+                .ifEmpty { listOf(plan.table) }
 
         private const val SHOWN = 160
     }

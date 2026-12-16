@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
+import org.springframework.web.bind.annotation.RestController
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.KotlinModule
 import java.lang.reflect.InvocationTargetException
@@ -25,12 +26,13 @@ import kotlin.reflect.KClass
 import kotlin.reflect.KClassifier
 import kotlin.reflect.KType
 import kotlin.reflect.KVisibility
+import kotlin.reflect.full.declaredFunctions
 import kotlin.reflect.full.primaryConstructor
 import kotlin.reflect.jvm.isAccessible
 
 /**
- * Retrato do JSON de cada classe de dados do domínio e do núcleo, montada duas vezes com valores de exemplo (booleanos
- * verdadeiros e depois falsos). Uma propriedade renomeada, removida ou calculada de outro jeito muda o retrato: a mudança
+ * Retrato do JSON de cada tipo que uma rota devolve, com tudo o que ele contém, montado duas vezes com valores de exemplo
+ * (booleanos verdadeiros e depois falsos). Uma propriedade renomeada, removida ou calculada de outro jeito muda o retrato: a mudança
  * de contrato tem de ser intencional. Para aceitar a nova forma, apague `contract/domain-json.txt` e rode o teste de novo.
  */
 @Tag("unit")
@@ -38,16 +40,15 @@ class DomainJsonContractTest {
     private val json = JsonMapper.builder().addModule(KotlinModule.Builder().build()).addModule(ValueJson().kernelValues())
         .keyedEnums().build()
 
-    private val classes = ClassFileImporter().withImportOption(ImportOption.DoNotIncludeTests()).importPackages("finance")
-        .filter { it.packageName.endsWith(".domain") || it.packageName == "finance.shared.kernel" }
-        .map { it.reflect().kotlin }
-        .filter { it.isData && it.visibility == KVisibility.PUBLIC }
-        .sortedBy { it.qualifiedName }
+    /** A prontidão devolve só um mapa de valores simples: não tem classe do sistema para retratar. */
+    private val responses = ClassFileImporter().withImportOption(ImportOption.DoNotIncludeTests()).importPackages("finance")
+        .filter { it.isAnnotatedWith(RestController::class.java) }
+        .flatMap { it.reflect().kotlin.declaredFunctions }
+        .filter { it.visibility == KVisibility.PUBLIC && "finance." in it.returnType.toString() }
+        .map { it.returnType }.distinct().sortedBy { it.toString() }
 
     @Test fun domainJsonMatchesTheRecordedContract() {
-        val current = classes.joinToString("\n") { type ->
-            "${type.qualifiedName}\n  ${render(type, true)}\n  ${render(type, false)}"
-        }
+        val current = responses.joinToString("\n") { "$it\n  ${render(it, true)}\n  ${render(it, false)}" }
         val recorded = javaClass.getResource("/contract/domain-json.txt")?.readText()
         if (recorded == null) {
             val file = RepoFiles.root.resolve("finance/app/src/test/resources/contract/domain-json.txt").toPath()
@@ -58,12 +59,12 @@ class DomainJsonContractTest {
         assertEquals(recorded.replace("\r\n", "\n").trim(), current)
     }
 
-    /** Um exemplo que não monta é falha do teste, nunca uma linha do retrato: a classe ficaria sem contrato conferido. */
-    private fun render(type: KClass<*>, flag: Boolean): String = try {
-        json.writeValueAsString(Sample(flag).build(type, 0))
+    /** Um exemplo que não monta é falha do teste, nunca uma linha do retrato: a resposta ficaria sem contrato conferido. */
+    private fun render(type: KType, flag: Boolean): String = try {
+        json.writeValueAsString(Sample(flag).of(type, "", 0, emptyMap()))
     } catch (e: Exception) {
         val cause = generateSequence<Throwable>(e) { it.cause }.firstOrNull { it !is InvocationTargetException } ?: e
-        fail("Sem exemplo para ${type.qualifiedName}: ensine o tipo a Sample", cause)
+        fail("Sem exemplo para $type: ensine o tipo a Sample", cause)
     }
 
     private companion object {
@@ -74,7 +75,7 @@ class DomainJsonContractTest {
     /** Valores determinísticos: [flag] alterna booleanos, números, datas e constantes de enum entre as duas montagens. */
     private class Sample(private val flag: Boolean) {
         /** [bound] liga os parâmetros de tipo da classe aos argumentos de quem a usa (`Page<PersonEntry>`). */
-        fun build(type: KClass<*>, depth: Int, bound: Map<KClassifier, KType> = emptyMap()): Any {
+        private fun build(type: KClass<*>, depth: Int, bound: Map<KClassifier, KType> = emptyMap()): Any {
             check(depth < DEPTH_MAX) { "aninhamento profundo demais em ${type.simpleName}" }
             type.objectInstance?.let { return it }
             if (type.isSealed) return build(type.sealedSubclasses.first(), depth + 1)
@@ -107,10 +108,9 @@ class DomainJsonContractTest {
         private fun uuid(seed: String) = UUID.nameUUIDFromBytes(seed.toByteArray())
 
         /** [bound] vale também dentro dos argumentos: o `List<T>` de um `Page<PersonEntry>` é uma lista de `PersonEntry`. */
-        private fun of(declared: KType, name: String, depth: Int, bound: Map<KClassifier, KType>): Any? {
+        fun of(declared: KType, name: String, depth: Int, bound: Map<KClassifier, KType>): Any? {
             val type = bound[declared.classifier] ?: declared
-            // Um parâmetro de tipo sem argumento (a própria classe genérica) recebe um texto.
-            val kind = type.classifier as? KClass<*> ?: String::class
+            val kind = type.classifier as? KClass<*> ?: error("parâmetro de tipo sem argumento em $name")
             scalars[kind]?.let { sample -> return sample(name).let { (yes, no) -> if (flag) yes else no } }
             return when {
                 kind.java.isEnum -> kind.java.enumConstants.let { if (flag) it.first() else it.last() }
