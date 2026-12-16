@@ -27,6 +27,7 @@ bean|authorizationService|finance.access.application.AuthorizationService
 bean|companyCalendar|finance.access.application.CompanyCalendar
 bean|companyLocks|finance.access.application.CompanyLocks
 bean|dataSource|javax.sql.DataSource
+bean|databaseStatus|finance.shared.adapters.persistence.DatabaseStatus
 bean|demoSchemaModule|finance.shared.adapters.persistence.SchemaModule
 bean|denialAudit|finance.access.application.DenialAudit
 bean|deniedRoutes|finance.access.adapters.web.DeniedRoutes
@@ -234,6 +235,7 @@ class|finance.parties.domain.PartyRoles
 class|finance.parties.domain.PartyRoles$Companion
 class|finance.parties.domain.TaxDocument
 class|finance.parties.domain.TaxDocument$Companion
+class|finance.shared.adapters.persistence.DatabaseStatus
 class|finance.shared.adapters.persistence.FilteredQuery
 class|finance.shared.adapters.persistence.FilteredQueryKt
 class|finance.shared.adapters.persistence.JdbcKt

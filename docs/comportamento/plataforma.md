@@ -25,7 +25,7 @@ A plataforma não tem tela própria. Estas são as peças que toda tela usa.
 
 | Rota | Autorização | O que faz | Prova |
 |---|---|---|---|
-| `GET /api/ready` | pública | Diz só se a API está pronta: 200 com todas as migrações aplicadas e o diretório de pessoas configurado, 503 sem isso | `ReadinessTest#readyOnlyWithMigrationsAndDirectory()` `ReadinessTest#notReadyWithoutAppliedMigrationsOrDirectory()` `ReadinessTest#notReadyWithAFailedMigration()` `ReadinessTest#notReadyWhileAnyModuleLacksMigrations()` |
+| `GET /api/ready` | pública | Diz só se a API está pronta: 200 com todas as migrações aplicadas na subida, o diretório de pessoas configurado e o banco respondendo, 503 sem isso | `ReadinessTest#readyOnlyWithMigrationsAndDirectory()` `ReadinessTest#notReadyWithoutAppliedMigrationsOrDirectory()` `ReadinessTest#notReadyWithAFailedMigration()` `ReadinessTest#notReadyWhileAnyModuleLacksMigrations()` `ReadinessTest#notReadyWithoutTheDatabase()` `ReadinessTest#theMigrationsAreReadOnceAtTheStart()` |
 | `GET /api/ready/detail` | quem entrou | Diz quantas migrações foram aplicadas e se o diretório está configurado; sem login, 401 | `ReadinessTest#readyOnlyWithMigrationsAndDirectory()` `ResponseContractTest#theOpenRoutesMatchTheirSchemas()` |
 | `* /error` | interna do Spring | Responde ao erro que nenhuma rota tratou. Só o servidor chega a ela: um pedido de fora sem token recebe 401 | `SecurityTest#theErrorAddressIsNotOpen()` `SystemPortraitTest#systemMatchesTheRecordedPortrait()` |
 
