@@ -117,7 +117,13 @@ class SonarTest(unittest.TestCase):
         sources = sonar["sonar.sources"].split(",")
         folders = [module.relative_to(ROOT).parts[0] for module in modules()]
         self.assertEqual([], [folder for folder in folders if folder not in sources])
-        self.assertEqual([], [folder for folder in sources + sonar["sonar.tests"].split(",") if not (ROOT / folder).is_dir()])
+        tests = sonar["sonar.tests"].split(",")
+        self.assertEqual([], [folder for folder in sources + tests if not (ROOT / folder).is_dir()])
+        files = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "frontend/*.spec.ts", "frontend/*.test.ts",
+                                "frontend/*.test.tsx"], cwd=ROOT, capture_output=True, encoding="utf-8", check=True).stdout.splitlines()
+        folders = sorted({"/".join(file.split("/")[:2]) for file in present(files, "teste do front")})
+        self.assertEqual([], [folder for folder in folders if folder not in tests])
+        self.assertEqual([], [folder for folder in folders if f"{folder}/**" not in sonar["sonar.test.inclusions"].split(",")])
         self.assertEqual(coverage.JACOCO, sonar["sonar.coverage.jacoco.xmlReportPaths"])
         self.assertEqual(coverage.LCOV, sonar["sonar.javascript.lcov.reportPaths"])
 
