@@ -12,5 +12,5 @@ class TenantLoginQuery(private val tenants: TenantRepository) {
     /** Um endereço desconhecido recebe só "Empresa não encontrada", sem revelar quais clientes existem. */
     @Transactional(readOnly = true)
     fun login(host: String): TenantLogin =
-        TenantLogins.resolve(host, tenants.addresses(), tenants.count()) ?: notFound("Empresa não encontrada")
+        TenantLogins.resolve(host, tenants.addresses(), tenants.count()) ?: notFound { "Empresa não encontrada" }
 }

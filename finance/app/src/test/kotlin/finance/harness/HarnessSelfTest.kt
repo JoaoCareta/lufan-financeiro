@@ -237,18 +237,20 @@ class HarnessSelfTest {
         BoundariesTest.noNotNullAssertion(listOf(file("BangFixture.kt", "val y = x" + "!".repeat(2) + "\n"))),
     )
 
-    /** O texto do exemplo é montado aqui: o próprio teste não pode conter a anotação que a regra proíbe. */
+    /** Nenhum motivo libera a anotação, nem o aviso do compilador; citá-la num comentário ou num texto não conta. */
     @Test fun lintIsNeverSilenced() {
-        val suppress = "Suppress"
-        val detekt = "@$suppress(\"CyclomaticComplexMethod\")"
-        val ktlint = "@file:$suppress(\"ktlint:standard:max-line-length\")"
-        val compiler = "@$suppress(\"NOTHING_TO_INLINE\")"
-        val everything = "@$suppress(\"all\")"
-        val shouted = "@$suppress(\"ALL\")"
-        assertEquals(
-            listOf("LintFixture.kt: $detekt", "LintFixture.kt: $ktlint", "LintFixture.kt: $everything", "LintFixture.kt: $shouted"),
-            BoundariesTest.lintIsNeverSilenced(listOf(file("LintFixture.kt", "$detekt\n$compiler\n$ktlint\n$everything\n$shouted\n"))),
+        val silenced = listOf(
+            "@Suppress(\"CyclomaticComplexMethod\")",
+            "@file:Suppress(\"ktlint:standard:max-line-length\")",
+            "@Suppress(\"unused\")",
+            "@Suppress(\"UNCHECKED_CAST\")",
+            "@Suppress(\"NOTHING_TO_INLINE\")",
+            "@Suppress(names = [\"all\"])",
+            "@SuppressWarnings(\"unchecked\")",
         )
+        val text = silenced.joinToString("\n") + "\n// @Suppress(\"unused\")\nval cited = \"@Suppress(1)\"\n"
+        val violations = BoundariesTest.lintIsNeverSilenced(listOf(file("LintFixture.kt", text)))
+        assertEquals(silenced.size, violations.size, violations.toString())
     }
 
     @Test fun springFreeTestsAreTagged() = assertCites(
@@ -313,7 +315,7 @@ class HarnessSelfTest {
             "fun a(): Nothing = throw DomainError.NotFound(\"x\")\n" +
             "fun c(): Nothing = throw DomainError.Invalid(\"y\")\n"
         val kernel = "package finance.shared.kernel\n\n" +
-            "inline fun notFound(message: String): Nothing = throw DomainError.NotFound(message)\n"
+            "inline fun notFound(message: () -> String): Nothing = throw DomainError.NotFound(message())\n"
         assertEquals(
             listOf("HelperFixture.kt: fun a(): Nothing = throw DomainError.NotFound(\"x\")"),
             BoundariesTest.kernelHelpersAreReused(listOf(file("HelperFixture.kt", text), file("KernelFixture.kt", kernel))),
@@ -330,7 +332,7 @@ class HarnessSelfTest {
     }
 
     @Test fun refusalsAreBornInTheDomain() {
-        val text = "package finance.access.application\n\nfun a(x: Int) = ensure(x > 0) { \"x\" }\nfun b() = conflict(\"y\")\n"
+        val text = "package finance.access.application\n\nfun a(x: Int) = ensure(x > 0) { \"x\" }\nfun b() = conflict { \"y\" }\n"
         val violations = BoundariesTest.refusalsAreBornInTheDomain(listOf(file("RefusalFixture.kt", text)))
         assertCites("RefusalFixture.kt: fun a(x: Int) = ensure(x > 0)", violations)
         assertCites("RefusalFixture.kt: fun b() = conflict", violations)

@@ -3,9 +3,9 @@ package finance.access.domain
 import finance.access.api.CompanyModule
 import finance.access.api.Permission
 import finance.access.api.RecordScope
+import finance.shared.kernel.DomainError
 import finance.shared.kernel.GroupId
 import finance.shared.kernel.Shown
-import finance.shared.kernel.forbidden
 import java.util.UUID
 
 /**
@@ -56,5 +56,6 @@ data class Authority(
      * A primeira permissão que falta para uma rota que devolve registros completos do [module], ou nula quando a conta passa.
      * Sem módulo declarado, a rota falha fechada: é a marca que falta no controller, não uma negativa de acesso.
      */
-    fun wholeRecordsDenial(module: CompanyModule?): Permission? = denied(PermissionCatalog.wholeRecord(module ?: forbidden()))
+    fun wholeRecordsDenial(module: CompanyModule?): Permission? =
+        denied(PermissionCatalog.wholeRecord(module ?: throw DomainError.Forbidden()))
 }

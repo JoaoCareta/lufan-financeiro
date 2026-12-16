@@ -221,10 +221,8 @@ class BoundariesTest {
          * uma segunda. `NESTED` fica na mesma conexão, mas desfaz só um pedaço, e um comando grava tudo ou nada. O que precisa
          * sobreviver ao comando desfeito é gravado depois que ele termina, como a negativa em `DeniedRoutes`.
          */
-        fun aRequestHoldsOneConnection(files: List<File>): List<String> = files.flatMap { file ->
-            KotlinText.code(file.readText()).lines().filter(secondConnection::containsMatchIn)
-                .map { "${file.name}: ${it.trim()}: um pedido nunca segura uma conexão enquanto pede outra" }
-        }
+        fun aRequestHoldsOneConnection(files: List<File>): List<String> =
+            codeCases(files, secondConnection).map { "$it: um pedido nunca segura uma conexão enquanto pede outra" }
 
         private val secondConnection = Regex("""\b(?:PROPAGATION_)?(?:REQUIRES_NEW|NESTED|NOT_SUPPORTED)\b""")
 
@@ -450,14 +448,10 @@ class BoundariesTest {
         }
 
         /**
-         * Nenhuma anotação cala o detekt ou o ktlint (o id de uma regra, como `CyclomaticComplexMethod`, `ktlint:` ou o `all`
-         * que cala todas num `Suppress`): a regra que atrapalha muda por ADR, e o código que ela reprova muda de forma. O
-         * aviso do compilador (`NOTHING_TO_INLINE`) não é regra do harness e pode ser calado.
+         * Nenhum `@Suppress` cala o detekt, o ktlint ou o compilador: a regra que atrapalha muda por ADR, e o código que ela
+         * reprova muda de forma.
          */
-        fun lintIsNeverSilenced(files: List<File>): List<String> = cases(files, silencedLint)
-
-        private val silencedLint =
-            Regex("""@(?:file:)?Suppress(?:Warnings)?\([^)]*["](?:detekt[.:]\w+|ktlint\b[^"]*|[A-Z][a-z]\w*|all|ALL)["]""")
+        fun lintIsNeverSilenced(files: List<File>): List<String> = codeCases(files, Regex("""\bSuppress(?:Warnings)?\("""))
 
         /**
          * O comentário de documentação descreve a declaração logo abaixo dele. Seguido de linha em branco ou de outro
@@ -494,14 +488,19 @@ class BoundariesTest {
             file.readLines().filter { pattern.containsMatchIn(it) }.map { "${file.name}: ${it.trim()}" }
         }
 
+        /** Como [cases], só no código: o que está num comentário ou entre aspas não conta, e as aspas saem vazias. */
+        private fun codeCases(files: List<File>, pattern: Regex) = files.flatMap { file ->
+            KotlinText.code(file.readText()).lines().filter(pattern::containsMatchIn).map { "${file.name}: ${it.trim()}" }
+        }
+
         private fun outside(owner: String, files: List<File>) = files.filter { RepoFiles.packageOf(it) != owner }
 
         /**
-         * O kernel já tem o atalho: `notFound`, `conflict` e `forbidden` lançam o erro do domínio. Fora dele, o `throw` escrito
-         * à mão é um segundo jeito de fazer o mesmo.
+         * O kernel já tem o atalho: `notFound` e `conflict` lançam o erro do domínio. Fora dele, o `throw` escrito à mão é um
+         * segundo jeito de fazer o mesmo.
          */
         fun kernelHelpersAreReused(files: List<File>): List<String> =
-            cases(outside("finance.shared.kernel", files), Regex("""throw DomainError\.(?:NotFound|Conflict|Forbidden)\b"""))
+            cases(outside("finance.shared.kernel", files), Regex("""throw DomainError\.(?:NotFound|Conflict)\b"""))
 
         /** Lote de ids num `in (...)` usa o `IN_CHUNK` da persistência: um tamanho à mão, ou outra constante, diverge dele. */
         fun batchesUseInChunk(files: List<File>): List<String> = cases(
@@ -529,7 +528,7 @@ class BoundariesTest {
          * nasce no domínio: em `application`, o serviço só carrega, chama a regra e grava; o contrato `api` só descreve o
          * que o contexto publica; e o adaptador (`adapters`) só traduz HTTP, SQL ou a resposta do diretório e chama a regra
          * com nome. A forma da entrada JSON (tipo, campos aceitos) mora nos conversores de `platform/web` (`finance.shared.web`),
-         * fora destes pacotes. `notFound` e `forbidden` ficam: são o resultado da carga e da autorização, não uma regra.
+         * fora destes pacotes. `notFound` e a negativa ficam: são o resultado da carga e da autorização, não uma regra.
          */
         fun refusalsAreBornInTheDomain(files: List<File>): List<String> = cases(
             files.filter { RepoFiles.packageOf(it).let { name -> listOf(useCases, contracts, adapters).any { it.matches(name) } } },
@@ -554,7 +553,7 @@ class BoundariesTest {
             RegexOption.IGNORE_CASE,
         )
 
-        private val refusal = Regex("""\bensure(NoConflict|NotNull)?\s*\(|throw DomainError\.(Invalid|Conflict)\b|\bconflict\(""")
+        private val refusal = Regex("""\bensure(NoConflict|NotNull)?\s*\(|throw DomainError\.(Invalid|Conflict)\b|\bconflict\s*[({]""")
 
         /**
          * Número dentro do SQL é número mágico que o detekt não vê: um tamanho, um teto ou uma janela de tempo vai como

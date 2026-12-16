@@ -24,7 +24,7 @@ Do kernel saíram:
 - o que descreve a fábrica: `Route.kt`, `CatalogChanged`, `OrderLabel`, `Quantity`, `UnitCost`, `BasisPoints`, os tetos de kits, unidades e preço unitário, os limites de etapa, canal de venda, ficha e estoque, e em `Shown`, `Finished`, `ContractUnit`, `Reach`, `Label`, `Reais` e `Percent`;
 - o que só os contextos da fábrica usavam: `browserOffset`, `Text.ALPHABETICAL`, `Limits.NOTE`, `Caps.text`, `DecimalText.parsePositive`, `BigDecimal.plain` e as contas soltas sobre `BigDecimal` e `Long` (`fitsTyped`, `requireTyped`, `roundedTyped`, `roundedToCents`, `dividedToCents`, `dividedToNearest`).
 
-Entraram `Money.minus`, `Money.split` e `DueDate`.
+Entraram `Money.minus`, `Money.split` e `DueDate`. `conflict` e `notFound` recebem a mensagem numa lambda, como o `ensure`, e `forbidden()` saiu: assim nenhum `@Suppress` é preciso, e a regra os proíbe todos.
 
 Do web saíram os leitores de campo do corpo JSON (`integerAtLeast`, `allow`, `optionalText`, `decimalText`, `positiveDecimal`, `listOrSingle`, `materialItem` e os demais) e os leitores de etapa e de quantidade do `ValueJson`: só os controladores da fábrica os usavam, e boa parte servia a `PATCH`, que aqui não existe. A primeira rota que receber dinheiro traz o `decimalText` de volta: ele recusa o número do JSON e só aceita o texto, que `moneyText` confere.
 

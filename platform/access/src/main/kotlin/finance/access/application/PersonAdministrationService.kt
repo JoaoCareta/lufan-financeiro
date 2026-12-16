@@ -74,6 +74,6 @@ class PersonAdministrationService(
     /** Os direitos do perfil escolhido; sem perfil, nenhum. */
     private fun rights(company: CompanyId, profile: UUID?): Set<String> {
         if (profile == null) return emptySet()
-        return (profiles.profile(company, profile) ?: notFound(PROFILE_MISSING)).rights
+        return (profiles.profile(company, profile) ?: notFound { PROFILE_MISSING }).rights
     }
 }
