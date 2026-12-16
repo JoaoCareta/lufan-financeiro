@@ -34,12 +34,14 @@ data class Contacts private constructor(val email: String?, val phone: String?, 
         private const val LONGEST_ADDRESS = 255
 
         fun of(email: String?, phone: String?, address: String?) = Contacts(
-            filled(email)?.let(Email::of),
-            filled(phone)?.also { ensure(it.length <= LONGEST_PHONE) { "Informe um telefone de até $LONGEST_PHONE caracteres" } },
-            filled(address)?.also { ensure(it.length <= LONGEST_ADDRESS) { "Informe um endereço de até $LONGEST_ADDRESS caracteres" } },
+            Text.optional(email)?.let(Email::of),
+            Text.optional(phone)?.also {
+                ensure(it.length <= LONGEST_PHONE) { "Informe um telefone de até $LONGEST_PHONE caracteres" }
+            },
+            Text.optional(address)?.also {
+                ensure(it.length <= LONGEST_ADDRESS) { "Informe um endereço de até $LONGEST_ADDRESS caracteres" }
+            },
         )
-
-        private fun filled(raw: String?) = raw?.let(Text::clean)?.ifEmpty { null }
     }
 }
 

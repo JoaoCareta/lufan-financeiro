@@ -116,9 +116,10 @@ private const val ROLES = "(select group_concat(r.role) from party_role r where 
 private const val PARTIES = "select p.id,p.name,$ROLES,p.document,p.email,p.phone,p.address,p.active,p.revision from party p"
 
 private val PARTY = RowMapper { row, _ ->
-    rehydrated {
+    val id = row.getObject(1, UUID::class.java)
+    rehydrated(id) {
         Party.stored(
-            PartyId(row.getObject(1, UUID::class.java)),
+            PartyId(id),
             PartyDetails(
                 PartyName.of(row.getString(2)),
                 PartyRoles.of(roles(row.getString(3))),

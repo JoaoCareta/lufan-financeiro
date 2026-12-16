@@ -58,6 +58,9 @@ object Text {
         return text
     }
 
+    /** Texto opcional já limpo: em branco, ou só com o que ninguém vê, é um campo sem valor. */
+    fun optional(raw: String?): String? = raw?.let(::clean)?.ifEmpty { null }
+
     /** A recusa como frase da tela, com ponto final; a que já termina com pontuação fica como está. */
     fun sentence(text: String): String = if (text.endsWith('.') || text.endsWith('!') || text.endsWith('?')) text else "$text."
 

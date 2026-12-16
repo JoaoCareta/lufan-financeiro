@@ -48,7 +48,7 @@ class PersonInput(
         ensure(trimmedLogin.isEmpty() || Login.valid(trimmedLogin)) {
             "Use no login de ${Login.MIN} a ${Login.MAX} letras minúsculas sem acento, números, ponto, hífen ou sublinhado"
         }
-        trimmedEmail?.ifEmpty { null }?.let(Email::of)
+        Text.optional(email)?.let(Email::of)
         validateRules(rules)
     }
 

@@ -15,13 +15,13 @@ fun <T : Any> JdbcOperations.one(sql: String, type: Class<T>, vararg args: Any?)
 fun <T : Any> JdbcOperations.one(sql: String, mapper: RowMapper<T>, vararg args: Any?): T = query(sql, mapper, *args).single()
 
 /**
- * Monta um registro gravado pelas fábricas do domínio. A recusa de uma delas aqui é dado gravado fora da regra, e não entrada
+ * Monta o registro gravado [id] pelas fábricas do domínio. A recusa de uma delas aqui é dado gravado fora da regra, e não entrada
  * inválida: falha no servidor em vez de virar uma resposta 400 na leitura. A regra que aperta vem com a migração dos dados.
  */
-inline fun <T> rehydrated(read: () -> T): T = try {
+inline fun <T> rehydrated(id: Any, read: () -> T): T = try {
     read()
 } catch (refusal: DomainError) {
-    throw IllegalStateException("Registro gravado fora da regra", refusal)
+    throw IllegalStateException("O registro $id foi gravado fora da regra", refusal)
 }
 
 /** Ids por consulta num `in (...)` com parâmetros; não tem relação com o tamanho da página. */

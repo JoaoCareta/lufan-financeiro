@@ -100,6 +100,8 @@ class KernelInputsTest {
         assertEquals("ABª", Text.clean("ＡＢª"))
         assertEquals(Text.key("2a prestacao"), Text.key("2ª prestação"))
         assertEquals("ABC", Text.of("ＡＢＣ", 3) { "x" })
+        // O campo opcional só com espaço ou com o que ninguém vê é um campo sem valor.
+        assertEquals(listOf(null, null, "ABC"), listOf(null, " \u200B", " ＡＢＣ ").map(Text::optional))
         assertEquals(Text.key("CAT"), Text.key("cát"))
         assertEquals(Text.key("CAT"), Text.key("C\u200BAT"))
         val tooLong = "a".repeat(10_000)

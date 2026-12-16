@@ -34,8 +34,7 @@ class PartyCommands(
     fun register(access: CompanyAccess, request: UUID, details: PartyDetails): PartyView {
         val company = access.company
         companies.lock(company)
-        val created = parties.createdBy(company, request)
-        replayedCreation(created, taken = created != null) { it.replays(details) }?.let { return view(it) }
+        replayedCreation(parties.createdBy(company, request)) { it.replays(details) }?.let { return view(it) }
         val party = Party.register(PartyId(UUID.randomUUID()), details)
         requireOwnDocument(company, party)
         parties.create(company, party, request)

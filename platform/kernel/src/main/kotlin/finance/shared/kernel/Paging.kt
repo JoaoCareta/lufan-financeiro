@@ -38,7 +38,7 @@ object Search {
     const val MAX = 100
 
     fun of(raw: String?): String? {
-        val text = raw?.let(Text::clean)?.takeIf { it.isNotEmpty() } ?: return null
+        val text = Text.optional(raw) ?: return null
         ensure(text.length <= MAX) { "Busque com até $MAX caracteres" }
         return text
     }

@@ -26,9 +26,9 @@ class RevisionTest {
 
     /** A criação repetida devolve o cadastro gravado; o id em uso com outro conteúdo, onde for, recusa. */
     @Test fun aCreationReplaysTheSavedRecordAndRefusesAnIdTakenElsewhere() {
-        assertEquals("gravada", replayedCreation("gravada", taken = true) { it == "gravada" })
-        assertNull(replayedCreation<String>(null, taken = false) { true })
-        assertEquals(message, conflict { replayedCreation("gravada", taken = true) { false } })
+        assertEquals("gravada", replayedCreation("gravada") { it == "gravada" })
+        assertNull(replayedCreation<String>(null) { true })
+        assertEquals(message, conflict { replayedCreation("gravada") { false } })
         assertEquals(message, conflict { replayedCreation<String>(null, taken = true) { true } })
     }
 }
