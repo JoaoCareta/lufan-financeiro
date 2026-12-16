@@ -46,7 +46,10 @@ class RecordScope(val group: GroupId, val granted: Boolean, private val fieldPer
     fun allowsField(field: Permission): Boolean = granted && fieldPermission(field.key)
 }
 
-/** Verificações feitas pelos handlers e casos de uso além de [RequiresAction]. Toda negativa é auditada e vira 403. */
+/**
+ * Verificações feitas pelos handlers e casos de uso além de [RequiresAction]. Toda negativa interrompe o comando; a borda da
+ * rota a grava na auditoria e responde 403.
+ */
 interface Authorizer {
     /** Exige a ação na empresa. */
     fun require(actor: Actor, action: Permission, company: CompanyId): CompanyAccess

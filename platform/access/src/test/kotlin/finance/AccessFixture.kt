@@ -200,8 +200,12 @@ class AccessFixture {
         override fun removedProfiles(company: CompanyId, ids: Set<UUID>) = (ids - saved.keys).associateWith { "Perfil antigo" }
     }
 
-    val authorization = AuthorizationService(authorities, DenialAudit(audit))
-    val contexts = WorkContextQuery(authorities, DenialAudit(audit))
+    /** Os repositórios e o diretório, para um contexto do Spring montar os serviços sobre eles. */
+    val ports: List<Any> = listOf(authorities, companies, accounts, policies, profiles, directory, audit)
+
+    val denials = DenialAudit(audit)
+    val authorization = AuthorizationService(authorities)
+    val contexts = WorkContextQuery(authorities)
     private val gate = AdministrationGate(companies, accounts, authorities, authorization, audit) { note("publica $it") }
     private val identity = PersonIdentity(accounts, policies, authorities, authorization, directory)
     val people = PersonAdministrationService(gate, identity, accounts, policies, profiles)

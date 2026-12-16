@@ -6,11 +6,11 @@ import finance.access.api.Permission
 import finance.access.application.CompanyCalendar
 import finance.access.application.CompanyLocks
 import finance.access.application.OperationAuditLog
+import finance.access.domain.AccessDenied
 import finance.access.domain.Decision
 import finance.access.domain.PersonRule
 import finance.access.domain.ProfileInput
 import finance.shared.kernel.Actor
-import finance.shared.kernel.DomainError
 import finance.shared.kernel.Shown
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -39,9 +39,8 @@ class AuthorizationServiceTest {
     private val boss = access.person(UUID(0, 1), "chefe", listOf(matriz, filial), administrator = true)
     private val stranger = Actor(access.issuer, "ninguem")
 
-    private fun denied(block: () -> Unit) {
-        assertThrows<DomainError.Forbidden>(block)
-    }
+    /** A negativa chega à borda da rota, que a grava. */
+    private fun denied(block: () -> Unit) = access.denials.record(assertThrows<AccessDenied>(block))
 
     @Test fun aGrantCarriesWhoAndWhere() {
         val grant = service.require(reader, Permission.PARTIES_OPEN, matriz)

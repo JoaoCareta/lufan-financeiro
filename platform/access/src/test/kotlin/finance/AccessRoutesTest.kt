@@ -48,25 +48,12 @@ import java.util.UUID
 @Tag("unit")
 class AccessRoutesTest {
     private val access = AccessFixture()
-    private val json = JsonMapper.builder().addModule(KotlinModule.Builder().build()).addModule(ValueJson().kernelValues())
-        .keyedEnums().build()
     private val boss = access.person(UUID(0, 1), "chefe", listOf(access.matriz, access.filial), administrator = true)
     private val readerId = UUID(0, 2)
     private val reader = access.person(readerId, "leitor", listOf(access.matriz)).also {
         access.held[access.matriz to readerId] = AccessFixture.Policy(false, null, listOf(PersonRule("parties.open", Decision.ALLOW)))
     }
     private val administration = "/api/companies/matriz/administration"
-
-    private val tenants = object : TenantRepository {
-        override fun realm(issuer: String) = null
-
-        override fun addresses() = listOf(TenantAddress("acme.example", "Acme", "acme", "https://login.example/realms/acme"))
-
-        override fun count() = 2
-    }
-
-    @EnableWebMvc
-    class Web
 
     /** Uma rota de outro contexto, como as que vão usar a concessão. */
     @RestController
@@ -82,38 +69,14 @@ class AccessRoutesTest {
         fun unguarded(access: CompanyAccess) = access.actorName
     }
 
-    private val mvc = GenericWebApplicationContext(MockServletContext()).apply {
-        AnnotatedBeanDefinitionReader(this).register(Web::class.java, Parties::class.java, ErrorHandler::class.java)
-        listOf(
-            Json(json),
-            AccessWeb(access.authorization),
-            WorkContextController(access.contexts),
-            TenantController(TenantLoginQuery(tenants)),
-            AdministrationController(access.query, access.people, access.profileService),
-        ).forEach { beanFactory.registerSingleton(it.javaClass.name, it) }
-        refresh()
-    }.let { MockMvcBuilders.webAppContextSetup(it).build() }
+    private val mvc = AccessMvc(access, Parties::class.java)
+    private val json = mvc.json
 
-    class Json(private val mapper: JsonMapper) : WebMvcConfigurer {
-        override fun configureMessageConverters(builder: HttpMessageConverters.ServerBuilder) {
-            builder.withJsonConverter(JacksonJsonHttpMessageConverter(mapper))
-        }
-    }
+    @AfterEach fun signOut() = mvc.signOut()
 
-    @AfterEach fun signOut() = SecurityContextHolder.clearContext()
+    private fun signIn(actor: Actor) = mvc.signIn(actor)
 
-    private fun signIn(actor: Actor) {
-        val jwt = Jwt.withTokenValue("t").header("alg", "none").issuer(actor.issuer).subject(actor.subject).build()
-        SecurityContextHolder.getContext().authentication = JwtAuthenticationToken(jwt)
-    }
-
-    private fun call(method: String, path: String, body: String? = null, host: String? = null): Pair<Int, String> {
-        val request = MockMvcRequestBuilders.request(HttpMethod.valueOf(method), path)
-        body?.let { request.contentType("application/json").content(it) }
-        host?.let { request.header("X-Forwarded-Host", it) }
-        val response = mvc.perform(request).andReturn().response
-        return response.status to response.getContentAsString(Charsets.UTF_8)
-    }
+    private fun call(method: String, path: String, body: String? = null, host: String? = null) = mvc.call(method, path, body, host)
 
     private fun ok(method: String, path: String, body: String? = null): JsonNode {
         val (status, reply) = call(method, path, body)

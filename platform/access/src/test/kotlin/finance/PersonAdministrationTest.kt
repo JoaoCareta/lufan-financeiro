@@ -1,5 +1,6 @@
 package finance
 
+import finance.access.domain.AccessDenied
 import finance.access.domain.Decision
 import finance.access.domain.PersonInput
 import finance.access.domain.PersonRule
@@ -31,6 +32,8 @@ class PersonAdministrationTest {
     private val stale = "O cadastro foi alterado. Atualize a página."
 
     private fun conflict(block: () -> Unit) = assertThrows<DomainError.Conflict>(block).message
+
+    private fun denied(block: () -> Unit) = assertThrows<AccessDenied>(block).let { "${it.action} ${it.target}" }
 
     private fun newcomer(name: String, login: String, key: UUID? = UUID(0, 9), profile: UUID? = null, vararg rules: PersonRule) =
         PersonInput(name, login, id = key, temporaryPassword = password, profileId = profile, rules = rules.toList())
@@ -77,12 +80,12 @@ class PersonAdministrationTest {
         assertEquals(setOf(lock), access.journal.toSet())
     }
 
-    @Test fun onlyAnAdministratorWritesAndTheDenialIsTheOnlyTrace() {
+    @Test fun onlyAnAdministratorWrites() {
         val reader = access.person(anaId, "ana", listOf(matriz))
-        assertThrows<DomainError.Forbidden> { access.people.createPerson(reader, matriz, newcomer("Bia", "bia")) }
-        assertThrows<DomainError.Forbidden> { access.people.updatePerson(reader, matriz, bossId, PersonInput("Chefe", revision = 1)) }
-        assertThrows<DomainError.Forbidden> { access.people.deletePerson(reader, matriz, bossId, 1) }
-        assertEquals(listOf("admin.open matriz denied Sem acesso efetivo"), access.trail)
+        assertEquals("admin.open matriz", denied { access.people.createPerson(reader, matriz, newcomer("Bia", "bia")) })
+        assertEquals("admin.open matriz", denied { access.people.updatePerson(reader, matriz, bossId, PersonInput("Chefe", revision = 1)) })
+        assertEquals("admin.open matriz", denied { access.people.deletePerson(reader, matriz, bossId, 1) })
+        assertEquals(setOf(lock), access.journal.toSet())
     }
 
     /** O nome vale em todas as empresas da pessoa: a revisão avança nelas, e o diretório muda por último. */
@@ -108,9 +111,8 @@ class PersonAdministrationTest {
         assertEquals(listOf(lock, "grava a pessoa", "audita access.rule", "audita account.update", published), access.journal)
         assertEquals(1, access.held.getValue(filial to anaId).revision)
         // Mudar o nome ou remover a pessoa exige administrar também a filial.
-        assertThrows<DomainError.Forbidden> { access.people.updatePerson(manager, matriz, anaId, PersonInput("Bia", revision = 2)) }
-        assertEquals("admin.open filial denied Sem acesso efetivo", access.trail.last())
-        assertThrows<DomainError.Forbidden> { access.people.deletePerson(manager, matriz, anaId, 2) }
+        assertEquals("admin.open filial", denied { access.people.updatePerson(manager, matriz, anaId, PersonInput("Bia", revision = 2)) })
+        assertEquals("admin.open filial", denied { access.people.deletePerson(manager, matriz, anaId, 2) })
         assertEquals("Ana" to "ana", with(access.saved.getValue(anaId)) { name to login })
     }
 

@@ -133,7 +133,7 @@ interface DirectoryIdentity {
     fun disable(identity: Actor)
 }
 
-/** O histórico de acessos. As negativas passam por [DenialAudit], que as grava em transação própria. */
+/** O histórico de acessos. As negativas passam por [DenialAudit]. */
 interface AuditLog {
     /** O alvo começa pela empresa quando há uma; o registro completa emissor, nome, grupo, empresa e endereço de origem. */
     fun record(actor: Actor, action: Keyed, target: String, result: String, reason: String)

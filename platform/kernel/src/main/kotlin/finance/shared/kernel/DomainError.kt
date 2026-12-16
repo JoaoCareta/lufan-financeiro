@@ -17,8 +17,8 @@ sealed class DomainError(message: String) : RuntimeException(message) {
     /** Um serviço externo necessário à operação, como o diretório de identidades, não respondeu ou não está configurado. */
     class Unavailable(message: String) : DomainError(message)
 
-    /** A conta não tem a concessão exigida pela operação. */
-    class Forbidden(message: String = "Sem acesso efetivo") : DomainError(message)
+    /** A conta não tem a concessão exigida pela operação. Aberta para quem nega levar junto o que o histórico grava. */
+    open class Forbidden(message: String = "Sem acesso efetivo") : DomainError(message)
 }
 
 /** Interrompe o comando com [DomainError.Invalid] quando a condição não vale. */
