@@ -89,7 +89,7 @@ Conferido com o sistema inteiro no ar, pelos cadastros de Parceiros (`./scripts/
 |---|---|---|
 | Com 8 cadastrando e 4 lendo sem parar, ao mesmo tempo, 95% dos pedidos respondem em até 2 segundos, e toda leitura traz os cadastros já confirmados | nenhuma | `parties.spec.ts › leituras e cadastros simultâneos respondem no prazo, e cada leitura traz todo cadastro já confirmado` |
 | A API derrubada no meio dos cadastros não perde nenhum que confirmou. O pedido que ficou sem resposta é reenviado com a mesma chave e vira um cadastro só | nenhuma | `parties.spec.ts › a parada forçada da API não perde cadastro confirmado, e o reenvio do que ficou sem resposta não duplica` |
-| A cópia do banco, tirada com o sistema no ar, basta para refazê-lo num banco vazio, com o mesmo esquema e as mesmas linhas. O reenvio de um pedido de antes da cópia não cria outro cadastro | nenhuma | `parties.spec.ts › o banco refeito do zero com a cópia volta igual, e o reenvio de um pedido antigo não duplica` |
+| A cópia do banco, tirada com o sistema no ar, não segura os cadastros e guarda o banco do instante em que começou: basta para refazê-lo num banco vazio, com o mesmo esquema e as mesmas linhas. O reenvio de um pedido de antes da cópia não cria outro cadastro; o que entrou depois de ela começar não está nela, e o reenvio o cadastra | nenhuma | `parties.spec.ts › o banco refeito do zero com a cópia volta igual, e o reenvio de um pedido antigo não duplica` |
 
 ## Fatos publicados
 
