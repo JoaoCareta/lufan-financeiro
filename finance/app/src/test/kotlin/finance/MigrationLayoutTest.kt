@@ -1,9 +1,13 @@
 package finance
 
+import com.tngtech.archunit.core.importer.ClassFileImporter
+import com.tngtech.archunit.core.importer.ImportOption
 import finance.harness.RepoFiles
+import finance.shared.adapters.persistence.SchemaModule
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
+import org.springframework.context.annotation.Bean
 import java.io.File
 
 /**
@@ -14,6 +18,14 @@ import java.io.File
 class MigrationLayoutTest {
     @Test fun everyModuleNumbersItsMigrationsWithoutGapsOrRepeats() {
         assertEquals(emptyList<String>(), everyModuleNumbersItsMigrationsWithoutGapsOrRepeats(RepoFiles.migrationModules()))
+    }
+
+    @Test fun everyMigrationFolderIsRegistered() {
+        // O `@Bean` de cada módulo, ligado por padrão ou não: a demonstração só sobe com `FINANCE_DEMO`.
+        val beans = ClassFileImporter().withImportOption(ImportOption.DoNotIncludeTests()).importPackages("finance").flatMap { it.methods }
+            .filter { it.isAnnotatedWith(Bean::class.java) && it.rawReturnType.isEquivalentTo(SchemaModule::class.java) }
+        val registered = beans.map { it.reflect().invoke(it.owner.reflect().getDeclaredConstructor().newInstance()) as SchemaModule }
+        assertEquals(emptyList<String>(), everyMigrationFolderIsRegistered(RepoFiles.migrationModules(), registered))
     }
 
     @Test fun theCollationCallbackIsTheOnlyFileOutsideTheModules() {
@@ -29,6 +41,12 @@ class MigrationLayoutTest {
             val versions = files.mapNotNull { name.matchEntire(it)?.groupValues?.get(1)?.toInt() }.sorted()
             files.filterNot(name::matches).map { "Nome fora do padrão em $module: $it" } +
                 if (versions == (1..versions.size).toList()) emptyList() else listOf("Numeração de $module: $versions")
+        }
+
+        /** A pasta sem um [SchemaModule] não sobe: as migrações dela ficariam no repositório sem rodar. */
+        fun everyMigrationFolderIsRegistered(folders: List<File>, registered: List<SchemaModule>): List<String> {
+            val locations = registered.map { it.location }
+            return folders.map { "${it.parentFile.name}/${it.name}" }.filter { it !in locations }.map { "$it sem SchemaModule" }
         }
 
         /** Recebe as pastas `db` de cada módulo: nelas só ficam as pastas dos módulos e um só callback, o da collation. */

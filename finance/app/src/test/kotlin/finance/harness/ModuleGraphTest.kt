@@ -80,7 +80,8 @@ class ModuleGraphTest {
 
         /**
          * Os módulos dos `import finance.*` (main e test) são exatamente os declarados; nem sobra, nem falta. O `finance:app`
-         * junta todo módulo de implementação para o Spring achar os beans, mesmo o que nenhum código dele importa.
+         * junta todo módulo de implementação, mesmo o que nenhum código dele importa: fora dele, o Spring não acharia os beans
+         * e as regras do `BoundariesTest`, que leem as classes da aplicação, não veriam o contexto.
          */
         fun declaredDependenciesAreTheImportedOnes(graph: List<Module>): List<String> {
             val owners = graph.filterNot(Module::tool)
@@ -89,9 +90,10 @@ class ModuleGraphTest {
                 val used = sources(module).flatMap { file -> import.findAll(file.readText()).map { it.groupValues[1] } }
                     .map { ownerOf(it, owners) }.toSet() - module.path
                 val declared = module.dependencies.filterNot { it.startsWith(":tools:") }.toSet()
-                val unused = declared - used - if (module.path == APP) assembled else emptySet()
+                val joined = if (module.path == APP) assembled else emptySet()
                 (used - declared).map { "${module.path} importa $it sem declarar" } +
-                    unused.map { "${module.path} declara $it sem importar" }
+                    (declared - used - joined).map { "${module.path} declara $it sem importar" } +
+                    (joined - declared - used).map { "${module.path} não junta $it" }
             }
         }
 

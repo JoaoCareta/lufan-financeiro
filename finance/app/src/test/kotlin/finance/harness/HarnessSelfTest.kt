@@ -13,13 +13,17 @@ import finance.access.application.LoopFixture
 import finance.access.application.RouteFixture
 import finance.access.domain.TransactionalFixture
 import finance.access.domain.UnkeyedFixture
+import finance.access.domain.WholeTransactionalFixture
+import finance.sample.LooseFixture
 import finance.sample.application.CycleFixture
 import finance.sample.application.LeakFixture
+import finance.shared.adapters.persistence.SchemaModule
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
@@ -42,26 +46,40 @@ class HarnessSelfTest {
     private fun assertCites(example: String, violations: List<String>) =
         assertTrue(violations.any { example in it }, "A regra não citou $example: $violations")
 
-    @Test fun contextsSeeEachOtherOnlyThroughTheirApi() = assertCites(
-        "LeakFixture",
-        BoundariesTest.contextsSeeEachOtherOnlyThroughTheirApi(classes(LeakFixture::class.java), BoundariesTest.contexts + "sample"),
-    )
+    /** Nenhuma lista cita o contexto `sample`: a regra o descobre pelo pacote, esteja a classe numa camada ou solta. */
+    @Test fun contextsSeeEachOtherOnlyThroughTheirApi() {
+        val violations = BoundariesTest.contextsSeeEachOtherOnlyThroughTheirApi(
+            classes(LeakFixture::class.java, LooseFixture::class.java),
+        )
+        assertCites("LeakFixture", violations)
+        assertCites("LooseFixture", violations)
+    }
 
     @Test fun contextsHaveNoCycles() = assertCites(
         "CycleBackFixture",
         BoundariesTest.contextsHaveNoCycles(classes(CycleFixture::class.java, CycleBackFixture::class.java)),
     )
 
-    /** Cada camada entra com uma classe: a regra reprova quando o `that()` de uma camada não acha nenhuma (`failOnEmptyShould`). */
-    @Test fun layersPointInward() = assertCites(
-        "TransactionalFixture",
-        BoundariesTest.layersPointInward(
-            classes(TransactionalFixture::class.java, LeakFixture::class.java, CycleBackFixture::class.java),
-        ),
-    )
+    /** Um exemplo por camada (domínio, aplicação e `api`), e a classe que não está em nenhuma. */
+    @Test fun layersPointInward() {
+        val violations = BoundariesTest.layersPointInward(
+            classes(
+                TransactionalFixture::class.java,
+                JdbcFixture::class.java,
+                CycleBackFixture::class.java,
+                LooseFixture::class.java,
+            ),
+        )
+        for (example in listOf("TransactionalFixture", "JdbcFixture", "CycleBackFixture", "LooseFixture")) assertCites(example, violations)
+    }
 
-    @Test fun transactionsBelongToUseCases() =
-        assertCites("TransactionalFixture", BoundariesTest.transactionsBelongToUseCases(classes(TransactionalFixture::class.java)))
+    @Test fun transactionsBelongToUseCases() {
+        val violations = BoundariesTest.transactionsBelongToUseCases(
+            classes(TransactionalFixture::class.java, WholeTransactionalFixture::class.java),
+        )
+        assertCites(".TransactionalFixture.run()", violations)
+        assertCites(".WholeTransactionalFixture", violations)
+    }
 
     @Test fun aRequestHoldsOneConnection() {
         val text = """
@@ -93,10 +111,17 @@ class HarnessSelfTest {
     @Test fun sqlStaysInPersistenceAdapters() =
         assertCites("JdbcFixture", BoundariesTest.sqlStaysInPersistenceAdapters(classes(JdbcFixture::class.java)))
 
-    @Test fun httpStaysInWebAdapters() = assertCites(
-        "RouteFixture",
-        BoundariesTest.httpStaysInWebAdapters(classes(RouteFixture::class.java)),
-    )
+    /** Um exemplo por parte: o controller fora do adaptador web, a resposta HTTP lançada e o token lido. */
+    @Test fun httpStaysInWebAdapters() {
+        val violations = BoundariesTest.httpStaysInWebAdapters(classes(RouteFixture::class.java))
+        for (part in listOf(
+            "RouteFixture> does not reside",
+            "ResponseStatusException",
+            "security.oauth2.jwt.Jwt",
+        )) {
+            assertCites(part, violations)
+        }
+    }
 
     @Test fun enumsCarryAStableKey() = assertCites(
         "UnkeyedFixture",
@@ -106,10 +131,15 @@ class HarnessSelfTest {
     @Test fun routesReceiveEnumKeysAsText() =
         assertCites("RouteFixture", BoundariesTest.routesReceiveEnumKeysAsText(classes(RouteFixture::class.java)))
 
-    @Test fun administrationCommandsCloseThroughTheGate() = assertCites(
-        "UngatedAdministrationService",
-        BoundariesTest.administrationCommandsCloseThroughTheGate(classes(AdministrationFixture.UngatedAdministrationService::class.java)),
-    )
+    /** O comando é achado pela transação, com a classe de qualquer nome; sem achar nenhum, a regra também reprova. */
+    @Test fun administrationCommandsCloseThroughTheGate() {
+        val violations = BoundariesTest.administrationCommandsCloseThroughTheGate(
+            classes(AdministrationFixture.UngatedFixture::class.java, AdministrationFixture.WholeUngatedFixture::class.java),
+        )
+        assertCites("\$UngatedFixture.rename()", violations)
+        assertCites("\$WholeUngatedFixture.rename()", violations)
+        assertCites("Nenhum comando", BoundariesTest.administrationCommandsCloseThroughTheGate(classes(JdbcFixture::class.java)))
+    }
 
     @Test fun onlyTheGatePublishesAccessFacts() = assertCites(
         "PublisherFixture",
@@ -120,16 +150,24 @@ class HarnessSelfTest {
         val violations = BoundariesTest.everyRouteDeclaresItsAuthorization(classes(RouteFixture::class.java))
         assertCites("RouteFixture.list", violations)
         assertTrue(violations.none { "gated" in it }, "A autorização dentro de uma lambda não foi vista: $violations")
+        assertCites("rotas públicas []; permitAll", violations)
     }
 
-    @Test fun companyRoutesDeclareTheirModule() =
+    @Test fun companyRoutesDeclareTheirModule() {
         assertCites("RouteFixture", BoundariesTest.companyRoutesDeclareTheirModule(classes(RouteFixture::class.java)))
+        assertCites("módulo parties", BoundariesTest.companyRoutesDeclareTheirModule(classes(JdbcFixture::class.java), emptyList()))
+    }
 
     @Test fun companyTravelsAsCompanyId() {
-        val text = "fun load(company: String) = company\ndata class WorkCompany(val id: String)\nfun publish(actor: String) = actor\n"
+        val text = "fun load(company: String) = company\ndata class WorkCompany(val id: String)\nfun publish(actor: String) = actor\n" +
+            "data class CompanyTotals(\n    val name: String,\n    val id: String,\n)\ninterface AnyCompany {\n    val id: String?\n}\n" +
+            "data class CompanyRow(val id: CompanyId, val label: String)\ndata class Person(val id: String)\n"
         val violations = BoundariesTest.companyTravelsAsCompanyId(listOf(file("CompanyFixture.kt", text)))
         assertCites("CompanyFixture.kt:1", violations)
-        assertCites("CompanyFixture.kt: WorkCompany.id é String", violations)
+        assertEquals(
+            listOf("WorkCompany", "CompanyTotals", "AnyCompany").map { "CompanyFixture.kt: $it.id é String" },
+            violations.filter { ".id é" in it },
+        )
         assertCites("CompanyFixture.kt: fun publish(actor: String)", violations)
     }
 
@@ -158,12 +196,15 @@ class HarnessSelfTest {
         )
     }
 
+    /** Um contrato sem nada errado: as regras dos contratos reprovam quando não acham nenhum. */
+    private fun plainContract() = file("finance/plain-api/src/main/kotlin/Plain.kt", "package finance.plain.api\n")
+
     @Test fun moneyTravelsTypedInContracts() {
         val text = "data class Terms(val total: BigDecimal?, val fine: Long?, val openBalance: String, val parts: Long)\n"
         val violations = BoundariesTest.moneyTravelsTypedInContracts(listOf(file("finance/sample-api/src/main/kotlin/Terms.kt", text)))
         assertEquals(listOf("Terms.kt: ${text.trim()}"), violations)
         val domain = file("finance/sample/src/main/kotlin/T.kt", "package finance.sample.domain\n\n$text")
-        assertEquals(listOf("T.kt: ${text.trim()}"), BoundariesTest.moneyTravelsTypedInContracts(listOf(domain)))
+        assertEquals(listOf("T.kt: ${text.trim()}"), BoundariesTest.moneyTravelsTypedInContracts(listOf(domain, plainContract())))
         // O corpo de requisição traz o texto digitado, que o domínio confere.
         val settlement =
             "package finance.sample.domain\n\ndata class Settlement(\n    val interest: String,\n    val discount: String?,\n" +
@@ -175,6 +216,7 @@ class HarnessSelfTest {
                 listOf(
                     file("finance/sample/src/main/kotlin/Settlement.kt", settlement),
                     file("finance/sample/src/main/kotlin/Web.kt", web),
+                    plainContract(),
                 ),
             ),
         )
@@ -188,7 +230,7 @@ class HarnessSelfTest {
             "fun close(totalAmount: String?) = 1\n"
         assertEquals(
             listOf("Terms.kt: data class Terms(val amount: String?, val parts: Long?)"),
-            BoundariesTest.moneyTravelsTypedInContracts(listOf(file("finance/sample/src/main/kotlin/Terms.kt", response))),
+            BoundariesTest.moneyTravelsTypedInContracts(listOf(file("finance/sample/src/main/kotlin/Terms.kt", response), plainContract())),
         )
     }
 
@@ -204,8 +246,9 @@ class HarnessSelfTest {
         val contract = listOf(file("finance/sample-api/src/main/kotlin/Line.kt", text))
         assertEquals(violations, BoundariesTest.decimalsTravelTypedInContracts(contract))
         // Dentro do módulo, fora do contrato, a conta continua em BigDecimal.
-        val inside = listOf(file("finance/sample/src/main/kotlin/Line.kt", text))
-        assertEquals(emptyList<String>(), BoundariesTest.decimalsTravelTypedInContracts(inside))
+        val inside = file("finance/sample/src/main/kotlin/Line.kt", text)
+        assertEquals(emptyList<String>(), BoundariesTest.decimalsTravelTypedInContracts(listOf(inside, plainContract())))
+        assertThrows<IllegalStateException> { BoundariesTest.decimalsTravelTypedInContracts(listOf(inside)) }
     }
 
     @Test fun moneyTextLivesInTheKernel() = assertCites(
@@ -251,6 +294,19 @@ class HarnessSelfTest {
         val text = silenced.joinToString("\n") + "\n// @Suppress(\"unused\")\nval cited = \"@Suppress(1)\"\n"
         val violations = BoundariesTest.lintIsNeverSilenced(listOf(file("LintFixture.kt", text)))
         assertEquals(silenced.size, violations.size, violations.toString())
+    }
+
+    @Test fun everyRuleHasASelfTest() {
+        val tag = "@Tag(\"architecture\")\n"
+        val files = listOf(
+            file(
+                "RuleTest.kt",
+                tag + "class RuleTest {\n    @Test fun proven() = Unit\n\n    @Test\n    @Slow\n    fun unproven() = Unit\n}\n",
+            ),
+            file("HarnessSelfTest.kt", tag + "class HarnessSelfTest {\n    @Test fun proven() = Unit\n}\n"),
+            file("PieceTest.kt", "@Tag(\"unit\")\nclass PieceTest {\n    @Test fun piece() = Unit\n}\n"),
+        )
+        assertEquals(listOf("RuleTest.kt: unproven"), BoundariesTest.everyRuleHasASelfTest(files))
     }
 
     @Test fun springFreeTestsAreTagged() = assertCites(
@@ -520,6 +576,15 @@ class HarnessSelfTest {
         assertCites("Numeração de $module", violations)
     }
 
+    @Test fun everyMigrationFolderIsRegistered() {
+        val registered = listOf(SchemaModule("platform", "db/platform", order = 10, baseline = false))
+        val folders = listOf("db/platform", "db/titles", "seed/platform").map(dir::resolve)
+        assertEquals(
+            listOf("db/titles sem SchemaModule", "seed/platform sem SchemaModule"),
+            MigrationLayoutTest.everyMigrationFolderIsRegistered(folders, registered),
+        )
+    }
+
     @Test fun theCollationCallbackIsTheOnlyFileOutsideTheModules() {
         file("db/loose_fixture.sql", "select 1;\n")
         file("db/callback/afterMigrate.sql", "select 1;\n")
@@ -549,12 +614,52 @@ class HarnessSelfTest {
         ),
     )
 
+    /** Um exemplo por parte: a dependência, o plugin e o `import`. */
+    @Test fun apiModulesStayPlain() {
+        val modules = graph(
+            ":finance:parties-api" to "plugins { id(\"finance.spring\") }\ndependencies { implementation(project(\":platform:web\")) }\n",
+            ":platform:web" to "",
+        )
+        file(
+            "finance/parties-api/src/main/kotlin/Bean.kt",
+            "package finance.parties.api\n\nimport org.springframework.stereotype.Service\n",
+        )
+        assertEquals(
+            listOf("depende de :platform:web", "aplica Spring no build", "importa Spring em Bean.kt").map { ":finance:parties-api $it" },
+            ModuleGraphTest.apiModulesStayPlain(modules),
+        )
+    }
+
+    @Test fun onlyTheAppDependsOnImplementations() {
+        val onParties = "dependencies { implementation(project(\":finance:parties\")) }\n"
+        val modules = graph(":finance:app" to onParties, ":finance:titles-api" to onParties, ":finance:parties" to "")
+        assertEquals(
+            listOf(":finance:titles-api depende da implementação :finance:parties"),
+            ModuleGraphTest.onlyTheAppDependsOnImplementations(modules),
+        )
+    }
+
+    @Test fun everyModuleHoldsCodeOfItsOwnPackages() {
+        val modules = graph(":finance:titles" to "", ":finance:parties" to "")
+        file("finance/titles/src/main/kotlin/Party.kt", "package finance.parties.domain\n")
+        assertEquals(
+            listOf(
+                ":finance:titles guarda finance.parties.domain (Party.kt), que é de :finance:parties",
+                ":finance:parties sem código em src/main/kotlin",
+            ),
+            ModuleGraphTest.everyModuleHoldsCodeOfItsOwnPackages(modules),
+        )
+    }
+
     @Test fun declaredDependenciesAreTheImportedOnes() {
         val app = "dependencies { implementation(project(\":finance:titles\")); implementation(project(\":finance:parties-api\")) }\n"
         val violations = ModuleGraphTest.declaredDependenciesAreTheImportedOnes(
-            graph(":finance:app" to app, ":finance:titles" to "", ":finance:parties-api" to ""),
+            graph(":finance:app" to app, ":finance:titles" to "", ":finance:parties-api" to "", ":finance:parties" to ""),
         )
-        assertEquals(listOf(":finance:app declara :finance:parties-api sem importar"), violations)
+        assertEquals(
+            listOf(":finance:app declara :finance:parties-api sem importar", ":finance:app não junta :finance:parties"),
+            violations,
+        )
     }
 
     @Test fun contractsAndFilesStaySmall() {
@@ -570,10 +675,16 @@ class HarnessSelfTest {
         )
     }
 
-    @Test fun everyPermissionLiteralIsInTheCatalog() = assertCites(
-        "parties.opne",
-        PermissionKeysTest.everyPermissionLiteralIsInTheCatalog(listOf(file("KeyFixture.ts", "const key = \"parties.opne\";\n"))),
-    )
+    /** Vale para a permissão e para a ação do histórico, de qualquer prefixo que o back conhece. */
+    @Test fun everyPermissionLiteralIsInTheCatalog() {
+        val wrong = listOf("parties.opne", "parties.data.contatcs", "admin.gratn", "account.craete", "profile.updat", "context.raed")
+        val right = listOf("parties.write", "parties.data.contacts", "parties.deactivate", "admin.grant", "account.create", "context.read")
+        val text = (wrong + right).joinToString("") { "const key = \"$it\";\n" }
+        assertEquals(
+            wrong.map { "KeyFixture.ts: $it" },
+            PermissionKeysTest.everyPermissionLiteralIsInTheCatalog(listOf(file("KeyFixture.ts", text))),
+        )
+    }
 
     @Test fun theFrontTypesListEveryKeyTheBackSends() {
         val openapi = file("openapi.json", """{"components":{"schemas":{"PermissionKey":{"enum":["fixture.extra"]}}}}""")

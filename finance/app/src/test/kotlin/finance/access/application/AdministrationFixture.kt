@@ -5,9 +5,15 @@ import org.springframework.transaction.annotation.Transactional
 
 /** Exemplos ruins do `HarnessSelfTest` na administração de acesso. */
 class AdministrationFixture {
-    /** Comando que não fecha pelo `AdministrationGate.done`; o nome termina como o dos serviços que a regra procura. */
-    class UngatedAdministrationService {
+    /** Comando que não fecha pelo `AdministrationGate.done`, numa classe de nome qualquer. */
+    class UngatedFixture {
         @Transactional
+        fun rename() = Unit
+    }
+
+    /** O mesmo, com a transação na classe inteira. */
+    @Transactional
+    class WholeUngatedFixture {
         fun rename() = Unit
     }
 

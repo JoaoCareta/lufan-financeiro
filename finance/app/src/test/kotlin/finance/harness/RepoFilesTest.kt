@@ -8,7 +8,7 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 
-@Tag("architecture")
+@Tag("unit")
 class RepoFilesTest {
     @Test fun kotlinMainFindsTheApplication() {
         assertTrue(RepoFiles.kotlinMain().any { it.name == "Application.kt" })
@@ -40,7 +40,7 @@ class RepoFilesTest {
     }
 
     @Test fun aFrontWithoutSourcesFailsInsteadOfPassingEmpty(@TempDir root: File) {
-        assertEquals(emptyList<File>(), RepoFiles.frontSources(root))
+        assertThrows<IllegalStateException> { RepoFiles.frontSources(root) }
         root.resolve("frontend/packages/app/src").mkdirs()
         assertThrows<IllegalStateException> { RepoFiles.frontSources(root) }
         root.resolve("frontend/packages/app/src/menu.ts").writeText("export {};\n")
