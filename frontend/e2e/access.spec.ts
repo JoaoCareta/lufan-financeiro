@@ -62,8 +62,8 @@ test("o endereço antigo abre o sistema, com a política de segurança da págin
     "default-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
   );
   await signIn(page, ACCOUNTS.otherGroup, "/lancamentos");
-  await expect(page.getByRole("heading", { level: 1, name: "Permissões" })).toBeVisible();
-  await expect(page).toHaveURL((url) => url.pathname === "/" && url.search === "?page=access");
+  await expect(page.getByRole("heading", { level: 1, name: "Parceiros" })).toBeVisible();
+  await expect(page).toHaveURL("/");
   expect(blocked).toEqual([]);
 });
 
@@ -77,7 +77,7 @@ test("o cabeçalho cabe do celular ao monitor largo", async ({ page }) => {
 
 test("quem só consulta entra na empresa, sem tela nem API de administração", async ({ page }) => {
   const authorization = await signIn(page, ACCOUNTS.viewer);
-  await expect(page.getByRole("heading", { name: "Nenhum módulo liberado" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Parceiros" })).toBeVisible();
   await expect(page.getByRole("banner").locator('dt:text-is("Empresa") + dd')).toBeVisible();
   await expect(page.getByRole("button", { name: "Permissões" })).toHaveCount(0);
   const context = await page.request.get("/api/me/context", { headers: { authorization } });
@@ -98,7 +98,7 @@ test("o administrador escolhe e retoma a empresa, e não alcança a do outro gru
   await expect(select.locator("option")).toHaveCount(3);
   for (const index of [1, 2]) {
     await select.selectOption({ index });
-    await expect(page.getByRole("heading", { level: 1, name: "Permissões" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Parceiros" })).toBeVisible();
   }
   const chosen = await select.inputValue();
   await page.reload();

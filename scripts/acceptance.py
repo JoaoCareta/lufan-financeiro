@@ -42,6 +42,11 @@ SCENARIOS = {
             "contactsLeaveOnlyForWhoMaySeeThem", "whoDoesNotSeeTheDocumentDoesNotFindAPartyByIt", "writingTakesTheWholeRecord"]),
         "parceiros-em-corrida": ("finance.PartyRacesTest", [
             "oneRequestSentTwiceLeavesOneParty", "twoPartiesWithOneDocumentLeaveOne", "twoEditsOfOneRevisionLeaveOne"]),
+        "telas-de-parceiros": ("parties.spec.ts", [
+            "cadastra com a resposta perdida no caminho, edita, inativa e reativa um parceiro",
+            "quem não vê os contatos consulta o parceiro sem eles, e a tela diz por quê",
+            "com o formulário alterado, o Voltar, o menu e a troca de empresa perguntam antes de descartar",
+            "o cadastro que mudou enquanto se editava avisa, e recarregar mostra o que está gravado"]),
     },
     # O que vale para a aplicação inteira.
     "shared": {

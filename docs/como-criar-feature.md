@@ -1,6 +1,6 @@
 # Como criar uma feature
 
-O molde é Parceiros: `finance/parties-api`, `finance/parties` e os testes `Part*Test`. Copie a forma dele; nada aqui pede um arquivo que ele não tenha. Escreva primeiro o teste que reprova, e depois o código.
+O molde é Parceiros: `finance/parties-api`, `finance/parties` e os testes `Part*Test`; nas telas, `frontend/packages/parties`, `tests/parties.test.tsx` e `e2e/parties.spec.ts`. Copie a forma dele; nada aqui pede um arquivo que ele não tenha. Escreva primeiro o teste que reprova, e depois o código.
 
 A maior parte dos esquecimentos reprova sozinha, com uma mensagem que diz o que falta. Onde nada reprova, está dito.
 
@@ -49,8 +49,34 @@ Além do que está acima:
 
 O que não tem passo, porque é descoberto: a pasta `db/finance` já é um módulo do banco, o dono da tabela vem do nome da migração, a tabela nova já entra na conferência de leitura sem chave, e a cobertura, a mutação, as regras de arquitetura e o isolamento entre empresas valem para o módulo e para a rota assim que existem.
 
+## Telas
+
+Os tipos vêm do contrato, e as peças, de `@finance/shared`. A tela não repete regra do servidor: só formata, limita o tamanho e avisa antes de enviar.
+
+| Passo | Se faltar |
+|---|---|
+| `frontend/packages/<contexto>` com o `package.json` (`@finance/<contexto>`, que exporta só `./src/index.ts`) e o `tsconfig.json`; depois, `npm install` em `frontend/` | `package-graph.test.ts` reprova, e o CI recusa o lock antigo |
+| o pacote nas `references` de `frontend/tsconfig.json` e `tsconfig.test.json`, e nas `references` e no `package.json` de `packages/app` | `package-graph.test.ts` cobra o `app`; nos outros dois, **nada reprova** |
+| a rota em `shared/src/navigation/routes.ts`, com o id aberto e `editing` no endereço | sem `editing`, o Voltar pula o formulário, e o envio sem resposta não reaparece depois de recarregar |
+| a leitura dela em `app/src/navigation.ts`, o item em `app/src/menu.ts`, com a permissão de abrir, e a tela em `app/src/pages.tsx` | os dois de rota não compilam; sem o item, ninguém chega à tela |
+| `domain/` com o que é puro: nomes, máscaras e o filtro, com teste | a mutação (90%) reprova o que ninguém confere |
+| `queries.ts` e `commands.ts`: os caminhos e os corpos, com os tipos do contrato | o corpo sem um campo não compila |
+| a lista com `usePagedRead`, e o filtro guardado na tela de fora, para voltar da ficha como estava | **nada reprova**: o Voltar devolve a lista sem a busca |
+| três estados sem dados: cadastro vazio, nada encontrado e leitura que falhou (`ReadError`) | **nada reprova** |
+| o formulário com `EntryForm`: um `command` por registro, `cited` em cada campo, `reload` na edição e a revisão num campo `hidden` | sem `cited`, a recusa sai no fim do formulário; sem a revisão escondida, o envio pendente pode ir com outra |
+| o comando sem campos, como inativar, também com `EntryForm`, e `ask` com o efeito | **nada reprova**: ele vai sem perguntar |
+| o que a pessoa vê e faz decidido por `usePermission`, com o texto de quem não vê no lugar do campo vazio | **nada reprova**: o nulo de quem não tem permissão parece dado que falta |
+| estilo do `base.css`; a tabela dentro de `.table-scroll`, com `role="region"`, nome e `tabIndex={0}` | `shared.test.tsx` reprova a tabela solta e a classe que ninguém usa |
+| `tests/<contexto>.test.tsx`: dois cliques com um envio só, cada recusa no campo dela, o servidor fora do ar, o conflito de revisão e cada permissão | a cobertura (90% por pacote) reprova só o código que não roda |
+| `e2e/<contexto>.spec.ts`, com a conta que não vê os campos protegidos, e as telas em `page-spacing.spec.ts` | **nada reprova** |
+| a jornada em `scripts/acceptance.py`, e as linhas em `## Telas e ações` do mapa | `python scripts/behavior_map.py` reprova o item do menu sem linha |
+| o retrato: `./scripts/verify.ps1 -Stage Portraits -Update`, com a diferença lida | `portrait.spec.ts` reprova |
+
+Olhe cada tela em 1280 e 375 px, com o mouse em cima, só pelo teclado, com o maior texto que o servidor aceita e com 100 itens. Nenhum teste vê tela feia.
+
 ## Rodar só o que mudou
 
 - Regra: `./gradlew :finance:<contexto>:test -PtestSuite=unit` e `./gradlew :finance:<contexto>:pitest` (90% das mutações do `domain`).
+- Tela: em `frontend/`, `npx vitest run tests/<contexto>.test.tsx` e `npm run mutation -- <pacote>`.
 - Estilo e arquitetura: `./gradlew ktlintFormat`, e depois `./gradlew ktlintCheck detekt test -PtestSuite=architecture`.
 - Banco: `./scripts/verify.ps1 -Stage Integration`, que confere os retratos antes dos testes e sobe e apaga o próprio banco. `-DatabasePort` troca a porta quando outra execução a usa.

@@ -54,6 +54,16 @@ export async function openAdministration(page: Page): Promise<string> {
   return authorization;
 }
 
+/** Entra como administrador na matriz, que abre em Parceiros, e devolve a autorização e o endereço do cadastro na API. */
+export async function openParties(page: Page) {
+  const authorization = await signIn(page, ACCOUNTS.admin);
+  const listing = page.waitForResponse((response) => response.url().endsWith("/parties"));
+  await companyPicker(page).selectOption({ label: "Matriz" });
+  const api = (await listing).url();
+  await expect(page.getByRole("heading", { level: 1, name: "Parceiros" })).toBeVisible();
+  return { api, headers: { authorization } };
+}
+
 /** Cria, a partir da lista de pessoas, o perfil [name] com a permissão [action] de Parceiros e fica na lista de perfis. */
 export async function createProfile(page: Page, name: string, action: string) {
   await page.getByRole("button", { name: "Gerenciar perfis" }).click();

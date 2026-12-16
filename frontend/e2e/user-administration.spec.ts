@@ -55,6 +55,7 @@ test("um administrador cadastra outro, que entra, deixa o papel com a tela abert
   try {
     await firstSignIn(other, login, initial, personal);
     // Com uma empresa só, a tela abre direto nela.
+    await other.getByRole("button", { name: "Permissões", exact: true }).click();
     await expect(other.getByRole("button", { name: "Cadastrar pessoa", exact: true })).toBeVisible();
     const session = await other.evaluate(() => performance.timeOrigin);
     await choosePerson(other);
@@ -114,7 +115,11 @@ test("a pessoa com perfil entra só com o que ele concede e, excluída, perde o 
     const authorization = await firstSignIn(person, login, password, "Pessoal-" + randomUUID());
     const status = async (path: string) =>
       (await person.request.get("/api/" + path, { headers: { authorization } })).status();
-    await expect(person.getByRole("heading", { name: "Nenhum módulo liberado" })).toBeVisible();
+    const granted = person.getByRole("button", { name: "Cadastrar parceiro" });
+    await expect(granted).toBeVisible();
+    await expect(person.getByRole("navigation", { name: "Menu principal" }).getByRole("button")).toHaveText([
+      "Parceiros",
+    ]);
     expect(await status("me/context")).toBe(200);
     expect(await status(`companies/${company}/administration`)).toBe(403);
     await page.getByRole("button", { name: "Excluir pessoa" }).click();
@@ -124,7 +129,7 @@ test("a pessoa com perfil entra só com o que ele concede e, excluída, perde o 
     expect(await status("me/context")).toBe(403);
     await person.bringToFront();
     await expect(person.getByText("Acesso negado")).toBeVisible({ timeout: 20_000 });
-    await expect(person.getByRole("heading", { name: "Nenhum módulo liberado" })).toHaveCount(0);
+    await expect(granted).toHaveCount(0);
   } finally {
     await person.close();
   }

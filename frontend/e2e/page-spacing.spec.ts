@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { checkNotNull } from "../tests/support/checkNotNull";
-import { openAdministration } from "./demo";
+import { openAdministration, openParties } from "./demo";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -33,22 +33,48 @@ test("as telas de acesso separam o título do conteúdo e cabem no celular", asy
   }
 });
 
-test("o estilo da tela vem depois do comum: sob o mouse, o botão principal e a pessoa escolhida mantêm a cor", async ({
+test("as telas de parceiros separam o título do conteúdo e cabem no celular, com os campos na largura toda", async ({
+  page,
+}) => {
+  await openParties(page);
+  const title = page.getByRole("heading", { level: 1 });
+  const main = page.getByRole("main");
+  const screens = [
+    { address: "?page=parties", content: main.getByRole("button", { name: "Cadastrar parceiro" }) },
+    { address: "?page=parties&editing=true", content: main.locator(".entry-form") },
+  ];
+  for (const { address, content } of screens) {
+    await page.goto("/" + address);
+    for (const width of [1440, 375]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await verticalGap(title, content), address).toBeGreaterThanOrEqual(16);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), address).toBeLessThanOrEqual(width);
+    }
+  }
+  const name = checkNotNull(await page.getByLabel("Nome").boundingBox(), "campo do nome");
+  const card = checkNotNull(await main.locator(".entry-form").boundingBox(), "cartão do formulário");
+  expect(name.width).toBeGreaterThan(card.width * 0.85);
+});
+
+test("o estilo da tela vem depois do comum: sob o mouse, a pessoa escolhida mantém a cor, e o botão principal, o destaque", async ({
   page,
 }) => {
   await openAdministration(page);
+  const look = (target: Locator) =>
+    target.evaluate((el) => {
+      const { color, backgroundColor, borderColor } = getComputedStyle(el);
+      return { over: el.matches(":hover"), color, backgroundColor, borderColor };
+    });
   const chosen = page.locator('.ua-person-list button[aria-pressed="true"]');
-  for (const target of [page.getByRole("button", { name: "Cadastrar pessoa", exact: true }), chosen]) {
-    const look = () =>
-      target.evaluate((el) => {
-        const { color, backgroundColor, borderColor } = getComputedStyle(el);
-        return { over: el.matches(":hover"), color, backgroundColor, borderColor };
-      });
-    const { over, ...resting } = await look();
-    expect(over).toBe(false);
-    await target.hover();
-    expect(await look()).toEqual({ over: true, ...resting });
-  }
+  const { over, ...resting } = await look(chosen);
+  expect(over).toBe(false);
+  await chosen.hover();
+  expect(await look(chosen)).toEqual({ over: true, ...resting });
+  const main = page.getByRole("button", { name: "Cadastrar pessoa", exact: true });
+  const { color } = await look(main);
+  await main.hover();
+  const lighter = "rgb(255, 218, 77)";
+  expect(await look(main)).toEqual({ over: true, color, backgroundColor: lighter, borderColor: lighter });
   // Vale para a folha de qualquer contexto: a primeira regra da página é a do `base.css`, o único que abre com `:root`.
   const first = await page.evaluate(() => document.styleSheets[0].cssRules[0].cssText);
   expect(first).toMatch(/^:root/);

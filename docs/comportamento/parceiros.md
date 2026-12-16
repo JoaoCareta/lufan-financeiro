@@ -2,7 +2,20 @@
 
 Contexto: `parties`.
 
-Clientes, fornecedores e colaboradores de cada empresa, num cadastro só. Os termos estão no [glossário](../glossario.md).
+Clientes, fornecedores e colaboradores de cada empresa, num cadastro só. Os termos estão no [glossário](../glossario.md). O código fica em `finance/parties` e `finance/parties-api`; as telas, em `frontend/packages/parties`.
+
+## Telas e ações
+
+| Tela | Ação | Rota | Permissão | Prova |
+|---|---|---|---|---|
+| Parceiros | Ver todos os parceiros da empresa, com os papéis, o documento e a situação | `GET /api/companies/{company}/parties` | `parties.open` | `parties.test.tsx › lista > mostra cada parceiro na ordem do servidor, com o documento pontuado, e abre a ficha pelo nome` `parties.test.tsx › lista > a página seguinte entra por Mostrar mais` |
+| Parceiros | Buscar por nome ou documento e filtrar por papel e situação; a lista volta como estava | `GET /api/companies/{company}/parties` | `parties.open` | `parties.test.tsx › lista > a busca e os filtros vão ao servidor, e continuam quando se volta da ficha` `parties.test.tsx › lista > a busca que o servidor recusa mostra o motivo, sem dizer que nada foi encontrado` `parties.spec.ts › a busca e os filtros levam à ficha, e o Voltar devolve a lista como estava` |
+| Parceiros | Distinguir o cadastro vazio da busca sem resultado, e tentar de novo quando a leitura falha | `GET /api/companies/{company}/parties` | `parties.open` | `parties.test.tsx › lista > sem nenhum cadastro, convida a fazer o primeiro; sem resultado, oferece limpar os filtros` `parties.test.tsx › lista > a leitura que falha avisa e tenta de novo` |
+| Parceiros › Ficha | Consultar um parceiro | `GET /api/companies/{company}/parties/{id}` | `parties.open` | `parties.test.tsx › permissões > quem só consulta não vê botão de gravar, nem abre o formulário pelo endereço` `parties.test.tsx › edição > a ficha que não existe diz isso, e a que falhou tenta de novo` |
+| Parceiros (todas) | Ler que falta a permissão, no lugar do documento e dos contatos | `GET /api/companies/{company}/parties` | `parties.open`, sem `parties.data.contacts` | `parties.test.tsx › permissões > quem não vê os contatos lê que falta a permissão, e não um campo vazio` `parties.test.tsx › permissões > para quem vê os contatos, o campo sem valor diz que não foi informado` `parties.spec.ts › quem não vê os contatos consulta o parceiro sem eles, e a tela diz por quê` |
+| Parceiros › Novo parceiro | Cadastrar, com a recusa no campo de que ela fala e o reenvio quando a resposta não chega | `POST /api/companies/{company}/parties` | `parties.write` com `parties.data.contacts` | `parties.test.tsx › cadastro > cadastra com uma chave só em dois cliques, abre a ficha e avisa; o Voltar vai à lista` `parties.test.tsx › cadastro > a recusa "%s" aparece no campo %s, e o que foi digitado fica` `parties.test.tsx › cadastro > com o login fora do ar, o que foi digitado fica, e o reenvio leva a mesma chave` `parties.spec.ts › cadastra com a resposta perdida no caminho, edita, inativa e reativa um parceiro` |
+| Parceiros › Editar parceiro | Mudar o cadastro, e recarregar quando outra pessoa o mudou | `PUT /api/companies/{company}/parties/{id}` | `parties.write` com `parties.data.contacts` | `parties.test.tsx › edição > manda o cadastro inteiro, o campo apagado como nulo, com a situação e a revisão lidas` `parties.test.tsx › edição > o cadastro que outra pessoa mudou se recarrega, depois de perguntar pelo que foi digitado` `parties.spec.ts › o cadastro que mudou enquanto se editava avisa, e recarregar mostra o que está gravado` |
+| Parceiros › Ficha | Inativar e reativar, lendo antes o efeito | `PUT /api/companies/{company}/parties/{id}` | `parties.write` com `parties.data.contacts` | `parties.test.tsx › situação > inativar e reativar dizem o efeito, pedem confirmação e gravam só a situação` `parties.test.tsx › situação > a ficha que outra pessoa mudou se recarrega na hora, porque nada foi digitado` |
 
 ## Rotas
 
