@@ -46,8 +46,8 @@ class ContractTest @Autowired constructor(
     }
 
     /**
-     * O corpo que a rota lê tem os campos do contrato, com os mesmos obrigatórios, e cada objeto dentro dele também. O campo que
-     * só a classe conhecesse chegaria sempre vazio, e numa edição o cliente o apagaria sem saber.
+     * O corpo que a rota lê tem os campos do contrato, com os mesmos obrigatórios e os mesmos que aceitam nulo, e cada objeto dentro
+     * dele também. O campo que só a classe conhecesse chegaria sempre vazio, e numa edição o cliente o apagaria sem saber.
      */
     @Test fun everyRequestBodyHasTheFieldsOfItsClass() {
         val bodies = mappings.routes().mapNotNull { route ->
@@ -71,7 +71,15 @@ class ContractTest @Autowired constructor(
         assertEquals(fields.propertyNames().toSet(), parameters.keys, "$where: os campos do contrato e os de $type")
         val required = form.path("required").values().map { it.stringValue() }.toSet()
         assertEquals(required, parameters.filterValues(::required).keys, "$where: os obrigatórios do contrato e os de $type")
-        for ((name, field) in fields.properties()) assertSameFields("$where, $name", field, parameters.getValue(name).type)
+        for ((name, field) in fields.properties()) {
+            val accepted = parameters.getValue(name).type
+            assertEquals(
+                accepted.isMarkedNullable,
+                field.path("nullable").asBoolean(false),
+                "$where, $name: o `nullable` do contrato e o de $type",
+            )
+            assertSameFields("$where, $name", field, accepted)
+        }
     }
 
     /** Sem o campo, a leitura do corpo recusa: ele não tem valor padrão nem aceita nulo, ou a anotação o exige. */

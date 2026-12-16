@@ -334,7 +334,7 @@
       },
       "put": {
         "summary": "Editar, inativar ou reativar parceiro pela revisão do cadastro",
-        "description": "Leva o cadastro inteiro: o campo opcional que falta fica sem valor. A inativação entra no histórico da empresa.",
+        "description": "Leva o cadastro inteiro: todo campo vai, nulo quando não tem valor, e a falta de um deles é recusada. A inativação entra no histórico da empresa.",
         "parameters": [
           {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
           {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
@@ -473,7 +473,7 @@
         "type": "object",
         "required": ["name", "rights"],
         "properties": {
-          "id": {"type": "string", "format": "uuid", "description": "Chave do envio: a repetição dos mesmos dados devolve o perfil já gravado."},
+          "id": {"type": "string", "format": "uuid", "nullable": true, "description": "Chave do envio: a repetição dos mesmos dados devolve o perfil já gravado."},
           "name": {"type": "string", "minLength": 1, "maxLength": 128},
           "description": {"type": "string", "maxLength": 255},
           "rights": {"type": "array", "minItems": 1, "items": {"$ref": "#/components/schemas/PermissionKey"}}
@@ -547,7 +547,7 @@
         "type": "object",
         "required": ["name", "login", "temporaryPassword"],
         "properties": {
-          "id": {"type": "string", "format": "uuid", "description": "Chave do envio: a repetição dos mesmos dados devolve a pessoa já gravada. O id da pessoa é gerado no servidor."},
+          "id": {"type": "string", "format": "uuid", "nullable": true, "description": "Chave do envio: a repetição dos mesmos dados devolve a pessoa já gravada. O id da pessoa é gerado no servidor."},
           "name": {"type": "string", "minLength": 1, "maxLength": 128},
           "login": {"type": "string", "minLength": 1, "maxLength": 128},
           "email": {"type": "string", "maxLength": 254, "description": "Opcional. Recebe o link de \"Esqueceu sua senha?\"."},

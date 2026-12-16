@@ -284,9 +284,6 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         val key = UUID.randomUUID()
         post("$path/people", person(key, "maria"), by = member).answers(403)
         for (change in listOf(
-            "temporaryPassword" to "curta",
-            "temporaryPassword" to "x".repeat(129),
-            "temporaryPassword" to null,
             "login" to "",
             "login" to "a b",
             "name" to " ",
@@ -300,6 +297,13 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
             "rules" to listOf(rule(Permission.PARTIES_WRITE)),
         )) {
             assertEquals(400, post("$path/people", person(key, "maria", change)).andReturn().response.status, change.toString())
+        }
+        for ((password, refusal) in listOf(
+            null to "Dados inválidos.",
+            "curta" to "Use de 12 a 128 caracteres na senha temporária.",
+            "x".repeat(129) to "Use de 12 a 128 caracteres na senha temporária.",
+        )) {
+            post("$path/people", person(key, "maria", "temporaryPassword" to password)).answers(400, refusal)
         }
         post("$path/people", person(key, "maria", "profileId" to UUID.randomUUID())).answers(404, "Perfil não encontrado.")
         assertEquals(emptyList<String>(), directory.calls)

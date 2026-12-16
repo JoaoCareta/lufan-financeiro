@@ -1065,7 +1065,7 @@ export interface paths {
         };
         /**
          * Editar, inativar ou reativar parceiro pela revisão do cadastro
-         * @description Leva o cadastro inteiro: o campo opcional que falta fica sem valor. A inativação entra no histórico da empresa.
+         * @description Leva o cadastro inteiro: todo campo vai, nulo quando não tem valor, e a falta de um deles é recusada. A inativação entra no histórico da empresa.
          */
         put: {
             parameters: {
@@ -1220,7 +1220,7 @@ export interface components {
              * Format: uuid
              * @description Chave do envio: a repetição dos mesmos dados devolve o perfil já gravado.
              */
-            id?: string;
+            id?: string | null;
             name: string;
             description?: string;
             rights: components["schemas"]["PermissionKey"][];
@@ -1282,7 +1282,7 @@ export interface components {
              * Format: uuid
              * @description Chave do envio: a repetição dos mesmos dados devolve a pessoa já gravada. O id da pessoa é gerado no servidor.
              */
-            id?: string;
+            id?: string | null;
             name: string;
             login: string;
             /** @description Opcional. Recebe o link de "Esqueceu sua senha?". */
