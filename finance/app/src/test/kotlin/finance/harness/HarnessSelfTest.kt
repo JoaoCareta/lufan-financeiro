@@ -562,30 +562,17 @@ class HarnessSelfTest {
             file("titles/V1__sample_owners.sql", "create table own (id int);\ncreate table shared (id int);\n"),
             file("titles/V2__other_owners.sql", "create table shared (id int);\n"),
             file("titles/V3__misspelled_owners.sql", "create view misspelled as select 1;\n"),
-            file("titles/V4__sample_drop.sql", "create table passed (id int);\ndrop table if exists own, `passed`;\n"),
-            file("titles/V5__other_passed.sql", "create table passed (id int);\n"),
+            file("titles/V4__sample_drop.sql", "create table gone (id int);\ncreate trigger guard before insert on own for each row x;\n"),
+            // Excluir e criar de novo não passa o nome adiante, nem renomear para ele.
+            file("titles/V5__other_takes.sql", "drop table gone;\ncreate table gone (id int);\ndrop trigger guard;\n"),
+            file("titles/V6__other_takes.sql", "create definer=dono@localhost trigger guard before insert on shared for each row x;\n"),
+            file("titles/V7__other_takes.sql", "create table mine (id int);\nalter table mine add a int, rename to own;\n"),
         )
         assertEquals(
-            listOf("shared tem mais de um dono", "V3__misspelled_owners.sql não é de nenhum contexto"),
+            listOf("own", "shared", "gone", "guard").map { "$it tem mais de um dono" } +
+                "V3__misspelled_owners.sql não é de nenhum contexto",
             TableOwnershipTest.everyTableHasExactlyOneOwner(migrations, setOf("sample", "other")),
         )
-    }
-
-    @Test fun everyBoundedTableExists() {
-        val migrations = listOf(
-            file("V1__sample_growth.sql", "create table unmarked (id int);\ncreate table old (id int);\ncreate table gone (id int);\n"),
-            file(
-                "V2__sample_growth.sql",
-                "rename table old to small, unmarked to other;\ndrop table gone;\n-- create table noted (id int);\n",
-            ),
-        )
-        assertEquals(
-            listOf("old", "gone", "noted").map { "$it marcada e não existe" },
-            TableOwnershipTest.everyBoundedTableExists(migrations, setOf("small", "other", "old", "gone", "noted")),
-        )
-        // Sem marca, a tabela cresce: é a leitura sem chave nela que reprova, e não a falta da marca.
-        assertTrue("access_audit" in TableOwnershipTest.grows)
-        assertFalse("account" in TableOwnershipTest.grows)
     }
 
     /**
@@ -621,8 +608,9 @@ class HarnessSelfTest {
     }
 
     /**
-     * As linhas que o banco devolveria, um caso por tabela: `ghost` cresce e não existe nele. Passam `good`, `title`, que está em
-     * EDITABLE, a visão `statement` e `access_audit`, o único gatilho que pode recusar sob condição, e mesmo ele precisa recusar.
+     * As linhas que o banco devolveria, um caso por tabela: `gone` e `old` têm marca e não existem nele. Passam `dropped`, excluída pelo
+     * dono, `good`, `title`, que está em EDITABLE, a visão `statement` e `access_audit`, o único gatilho que pode recusar sob condição, e
+     * mesmo ele precisa recusar.
      */
     @Test fun ledgersAreAppendOnly() {
         val refusal = "signal sqlstate '45000' set message_text = 'Só aceita inclusão'"
@@ -637,24 +625,30 @@ class HarnessSelfTest {
             guards("busy", "begin set @seen = 1; $refusal; end") + guards("child") + guards("good") + guards("access_audit", condition)
         val tables = "cash_movement half swapped tardy crossed warned doubtful busy child good access_audit title".split(" ").toSet()
         assertEquals(
-            listOf("ghost cresce e não existe no banco", "person existe no banco, e nenhuma migração a cria de um jeito que a regra leia") +
+            listOf("gone marcada e não existe no banco", "old marcada e não existe no banco") +
+                listOf("person existe no banco, e a regra não a leu de nenhuma migração") +
                 listOf("cash_movement update", "cash_movement delete", "half update", "swapped update", "swapped delete", "tardy update")
                     .plus(listOf("crossed update", "warned update", "doubtful update", "busy update")).map { it.split(" ") }
                     .map { (table, event) -> "$table cresce e não tem `${table}_append_only_$event`" } +
                 "child muda em cascata, sem passar pelo gatilho" + "company em EDITABLE, mas não em GROWS",
             LedgerTest.ledgersAreAppendOnly(
-                tables + "person" + "account",
+                tables + "person" + "company",
                 setOf("statement"),
                 triggers,
                 setOf("child", "title"),
-                tables + "statement" + "ghost",
-                setOf("title", "company"),
+                tables + "statement" + "dropped" + "old",
+                setOf("title", "company", "old"),
+                setOf("company", "gone"),
             ).map { it.substringBefore(" com `signal`") },
         )
         val silent = guards("access_audit", "set @seen = 1")
         assertCites(
             "access_audit cresce e não tem `access_audit_append_only_update`",
             LedgerTest.ledgersAreAppendOnly(setOf("access_audit"), emptySet(), silent, emptySet()),
+        )
+        assertCites(
+            "company marcada e não existe no banco",
+            LedgerTest.ledgersAreAppendOnly(emptySet(), emptySet(), emptyList(), emptySet()),
         )
     }
 
@@ -795,17 +789,19 @@ class HarnessSelfTest {
             "drop index ix_name on party",
             "insert into title select id from party",
             "create table title like party",
+            "create table title (review text) as select * from party",
+            "create view title_view (party) as select 1",
             "create table title (id int references finance.party (id))",
-            "set @title = 'party'; prepare title from 'alter table party add title int'",
             "/*!50000 alter table party add title int */",
         ).forEach { sql ->
             assertEquals(listOf("V4__titles_x.sql cita party, que é de parties"), violations("$sql;\n"), sql)
         }
         assertEquals(listOf("V4__titles_x.sql cita party_guard, que é de parties"), violations("drop trigger party_guard;\n"))
+        assertEquals(listOf("V4__titles_x.sql cita person, que é de parties"), violations("drop table person;\n"))
         listOf(
             "-- alter table party\n# party\n/* party */ create table title (party_id int, foreign key (party_id) references party (id));",
             "create table title (note varchar(9) default 'a -- \\' party', `it's` int default 1);\n-- d'água\nalter table title add due int;",
-            "create view title_party as select id from party;\n",
+            "create view title_view as select id from party;\ncreate view title_party (id) as select id from party",
         ).forEach { sql ->
             assertEquals(emptyList<String>(), violations(sql), sql)
         }
@@ -830,10 +826,25 @@ class HarnessSelfTest {
     }
 
     @Test fun viewsReadOtherContextsOnlyThroughPublishedViews() {
-        val view = "create view sample_view_fixture as select p.id from account_display p, finance.account a; -- tenant\n"
+        val owned = "create table account (id int);\ncreate view account_display as select id from account;\n"
+        val migrations = listOf(
+            file("platform/V1__platform_tables.sql", owned),
+            file("platform/V2__platform_views.sql", "drop view account_display;\ncreate view account_label as select id from account;\n"),
+            // O cabeçalho completo da visão: a dona é a mesma com qualquer um deles.
+            file("platform/V3__platform_merge.sql", "create algorithm=merge view account_merge as select id from account;\n"),
+            file(
+                "platform/V4__platform_secure.sql",
+                "create or replace definer=a@b sql security definer view if not exists account_secure as select id from account;\n",
+            ),
+            file("finance/V1__parties_author.sql", "create view party_author (id) as select id from account_display"),
+            file(
+                "finance/V2__parties_view.sql",
+                "create view party_view (id) as select d.id from account_display d, finance.account a -- tenant\n",
+            ),
+        )
         assertEquals(
-            listOf("sample_view_fixture lê account"),
-            TableOwnershipTest.viewsReadOtherContextsOnlyThroughPublishedViews(listOf(file("V1__sample_view_fixture.sql", view))),
+            listOf("party_view lê account"),
+            TableOwnershipTest.viewsReadOtherContextsOnlyThroughPublishedViews(migrations),
         )
     }
 

@@ -50,8 +50,8 @@ class LedgerTest {
          * cresce, fora de [EDITABLE], faça o código o que fizer com ela. Cada uma tem os dois gatilhos, que sempre recusam, e nenhuma
          * chave estrangeira em cascata, que mudaria a linha sem acionar gatilho.
          *
-         * As tabelas que as regras leem das migrações são as do banco, nos dois sentidos: com o esquema vazio, ou com uma tabela criada
-         * ou renomeada de um jeito que a leitura não conhece, as regras passariam sem conferir nada.
+         * Toda tabela marcada, em [EDITABLE] ou em [bounded], existe no banco: com o esquema vazio, a regra passaria sem conferir nada. E
+         * toda tabela do banco foi lida das migrações: a criada de um jeito que a leitura não conhece escaparia de todas as regras.
          */
         fun ledgersAreAppendOnly(
             tables: Set<String>,
@@ -60,6 +60,7 @@ class LedgerTest {
             cascades: Set<String>,
             growing: Set<String> = TableOwnershipTest.grows,
             editable: Set<String> = EDITABLE,
+            bounded: Set<String> = TableOwnershipTest.bounded,
         ): List<String> {
             val refusing = triggers.filter { (if (it.name == DENIAL_COUNTER) refusal else refusalFirst).containsMatchIn(it.body) }
                 .map { listOf(it.name, it.timing, it.event, it.table) }
@@ -71,9 +72,9 @@ class LedgerTest {
                             "marque em `EDITABLE`"
                     }
             }
-            val unread = tables + views - growing - TableOwnershipTest.bounded
-            return (growing - tables - views).map { "$it cresce e não existe no banco" } +
-                unread.map { "$it existe no banco, e nenhuma migração a cria de um jeito que a regra leia" } + unguarded +
+            return (bounded + editable - tables - views).map { "$it marcada e não existe no banco" } +
+                (tables + views - growing - bounded).map { "$it existe no banco, e a regra não a leu de nenhuma migração" } +
+                unguarded +
                 (ledgers intersect cascades).map { "$it muda em cascata, sem passar pelo gatilho" } +
                 (editable - growing).map { "$it em EDITABLE, mas não em GROWS" }
         }
