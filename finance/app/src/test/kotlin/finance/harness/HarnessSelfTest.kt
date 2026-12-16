@@ -63,6 +63,33 @@ class HarnessSelfTest {
     @Test fun transactionsBelongToUseCases() =
         assertCites("TransactionalFixture", BoundariesTest.transactionsBelongToUseCases(classes(TransactionalFixture::class.java)))
 
+    @Test fun aRequestHoldsOneConnection() {
+        val text = """
+            package finance.access.application
+
+            /** Citar `REQUIRES_NEW` no KDoc não conta. */
+            @Transactional(propagation = Propagation.REQUIRES_NEW)
+            fun own() = Unit
+            @Transactional(propagation = Propagation.NESTED)
+            fun part() = Unit
+            @Transactional(propagation = Propagation.NOT_SUPPORTED)
+            fun outside() = Unit
+            val template = TransactionDefinition.PROPAGATION_REQUIRES_NEW
+            @Transactional(propagation = Propagation.MANDATORY)
+            fun joined() = Unit
+        """.trimIndent()
+        val why = "um pedido nunca segura uma conexão enquanto pede outra"
+        assertEquals(
+            listOf(
+                "ConnectionFixture.kt: @Transactional(propagation = Propagation.REQUIRES_NEW): $why",
+                "ConnectionFixture.kt: @Transactional(propagation = Propagation.NESTED): $why",
+                "ConnectionFixture.kt: @Transactional(propagation = Propagation.NOT_SUPPORTED): $why",
+                "ConnectionFixture.kt: val template = TransactionDefinition.PROPAGATION_REQUIRES_NEW: $why",
+            ),
+            BoundariesTest.aRequestHoldsOneConnection(listOf(file("ConnectionFixture.kt", text))),
+        )
+    }
+
     @Test fun sqlStaysInPersistenceAdapters() =
         assertCites("JdbcFixture", BoundariesTest.sqlStaysInPersistenceAdapters(classes(JdbcFixture::class.java)))
 

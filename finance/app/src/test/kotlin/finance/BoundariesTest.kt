@@ -71,6 +71,8 @@ class BoundariesTest {
         assertEquals(emptyList<String>(), transactionsBelongToUseCases(classes))
     }
 
+    @Test fun aRequestHoldsOneConnection() = assertEquals(emptyList<String>(), aRequestHoldsOneConnection(RepoFiles.kotlinMain()))
+
     @Test fun sqlStaysInPersistenceAdapters() {
         assertEquals(emptyList<String>(), sqlStaysInPersistenceAdapters(classes))
     }
@@ -212,6 +214,19 @@ class BoundariesTest {
             methods().that().areAnnotatedWith(Transactional::class.java).should().beDeclaredInClassesThat()
                 .resideInAPackage("finance.*.application.."),
         ).flatMap { it.violations(classes) }
+
+        /**
+         * Um pedido nunca segura uma conexão enquanto pede outra: tantos pedidos assim quantas as conexões do pool esperam uns
+         * pelos outros, e a API para. `REQUIRES_NEW` e `NOT_SUPPORTED` suspendem a transação aberta, com a conexão dela, e usam
+         * uma segunda. `NESTED` fica na mesma conexão, mas desfaz só um pedaço, e um comando grava tudo ou nada. O que precisa
+         * sobreviver ao comando desfeito é gravado depois que ele termina, como a negativa em `DeniedRoutes`.
+         */
+        fun aRequestHoldsOneConnection(files: List<File>): List<String> = files.flatMap { file ->
+            KotlinText.code(file.readText()).lines().filter(secondConnection::containsMatchIn)
+                .map { "${file.name}: ${it.trim()}: um pedido nunca segura uma conexão enquanto pede outra" }
+        }
+
+        private val secondConnection = Regex("""\b(?:PROPAGATION_)?(?:REQUIRES_NEW|NESTED|NOT_SUPPORTED)\b""")
 
         fun sqlStaysInPersistenceAdapters(classes: JavaClasses): List<String> =
             noClasses().that().resideOutsideOfPackage("finance.*.adapters.persistence..").should().dependOnClassesThat()

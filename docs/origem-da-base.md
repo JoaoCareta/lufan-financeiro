@@ -61,6 +61,7 @@ Dos testes da aplicação saíram:
 Entraram:
 
 - o contexto de ensaio `sample`, só de teste, para as regras entre contextos terem um exemplo que reprova enquanto existe um contexto só;
+- a regra `aRequestHoldsOneConnection`, que proíbe `REQUIRES_NEW`, `NESTED` e `NOT_SUPPORTED` no código de produção: um pedido nunca segura uma conexão enquanto pede outra;
 - `RepoFiles.migrationModules()`, que acha sozinho cada pasta de migrações: antes era uma lista fixa;
 - `Demo` e `TestTenants`, com os ids da demonstração e os cadastros que cada teste cria para si, e `FakeDirectory`, o diretório de identidades dos testes;
 - em `ResponseContractTest`, a recusa do campo que a API devolve e o `docs/openapi.json` não declara.
