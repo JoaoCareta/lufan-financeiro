@@ -19,7 +19,9 @@ create table tenant (
   unique key uq_tenant_web_host (web_host),
   -- Não é único: dois grupos podem entrar pelo mesmo realm.
   key ix_tenant_issuer (issuer),
-  constraint fk_tenant_group_id foreign key (group_id) references business_group (id)
+  constraint fk_tenant_group_id foreign key (group_id) references business_group (id),
+  -- A coluna é binária: com maiúsculas, a chave única deixaria dois clientes no mesmo endereço.
+  constraint ck_tenant_web_host check (web_host = lower(web_host))
 ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_nopad_bin;
 
 create table company (
@@ -50,7 +52,8 @@ create table account (
   unique key uq_account_issuer_subject (issuer, subject),
   unique key uq_account_issuer_directory_login (issuer, directory_login),
   constraint fk_account_group_id foreign key (group_id) references business_group (id),
-  constraint ck_account_login check ((directory_login is null) = (removed_at is not null))
+  constraint ck_account_login check ((directory_login is null) = (removed_at is not null)),
+  constraint ck_account_directory_login check (directory_login = lower(directory_login))
 ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_nopad_bin;
 
 create table access_profile (
@@ -124,7 +127,7 @@ create table access_audit (
   correlation uuid not null,
   primary key (id),
   key ix_access_audit_company_id_id (company_id, id),
-  key ix_access_audit_group_id_id (group_id, id),
+  key ix_access_audit_group_id_company_id_id (group_id, company_id, id),
   key ix_access_audit_actor_occurred_at (actor, occurred_at)
 ) engine=InnoDB default charset=utf8mb4 collate=utf8mb4_nopad_bin;
 
