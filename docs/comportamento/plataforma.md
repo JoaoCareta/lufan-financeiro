@@ -40,6 +40,7 @@ A plataforma não tem tela própria. Estas são as peças que toda tela usa.
 | A falta de permissão não diz nada além do código | 403 sem corpo | `WebErrorsTest#eachDomainErrorHasItsStatusAndTheDenialHasNoBody()` |
 | Toda recusa é uma frase com ponto final | nenhuma | `WebErrorsTest#everyRefusalEndsWithAFullStop()` |
 | O pedido malformado não recebe de volta o detalhe do erro; o log guarda o tipo e o lugar dele, sem o texto digitado | 400 "Dados inválidos." | `WebErrorsTest#malformedInputGetsAFixedMessageAndItsKindGoesToTheLog()` |
+| O valor de uma lista fixa só é lido pela chave dele, nunca pela posição | 400 "Dados inválidos." | `ValueJsonTest#anEnumIsReadByItsKeyAndNeverByItsPosition()` |
 | A chave repetida no banco vira conflito, sem citar a chave | 409 "Já existe um cadastro com esses dados." | `WebErrorsTest#aDuplicateKeyIsAConflictThatDoesNotQuoteTheKey()` |
 | O corpo do pedido tem limite de tamanho, profundidade e dígitos | 400 "Dados inválidos." | `ValueJsonTest#jsonReadingHasLimits()` `ReadLimitsTest#theSpringMapperIsBornWithTheReadLimits()` |
 | O contrato publicado é o que a API responde, e a tela é compilada contra ele | nenhuma | `ContractTest#openApiMatchesHandlers()` `ContractTest#declaredResponsesAreTheOnesTheRoutesProduce()` `ResponseContractTest#theAdministrationMatchesItsSchemas()` |

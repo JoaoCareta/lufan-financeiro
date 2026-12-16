@@ -1,5 +1,6 @@
 package finance.shared.web
 
+import finance.shared.kernel.Keyed
 import finance.shared.kernel.Money
 import finance.shared.kernel.Shown
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import tools.jackson.core.exc.StreamConstraintsException
 import tools.jackson.core.json.JsonFactory
+import tools.jackson.databind.DatabindException
 import tools.jackson.databind.json.JsonMapper
 
 /** Valores do núcleo no JSON e no texto mostrado, e os limites da leitura do JSON. */
@@ -28,6 +30,23 @@ class ValueJsonTest {
             "\"Sem acesso\"" to Shown.Granted(emptyList()),
         )
         shown.forEach { (text, value) -> assertEquals(text, json.writeValueAsString(value)) }
+    }
+
+    /** A posição na lista muda com uma reordenação: aceita, trocaria em silêncio o que o cliente pediu. */
+    @Test fun anEnumIsReadByItsKeyAndNeverByItsPosition() {
+        val mapper = JsonMapper.builder().keyedEnums().build()
+        assertEquals(Side.RIGHT, mapper.readValue("\"direita\"", Side::class.java))
+        for (position in listOf("0", "1", "\"0\"", "\"1\"", "\"RIGHT\"")) {
+            assertThrows<DatabindException>(position) { mapper.readValue(position, Side::class.java) }
+        }
+    }
+
+    private enum class Side(override val key: String) : Keyed {
+        LEFT("esquerda"),
+        RIGHT("direita"),
+        ;
+
+        override fun toString() = key
     }
 
     @Test fun jsonReadingHasLimits() {
