@@ -24,6 +24,10 @@ class TableOwnershipTest {
         assertEquals(emptyList<String>(), onlyTheOwnerQueriesItsTables(RepoFiles.kotlinMain()))
     }
 
+    @Test fun onlyTheOwnerChangesItsTables() {
+        assertEquals(emptyList<String>(), onlyTheOwnerChangesItsTables(SQL))
+    }
+
     @Test fun eachModuleCreatesOnlyItsOwnTables() {
         val files = RepoFiles.migrationModules().flatMap { it.listFiles().orEmpty().toList() }
         assertEquals(emptyList<String>(), eachModuleCreatesOnlyItsOwnTables(files))
@@ -84,6 +88,25 @@ class TableOwnershipTest {
                 }
                     .map { "${file.name} cita $it" }
             }
+
+        /** O que muda uma tabela: `alter`, `drop` e `rename table`, que aceitam lista, e o `on` do gatilho e do índice. */
+        private val change = Regex(
+            """(?:alter|drop|rename)\s+table\s+(?:if\s+exists\s+)?([^;(]+)|""" +
+                """create\s+(?:or\s+replace\s+)?(?:trigger|(?:unique\s+)?index)\s[^;]*?\son\s+(\S+)""",
+            RegexOption.IGNORE_CASE,
+        )
+        private val name = Regex("""\w+""")
+
+        /** A tabela só muda numa migração do contexto que a criou. */
+        fun onlyTheOwnerChangesItsTables(files: List<File>): List<String> {
+            val ownerOf = files.flatMap { file -> created(file).map { it to contextOf(file) } }.toMap()
+            return files.flatMap { file ->
+                change.findAll(file.readText()).flatMap { (it.groupValues[1] + it.groupValues[2]).split(',') }
+                    .mapNotNull { name.find(it)?.value?.lowercase() }
+                    .filter { ownerOf.getOrDefault(it, contextOf(file)) != contextOf(file) }
+                    .map { "${file.name} muda $it, que é de ${ownerOf[it]}" }
+            }
+        }
 
         /**
          * Cada módulo cria só as tabelas do seu dono: o Acesso em `db/platform`, e o resto fora dela. A plataforma nunca

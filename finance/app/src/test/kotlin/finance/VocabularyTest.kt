@@ -50,9 +50,11 @@ class VocabularyTest {
         private fun names(file: File): String = when (file.extension) {
             "kt" -> KotlinText.code(file.readText())
             "sql" -> sqlNoise.replace(file.readText(), "")
-            else -> cssName.findAll(file.readText()).joinToString("\n") { it.value }
+            else -> cssName.findAll(cssNoise.replace(file.readText(), "")).joinToString("\n") { it.value }
         }
 
+        /** Os comentários e os endereços de arquivo do CSS, onde `.svg` não é classe. */
+        private val cssNoise = Regex("""/\*[\s\S]*?\*/|url\([^)]*\)""")
         private val cssName = Regex("""(?:\.|--)[a-zA-Z][\w-]*""")
 
         /** Os comentários e os textos do SQL. */
@@ -79,7 +81,7 @@ class VocabularyTest {
         private fun isOverdue(name: String) = overdue.containsMatchIn(words(name).joinToString("_"))
 
         private val overdue = Regex(
-            """(?:^|_)(?:overdue|past_due|late(?!\w*_(?:fee|interest))|arrears|delinquent|atraso|(?:vencid|atrasad)[oa]s?)(?:_|$)""",
+            """(?:^|_)(?:overdue|past_due|late(?!(?:_payment)?_(?:fees?|interest)(?:_|$))|arrears|delinquent|atraso|(?:vencid|atrasad)[oa]s?)(?:_|$)""",
         )
         private val identifier = Regex("""\w+""")
         private val language = resideInAnyPackage("finance.*.domain..", "finance.*.api..")

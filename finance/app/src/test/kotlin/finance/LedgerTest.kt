@@ -17,21 +17,22 @@ class LedgerTest {
 
     @Test fun ledgersAreAppendOnly() {
         val triggers = db.query(
-            """select trigger_name,lower(concat(action_timing,' ',event_manipulation,' on ',event_object_table)),action_statement
+            """select trigger_name,lower(action_timing),lower(event_manipulation),event_object_table,action_statement
             from information_schema.triggers where trigger_schema=database()""",
-        ) { row, _ -> Trigger(row.getString(1), row.getString(2), row.getString(3)) }
+        ) { row, _ -> Trigger(row.getString(1), row.getString(2), row.getString(3), row.getString(4), row.getString(5)) }
         val cascades = names(
             """select table_name from information_schema.referential_constraints where constraint_schema=database()
             and (delete_rule in ('CASCADE','SET NULL') or update_rule in ('CASCADE','SET NULL'))""",
         )
-        val tables = names("select table_name from information_schema.tables where table_schema=database() and table_type<>'VIEW'")
-        assertEquals(emptyList<String>(), ledgersAreAppendOnly(tables, triggers, cascades))
+        val views = names("select table_name from information_schema.views where table_schema=database()")
+        val tables = names("select table_name from information_schema.tables where table_schema=database()") - views
+        assertEquals(emptyList<String>(), ledgersAreAppendOnly(tables, views, triggers, cascades))
     }
 
     private fun names(sql: String): Set<String> = db.query(sql) { row, _ -> row.getString(1) }.toSet()
 
-    /** Um gatilho do banco. O [target] diz quando ele dispara e em que tabela: `before update on cash_movement`. */
-    data class Trigger(val name: String, val target: String, val body: String)
+    /** Um gatilho do banco: dispara [timing] (`before`) do [event] (`update`) na [table], e executa o [body]. */
+    class Trigger(val name: String, val timing: String, val event: String, val table: String, val body: String)
 
     companion object {
         /** Tabelas de [TableOwnershipTest.grows] em que a linha pode mudar, como a que tem um estado. As outras são lançamentos. */
@@ -45,21 +46,23 @@ class LedgerTest {
         /**
          * Lançamento só aceita inclusão: o banco recusa alterar e apagar, e o estorno é outra linha. É lançamento toda tabela que
          * cresce, fora de [EDITABLE], faça o código o que fizer com ela. Cada uma tem os dois gatilhos, que sempre recusam, e nenhuma
-         * chave estrangeira em cascata, que mudaria a linha sem acionar gatilho.
+         * chave estrangeira em cascata, que mudaria a linha sem acionar gatilho. A que cresce e o banco não tem também reprova: com o
+         * esquema vazio a regra não conferiria nada.
          */
         fun ledgersAreAppendOnly(
             tables: Set<String>,
+            views: Set<String>,
             triggers: List<Trigger>,
             cascades: Set<String>,
             growing: Set<String> = TableOwnershipTest.grows,
             editable: Set<String> = EDITABLE,
         ): List<String> {
             val refusing = triggers.filter { (if (it.name == DENIAL_COUNTER) refusal else refusalFirst).containsMatchIn(it.body) }
-                .map { it.name to it.target }
+                .map { listOf(it.name, it.timing, it.event, it.table) }
             val ledgers = (growing - editable) intersect tables
-            return ledgers.flatMap { table ->
-                listOf("update", "delete").map { "${table}_append_only_$it" to "before $it on $table" }.filter { it !in refusing }
-                    .map { (trigger, _) ->
+            return (growing - tables - views).map { "$it cresce e não existe no banco" } + ledgers.flatMap { table ->
+                listOf("update", "delete").map { listOf("${table}_append_only_$it", "before", it, table) }.filter { it !in refusing }
+                    .map { (trigger) ->
                         "$table cresce e não tem `$trigger` com `signal`: crie-o (modelo: `removed_record` na V3) ou, se a linha muda, " +
                             "marque em `EDITABLE`"
                     }

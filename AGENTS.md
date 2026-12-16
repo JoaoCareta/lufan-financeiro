@@ -91,6 +91,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 - `everyTableHasExactlyOneOwner`: toda tabela tem um contexto dono.
 - `everyBoundedTableExists`: todo cadastro pequeno marcado existe. A tabela sem a marca cresce com o uso.
 - `onlyTheOwnerQueriesItsTables`: só o dono consulta a tabela.
+- `onlyTheOwnerChangesItsTables`: só uma migração do dono altera, renomeia ou exclui a tabela, ou cria gatilho e índice nela.
 - `eachModuleCreatesOnlyItsOwnTables`: cada módulo cria só as suas, e a plataforma não aponta para as dos outros.
 - `viewsReadOtherContextsOnlyThroughPublishedViews`: uma visão só lê de outro contexto o que ele publica.
 - `everyModuleNumbersItsMigrationsWithoutGapsOrRepeats`: as migrações de um módulo seguem a sequência.

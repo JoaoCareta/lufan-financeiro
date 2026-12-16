@@ -613,32 +613,40 @@ class HarnessSelfTest {
     }
 
     /**
-     * As linhas que o banco devolveria, um caso por tabela. Passam `good`, `title`, que está em EDITABLE, a visão `statement` e
-     * `access_audit`, o único gatilho que pode recusar sob condição, e mesmo ele precisa recusar.
+     * As linhas que o banco devolveria, um caso por tabela: `ghost` cresce e não existe nele. Passam `good`, `title`, que está em
+     * EDITABLE, a visão `statement` e `access_audit`, o único gatilho que pode recusar sob condição, e mesmo ele precisa recusar.
      */
     @Test fun ledgersAreAppendOnly() {
         val refusal = "signal sqlstate '45000' set message_text = 'Só aceita inclusão'"
         val condition = "begin if new.id <> old.id then $refusal; end if; end"
 
-        fun guards(table: String, update: String = refusal, on: String = table) = listOf(
-            LedgerTest.Trigger("${table}_append_only_update", "before update on $on", update),
-            LedgerTest.Trigger("${table}_append_only_delete", "before delete on $on", "BEGIN\n  ${refusal.uppercase()}; END"),
+        fun guards(table: String, body: String = refusal, on: String = table, timing: String = "before", event: String = "update") = listOf(
+            LedgerTest.Trigger("${table}_append_only_update", timing, event, on, body),
+            LedgerTest.Trigger("${table}_append_only_delete", "before", "delete", on, "BEGIN\n  ${refusal.uppercase()}; END"),
         )
-        val triggers = guards("half").drop(1) + guards("swapped", on = "good") + guards("warned", "signal sqlstate '01000'") +
-            guards("doubtful", condition) + guards("child") + guards("good") + guards("access_audit", condition)
-        val tables = "cash_movement half swapped warned doubtful child good access_audit title".split(" ").toSet()
+        val triggers = guards("half").drop(1) + guards("swapped", on = "good") + guards("tardy", timing = "after") +
+            guards("crossed", event = "delete") + guards("warned", "signal sqlstate '01000'") + guards("doubtful", condition) +
+            guards("busy", "begin set @seen = 1; $refusal; end") + guards("child") + guards("good") + guards("access_audit", condition)
+        val tables = "cash_movement half swapped tardy crossed warned doubtful busy child good access_audit title".split(" ").toSet()
         assertEquals(
-            listOf("cash_movement update", "cash_movement delete", "half update", "swapped update", "swapped delete", "warned update")
-                .plus("doubtful update").map { it.split(" ") }
-                .map { (table, event) -> "$table cresce e não tem `${table}_append_only_$event`" } +
+            listOf("ghost cresce e não existe no banco") +
+                listOf("cash_movement update", "cash_movement delete", "half update", "swapped update", "swapped delete", "tardy update")
+                    .plus(listOf("crossed update", "warned update", "doubtful update", "busy update")).map { it.split(" ") }
+                    .map { (table, event) -> "$table cresce e não tem `${table}_append_only_$event`" } +
                 "child muda em cascata, sem passar pelo gatilho" + "company em EDITABLE, mas não em GROWS",
-            LedgerTest.ledgersAreAppendOnly(tables, triggers, setOf("child", "title"), tables + "statement", setOf("title", "company"))
-                .map { it.substringBefore(" com `signal`") },
+            LedgerTest.ledgersAreAppendOnly(
+                tables,
+                setOf("statement"),
+                triggers,
+                setOf("child", "title"),
+                tables + "statement" + "ghost",
+                setOf("title", "company"),
+            ).map { it.substringBefore(" com `signal`") },
         )
         val silent = guards("access_audit", "set @seen = 1")
         assertCites(
             "access_audit cresce e não tem `access_audit_append_only_update`",
-            LedgerTest.ledgersAreAppendOnly(setOf("access_audit"), silent, emptySet()),
+            LedgerTest.ledgersAreAppendOnly(setOf("access_audit"), emptySet(), silent, emptySet()),
         )
     }
 
@@ -664,7 +672,12 @@ class HarnessSelfTest {
               note varchar(9) default 'a plant'
             );
         """.trimIndent()
-        val style = ".stock-list { color: var(--sector); margin: 0.5rem; }\n.b::after { content: \"kanban\"; }\n"
+        val style = """
+            /* Veio da .plant-list
+               e da .kanban */
+            .stock-list { color: var(--sector); margin: 0.5rem; }
+            .b::after { content: "kanban"; background: url("img/sheet.machine.svg"); }
+        """.trimIndent()
         val violations = VocabularyTest.neutralVocabulary(
             listOf(file("Word.kt", kotlin), file("V1__sample_word.sql", sql), file("word.css", style)),
         )
@@ -691,6 +704,8 @@ class HarnessSelfTest {
               past_due boolean,
               late_since date,
               late_days int,
+              late_since_interest_date date,
+              late_feedback varchar(9),
               in_arrears boolean,
               delinquent boolean,
               em_atraso boolean,
@@ -704,8 +719,8 @@ class HarnessSelfTest {
             signal sqlstate '45000' set message_text = 'Título vencido';
         """.trimIndent()
         assertEquals(
-            "overdue is_late vencido contas_atrasadas past_due late_since late_days in_arrears delinquent em_atraso".split(" ")
-                .map { "V1__sample_title.sql: $it" } +
+            "overdue is_late vencido contas_atrasadas past_due late_since late_days late_since_interest_date late_feedback".split(" ")
+                .plus(listOf("in_arrears", "delinquent", "em_atraso")).map { "V1__sample_title.sql: $it" } +
                 listOf("TitleStatusFixture.OVERDUE", "TitleStatusFixture.CLOSED_LATE", "ReceiptStatusFixture.PENDING"),
             VocabularyTest.overdueIsDerived(
                 classes(TitleStatusFixture::class.java, SettlementPartFixture::class.java, ReceiptStatusFixture::class.java),
@@ -743,6 +758,32 @@ class HarnessSelfTest {
             listOf(file("QueryFixture.kt", "package finance.sample.adapters.persistence\n\nval sql = \"select id from account\"\n")),
         ),
     )
+
+    /** Um exemplo por comando, e mais de uma tabela no que aceita lista. O dono muda as dele, e apontar a chave para outra não a muda. */
+    @Test fun onlyTheOwnerChangesItsTables() {
+        val other = """
+            create table title (id int, party int references party (id));
+            alter table title add due int, add constraint fk_title_party foreign key (party) references party (id);
+            alter table party add title int;
+            drop table title, account;
+            ALTER TABLE IF EXISTS `party_role` drop id;
+            rename table title to old_title, contact to person;
+            create or replace trigger title_guard before insert on title for each row set new.id = 1;
+            create trigger note_guard
+              before insert on note for each row set new.id = 1;
+            create unique index uq_place on place(id);
+        """.trimIndent()
+        val own = "account party party_role contact note place".split(" ").joinToString("") { "create table $it (id int);\n" }
+        val files = listOf(
+            file("finance/V1__parties_create.sql", own),
+            file("finance/V2__parties_change.sql", "alter table party add name int;\n"),
+            file("finance/V4__titles_x.sql", other),
+        )
+        assertEquals(
+            "party account party_role contact note place".split(" ").map { "V4__titles_x.sql muda $it, que é de parties" },
+            TableOwnershipTest.onlyTheOwnerChangesItsTables(files),
+        )
+    }
 
     @Test fun eachModuleCreatesOnlyItsOwnTables() {
         val text = "create table sample_fixture (id int references sample_parent(id));\n"
