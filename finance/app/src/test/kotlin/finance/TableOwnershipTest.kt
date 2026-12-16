@@ -25,20 +25,15 @@ class TableOwnershipTest {
     }
 
     @Test fun onlyTheOwnerChangesItsTables() {
-        assertEquals(emptyList<String>(), onlyTheOwnerChangesItsTables(SQL))
+        assertEquals(emptyList<String>(), onlyTheOwnerChangesItsTables(RepoFiles.migrations() + SEED))
     }
 
     @Test fun eachModuleCreatesOnlyItsOwnTables() {
-        val files = RepoFiles.migrationModules().flatMap { it.listFiles().orEmpty().toList() }
-        assertEquals(emptyList<String>(), eachModuleCreatesOnlyItsOwnTables(files))
+        assertEquals(emptyList<String>(), eachModuleCreatesOnlyItsOwnTables(SQL + SEED))
     }
 
     @Test fun viewsReadOtherContextsOnlyThroughPublishedViews() {
-        val migrations = RepoFiles.migrationModules().flatMap { module ->
-            module.listFiles().orEmpty().filter { it.name.startsWith("V") }
-                .sortedBy { it.name.substringAfter('V').substringBefore("__").toInt() }
-        }
-        assertEquals(emptyList<String>(), viewsReadOtherContextsOnlyThroughPublishedViews(migrations))
+        assertEquals(emptyList<String>(), viewsReadOtherContextsOnlyThroughPublishedViews(SQL))
     }
 
     companion object {
@@ -48,29 +43,62 @@ class TableOwnershipTest {
          */
         private val published = setOf("account_display")
 
-        /** As migrações; o callback da collation, fora dos módulos, não cria tabela. */
+        /** As migrações, na ordem em que rodam; o callback da collation, fora dos módulos, não cria tabela. */
         private val SQL = RepoFiles.migrations().filter { it.name.startsWith("V") }
-        private val schema by lazy { SQL.flatMap(::created).toSet() }
-        private val owners by lazy { owners(SQL) }
+        private val SEED = RepoFiles.migrations("seed")
+        private val tables by lazy { tablesAfter(SQL) }
+        private val schema by lazy { tables.map { it.name }.toSet() }
 
-        private val creation =
-            Regex("""create\s+(?:or\s+replace\s+)?(?:table|view)\s+(?:if\s+not\s+exists\s+)?`?(\w+)`?""", RegexOption.IGNORE_CASE)
-
-        private fun created(migration: File) = creation.findAll(migration.readText()).map { it.groupValues[1].lowercase() }.toSet()
+        private val ignored = Regex(
+            """(?:--(?=\s|$)|#).*|/\*(?!M?!)[\s\S]*?\*/|`[^`]*`|"(?:[^"\\]++|\\[\s\S])*"|'(?:[^'\\]++|\\[\s\S])*'""",
+        )
+        private val runsText = Regex("""\b(?:prepare|execute)\b""")
+        private val word = Regex("""\w+""")
+        private val creation = Regex("""create\s+(?:or\s+replace\s+)?(?:table|view)\s+(?:if\s+not\s+exists\s+)?(\w+)""")
+        private val trigger =
+            Regex("""create\s+(?:or\s+replace\s+)?(?:definer\s*=\s*\S+\s+)?trigger\s+(?:if\s+not\s+exists\s+)?(\w+)""")
+        private val removal = Regex("""^\s*drop\s+(?:table|view)\s([\s\S]*)""")
+        private val change = Regex("""^\s*(?:alter|rename)\s+table\s""")
+        private val rename = Regex("""(\w+)\s+(?:rename\s+)?to\s+(\w+)""")
+        private val insertion = Regex("""insert\s+into\s+\w+""")
+        private val reference = Regex("""references\s+(\w+)""")
+        private val view = Regex("""create\s+(?:or\s+replace\s+)?view\s+(\w+)\s+as([\s\S]*?);""")
 
         /**
-         * O dono de cada tabela e visão vem de quem a cria: em `db/platform`, o Acesso; nas outras pastas, o contexto que abre o
-         * nome da migração (`V1__parties_create_party.sql`).
+         * O SQL em minúsculas, só com os comandos e os nomes: sem comentário, sem texto e sem crase. Fica o que o banco executa: o
+         * comentário aberto com `!`, e o texto no arquivo que roda texto (`prepare`, `execute immediate`).
+         */
+        private fun sql(file: File): String {
+            fun keeping(quotes: String) =
+                ignored.replace(file.readText()) { if (it.value.first() in quotes) it.value.drop(1).dropLast(1) else " " }.lowercase()
+            return keeping("`").let { if (runsText in it) keeping("`'\"") else it }
+        }
+
+        /** Uma tabela, visão ou gatilho e o contexto que o criou. */
+        private data class Owned(val name: String, val context: String)
+
+        /**
+         * O dono vem de quem cria: em `db/platform`, o Acesso; nas outras pastas, o contexto que abre o nome da migração
+         * (`V1__parties_create_party.sql`).
          */
         private fun contextOf(migration: File) =
             if (migration.parentFile.name == "platform") "access" else migration.name.substringAfter("__").substringBefore('_')
 
-        private fun owners(files: List<File>): Map<String, Set<String>> =
-            files.groupBy(::contextOf).mapValues { (_, migrations) -> migrations.flatMap(::created).toSet() }
+        /** As tabelas e visões que ficam depois de rodar [files], nesta ordem: a excluída sai, e a renomeada segue com o dono. */
+        private fun tablesAfter(files: List<File>) = files.fold(emptySet(), ::tablesAfter)
+
+        /** O comando escrito de um jeito que isto não lê aparece no `LedgerTest`, que compara o resultado com o banco. */
+        private fun tablesAfter(tables: Set<Owned>, file: File): Set<Owned> = sql(file).split(';').fold(tables) { before, command ->
+            val created = creation.findAll(command).map { Owned(it.groupValues[1], contextOf(file)) }
+            val dropped = removal.find(command)?.let { found -> word.findAll(found.groupValues[1]).map { it.value }.toSet() }.orEmpty()
+            val renames = if (change in command) rename.findAll(command) else emptySequence()
+            val renamed = renames.associate { it.groupValues[1] to it.groupValues[2] }
+            before.filter { it.name !in dropped }.map { it.copy(name = renamed[it.name] ?: it.name) }.toSet() + created
+        }
 
         /** O dono é um contexto do código, e dois deles não criam a mesma tabela. */
         fun everyTableHasExactlyOneOwner(files: List<File>, contexts: Set<String> = contextsOfTheCode()): List<String> {
-            val shared = owners(files).values.flatten().groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+            val shared = tablesAfter(files).groupBy { it.name }.filterValues { it.size > 1 }.keys
             return shared.map { "$it tem mais de um dono" } +
                 files.filter { contextOf(it) !in contexts }.map { "${it.name} não é de nenhum contexto" }
         }
@@ -84,27 +112,31 @@ class TableOwnershipTest {
                 val sql = Regex("\"\"\"[\\s\\S]*?\"\"\"|\"(?:[^\"\\\\]|\\\\.)*\"").findAll(file.readText()).joinToString(" ") { it.value }
                 schema.filter { table ->
                     Regex("""(?i)\b(from|join|into|update|exists)\s+$table\b""").containsMatchIn(sql) &&
-                        table !in owners[context].orEmpty()
+                        Owned(table, context) !in tables
                 }
                     .map { "${file.name} cita $it" }
             }
 
-        /** O que muda uma tabela: `alter`, `drop` e `rename table`, que aceitam lista, e o `on` do gatilho e do índice. */
-        private val change = Regex(
-            """(?:alter|drop|rename)\s+table\s+(?:if\s+exists\s+)?([^;(]+)|""" +
-                """create\s+(?:or\s+replace\s+)?(?:trigger|(?:unique\s+)?index)\s[^;]*?\son\s+(\S+)""",
-            RegexOption.IGNORE_CASE,
-        )
-        private val name = Regex("""\w+""")
-
-        /** A tabela só muda numa migração do contexto que a criou. */
+        /**
+         * Uma migração só cita, fora de comentário e de texto, as tabelas, visões e gatilhos do próprio contexto. Vale o nome, e não o
+         * comando: alterar, excluir, indexar, copiar e ler exigem todos citar. Por isso uma coluna não leva o nome da tabela de outro.
+         *
+         * Passa o que outra regra confere: o destino da chave estrangeira ([eachModuleCreatesOnlyItsOwnTables]) e o corpo da visão
+         * ([viewsReadOtherContextsOnlyThroughPublishedViews]). A demonstração preenche as tabelas de todos, e nela passa só o destino
+         * do `insert into`.
+         */
         fun onlyTheOwnerChangesItsTables(files: List<File>): List<String> {
-            val ownerOf = files.flatMap { file -> created(file).map { it to contextOf(file) } }.toMap()
+            val triggers = files.flatMap { file -> trigger.findAll(sql(file)).map { Owned(it.groupValues[1], contextOf(file)) } }
+            // O nome que já saiu conta: a migração que o citou continua no repositório.
+            val owners = (files.runningFold(emptySet(), ::tablesAfter).flatten() + triggers).groupBy({ it.name }, { it.context })
             return files.flatMap { file ->
-                change.findAll(file.readText()).flatMap { (it.groupValues[1] + it.groupValues[2]).split(',') }
-                    .mapNotNull { name.find(it)?.value?.lowercase() }
-                    .filter { ownerOf.getOrDefault(it, contextOf(file)) != contextOf(file) }
-                    .map { "${file.name} muda $it, que é de ${ownerOf[it]}" }
+                val text = if (file.parentFile.parentFile.name == "seed") {
+                    sql(file).replace(insertion, " ")
+                } else {
+                    sql(file).replace(view, "$1 ").replace(reference, " ")
+                }
+                word.findAll(text).map { it.value }.distinct().filter { owners[it]?.contains(contextOf(file)) == false }
+                    .map { "${file.name} cita $it, que é de ${owners.getValue(it).first()}" }
             }
         }
 
@@ -114,10 +146,10 @@ class TableOwnershipTest {
          */
         fun eachModuleCreatesOnlyItsOwnTables(files: List<File>): List<String> {
             val violations = files.filter { it.extension == "sql" && it.parentFile.name != "platform" && contextOf(it) == "access" }
-                .flatMap { file -> created(file).map { "${file.name} cria $it" } }
+                .flatMap { file -> creation.findAll(sql(file)).map { "${file.name} cria ${it.groupValues[1]}" } }
             val platformReferences = files.filter { it.parentFile.name == "platform" }.flatMap { file ->
-                Regex("""(?i)references\s+`?(\w+)`?""").findAll(file.readText()).map { it.groupValues[1].lowercase() }
-                    .filter { it !in owners.getValue("access") }.map { "${file.name} aponta FK para $it" }
+                reference.findAll(sql(file)).map { it.groupValues[1] }.filter { Owned(it, "access") !in tables }
+                    .map { "${file.name} aponta FK para $it" }
             }
             return violations + platformReferences
         }
@@ -127,14 +159,10 @@ class TableOwnershipTest {
          * chegam na ordem em que rodam.
          */
         fun viewsReadOtherContextsOnlyThroughPublishedViews(migrations: List<File>): List<String> {
-            val definition = Regex("""create\s+(?:or\s+replace\s+)?view\s+(\w+)\s+as([\s\S]*?);""", RegexOption.IGNORE_CASE)
-            val views = migrations
-                .flatMap { file -> definition.findAll(file.readText()).map { it.groupValues[1].lowercase() to it.groupValues[2] } }
-                .toMap()
-            val ownerOf = owners.flatMap { (context, tables) -> tables.map { it to context } }.toMap()
+            val views = migrations.flatMap { file -> view.findAll(sql(file)).map { it.groupValues[1] to it.groupValues[2] } }.toMap()
+            val ownerOf = tables.associate { it.name to it.context }
             return views.flatMap { (view, body) ->
-                Regex("""(?i)\b(?:from|join)\s+(\w+)""").findAll(body).map { it.groupValues[1].lowercase() }
-                    .filter { it in schema && ownerOf[it] != ownerOf[view] && it !in published }
+                word.findAll(body).map { it.value }.filter { it in schema && ownerOf[it] != ownerOf[view] && it !in published }
                     .map { "$view lê $it" }.toSet()
             }
         }
@@ -152,6 +180,6 @@ class TableOwnershipTest {
         val grows by lazy { schema - bounded }
 
         fun everyBoundedTableExists(files: List<File>, registers: Set<String> = bounded): List<String> =
-            (registers - files.flatMap(::created).toSet()).map { "$it marcada e não existe" }
+            (registers - tablesAfter(files).map { it.name }.toSet()).map { "$it marcada e não existe" }
     }
 }

@@ -12,7 +12,7 @@ Um módulo do banco é um `SchemaModule`: uma chave, uma pasta e a ordem em que 
 
 Regras de uma migração:
 
-1. **Dono.** Ela só cria e altera tabelas do próprio contexto, o que abre o nome do arquivo, e a plataforma não aponta para tabela de fora.
+1. **Dono.** Ela só cria, altera e cita tabelas do próprio contexto: em `db/platform`, o Acesso; em `db/finance`, o que abre o nome do arquivo. A chave estrangeira pode apontar para a tabela de outro, menos na plataforma, e uma visão pode ler a visão que outro publica. A demonstração só inclui linhas.
 2. **Número e nome.** Sequência de 1 em diante em cada módulo: `V<n>__<contexto>_<o_que_muda>.sql`, em inglês. Se duas branches criam o mesmo número, a segunda a entrar renumera.
 3. **Imutável depois do merge.** Corrigir ou desfazer é uma migração nova.
 4. **Compatível com a versão anterior**, que ainda está no ar durante a troca: renomear ou tornar obrigatório é acrescentar, preencher, passar a usar e só depois remover, em entregas separadas. Apagar coluna ou tabela com dado pede ADR.

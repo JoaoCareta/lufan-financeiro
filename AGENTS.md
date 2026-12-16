@@ -91,7 +91,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 - `everyTableHasExactlyOneOwner`: toda tabela tem um contexto dono.
 - `everyBoundedTableExists`: todo cadastro pequeno marcado existe. A tabela sem a marca cresce com o uso.
 - `onlyTheOwnerQueriesItsTables`: só o dono consulta a tabela.
-- `onlyTheOwnerChangesItsTables`: só uma migração do dono altera, renomeia ou exclui a tabela, ou cria gatilho e índice nela.
+- `onlyTheOwnerChangesItsTables`: só as migrações do dono citam a tabela, a visão ou o gatilho. Passam a chave estrangeira, o corpo de uma visão (a regra das visões o confere) e, na demonstração, o destino do `insert into`.
 - `eachModuleCreatesOnlyItsOwnTables`: cada módulo cria só as suas, e a plataforma não aponta para as dos outros.
 - `viewsReadOtherContextsOnlyThroughPublishedViews`: uma visão só lê de outro contexto o que ele publica.
 - `everyModuleNumbersItsMigrationsWithoutGapsOrRepeats`: as migrações de um módulo seguem a sequência.
@@ -100,7 +100,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 
 ### Com o banco no ar: estágio `Integration`
 
-- `ledgersAreAppendOnly`, no `LedgerTest`: toda tabela que cresce com o uso é lançamento, e o banco recusa alterar e apagar nela. A exceção é a marcada como editável. A regra lê os gatilhos e as chaves do banco que as migrações deixaram.
+- `ledgersAreAppendOnly`, no `LedgerTest`: toda tabela que cresce com o uso é lançamento, e o banco recusa alterar e apagar nela. A exceção é a marcada como editável. A regra lê os gatilhos e as chaves do banco que as migrações deixaram, e confere que as tabelas dele são as que as regras leram das migrações.
 - `QueryChecks`: nenhuma requisição repete a mesma leitura (`noQueryPerRow`), e toda leitura de tabela que cresce usa índice (`readsUseAKey`).
 - `FactDiscipline`: o fato só sai depois da gravação, e a repetição de um comando não o publica de novo.
 - `RaceRoutes`: o teste que declara uma corrida com `@Races` faz mesmo correr as rotas dela.
@@ -121,8 +121,8 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 ### Scripts e qualidade
 
 - `scripts/test_code_rules.py`: constante com um lar só, teto de mensagem vindo do kernel, versão de dependência só no catálogo do Gradle e nenhum comentário que cale o Sonar.
-- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o endereço da conexão no histórico e nenhuma variável deixada no terminal.
-- `scripts/test_repository.py`: nada privado entra no git, e todo link entre os documentos leva a um arquivo e a um título que existem.
+- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o texto de um PR que nunca vira comando, a verificação final à espera de todos os jobs, o Sonar com todos os módulos e os relatórios deles, o endereço da conexão no histórico e nenhuma variável deixada no terminal.
+- `scripts/test_repository.py`: nada privado entra no git, e todo link entre os documentos leva a um arquivo ou pasta e a um título que existem.
 - `scripts/inventory.py`: nenhum teste some nem fica pulado, o novo entra em `docs/qa/testes.txt`, e toda rota de comando tem teste de concorrência.
 - `scripts/acceptance.py`: todo contexto tem cenário de aceite, e todos passaram.
 - `scripts/coverage.py`: 90% de linhas e de ramos em cada módulo, no total e no que mudou.

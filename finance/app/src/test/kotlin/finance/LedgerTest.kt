@@ -25,7 +25,9 @@ class LedgerTest {
             and (delete_rule in ('CASCADE','SET NULL') or update_rule in ('CASCADE','SET NULL'))""",
         )
         val views = names("select table_name from information_schema.views where table_schema=database()")
-        val tables = names("select table_name from information_schema.tables where table_schema=database()") - views
+        val tables = names(
+            "select table_name from information_schema.tables where table_schema=database() and table_name not like 'flyway_history_%'",
+        ) - views
         assertEquals(emptyList<String>(), ledgersAreAppendOnly(tables, views, triggers, cascades))
     }
 
@@ -46,8 +48,10 @@ class LedgerTest {
         /**
          * Lançamento só aceita inclusão: o banco recusa alterar e apagar, e o estorno é outra linha. É lançamento toda tabela que
          * cresce, fora de [EDITABLE], faça o código o que fizer com ela. Cada uma tem os dois gatilhos, que sempre recusam, e nenhuma
-         * chave estrangeira em cascata, que mudaria a linha sem acionar gatilho. A que cresce e o banco não tem também reprova: com o
-         * esquema vazio a regra não conferiria nada.
+         * chave estrangeira em cascata, que mudaria a linha sem acionar gatilho.
+         *
+         * As tabelas que as regras leem das migrações são as do banco, nos dois sentidos: com o esquema vazio, ou com uma tabela criada
+         * ou renomeada de um jeito que a leitura não conhece, as regras passariam sem conferir nada.
          */
         fun ledgersAreAppendOnly(
             tables: Set<String>,
@@ -60,13 +64,17 @@ class LedgerTest {
             val refusing = triggers.filter { (if (it.name == DENIAL_COUNTER) refusal else refusalFirst).containsMatchIn(it.body) }
                 .map { listOf(it.name, it.timing, it.event, it.table) }
             val ledgers = (growing - editable) intersect tables
-            return (growing - tables - views).map { "$it cresce e não existe no banco" } + ledgers.flatMap { table ->
+            val unguarded = ledgers.flatMap { table ->
                 listOf("update", "delete").map { listOf("${table}_append_only_$it", "before", it, table) }.filter { it !in refusing }
                     .map { (trigger) ->
                         "$table cresce e não tem `$trigger` com `signal`: crie-o (modelo: `removed_record` na V3) ou, se a linha muda, " +
                             "marque em `EDITABLE`"
                     }
-            } + (ledgers intersect cascades).map { "$it muda em cascata, sem passar pelo gatilho" } +
+            }
+            val unread = tables + views - growing - TableOwnershipTest.bounded
+            return (growing - tables - views).map { "$it cresce e não existe no banco" } +
+                unread.map { "$it existe no banco, e nenhuma migração a cria de um jeito que a regra leia" } + unguarded +
+                (ledgers intersect cascades).map { "$it muda em cascata, sem passar pelo gatilho" } +
                 (editable - growing).map { "$it em EDITABLE, mas não em GROWS" }
         }
     }

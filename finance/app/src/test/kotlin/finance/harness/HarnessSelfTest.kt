@@ -562,6 +562,8 @@ class HarnessSelfTest {
             file("titles/V1__sample_owners.sql", "create table own (id int);\ncreate table shared (id int);\n"),
             file("titles/V2__other_owners.sql", "create table shared (id int);\n"),
             file("titles/V3__misspelled_owners.sql", "create view misspelled as select 1;\n"),
+            file("titles/V4__sample_drop.sql", "create table passed (id int);\ndrop table if exists own, `passed`;\n"),
+            file("titles/V5__other_passed.sql", "create table passed (id int);\n"),
         )
         assertEquals(
             listOf("shared tem mais de um dono", "V3__misspelled_owners.sql não é de nenhum contexto"),
@@ -570,10 +572,16 @@ class HarnessSelfTest {
     }
 
     @Test fun everyBoundedTableExists() {
-        val migration = file("V1__sample_growth.sql", "create table unmarked (id int);\ncreate table small (id int);\n")
+        val migrations = listOf(
+            file("V1__sample_growth.sql", "create table unmarked (id int);\ncreate table old (id int);\ncreate table gone (id int);\n"),
+            file(
+                "V2__sample_growth.sql",
+                "rename table old to small, unmarked to other;\ndrop table gone;\n-- create table noted (id int);\n",
+            ),
+        )
         assertEquals(
-            listOf("gone marcada e não existe"),
-            TableOwnershipTest.everyBoundedTableExists(listOf(migration), setOf("small", "gone")),
+            listOf("old", "gone", "noted").map { "$it marcada e não existe" },
+            TableOwnershipTest.everyBoundedTableExists(migrations, setOf("small", "other", "old", "gone", "noted")),
         )
         // Sem marca, a tabela cresce: é a leitura sem chave nela que reprova, e não a falta da marca.
         assertTrue("access_audit" in TableOwnershipTest.grows)
@@ -629,13 +637,13 @@ class HarnessSelfTest {
             guards("busy", "begin set @seen = 1; $refusal; end") + guards("child") + guards("good") + guards("access_audit", condition)
         val tables = "cash_movement half swapped tardy crossed warned doubtful busy child good access_audit title".split(" ").toSet()
         assertEquals(
-            listOf("ghost cresce e não existe no banco") +
+            listOf("ghost cresce e não existe no banco", "person existe no banco, e nenhuma migração a cria de um jeito que a regra leia") +
                 listOf("cash_movement update", "cash_movement delete", "half update", "swapped update", "swapped delete", "tardy update")
                     .plus(listOf("crossed update", "warned update", "doubtful update", "busy update")).map { it.split(" ") }
                     .map { (table, event) -> "$table cresce e não tem `${table}_append_only_$event`" } +
                 "child muda em cascata, sem passar pelo gatilho" + "company em EDITABLE, mas não em GROWS",
             LedgerTest.ledgersAreAppendOnly(
-                tables,
+                tables + "person" + "account",
                 setOf("statement"),
                 triggers,
                 setOf("child", "title"),
@@ -759,29 +767,56 @@ class HarnessSelfTest {
         ),
     )
 
-    /** Um exemplo por comando, e mais de uma tabela no que aceita lista. O dono muda as dele, e apontar a chave para outra não a muda. */
+    /** Vale o nome, e não o comando: a lista abaixo só mostra famílias. Passam a chave estrangeira, a visão e o `insert` da demonstração. */
     @Test fun onlyTheOwnerChangesItsTables() {
-        val other = """
-            create table title (id int, party int references party (id));
-            alter table title add due int, add constraint fk_title_party foreign key (party) references party (id);
-            alter table party add title int;
-            drop table title, account;
-            ALTER TABLE IF EXISTS `party_role` drop id;
-            rename table title to old_title, contact to person;
-            create or replace trigger title_guard before insert on title for each row set new.id = 1;
-            create trigger note_guard
-              before insert on note for each row set new.id = 1;
-            create unique index uq_place on place(id);
-        """.trimIndent()
-        val own = "account party party_role contact note place".split(" ").joinToString("") { "create table $it (id int);\n" }
-        val files = listOf(
-            file("finance/V1__parties_create.sql", own),
-            file("finance/V2__parties_change.sql", "alter table party add name int;\n"),
-            file("finance/V4__titles_x.sql", other),
+        val party = "create table party (id int);\ncreate trigger party_guard before update on party for each row set new.id = 1;\n"
+        val known = listOf(
+            file("platform/V1__platform_tables.sql", "create table company (id int);\n"),
+            file("finance/V1__parties_create.sql", party),
+            file(
+                "finance/V2__parties_change.sql",
+                "alter table party add name int;\ndrop trigger party_guard;\nrename table party to person;\n",
+            ),
+        )
+
+        fun violations(sql: String, path: String = "finance/V4__titles_x.sql") =
+            TableOwnershipTest.onlyTheOwnerChangesItsTables(known + file(path, sql))
+        listOf(
+            "alter table party add title int",
+            "alter table finance.party add title int",
+            "ALTER ONLINE TABLE IF EXISTS `PARTY` add title int",
+            "drop table title, finance.party",
+            "drop temporary table party",
+            "truncate table party",
+            "rename table title to old_title, party to old_party",
+            "create definer=dono@localhost trigger title_guard before insert on finance.party for each row set new.id = 1",
+            "create trigger title_guard after insert on title for each row update party set id = 1",
+            "create fulltext index ix_name on party (name)",
+            "drop index ix_name on party",
+            "insert into title select id from party",
+            "create table title like party",
+            "create table title (id int references finance.party (id))",
+            "set @title = 'party'; prepare title from 'alter table party add title int'",
+            "/*!50000 alter table party add title int */",
+        ).forEach { sql ->
+            assertEquals(listOf("V4__titles_x.sql cita party, que é de parties"), violations("$sql;\n"), sql)
+        }
+        assertEquals(listOf("V4__titles_x.sql cita party_guard, que é de parties"), violations("drop trigger party_guard;\n"))
+        listOf(
+            "-- alter table party\n# party\n/* party */ create table title (party_id int, foreign key (party_id) references party (id));",
+            "create table title (note varchar(9) default 'a -- \\' party', `it's` int default 1);\n-- d'água\nalter table title add due int;",
+            "create view title_party as select id from party;\n",
+        ).forEach { sql ->
+            assertEquals(emptyList<String>(), violations(sql), sql)
+        }
+        val seed = "seed/demo/V3__demo_titles.sql"
+        assertEquals(
+            emptyList<String>(),
+            violations("insert into company (id) values ('party');\ninsert into party (id) values (1);\n", seed),
         )
         assertEquals(
-            "party account party_role contact note place".split(" ").map { "V4__titles_x.sql muda $it, que é de parties" },
-            TableOwnershipTest.onlyTheOwnerChangesItsTables(files),
+            listOf("V3__demo_titles.sql cita company, que é de access", "V3__demo_titles.sql cita party, que é de parties"),
+            violations("insert into person select id from company;\nupdate party set id = 1;\n", seed),
         )
     }
 
@@ -794,12 +829,13 @@ class HarnessSelfTest {
         )
     }
 
-    @Test fun viewsReadOtherContextsOnlyThroughPublishedViews() = assertCites(
-        "sample_view_fixture lê account",
-        TableOwnershipTest.viewsReadOtherContextsOnlyThroughPublishedViews(
-            listOf(file("V1__sample_view_fixture.sql", "create view sample_view_fixture as select id from account;\n")),
-        ),
-    )
+    @Test fun viewsReadOtherContextsOnlyThroughPublishedViews() {
+        val view = "create view sample_view_fixture as select p.id from account_display p, finance.account a; -- tenant\n"
+        assertEquals(
+            listOf("sample_view_fixture lê account"),
+            TableOwnershipTest.viewsReadOtherContextsOnlyThroughPublishedViews(listOf(file("V1__sample_view_fixture.sql", view))),
+        )
+    }
 
     @Test fun everyModuleNumbersItsMigrationsWithoutGapsOrRepeats() {
         val module = dir.resolve("sample")

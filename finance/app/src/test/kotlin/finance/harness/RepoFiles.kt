@@ -48,8 +48,9 @@ object RepoFiles {
         .flatMap { it.listFiles().orEmpty().filter { module -> module.isDirectory && module.name != "callback" } }
         .also { check(it.isNotEmpty()) { "Nenhuma pasta de migração em db" } }
 
-    /** As migrações de `db/` de todos os módulos. */
-    fun migrations(): List<File> = resources("db").flatMap { db -> db.walk().filter { it.extension == "sql" } }
+    /** As migrações de [folder] (`db` ou `seed`) de todos os módulos, na ordem do número: dentro de um módulo, a ordem em que rodam. */
+    fun migrations(folder: String = "db"): List<File> = resources(folder).flatMap { it.walk().filter { file -> file.extension == "sql" } }
+        .sortedBy { it.name.substringAfter('V').substringBefore("__").toIntOrNull() }
 
     /** Os arquivos de `src` de cada pacote do front com uma das extensões: sem dizer qual, o TypeScript. */
     fun frontSources(extensions: Set<String> = setOf("ts", "tsx"), root: File = this.root): List<File> =
