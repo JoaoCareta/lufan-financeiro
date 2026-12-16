@@ -131,6 +131,8 @@ test.each([
     return expiring.signal;
   });
   const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  // Quem volta do login traz o código dele no fragmento. Até o servidor voltar, o código já venceu.
+  window.history.replaceState(null, "", "/?page=access#state=x&code=y");
   let answer: (path: unknown, init?: RequestInit) => Promise<Response> = failing;
   await openPage(vi.fn((path, init) => answer(path, init)) as unknown as typeof fetch);
   if (limit > 0) {
@@ -142,8 +144,14 @@ test.each([
   expect(screen.getByRole("heading", { level: 1, name: "Sem conexão com o servidor" })).toBeTruthy();
   expect(identity.created).not.toHaveBeenCalled();
   answer = async (path) => opened(path);
+  let address = "";
+  identity.init.mockImplementationOnce(() => {
+    address = window.location.href.replace(window.location.origin, "");
+    return Promise.resolve(true);
+  });
   await wait(10_000);
   expect(identity.created).toHaveBeenCalledTimes(1);
+  expect(address).toBe("/?page=access");
   expect(screen.getByRole("heading", { level: 1, name: "Nenhuma empresa liberada" })).toBeTruthy();
 });
 

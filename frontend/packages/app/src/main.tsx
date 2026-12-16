@@ -68,6 +68,8 @@ async function open() {
     });
   else {
     show(OFFLINE);
+    // O código que o login devolveu no fragmento vence em um minuto: sem ele, a página pede outro quando o servidor voltar.
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
     setTimeout(() => void open(), CONTEXT_CHECK_MS);
   }
 }
