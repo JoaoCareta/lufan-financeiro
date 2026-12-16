@@ -54,7 +54,8 @@ class JdbcPersonPolicies(private val db: JdbcTemplate) : PersonPolicyRepository 
         db.one("select count(*) from user_policy where account_id=? and administrator", Int::class.java, account) > 0
 
     override fun administrators(companies: Collection<CompanyId>): Map<CompanyId, Set<UUID>> = db.query(
-        "select company_id,account_id from user_policy where administrator and company_id in (${placeholders(companies)})",
+        """select p.company_id,p.account_id from user_policy p join account a on a.id=p.account_id and a.removed_at is null
+            where p.administrator and p.company_id in (${placeholders(companies)})""",
         { row, _ -> CompanyId(row.getString(1)) to row.getObject(2, UUID::class.java) },
         *companies.map { it.value }.toTypedArray(),
     ).groupBy({ it.first }, { it.second }).mapValues { it.value.toSet() }

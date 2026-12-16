@@ -47,6 +47,7 @@ Também mudou o que está em volta delas:
 - o segredo do diretório é um arquivo por realm (`<realm>.secret`), na pasta de `FINANCE_DIRECTORY_SECRETS`; saiu a variável com um segredo único;
 - o que os serviços e os repositórios decidiam (o histórico de cada gravação, a página do histórico, a ação que falta, a janela das negativas repetidas) foi para o domínio, com teste;
 - o login e o e-mail de um administrador, como a senha, só o próprio titular muda;
+- toda empresa mantém um administrador: numa edição, o papel só sai pela mão do próprio titular, e nem ele o larga, nem a conta é removida, quando não sobra outro;
 - a negativa é gravada na borda da rota, depois que a transação do comando negado termina, e não numa segunda transação aberta dentro dela;
 - a criação retomada e a edição de uma pessoa mandam ao diretório o cadastro inteiro, e não só a diferença;
 - a mudança do login, do nome, do e-mail ou da senha, e a remoção da conta, entram no histórico de todas as empresas da pessoa.

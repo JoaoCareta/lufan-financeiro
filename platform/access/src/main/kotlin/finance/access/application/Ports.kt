@@ -97,7 +97,7 @@ interface PersonPolicyRepository {
 
     fun administratorAnywhere(account: UUID): Boolean
 
-    /** Quem administra cada uma das [companies]; a que não tem administrador não está no mapa. */
+    /** Quem administra cada uma das [companies], sem as contas removidas; a que não tem administrador não está no mapa. */
     fun administrators(companies: Collection<CompanyId>): Map<CompanyId, Set<UUID>>
 }
 
