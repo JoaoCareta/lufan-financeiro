@@ -5,6 +5,7 @@ import finance.harness.RepoFiles
 import finance.portrait.routes
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -64,7 +65,8 @@ class ContractTest @Autowired constructor(
     private fun assertSameFields(where: String, schema: JsonNode, type: KType) {
         val form = schema["\$ref"]?.let { contract.at(it.stringValue().removePrefix("#")) } ?: schema
         if (form.has("items")) return assertSameFields(where, form["items"], checkNotNull(type.arguments.single().type))
-        val fields = form["properties"] ?: return
+        val fields = form["properties"]
+            ?: return assertNotEquals("object", form.path("type").asString("object"), "$where: o esquema não diz os campos de $type")
         val parameters = checkNotNull((type.classifier as KClass<*>).primaryConstructor).parameters.associateBy { checkNotNull(it.name) }
         assertEquals(fields.propertyNames().toSet(), parameters.keys, "$where: os campos do contrato e os de $type")
         val required = form.path("required").values().map { it.stringValue() }.toSet()

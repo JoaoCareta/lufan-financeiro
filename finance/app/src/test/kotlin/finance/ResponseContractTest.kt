@@ -29,7 +29,7 @@ private const val ADMINISTRATION = "/api/companies/{company}/administration"
 private const val PARTIES = "/api/companies/{company}/parties"
 
 /**
- * Cada resposta da API cabe no esquema que o `docs/openapi.json` declara para ela, sem campo a mais. Toda rota do contrato, que o
+ * Cada resposta da API, e cada corpo que ela aceita, cabe no esquema que o `docs/openapi.json` declara, sem campo a mais. Toda rota do contrato, que o
  * `ContractTest` iguala às da aplicação, tem aqui ao menos uma resposta de sucesso conferida.
  */
 @SpringBootTest
@@ -60,7 +60,15 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         return if (nullable) mapOf("anyOf" to listOf(fields, mapOf("type" to "null"))) else fields
     }
 
-    /** Chama a rota [template] como [by], no registro [id] ou no de exemplo. Confere o [status] e o corpo com o contrato, e o devolve. */
+    private fun assertFits(schema: JsonNode, text: String, where: String) {
+        val expanded = json.writeValueAsString(validationSchema(schema))
+        assertEquals(1, db.one("select json_schema_valid(?,?)", Int::class.java, expanded, text), "$where: $text não cabe em $expanded")
+    }
+
+    /**
+     * Chama a rota [template] como [by], no registro [id] ou no de exemplo. Confere com o contrato o [status], a resposta, que devolve,
+     * e o [body] que a rota aceitou: ele leva nulo no campo opcional, para o `nullable` do contrato ser conferido também.
+     */
     private fun call(
         method: HttpMethod,
         template: String,
@@ -81,16 +89,20 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         val route = "$method $template ($status)"
         val text = actual.getContentAsString(Charsets.UTF_8)
         assertEquals(status, actual.status, "$route: $text")
-        val definition = contract["paths"][template][method.name().lowercase()]["responses"].path(status.toString())
+        val operation = contract["paths"][template][method.name().lowercase()]
+        val definition = operation["responses"].path(status.toString())
         assertTrue(definition.isObject, "Resposta fora do contrato: $route")
-        if (status in 200..299) answered += "$method $template"
+        if (status in 200..299) {
+            answered += "$method $template"
+            val form = operation.at("/requestBody/content/application~1json/schema")
+            if (body != null) assertFits(form, json.writeValueAsString(body), "$route, corpo do pedido")
+        }
         if (!definition.has("content")) {
             assertEquals("", text, "$route: o contrato não declara corpo")
             return json.readTree("null")
         }
         val media = MediaType.parseMediaType(checkNotNull(actual.contentType))
-        val schema = json.writeValueAsString(validationSchema(definition["content"]["${media.type}/${media.subtype}"]["schema"]))
-        assertEquals(1, db.one("select json_schema_valid(?,?)", Int::class.java, schema, text), "$route: $text não cabe em $schema")
+        assertFits(definition["content"]["${media.type}/${media.subtype}"]["schema"], text, route)
         return json.readTree(text)
     }
 
@@ -122,6 +134,7 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
             "email" to "maria@empresa.example",
         )
         val id = call(HttpMethod.POST, people, 200, body = person)["id"].stringValue()
+        call(HttpMethod.POST, people, 200, body = person + mapOf("login" to "jose.contrato", "email" to "", "profileId" to null))
         call(HttpMethod.POST, people, 400, body = person - "login")
         call(HttpMethod.GET, people, 200)
         call(HttpMethod.GET, people, 400, query = "?after=x")
@@ -150,6 +163,8 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         val request =
             party + mapOf("requestId" to UUID.randomUUID(), "email" to "a@papelaria.example", "phone" to "1", "address" to "Rua 1")
         val id = call(HttpMethod.POST, PARTIES, 200, body = request)["id"].stringValue()
+        val unknown = listOf("document", "email", "phone", "address").associateWith { null }
+        call(HttpMethod.POST, PARTIES, 200, body = request + unknown + ("requestId" to UUID.randomUUID()))
         call(HttpMethod.POST, PARTIES, 400, body = request + ("roles" to emptyList<String>()))
         call(HttpMethod.POST, PARTIES, 409, body = request + ("name" to "Outra"))
         call(HttpMethod.GET, PARTIES, 200)

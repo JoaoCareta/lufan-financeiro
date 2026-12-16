@@ -41,8 +41,8 @@ class PartyFilterTest {
         assertEquals("Busque com até 100 caracteres", assertThrows<DomainError.Invalid> { filter("a".repeat(101)) }.message)
     }
 
-    /** A lista é limitada ao que a busca pediu: os ativos, os inativos ou, sem pedir, todos; e os do papel escolhido. */
-    @Test fun theRoleAndTheSituationAskedLimitTheList() {
+    /** A situação pedida chega como veio: os ativos, os inativos ou, sem pedir, todos. */
+    @Test fun theFilterKeepsTheRoleAndTheSituationAsked() {
         for (active in listOf(true, false, null)) {
             val filter = PartyFilter.of(null, "customer", active, seesDocuments = true)
             assertEquals(PartyRole.CUSTOMER to active, filter.role to filter.active)

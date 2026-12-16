@@ -33,8 +33,9 @@ import kotlin.reflect.jvm.isAccessible
 
 /**
  * Retrato do JSON de cada tipo que uma rota devolve, com tudo o que ele contém, montado duas vezes com valores de exemplo
- * (booleanos verdadeiros e depois falsos). O corpo que uma rota lê é conferido com o contrato, no `ContractTest`. Uma propriedade renomeada, removida ou calculada de outro jeito muda o retrato: a mudança
- * de contrato tem de ser intencional. Para aceitar a nova forma, apague `contract/domain-json.txt` e rode o teste de novo.
+ * (booleanos verdadeiros e depois falsos). Uma propriedade renomeada, removida ou calculada de outro jeito muda o retrato: a mudança
+ * de contrato tem de ser intencional. Para aceitar a nova forma, apague `contract/domain-json.txt` e rode o teste de novo. O corpo que
+ * uma rota lê é conferido com o contrato, no `ContractTest`.
  */
 @Tag("unit")
 class DomainJsonContractTest {
