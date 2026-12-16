@@ -84,11 +84,12 @@ test("só a mudança das permissões remonta a empresa: a releitura igual manté
  */
 test("sem rede, a empresa continua na tela, e o primeiro acesso avisa em português", async () => {
   let online = true;
+  let companies = [company];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (path: string) => {
       if (!online) throw new TypeError("Failed to fetch");
-      return path === "/api/me/context" ? context([company]) : Response.json(directory);
+      return path === "/api/me/context" ? context(companies) : Response.json(directory);
     }),
   );
   shell();
@@ -106,6 +107,11 @@ test("sem rede, a empresa continua na tela, e o primeiro acesso avisa em portugu
   expect(await screen.findByRole("heading", { name: "Sem conexão com o servidor" })).toBeTruthy();
   expect(screen.getByText("A tela volta sozinha quando a rede voltar.")).toBeTruthy();
   expect(screen.queryByText("Failed to fetch")).toBeNull();
+  // De volta a rede, o aviso sai, mesmo sem empresa para abrir no lugar dele.
+  online = true;
+  companies = [];
+  await focus();
+  expect(screen.getByRole("heading", { level: 1, name: "Nenhuma empresa liberada" })).toBeTruthy();
 });
 
 test("o servidor fora do ar na releitura mantém a empresa aberta e o que foi digitado", async () => {
