@@ -1,5 +1,9 @@
 package finance.shared.web
 
+import jakarta.servlet.DispatcherType
+import jakarta.servlet.Filter
+import jakarta.servlet.http.HttpServletResponse
+import org.slf4j.LoggerFactory
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpHeaders
@@ -7,6 +11,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.client.SimpleClientHttpRequestFactory
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.authentication.AuthenticationManagerResolver
+import org.springframework.security.authentication.AuthenticationServiceException
 import org.springframework.security.authentication.ProviderManager
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
@@ -18,6 +23,7 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationProvider
 import org.springframework.security.oauth2.server.resource.authentication.JwtIssuerAuthenticationManagerResolver
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.web.client.RestTemplate
 import java.time.Duration
@@ -68,6 +74,20 @@ class TenantAuthentication(private val issuers: TrustedIssuers) : Authentication
     }
 }
 
+private val log = LoggerFactory.getLogger(Security::class.java)
+
+/** Sem as chaves do login não dá para conferir o token: a falha é do serviço (503), e não da pessoa (401). */
+private val loginOutage = Filter { request, response, chain ->
+    try {
+        chain.doFilter(request, response)
+    } catch (outage: AuthenticationServiceException) {
+        log.warn("Login fora de alcance: {}", outage.message)
+        (response as HttpServletResponse).status = HttpStatus.SERVICE_UNAVAILABLE.value()
+        response.contentType = "application/json;charset=UTF-8"
+        response.writer.write("""{"error":"O login não respondeu. Tente de novo em instantes."}""")
+    }
+}
+
 /**
  * API sem sessão, autenticada por JWT do provedor OIDC; só as [PUBLIC_ROUTES] são abertas.
  * O 401 responde só `Bearer`: o padrão do Spring anexa o endereço de metadados montado com o host interno da API.
@@ -78,7 +98,13 @@ class Security {
     fun filterChain(http: HttpSecurity, issuers: TrustedIssuers): SecurityFilterChain = http
         .csrf { it.disable() }
         .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
-        .authorizeHttpRequests { it.requestMatchers(*PUBLIC_ROUTES.toTypedArray()).permitAll().anyRequest().authenticated() }
+        .authorizeHttpRequests {
+            // O repasse de uma falha para `/error`, que só o servidor faz. Sem isto, a falha de antes de a pessoa ser reconhecida,
+            // como a do banco ao procurar o emissor, sairia como 401, que encerra a sessão na tela.
+            it.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+            it.requestMatchers(*PUBLIC_ROUTES.toTypedArray()).permitAll().anyRequest().authenticated()
+        }
+        .addFilterBefore(loginOutage, BearerTokenAuthenticationFilter::class.java)
         .oauth2ResourceServer {
             it.authenticationManagerResolver(JwtIssuerAuthenticationManagerResolver(TenantAuthentication(issuers)))
             it.authenticationEntryPoint { _, response, _ ->

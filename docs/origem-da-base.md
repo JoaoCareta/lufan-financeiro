@@ -54,7 +54,8 @@ Também mudou o que está em volta delas:
 - toda empresa mantém um administrador: numa edição, o papel só sai pela mão do próprio titular, e nem ele o larga, nem a conta é removida, quando não sobra outro;
 - a negativa é gravada na borda da rota, depois que a transação do comando negado termina, e não numa segunda transação aberta dentro dela;
 - a criação retomada e a edição de uma pessoa mandam ao diretório o cadastro inteiro, e não só a diferença;
-- a mudança do login, do nome, do e-mail ou da senha, e a remoção da conta, entram no histórico de todas as empresas da pessoa.
+- a mudança do login, do nome, do e-mail ou da senha, e a remoção da conta, entram no histórico de todas as empresas da pessoa;
+- sem as chaves do login em até 4 s para conectar e 4 s para ler, a API responde 503, e não 401: a sessão e o formulário aberto continuam na tela. O 401 fica para o token que falta ou não vale.
 
 Dos testes da aplicação saíram:
 
