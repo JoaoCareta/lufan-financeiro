@@ -1,0 +1,99 @@
+import { hasExtraPlaces, parseDecimal, TYPED_DECIMALS_REFUSAL } from "../domain/decimal";
+import { formatDate } from "../format/dates";
+import { amountText } from "../format/money";
+
+/**
+ * Campo de formulário com a conversão central: `integer` vira número, `money` vira o decimal canônico (o contrato usa texto
+ * para valores) e os demais seguem como texto.
+ */
+export type EntryField = {
+  name: string;
+  label: string;
+  kind?: "text" | "integer" | "money" | "date";
+  min?: string;
+  max?: string;
+  options?: { value: string; label: string }[];
+  maxLength?: number;
+  defaultValue?: string;
+  /** Campo que pode ficar vazio: vazio segue como texto vazio. */
+  optional?: boolean;
+};
+export type EntryValues = Record<string, string | number>;
+/** O campo recusado antes de enviar, para marcá-lo, e o motivo. */
+export type EntryRefusal = { name: string; text: string };
+export type Raw = Record<string, string>;
+
+const refusal = (field: EntryField, text: string): EntryRefusal => ({
+  name: field.name,
+  text: field.label + ": " + text,
+});
+
+/** O primeiro valor em reais recusado, e o motivo: casas a mais, como o servidor diz, fora do formato ou abaixo do mínimo. */
+export function decimalRefusal(fields: EntryField[], raw: Raw): EntryRefusal | null {
+  for (const field of fields.filter((f) => f.kind === "money")) {
+    const text = raw[field.name];
+    if (field.optional && text === "") continue;
+    const decimal = parseDecimal(text);
+    if (decimal === null)
+      return hasExtraPlaces(text)
+        ? { name: field.name, text: TYPED_DECIMALS_REFUSAL }
+        : refusal(field, "informe um valor como 1.234,56, com até 12 dígitos inteiros e duas casas decimais.");
+    if (field.min !== undefined && Number(decimal) < Number(field.min))
+      return refusal(field, "informe um valor a partir de " + amountText(field.min) + ".");
+  }
+  return null;
+}
+
+/** O campo de texto livre: nem dinheiro, data ou inteiro, nem escolha entre opções. */
+const isText = (field: EntryField) => (field.kind ?? "text") === "text" && !field.options;
+
+/** A frase termina com ponto, mesmo que a mensagem do servidor venha sem ele. */
+export const sentence = (text: string) => (/[.!?]$/.test(text) ? text : text + ".");
+
+/**
+ * O texto obrigatório só com espaços (o navegador o aceita, mas não há o que gravar) e o texto acima do limite: o campo não
+ * tem o `maxlength` do navegador, que cortaria o colado em silêncio, e a recusa diz o limite.
+ */
+export function textRefusal(fields: EntryField[], raw: Raw): EntryRefusal | null {
+  for (const field of fields.filter(isText)) {
+    const value = raw[field.name];
+    if (!field.optional && value !== "" && value.trim() === "") return refusal(field, "informe um texto.");
+    if (field.maxLength !== undefined && value.length > field.maxLength)
+      return refusal(field, `até ${field.maxLength} caracteres; o texto tem ${value.length}.`);
+  }
+  return null;
+}
+
+/**
+ * O que o navegador barra pelo `required`, `min` e `max` do campo, dito pela tela: a bolha dele não marca o campo nem diz a
+ * data ou o número que cabe. Sem violação, ou com outra (formato), não há recusa.
+ */
+export function boundsRefusal(
+  field: EntryField,
+  v: Pick<ValidityState, "valueMissing" | "rangeOverflow" | "rangeUnderflow" | "stepMismatch">,
+  min = "",
+  max = "",
+): EntryRefusal | null {
+  const date = field.kind === "date";
+  const shown = (bound: string) => (date ? formatDate(bound) : bound);
+  const what = { date: "uma data", money: "um valor", integer: "um número", text: "um texto" }[field.kind ?? "text"];
+  const reasons: [boolean, string][] = [
+    [v.valueMissing, field.options ? "escolha uma opção" : "informe " + what],
+    [v.rangeOverflow, "informe " + what + " até " + shown(max)],
+    [v.rangeUnderflow, "informe " + what + " a partir de " + shown(min)],
+    [v.stepMismatch, "informe " + what + " inteiro"],
+  ];
+  const text = reasons.find(([violated]) => violated)?.[1];
+  return text ? refusal(field, text + ".") : null;
+}
+
+/** Converte os textos do formulário, já conferidos por [decimalRefusal]. */
+export function convertEntry(fields: EntryField[], raw: Raw): EntryValues {
+  return Object.fromEntries(
+    fields.map(({ name, kind }) => {
+      const text = raw[name];
+      if (text === "" || kind !== "integer") return [name, kind === "money" ? (parseDecimal(text) ?? "") : text];
+      return [name, Number(text)];
+    }),
+  );
+}

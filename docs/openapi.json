@@ -1,0 +1,491 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Lufan Financeiro",
+    "version": "0.1.0"
+  },
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "paths": {
+    "/api/tenant": {
+      "get": {
+        "summary": "Informar o cliente e o login do endereço aberto, sem login",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Cliente do endereço",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TenantLogin"}}}
+          },
+          "404": {"description": "Cliente não encontrado", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+        },
+        "security": []
+      }
+    },
+    "/api/ready": {
+      "get": {
+        "summary": "Informar se a API está pronta, sem detalhar o estado interno",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "API pronta",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Readiness"}}}
+          },
+          "503": {
+            "description": "API ainda não pronta",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Readiness"}}}
+          }
+        },
+        "security": []
+      }
+    },
+    "/api/ready/detail": {
+      "get": {
+        "summary": "Consultar migrações aplicadas e configuração do diretório na API",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Operação concluída",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReadinessDetail"}}}
+          },
+          "401": {"description": "Credencial inválida"}
+        }
+      }
+    },
+    "/api/me/context": {
+      "get": {
+        "summary": "Contexto autorizado da pessoa autenticada",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Empresas e permissões liberadas",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/WorkContext"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Conta sem acesso"}
+        }
+      }
+    },
+    "/api/companies/{company}/administration": {
+      "get": {
+        "summary": "Listar os perfis e o catálogo de permissões da empresa",
+        "parameters": [{"name": "company", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "responses": {
+          "200": {
+            "description": "Operação confirmada",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DirectoryView"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige administrador da empresa"}
+        }
+      }
+    },
+    "/api/companies/{company}/administration/history": {
+      "get": {
+        "summary": "Histórico de acessos e operações da empresa, do mais recente ao mais antigo, 50 por página",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "before", "in": "query", "required": false, "schema": {"type": "integer", "format": "int64"}, "description": "Valor de next da página anterior"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação confirmada",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/AuditPage"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige administrador da empresa"}
+        }
+      }
+    },
+    "/api/companies/{company}/administration/people": {
+      "get": {
+        "summary": "Pessoas da empresa, por nome, em páginas de até 100",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "q", "in": "query", "required": false, "schema": {"type": "string", "maxLength": 100}, "description": "Busca no nome e no login"},
+          {"name": "after", "in": "query", "required": false, "schema": {"type": "string"}, "description": "Cursor next da página anterior"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de pessoas",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonEntryPage"}}}
+          },
+          "400": {"description": "Busca ou página inválida", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige administrador da empresa"}
+        }
+      },
+      "post": {
+        "summary": "Cadastrar usuário na empresa",
+        "parameters": [{"name": "company", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateDirectoryPerson"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Operação confirmada",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DirectoryPerson"}}}
+          },
+          "400": {"description": "Dados inválidos", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige administrador da empresa"},
+          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "503": {"description": "Diretório de identidade indisponível", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+        }
+      }
+    },
+    "/api/companies/{company}/administration/people/{id}": {
+      "get": {
+        "summary": "Cadastro da pessoa com o acesso efetivo calculado pelo servidor",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Cadastro da pessoa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DirectoryPerson"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige administrador da empresa"},
+          "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+        }
+      },
+      "put": {
+        "summary": "Editar usuário pela revisão do cadastro",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateDirectoryPerson"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Operação confirmada",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DirectoryPerson"}}}
+          },
+          "400": {"description": "Dados inválidos", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige administrador da empresa. Alterar nome, login ou senha exige administração em todas as empresas da conta."},
+          "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "409": {"description": "Revisão desatualizada, cadastro conflitante, conta ou papel de outro administrador, ou a empresa ficaria sem administrador", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "503": {"description": "Diretório de identidade indisponível", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+        }
+      },
+      "delete": {
+        "summary": "Excluir usuário e preservar a autoria histórica",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "revision", "in": "query", "required": true, "description": "Revisão lida do cadastro. Vai na URL, não no corpo, que um proxy pode descartar num DELETE.", "schema": {"type": "integer", "minimum": 0}}
+        ],
+        "responses": {
+          "204": {"description": "Exclusão confirmada"},
+          "400": {"description": "Dados inválidos", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige administrador da empresa"},
+          "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "409": {"description": "Revisão desatualizada, ou uma empresa ficaria sem administrador", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "503": {"description": "Diretório de identidade indisponível", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+        }
+      }
+    },
+    "/api/companies/{company}/administration/profiles": {
+      "post": {
+        "summary": "Cadastrar perfil de acesso na empresa",
+        "parameters": [{"name": "company", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateDirectoryProfile"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Operação confirmada",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DirectoryProfile"}}}
+          },
+          "400": {"description": "Dados inválidos", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige administrador da empresa"},
+          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+        }
+      }
+    },
+    "/api/companies/{company}/administration/profiles/{id}": {
+      "put": {
+        "summary": "Editar perfil pela revisão; vale para todos que o usam",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateDirectoryProfile"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Operação confirmada",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DirectoryProfile"}}}
+          },
+          "400": {"description": "Dados inválidos", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige administrador da empresa"},
+          "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+        }
+      },
+      "delete": {
+        "summary": "Excluir o perfil; quem o usava fica sem perfil",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "revision", "in": "query", "required": true, "description": "Revisão lida do cadastro. Vai na URL, não no corpo, que um proxy pode descartar num DELETE.", "schema": {"type": "integer", "minimum": 0}}
+        ],
+        "responses": {
+          "204": {"description": "Exclusão confirmada"},
+          "400": {"description": "Dados inválidos", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige administrador da empresa"},
+          "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "ErrorBody": {
+        "type": "object",
+        "description": "Motivo da recusa, escrito pelo servidor para a pessoa ler. O 401 e o 403 não têm corpo.",
+        "required": ["error"],
+        "properties": {"error": {"type": "string"}}
+      },
+      "TenantLogin": {
+        "type": "object",
+        "required": ["name", "realm", "authUrl", "clientId"],
+        "properties": {
+          "name": {"type": "string"},
+          "realm": {"type": "string"},
+          "authUrl": {"type": "string", "format": "uri", "description": "Endereço do login do cliente, tirado do emissor dele."},
+          "clientId": {"type": "string"}
+        }
+      },
+      "Readiness": {
+        "type": "object",
+        "required": ["ready"],
+        "properties": {
+          "ready": {"type": "boolean"}
+        }
+      },
+      "ReadinessDetail": {
+        "type": "object",
+        "required": ["migrations", "directoryConfigured"],
+        "properties": {
+          "migrations": {"type": "integer"},
+          "directoryConfigured": {"type": "boolean", "description": "Indica se o processo da API recebeu a base do diretório, o identificador do cliente e o segredo de serviço. A autenticação no diretório é verificada separadamente na implantação."}
+        }
+      },
+      "WorkContext": {
+        "type": "object",
+        "required": ["accountId", "companies"],
+        "properties": {
+          "accountId": {"type": "string", "format": "uuid"},
+          "companies": {"type": "array", "items": {"$ref": "#/components/schemas/WorkCompany"}}
+        }
+      },
+      "WorkCompany": {
+        "type": "object",
+        "required": ["id", "name", "groupName", "timeZone", "actions"],
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "groupName": {"type": "string"},
+          "timeZone": {"type": "string", "description": "Fuso IANA do calendário da empresa."},
+          "actions": {"type": "array", "items": {"$ref": "#/components/schemas/PermissionKey"}, "description": "Todas as permissões que valem para a pessoa na empresa, inclusive os campos protegidos."}
+        }
+      },
+      "DirectoryView": {
+        "type": "object",
+        "required": ["modules", "profiles"],
+        "properties": {
+          "modules": {"type": "array", "items": {"$ref": "#/components/schemas/PermissionModule"}},
+          "profiles": {"type": "array", "items": {"$ref": "#/components/schemas/DirectoryProfile"}}
+        }
+      },
+      "PermissionModule": {
+        "type": "object",
+        "required": ["id", "name", "actions", "fields"],
+        "properties": {
+          "id": {"type": "string"},
+          "name": {"type": "string"},
+          "actions": {"type": "array", "items": {"$ref": "#/components/schemas/PermissionOption"}, "description": "A primeira ação é a consulta do módulo."},
+          "fields": {"type": "array", "items": {"$ref": "#/components/schemas/PermissionOption"}, "description": "Campos protegidos dos registros do módulo."}
+        }
+      },
+      "PermissionOption": {
+        "type": "object",
+        "required": ["key", "label", "requires"],
+        "properties": {
+          "key": {"$ref": "#/components/schemas/PermissionKey"},
+          "label": {"type": "string"},
+          "requires": {"type": "array", "items": {"$ref": "#/components/schemas/PermissionKey"}, "description": "As permissões do mesmo módulo que esta exige para valer. A tela as marca junto, e o servidor recusa o perfil ou a regra pessoal sem elas."}
+        }
+      },
+      "PermissionKey": {
+        "type": "string",
+        "description": "Chave do catálogo de permissões: `<módulo>.<ação>` ou `<módulo>.data.<campo>`.",
+        "enum": ["parties.open", "parties.write", "parties.data.contacts", "admin.open"]
+      },
+      "DirectoryProfile": {
+        "type": "object",
+        "required": ["id", "name", "description", "rights", "revision", "members"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 128},
+          "description": {"type": "string", "maxLength": 255},
+          "rights": {"type": "array", "items": {"$ref": "#/components/schemas/PermissionKey"}},
+          "revision": {"type": "integer", "minimum": 0},
+          "members": {"type": "integer", "minimum": 0, "description": "Quantas pessoas ativas usam o perfil."}
+        }
+      },
+      "CreateDirectoryProfile": {
+        "type": "object",
+        "required": ["name", "rights"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "description": "Chave do envio: a repetição dos mesmos dados devolve o perfil já gravado."},
+          "name": {"type": "string", "minLength": 1, "maxLength": 128},
+          "description": {"type": "string", "maxLength": 255},
+          "rights": {"type": "array", "minItems": 1, "items": {"$ref": "#/components/schemas/PermissionKey"}}
+        }
+      },
+      "UpdateDirectoryProfile": {
+        "type": "object",
+        "required": ["name", "rights", "revision"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 128},
+          "description": {"type": "string", "maxLength": 255},
+          "rights": {"type": "array", "minItems": 1, "items": {"$ref": "#/components/schemas/PermissionKey"}},
+          "revision": {"type": "integer", "minimum": 0}
+        }
+      },
+      "PersonEntryPage": {
+        "type": "object",
+        "description": "Até 100 itens; next pede a página seguinte e é nulo na última.",
+        "required": ["items", "next"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/PersonEntry"}},
+          "next": {"type": "string", "nullable": true}
+        }
+      },
+      "PersonEntry": {
+        "type": "object",
+        "description": "Linha da lista de pessoas; o cadastro completo vem de people/{id}.",
+        "required": ["id", "name", "login", "administrator", "profileId"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 128},
+          "login": {"type": "string", "maxLength": 128},
+          "administrator": {"type": "boolean"},
+          "profileId": {"type": "string", "format": "uuid", "nullable": true}
+        }
+      },
+      "DirectoryPerson": {
+        "type": "object",
+        "required": ["id", "name", "login", "email", "administrator", "profileId", "rules", "effective", "revision"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 128},
+          "login": {"type": "string", "maxLength": 128},
+          "email": {"type": "string", "maxLength": 254, "description": "E-mail que recebe o link de \"Esqueceu sua senha?\". Vazio quando não cadastrado."},
+          "administrator": {"type": "boolean"},
+          "profileId": {"type": "string", "format": "uuid", "nullable": true, "description": "Perfil de acesso da pessoa. Nulo deixa a pessoa sem perfil."},
+          "rules": {"type": "array", "items": {"$ref": "#/components/schemas/DirectoryRule"}},
+          "effective": {"type": "array", "items": {"$ref": "#/components/schemas/EffectiveModule"}, "description": "O que a pessoa alcança de fato, com o nome de cada permissão."},
+          "revision": {"type": "integer", "minimum": 0}
+        }
+      },
+      "EffectiveModule": {
+        "type": "object",
+        "required": ["moduleId", "access", "granted"],
+        "properties": {
+          "moduleId": {"type": "string"},
+          "access": {"type": "string", "description": "Texto para a tela: os rótulos das ações que valem."},
+          "granted": {"type": "boolean", "description": "Se a pessoa alcança alguma ação do módulo."}
+        }
+      },
+      "DirectoryRule": {
+        "type": "object",
+        "description": "Regra pessoal, que vence o perfil. A ausência da regra herda o perfil. O administrador alcança tudo.",
+        "required": ["key", "decision"],
+        "properties": {
+          "key": {"$ref": "#/components/schemas/PermissionKey"},
+          "decision": {"type": "string", "enum": ["allow", "deny"]}
+        }
+      },
+      "CreateDirectoryPerson": {
+        "type": "object",
+        "required": ["name", "login", "temporaryPassword"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "description": "Chave do envio: a repetição dos mesmos dados devolve a pessoa já gravada. O id da pessoa é gerado no servidor."},
+          "name": {"type": "string", "minLength": 1, "maxLength": 128},
+          "login": {"type": "string", "minLength": 1, "maxLength": 128},
+          "email": {"type": "string", "maxLength": 254, "description": "Opcional. Recebe o link de \"Esqueceu sua senha?\"."},
+          "temporaryPassword": {"type": "string", "format": "password", "minLength": 12, "maxLength": 128, "writeOnly": true, "description": "Senha temporária com troca no primeiro acesso."},
+          "administrator": {"type": "boolean"},
+          "profileId": {"type": "string", "format": "uuid", "nullable": true, "description": "Perfil de acesso da pessoa. Nulo ou ausente deixa a pessoa sem perfil."},
+          "rules": {"type": "array", "items": {"$ref": "#/components/schemas/DirectoryRule"}}
+        }
+      },
+      "UpdateDirectoryPerson": {
+        "type": "object",
+        "required": ["name", "revision"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 128},
+          "login": {"type": "string", "maxLength": 128, "description": "Vazio ou ausente mantém o login atual."},
+          "email": {"type": "string", "maxLength": 254, "description": "Omita para manter o e-mail atual; vazio o apaga."},
+          "temporaryPassword": {"type": "string", "format": "password", "minLength": 12, "maxLength": 128, "writeOnly": true, "description": "Define uma senha temporária com troca obrigatória no próximo acesso. Omita para manter a senha atual."},
+          "administrator": {"type": "boolean"},
+          "profileId": {"type": "string", "format": "uuid", "nullable": true, "description": "Perfil de acesso da pessoa. Nulo ou ausente deixa a pessoa sem perfil."},
+          "rules": {"type": "array", "items": {"$ref": "#/components/schemas/DirectoryRule"}},
+          "revision": {"type": "integer", "minimum": 0}
+        }
+      },
+      "AuditPage": {
+        "type": "object",
+        "required": ["entries", "next", "names"],
+        "properties": {
+          "entries": {"type": "array", "items": {"$ref": "#/components/schemas/AuditEntry"}},
+          "next": {"type": "integer", "format": "int64", "nullable": true, "description": "Pede a página seguinte; nulo na última."},
+          "names": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Nome de cada pessoa que o alvo ou o motivo citam pelo id, e o dos perfis já excluídos."}
+        }
+      },
+      "AuditEntry": {
+        "type": "object",
+        "required": ["id", "at", "actorName", "action", "target", "result", "reason", "ip", "occurrences", "lastAt"],
+        "properties": {
+          "id": {"type": "integer", "format": "int64"},
+          "at": {"type": "string", "format": "date-time"},
+          "actorName": {"type": "string", "nullable": true},
+          "action": {"type": "string"},
+          "target": {"type": "string"},
+          "result": {"type": "string", "enum": ["allowed", "denied"]},
+          "reason": {"type": "string"},
+          "ip": {"type": "string", "nullable": true},
+          "occurrences": {"type": "integer", "format": "int32", "description": "Negativas iguais somadas no mesmo minuto."},
+          "lastAt": {"type": "string", "format": "date-time", "nullable": true}
+        }
+      }
+    }
+  }
+}
