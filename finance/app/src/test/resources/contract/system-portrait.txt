@@ -144,6 +144,7 @@ class|finance.access.api.RequiresAction
 class|finance.access.api.ScopedProjection
 class|finance.access.application.AccountRepository
 class|finance.access.application.AdministrationGate
+class|finance.access.application.AdministrationGateKt
 class|finance.access.application.AdministrationQuery
 class|finance.access.application.AuditLog
 class|finance.access.application.AuthorityRepository

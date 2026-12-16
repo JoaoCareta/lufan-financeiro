@@ -24,6 +24,9 @@ class Party private constructor(val id: PartyId, val details: PartyDetails, val 
     /** Um pedido repetido com os mesmos dados devolve o parceiro já criado, desde que ele ainda não tenha sido editado. */
     fun replays(details: PartyDetails) = revision == FIRST_REVISION && this.details == details
 
+    /** O cadastro e a situação que a edição pede já são os deste parceiro. */
+    fun replays(edit: PartyEdit) = details == edit.details && active == edit.active
+
     /** Na empresa, um documento é de um parceiro só, ativo ou não; o [holder] é quem já o tem. */
     fun requireOwnDocument(holder: PartyId?) =
         ensureNoConflict(holder == null || holder == id) { "Já existe um parceiro com este documento" }

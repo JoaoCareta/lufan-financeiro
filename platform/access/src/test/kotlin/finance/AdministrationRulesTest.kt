@@ -137,6 +137,14 @@ class AdministrationRulesTest {
         assertTrue(replays(email = "", person = saved.copy(email = "")))
     }
 
+    /** A senha não se compara: confirmar a edição que a traz diria que vale uma que talvez outra pessoa já tenha trocado. */
+    @Test fun aPersonEditReplaysOnlyWhatTheRecordHoldsAndNeverAPassword() {
+        val saved = person().copy(revision = 4)
+        assertTrue(saved.replaysEdit(personInput(" Ana ", "ana")))
+        assertFalse(saved.replaysEdit(personInput("Bia", "ana")))
+        assertFalse(saved.replaysEdit(personInput("Ana", "ana", temporaryPassword = password)))
+    }
+
     @Test fun profilesNeedANameAndAtLeastOneAccess() {
         profileInput(" Líder ", " ", setOf("parties.open")).validate()
         profileInput("L", "d".repeat(255), setOf("parties.open")).validate()
@@ -163,6 +171,8 @@ class AdministrationRulesTest {
         assertFalse(saved.replays(input.copy(name = "Outro")))
         assertFalse(saved.replays(input.copy(description = "Filial")))
         assertFalse(saved.replays(input.copy(rights = emptySet())))
+        assertTrue(saved.copy(revision = 2).replaysEdit(input))
+        assertFalse(saved.replaysEdit(input.copy(name = "Outro")))
         assertEquals(listOf(open), saved.rules())
         assertEquals(listOf(open), input.rules())
     }

@@ -92,6 +92,13 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
     private fun actions(account: UUID) =
         get("/api/me/context", account).body()["companies"].single()["actions"].values().map { it.stringValue() }
 
+    /** As operações do histórico da empresa, sem as linhas de cada regra e de cada perfil que elas mudam. */
+    private fun operations() = db.queryForList(
+        "select action from access_audit where company_id=? and action not like 'access.%' and result='allowed' order by id",
+        String::class.java,
+        company,
+    )
+
     private fun revision(account: UUID, company: String = this.company) =
         db.one("select revision from user_policy where company_id=? and account_id=?", Int::class.java, company, account)
 
@@ -245,23 +252,71 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         get(path).andExpect { jsonPath("$.profiles[0].members") { value(1) } }
         val wider = form("Consulta", Permission.PARTIES_OPEN, Permission.PARTIES_CONTACTS) - "id" + ("description" to "Com contatos")
         assertEquals("Com contatos", put("$path/profiles/$profile", wider + mapOf("revision" to 1)).body()["description"].stringValue())
-        put("$path/profiles/$profile", wider + mapOf("revision" to 1)).answers(409, STALE)
+        // A resposta se perdeu e a tela reenvia: o perfil volta como está. Com outro conteúdo, é um cadastro alterado.
+        assertEquals(2, put("$path/profiles/$profile", wider + mapOf("revision" to 1)).body()["revision"].intValue())
+        put("$path/profiles/$profile", wider + mapOf("name" to "Outro", "revision" to 1)).answers(409, STALE)
         assertEquals(listOf("parties.open", "parties.data.contacts"), actions(maria))
 
-        // A revisão vai no endereço, e sem ela nada é excluído.
+        // A revisão vai no endereço, e sem ela nada é excluído. Excluir de novo responde como a primeira vez.
         delete("$path/profiles/$profile").answers(400, "Dados inválidos.")
-        delete("$path/profiles/$profile?revision=2").answers(204)
+        repeat(2) { delete("$path/profiles/$profile?revision=2").answers(204) }
         assertEquals(emptyList<String>(), actions(maria))
         get("$path/history").andExpect { jsonPath("$.names['$profile']") { value("Consulta") } }
-        // Perfil criado, pessoa criada, perfil alterado e perfil excluído: a repetição e as recusas não publicam.
+        // Perfil criado, pessoa criada, perfil alterado e perfil excluído: a repetição e as recusas não publicam nem entram no histórico.
         assertEquals(4, events.stream(AdministrationChanged::class.java).count())
+        assertEquals(listOf("profile.create", "account.create", "profile.update", "profile.remove"), operations())
 
         put("$path/profiles/$profile", wider + mapOf("revision" to 2)).answers(404, "Perfil não encontrado.")
-        delete("$path/profiles/$profile?revision=2").answers(404, "Perfil não encontrado.")
+        delete("$path/profiles/${UUID.randomUUID()}?revision=2").answers(404, "Perfil não encontrado.")
         put(
             "$path/people/$maria",
             personEdit("Maria", "maria", revision(maria), "profileId" to profile),
         ).answers(404, "Perfil não encontrado.")
+    }
+
+    /**
+     * A edição reenviada depois da resposta perdida devolve a pessoa como está, e a exclusão reenviada responde como a primeira: sem
+     * outra linha no histórico, outro fato nem outro pedido ao diretório.
+     */
+    @Test fun aRepeatedEditOrRemovalAnswersLikeTheFirst(events: ApplicationEvents) {
+        val maria = createPerson("maria")
+        val rules = listOf(rule(Permission.PARTIES_WRITE), rule(Permission.PARTIES_CONTACTS), rule(Permission.PARTIES_OPEN))
+        val edit = personEdit("Maria Silva", "maria.silva", 1, "email" to "maria@empresa.example", "rules" to rules)
+        val saved = put("$path/people/$maria", edit).body()
+        assertEquals(saved, put("$path/people/$maria", edit + ("rules" to rules.reversed())).body())
+        for (change in listOf(
+            "name" to "Maria",
+            "login" to "maria",
+            "email" to "",
+            "administrator" to true,
+            "rules" to emptyList<Any>(),
+            // A senha não se compara: confirmar diria que vale uma que talvez outra pessoa já tenha trocado.
+            "temporaryPassword" to PASSWORD,
+        )) {
+            put("$path/people/$maria", edit + change).answers(409, STALE)
+        }
+        repeat(2) { delete("$path/people/$maria?revision=2").answers(204) }
+        assertEquals(listOf("account.create", "account.update", "account.remove"), operations())
+        assertEquals(3, events.stream(AdministrationChanged::class.java).count())
+        val calls =
+            listOf("cria maria", "muda $maria {login=maria.silva, nome=Maria Silva, e-mail=maria@empresa.example}", "desativa $maria")
+        assertEquals(calls, directory.calls)
+    }
+
+    /** O reenvio só vale para quem excluiu, e na empresa dele: o resto é o mesmo 404 do id que nunca existiu. */
+    @Test fun onlyWhoRemovedIsAnsweredLikeTheFirstTime() {
+        val other = createPerson("outra", "administrator" to true)
+        val maria = createPerson("maria")
+        val profile = UUID.randomUUID()
+        post("$path/profiles", mapOf("id" to profile, "name" to "Consulta", "rights" to listOf("parties.open"))).answers(200)
+        val missing = mapOf("people/$maria" to "Pessoa não encontrada.", "profiles/$profile" to "Perfil não encontrado.")
+        val elsewhere = "/api/companies/${Demo.OTHER_COMPANY}/administration"
+        for ((record, error) in missing) {
+            delete("$path/$record?revision=1").answers(204)
+            delete("$path/$record?revision=1", by = other).answers(404, error)
+            delete("$elsewhere/$record?revision=1", by = Demo.otherAdministrator).answers(404, error)
+            delete("$path/${record.substringBefore('/')}/${UUID.randomUUID()}?revision=1").answers(404, error)
+        }
     }
 
     @Test fun rulesOfThePersonWinOverTheProfile() {

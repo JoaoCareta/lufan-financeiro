@@ -9,6 +9,7 @@ import finance.shared.kernel.Actor
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.notFound
 import finance.shared.kernel.replayedCreation
+import finance.shared.kernel.replayedEdit
 import finance.shared.kernel.requireRevision
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
@@ -33,11 +34,13 @@ class ProfileAdministrationService(private val gate: AdministrationGate, private
         return profile(company, id)
     }
 
+    /** A mesma edição, reenviada por quem não recebeu a resposta, devolve o perfil como ela o deixou. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun updateProfile(actor: Actor, company: CompanyId, id: UUID, revision: Int, input: ProfileInput): AdminProfile {
         gate.lockedGroup(actor, company)
         input.validate()
         val prior = profile(company, id)
+        replayedEdit(prior, prior.revision, revision) { it.replaysEdit(input) }?.let { return it }
         requireRevision(prior.revision, revision)
         input.requireFreeName(id, profiles.profiles(company))
         profiles.update(company, id, input)
@@ -45,10 +48,13 @@ class ProfileAdministrationService(private val gate: AdministrationGate, private
         return profile(company, id)
     }
 
+    /** Repetir a exclusão responde como a primeira vez a quem a fez. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun deleteProfile(actor: Actor, company: CompanyId, id: UUID, revision: Int) {
         gate.lockedGroup(actor, company)
-        requireRevision(profile(company, id).revision, revision)
+        val prior = profiles.profile(company, id)
+            ?: return gate.requireRemoved(actor, AuditAction.PROFILE_REMOVE, company, id) { PROFILE_MISSING }
+        requireRevision(prior.revision, revision)
         profiles.remove(company, id)
         gate.done(actor, id, mapOf(company to listOf(AccessChange(AuditAction.PROFILE_REMOVE))))
     }

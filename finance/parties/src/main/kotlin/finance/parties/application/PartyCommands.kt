@@ -12,6 +12,7 @@ import finance.parties.domain.PartyEdit
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.notFound
 import finance.shared.kernel.replayedCreation
+import finance.shared.kernel.replayedEdit
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
@@ -42,10 +43,12 @@ class PartyCommands(
         return view(party)
     }
 
+    /** A mesma edição, reenviada por quem não recebeu a resposta, devolve o parceiro como ela o deixou. */
     fun edit(access: CompanyAccess, id: PartyId, edit: PartyEdit): PartyView {
         val company = access.company
         companies.lock(company)
-        val prior = parties.find(company, id) ?: notFound { PARTY_MISSING }
+        val prior = stored(company, id)
+        replayedEdit(prior, prior.revision, edit.revision) { it.replays(edit) }?.let { return view(it) }
         val party = prior.change(edit)
         requireOwnDocument(company, party)
         parties.update(company, party)
@@ -56,6 +59,8 @@ class PartyCommands(
         events.publishEvent(PartiesChanged(company))
         return view(party)
     }
+
+    private fun stored(company: CompanyId, id: PartyId) = parties.find(company, id) ?: notFound { PARTY_MISSING }
 
     private fun requireOwnDocument(company: CompanyId, party: Party) =
         party.requireOwnDocument(party.details.document?.let { parties.holder(company, it) })

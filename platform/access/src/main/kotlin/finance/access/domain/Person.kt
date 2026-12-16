@@ -77,7 +77,15 @@ data class AdminPerson(
     val email: String = "",
 ) {
     /** Uma criação repetida com os mesmos dados devolve a pessoa já criada, desde que ela ainda não tenha sido editada. */
-    fun replays(input: PersonInput) = revision == 1 && name == input.trimmedName && login == input.trimmedLogin &&
+    fun replays(input: PersonInput) = revision == 1 && holds(input)
+
+    /**
+     * O cadastro já é o que a edição pede. A senha não se compara: confirmar a edição que a traz diria que vale uma senha que
+     * talvez outro administrador já tenha trocado, e por isso ela nunca é uma repetição.
+     */
+    fun replaysEdit(input: PersonInput) = input.temporaryPassword == null && holds(input)
+
+    private fun holds(input: PersonInput) = name == input.trimmedName && login == input.trimmedLogin &&
         administrator == input.administrator && rules.toSet() == input.rules.toSet() && profileId == input.profileId &&
         email == input.trimmedEmail
 }

@@ -3,6 +3,7 @@ package finance.access.adapters.persistence
 import finance.access.application.AuditLog
 import finance.access.domain.AuditEntry
 import finance.shared.adapters.persistence.IN_CHUNK
+import finance.shared.adapters.persistence.one
 import finance.shared.adapters.persistence.placeholders
 import finance.shared.kernel.Actor
 import finance.shared.kernel.CompanyId
@@ -49,6 +50,16 @@ class JdbcAuditLog(private val db: JdbcTemplate) : AuditLog {
         // linha digitada viraria uma linha falsa.
         copy.info("audit correlation={} action={} result={}", correlation, action.key, result)
     }
+
+    /** Lê só as linhas do [actor], pelo índice do autor, e só quando o cadastro a excluir não está mais na empresa. */
+    override fun recorded(actor: Actor, action: Keyed, target: String) = db.one(
+        "select exists(select 1 from access_audit where actor=? and issuer=? and action=? and target=? and result='allowed')",
+        Boolean::class.java,
+        actor.subject,
+        actor.issuer,
+        action.key,
+        target,
+    )
 
     /**
      * A busca não bloqueia, porque outro comando pode ter linhas do histórico ainda abertas.

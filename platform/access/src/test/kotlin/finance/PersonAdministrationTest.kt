@@ -5,6 +5,8 @@ import finance.access.domain.Decision
 import finance.access.domain.PersonInput
 import finance.access.domain.PersonRule
 import finance.access.domain.personId
+import finance.shared.kernel.Actor
+import finance.shared.kernel.CompanyId
 import finance.shared.kernel.DomainError
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -114,6 +116,20 @@ class PersonAdministrationTest {
         assertEquals("Pessoa não encontrada", missing.message)
     }
 
+    /** A resposta se perdeu e a tela reenvia: a pessoa volta como está, sem outra gravação, linha, fato nem pedido ao diretório. */
+    @Test fun aRepeatedEditReturnsThePersonWithoutAnotherWrite() {
+        access.person(anaId, "ana", listOf(matriz))
+        val input = edit("Ana Maria", "ana.maria", rules = listOf(open))
+        val edited = update(anaId, input)
+        access.journal.clear()
+        assertEquals(edited, update(anaId, input))
+        assertEquals(listOf(lock), access.journal)
+        assertEquals(stale, conflict { update(anaId, edit("Ana Maria", "ana.maria")) })
+        val reset = edit("Ana Maria", "ana.maria", rules = listOf(open), password = password)
+        assertEquals(3, update(anaId, reset, revision = 2).revision)
+        assertEquals(stale, conflict { update(anaId, reset, revision = 2) })
+    }
+
     /** Só as regras mudam: elas são desta empresa, e nem a conta nem o diretório se mexem. */
     @Test fun aChangeOfAccessStaysInTheCompany() {
         access.person(anaId, "ana", listOf(matriz, filial))
@@ -188,5 +204,24 @@ class PersonAdministrationTest {
         assertEquals(writes + publishedInBoth + "desativa o login de assunto-ana", access.journal)
         val line = { company: String -> "account.remove $company/$anaId allowed Administração de acessos" }
         assertEquals(listOf(line("matriz"), line("filial")), access.trail)
+    }
+
+    /** A exclusão reenviada responde como a primeira só a quem a fez: para os outros, a pessoa não existe. */
+    @Test fun aRepeatedRemovalIsAnsweredLikeTheFirstOnlyToWhoRemoved() {
+        access.person(anaId, "ana", listOf(matriz))
+        val other = access.person(UUID(0, 3), "gerente", listOf(matriz), administrator = true)
+        access.people.deletePerson(boss, matriz, anaId, 1)
+        access.journal.clear()
+        access.people.deletePerson(boss, matriz, anaId, 1)
+        assertEquals(listOf(lock), access.journal)
+        fun missing(by: Actor, company: CompanyId, id: UUID) = assertEquals(
+            "Pessoa não encontrada",
+            assertThrows<DomainError.NotFound> {
+                access.people.deletePerson(by, company, id, 1)
+            }.message,
+        )
+        missing(other, matriz, anaId)
+        missing(boss, filial, anaId)
+        missing(boss, matriz, UUID(0, 8))
     }
 }

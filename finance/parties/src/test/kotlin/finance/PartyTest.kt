@@ -101,6 +101,14 @@ class PartyTest {
         assertFalse(registered.change(PartyEdit(details, active = true, revision = 1)).replays(details))
     }
 
+    /** O cadastro e a situação: a inativação repetida não se confunde com a edição dos mesmos dados. */
+    @Test fun aRepeatedEditAsksForWhatThePartyAlreadyIs() {
+        val inactive = registered.change(PartyEdit(details, active = false, revision = 1))
+        assertTrue(inactive.replays(PartyEdit(details("Papelaria Central"), active = false, revision = 1)))
+        assertFalse(inactive.replays(PartyEdit(details, active = true, revision = 1)))
+        assertFalse(inactive.replays(PartyEdit(details("Papelaria"), active = false, revision = 1)))
+    }
+
     @Test fun aDocumentBelongsToOnePartyOfTheCompany() {
         registered.requireOwnDocument(holder = null)
         registered.requireOwnDocument(holder = id)

@@ -479,7 +479,10 @@ export interface paths {
                 503: components["responses"]["LoginUnavailable"];
             };
         };
-        /** Editar pessoa pela revisão do cadastro */
+        /**
+         * Editar pessoa pela revisão do cadastro
+         * @description A mesma edição enviada de novo devolve a pessoa que ela gravou, menos a que traz senha temporária: a senha não se compara.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -550,7 +553,10 @@ export interface paths {
             };
         };
         post?: never;
-        /** Excluir pessoa e preservar a autoria histórica */
+        /**
+         * Excluir pessoa e preservar a autoria histórica
+         * @description A exclusão enviada de novo por quem a fez responde como da primeira vez.
+         */
         delete: {
             parameters: {
                 query: {
@@ -705,7 +711,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Editar perfil pela revisão; vale para todos que o usam */
+        /**
+         * Editar perfil pela revisão; vale para todos que o usam
+         * @description A mesma edição enviada de novo devolve o perfil que ela gravou.
+         */
         put: {
             parameters: {
                 query?: never;
@@ -776,7 +785,10 @@ export interface paths {
             };
         };
         post?: never;
-        /** Excluir o perfil; quem o usava fica sem perfil */
+        /**
+         * Excluir o perfil; quem o usava fica sem perfil
+         * @description A exclusão enviada de novo por quem a fez responde como da primeira vez.
+         */
         delete: {
             parameters: {
                 query: {
@@ -1053,7 +1065,7 @@ export interface paths {
         };
         /**
          * Editar, inativar ou reativar parceiro pela revisão do cadastro
-         * @description Leva o cadastro inteiro: todo campo vai, nulo quando não tem valor, e a falta de um deles é recusada. A inativação entra no histórico da empresa.
+         * @description Leva o cadastro inteiro: todo campo vai, nulo quando não tem valor, e a falta de um deles é recusada. A inativação entra no histórico da empresa. A mesma edição enviada de novo devolve o parceiro que ela gravou.
          */
         put: {
             parameters: {

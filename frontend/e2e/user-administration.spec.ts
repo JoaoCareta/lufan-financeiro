@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { companyPicker, createProfile, fillLogin, firstSignIn, openAdministration } from "./demo";
+import { companyPicker, createProfile, fillLogin, firstSignIn, loseAnswer, openAdministration } from "./demo";
 
 test("um administrador cadastra outro, que entra, deixa o papel com a tela aberta e recebe senha nova", async ({
   page,
@@ -39,7 +39,8 @@ test("um administrador cadastra outro, que entra, deixa o papel com a tela abert
   // O servidor recusa mudar a conta ou o papel de outro administrador, e a tela não oferece.
   await expect(page.getByLabel("Tipo de acesso")).toBeDisabled();
   await expect(page.getByLabel("Login", { exact: true })).not.toBeEditable();
-  await page.route("**/administration/people/*", (route) => route.fulfill({ status: 503 }), { times: 1 });
+  // O servidor grava, mas a resposta não chega: salvar de novo confirma, em vez de dizer que o cadastro mudou.
+  await loseAnswer(page, "**/administration/people/*");
   await button("Salvar alterações").click();
   const error = page.getByRole("alert");
   await expect(error).toContainText("O servidor não confirmou a operação.");
@@ -123,7 +124,12 @@ test("a pessoa com perfil entra só com o que ele concede e, excluída, perde o 
     expect(await status("me/context")).toBe(200);
     expect(await status(`companies/${company}/administration`)).toBe(403);
     await page.getByRole("button", { name: "Excluir pessoa" }).click();
+    // A exclusão cuja resposta se perdeu também se confirma no reenvio.
+    await loseAnswer(page, "**/administration/people/*");
     await page.getByRole("button", { name: "Confirmar exclusão" }).click();
+    await expect(page.getByRole("alert")).toContainText("O servidor não confirmou a operação.");
+    await page.getByRole("button", { name: "Confirmar exclusão" }).click();
+    await expect(page.getByText("Exclusão confirmada.", { exact: true })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Pessoas" })).toBeVisible();
     // O mesmo token deixa de valer na hora, e a tela aberta fecha na conferência seguinte do contexto.
     expect(await status("me/context")).toBe(403);

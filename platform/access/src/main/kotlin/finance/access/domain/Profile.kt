@@ -37,8 +37,11 @@ data class AdminProfile(
     /** Quantas pessoas ativas usam o perfil. */
     val members: Int = 0,
 ) {
-    fun replays(input: ProfileInput) =
-        revision == 1 && name == input.trimmedName && description == input.trimmedDescription && rights == input.rights
+    /** Uma criação repetida com os mesmos dados devolve o perfil já criado, desde que ele ainda não tenha sido editado. */
+    fun replays(input: ProfileInput) = revision == 1 && replaysEdit(input)
+
+    /** O perfil já é o que a edição pede. */
+    fun replaysEdit(input: ProfileInput) = name == input.trimmedName && description == input.trimmedDescription && rights == input.rights
 
     fun rules() = asRules(rights)
 }

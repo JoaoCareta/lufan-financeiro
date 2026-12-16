@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { checkNotNull } from "../tests/support/checkNotNull";
-import { ACCOUNTS, companyPicker, openParties, signIn } from "./demo";
+import { ACCOUNTS, companyPicker, loseAnswer, openParties, signIn } from "./demo";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -24,13 +24,10 @@ test("cadastra com a resposta perdida no caminho, edita, inativa e reativa um pa
 
   // O servidor grava, mas a resposta não chega. A página recarregada ainda tem o envio, e reenviar não cadastra outro.
   await document.fill("529.982.247-25");
-  await page.route("**/parties", async (route) => {
-    await route.fetch();
-    await route.abort();
-  });
+  await loseAnswer(page, "**/parties");
   await button(page, "Salvar parceiro").click();
-  await expect(page.getByText(/Resultado pendente/)).toBeVisible();
-  await page.unroute("**/parties");
+  const pending = page.getByText(/Resultado pendente/);
+  await expect(pending).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Nome")).toHaveValue(name);
   await button(page, "Reenviar").dblclick();
@@ -38,7 +35,11 @@ test("cadastra com a resposta perdida no caminho, edita, inativa e reativa um pa
 
   await button(page, "Editar parceiro").click();
   await page.getByLabel("Telefone").fill("(11) 5555-0199");
+  // Na edição também: reenviar confirma o que já foi gravado, em vez de dizer que o cadastro mudou.
+  await loseAnswer(page, "**/parties/*");
   await button(page, "Salvar alterações").click();
+  await expect(pending).toBeVisible();
+  await button(page, "Reenviar").click();
   await expect(page.getByText("Alterações salvas.", { exact: true })).toBeFocused();
   await expect(page.getByText("(11) 5555-0199")).toBeVisible();
 
@@ -57,6 +58,17 @@ test("cadastra com a resposta perdida no caminho, edita, inativa e reativa um pa
     ]);
     await page.getByRole("link", { name, exact: true }).click();
   }
+
+  // A pessoa sai da ficha e volta antes de reenviar: ela já mostra o parceiro inativo, e o reenvio confirma.
+  await loseAnswer(page, "**/parties/*");
+  await button(page, "Inativar parceiro").click();
+  await dialog.getByRole("button", { name: "Inativar parceiro" }).click();
+  await expect(pending).toBeVisible();
+  await page.getByRole("link", { name: "Voltar à lista" }).click();
+  await page.getByRole("link", { name, exact: true }).click();
+  await button(page, "Reenviar").click();
+  await expect(page.getByText("Parceiro inativado.", { exact: true })).toBeFocused();
+  await expect(button(page, "Reativar parceiro")).toBeVisible();
 });
 
 test("a busca e os filtros levam à ficha, e continuam depois do Voltar", async ({ page }) => {

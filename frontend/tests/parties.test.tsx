@@ -70,6 +70,17 @@ async function open(address = "/", answer: Answer = () => undefined, actions = W
   return { calls, sent };
 }
 
+/** O servidor grava a primeira edição da papelaria, mas a resposta se perde; o reenvio recebe o que ficou gravado. */
+function lostAnswer(): Answer {
+  let saved: object | undefined;
+  return ({ method, path, body }) => {
+    if (method !== "PUT") return path === "parties/p1" ? saved : undefined;
+    if (saved) return saved;
+    saved = { ...papelaria, ...body, revision: 4 };
+    throw new TypeError("Failed to fetch");
+  };
+}
+
 /** Espera fora do `act`: dentro dele, a resposta que põe o botão na tela só seria desenhada depois da espera. */
 const click = async (name: string, role = "button") => {
   const target = await screen.findByRole(role, { name });
@@ -350,6 +361,19 @@ describe("edição", () => {
     expect(screen.queryByText("Alterações salvas.")).toBeNull();
   });
 
+  test("a edição sem resposta é reenviada como foi, e o reenvio confirma", async () => {
+    const { sent } = await open("/?page=parties&partyId=p1&editing=true", lostAnswer());
+    await type("Nome", "Papelaria Nova");
+    await click("Salvar alterações");
+    expect(await screen.findByText(/Resultado pendente/)).toBeTruthy();
+    await click("Reenviar");
+    expect(document.activeElement).toBe(await screen.findByText("Alterações salvas."));
+    expect(screen.getByRole("heading", { level: 2, name: "Papelaria Nova" })).toBeTruthy();
+    const [first, second] = sent("PUT").map((call) => call.body);
+    expect(first).toMatchObject({ name: "Papelaria Nova", revision: 3 });
+    expect(second).toEqual(first);
+  });
+
   test("o cadastro que outra pessoa mudou se recarrega, depois de perguntar pelo que foi digitado", async () => {
     let current = papelaria;
     await open("/?page=parties&partyId=p1&editing=true", ({ method }) =>
@@ -462,6 +486,31 @@ describe("situação", () => {
       { ...edited, active: false, revision: 3 },
       { ...edited, active: true, revision: 4 },
     ]);
+  });
+
+  test("a inativação sem resposta se confirma no reenvio de quem saiu da ficha e voltou", async () => {
+    const { sent } = await open("/?page=parties&partyId=p1", lostAnswer());
+    await click("Inativar parceiro");
+    await act(
+      async () =>
+        void fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Inativar parceiro" })),
+    );
+    expect(await screen.findByText(/Resultado pendente/)).toBeTruthy();
+    await click("Voltar à lista", "link");
+    await click("Papelaria Modelo", "link");
+    // A ficha já mostra o parceiro inativo; o que se reenvia continua sendo a inativação, com a revisão de antes dela.
+    await click("Reenviar");
+    expect(document.activeElement).toBe(await screen.findByText("Parceiro inativado."));
+    expect(screen.queryByText("Registro confirmado.")).toBeNull();
+    await click("Reativar parceiro");
+    await act(
+      async () =>
+        void fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reativar parceiro" })),
+    );
+    const [first, second, next] = sent("PUT").map((call) => call.body);
+    expect(first).toMatchObject({ active: false, revision: 3 });
+    expect(second).toEqual(first);
+    expect(next).toMatchObject({ active: true, revision: 4 });
   });
 
   test("o aviso do comando anterior sai quando o seguinte começa, e não fica ao lado da falha dele", async () => {
