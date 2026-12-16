@@ -19,4 +19,4 @@ A cobertura diz que um teste passou por uma linha, não que ele perceberia uma m
 - Regra nova sem teste que a quebre derruba a nota da noite, e não o PR: quem implementa pode medir antes com `./gradlew pitest -PmutationThreshold=90` e `npm run mutation`.
 - O piso fica abaixo de 100% porque algumas alterações não mudam resultado nenhum.
 
-Quem mantém: `mutation.yml`, `thresholds.break` em `frontend/stryker.config.json`, `BoundariesTest.springFreeTestsAreTagged` e `DomainJsonContractTest`.
+Quem mantém: `mutation.yml`, `thresholds.break` em `frontend/stryker.config.json`, `scripts/test_infrastructure.py`, que reprova o módulo com domínio e o pacote do front que a noite não alcança, `BoundariesTest.springFreeTestsAreTagged` e `DomainJsonContractTest`.

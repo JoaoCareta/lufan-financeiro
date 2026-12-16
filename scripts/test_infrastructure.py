@@ -1,11 +1,17 @@
 """O que os workflows, o proxy e os scripts do PowerShell não podem perder sem que ninguém note."""
+import json
 import os
 import re
 import subprocess
+import sys
+import tempfile
+import textwrap
 import unittest
+from fnmatch import fnmatch
+from pathlib import Path
 
 import coverage
-from modules import ROOT, modules, present
+from modules import KOTLIN_MAIN, ROOT, modules, present
 
 WORKFLOWS = present(sorted((ROOT / ".github/workflows").glob("*.y*ml")), "workflow")
 PINNED = re.compile(r"@[0-9a-f]{40}( |$)")
@@ -62,6 +68,28 @@ class WorkflowTest(unittest.TestCase):
         needs = jobs.split("\n  verify:\n")[1].split("needs: [")[1].split("]")[0].split(", ")
         self.assertCountEqual([name for name in names if name != "verify"], needs)
 
+    def test_the_final_check_only_forgives_the_sonar_that_is_off(self):
+        workflow = (ROOT / ".github/workflows/verify.yml").read_text(encoding="utf-8")
+        step = workflow.split("- name: Exigir sucesso de todos os jobs\n")[1]
+        # A mesma condição liga o job e o cobra: se uma aceitasse um valor da variável que a outra recusa, o Sonar falharia sem barrar.
+        condition = "vars.SONAR_ENABLED == 'true'"
+        self.assertIn(f"\n    if: {condition}\n", workflow.split("\n  sonar:\n")[1].split("steps:")[0])
+        self.assertIn(f"SONAR: ${{{{ {condition} }}}}\n", step)
+        script = textwrap.dedent(re.search(r"run: \|\n((?: {10}.*\n)+)", step)[1])
+
+        def ending(sonar_is_on, **results):
+            jobs = {name: {"result": result, "outputs": {}} for name, result in {"e2e": "success", "sonar": "success", **results}.items()}
+            return subprocess.run([sys.executable, "-c", script], capture_output=True, encoding="utf-8", check=False,
+                                  env={**os.environ, "NEEDS": json.dumps(jobs), "SONAR": sonar_is_on})
+
+        self.assertEqual(0, ending("false", sonar="skipped").returncode)
+        self.assertEqual(0, ending("true").returncode)
+        for result in ("failure", "cancelled", "skipped"):
+            for sonar_is_on, job in (("false", "e2e"), ("true", "e2e"), ("true", "sonar")):
+                with self.subTest(sonar=sonar_is_on, job=job, result=result):
+                    refused = ending(sonar_is_on, **{"sonar": "skipped" if sonar_is_on == "false" else "success", job: result})
+                    self.assertEqual((1, f"{job}: {result}"), (refused.returncode, refused.stderr.strip()))
+
 
 class ProxyTest(unittest.TestCase):
     def test_the_api_receives_the_address_of_the_connection(self):
@@ -92,6 +120,50 @@ class SonarTest(unittest.TestCase):
         self.assertEqual([], [folder for folder in sources + sonar["sonar.tests"].split(",") if not (ROOT / folder).is_dir()])
         self.assertEqual(coverage.JACOCO, sonar["sonar.coverage.jacoco.xmlReportPaths"])
         self.assertEqual(coverage.LCOV, sonar["sonar.javascript.lcov.reportPaths"])
+
+
+CONVENTIONS = ROOT / "build-logic/src/main/kotlin"
+
+
+def runs_pitest(script):
+    """Se o build.gradle.kts [script] aplica o Pitest, direto ou pela convenção que ele usa."""
+    plugins = re.findall(r'\bid\("([\w.]+)"\)', script)
+    conventions = [path for plugin in plugins if (path := CONVENTIONS / f"{plugin}.gradle.kts").is_file()]
+    return "info.solidsoft.pitest" in plugins or any(runs_pitest(path.read_text(encoding="utf-8")) for path in conventions)
+
+
+def mutated_packages(frontend):
+    """Os pacotes de [frontend] que o mutation.mjs mede."""
+    return subprocess.run(["node", ROOT / "frontend/mutation.mjs", "--list"], cwd=frontend, capture_output=True, text=True,
+                          check=True).stdout.split()
+
+
+class MutationTest(unittest.TestCase):
+    """O módulo ou o pacote que a mutação da noite não alcança não reprova nela: ninguém notaria a regra sem medida."""
+
+    def test_the_nightly_run_leaves_nothing_out(self):
+        self.assertEqual(["mutation.yml: - run: ./gradlew pitest -PmutationThreshold=90", "mutation.yml: - run: npm run mutation"],
+                         lines(r"gradlew pitest|npm run mutation"))
+
+    def test_every_rule_of_the_back_end_is_mutated(self):
+        targets = re.search(r'"pitTargets", listOf\((.*?)\)', (CONVENTIONS / "finance.kotlin.gradle.kts").read_text(encoding="utf-8"))[1]
+        targets = re.findall(r'"([^"]+)"', targets)
+        rules = [(module, path.relative_to(module / KOTLIN_MAIN)) for module in modules() for path in (module / KOTLIN_MAIN).rglob("*.kt")
+                 if {"domain", "kernel"} & set(path.parent.parts)]
+        missed = [f"{module.name}: {path.as_posix()}" for module, path in present(rules, "arquivo de domínio ou do kernel")
+                  if not (runs_pitest((module / "build.gradle.kts").read_text(encoding="utf-8"))
+                          and any(fnmatch(".".join(path.with_suffix("").parts), target) for target in targets))]
+        self.assertEqual([], missed)
+        self.assertTrue(runs_pitest('plugins { id("finance.spring") }'))
+        self.assertFalse(runs_pitest('plugins { id("org.jetbrains.kotlin.jvm") }'))
+
+    def test_every_package_of_the_front_end_is_mutated(self):
+        packages = sorted(path.parent.name for path in (ROOT / "frontend/packages").glob("*/package.json"))
+        self.assertEqual(present(packages, "pacote do front"), mutated_packages(ROOT / "frontend"))
+        with tempfile.TemporaryDirectory() as folder:
+            for source in ("app/src", "measured/src/domain", "forgotten/src/rules"):
+                (Path(folder) / "packages" / source).mkdir(parents=True)
+            self.assertEqual(["app", "measured"], mutated_packages(folder))
 
 
 class EnvironmentTest(unittest.TestCase):
