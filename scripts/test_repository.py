@@ -5,13 +5,16 @@ import posixpath
 import re
 import subprocess
 import unittest
+from pathlib import PurePosixPath
 from urllib.parse import unquote
 
 from modules import ROOT
 
 PRIVATE_FOLDERS = ("legado/", "docs/erp/", "docs/mapeamento/")
 FENCE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
-LINK = re.compile(r"\]\(([^)\s]+)")
+# O link do texto, `[a](x.md)`, e o de referência, `[a]: x.md`.
+LINK = re.compile(r"(?:\]\(|^ {0,3}\[[^\]^][^\]]*\]:\s*)<?([^)\s>]+)", re.MULTILINE)
+SCHEME = re.compile(r"[a-z][a-z0-9+.-]*:")
 
 
 def git(*args):
@@ -24,14 +27,17 @@ def anchors(text):
 
 
 def broken_links(documents, files):
-    """Os links relativos de [documents] (caminho → texto) que não levam a um dos [files], ou levam a um título que o documento não tem."""
+    """Os links relativos de [documents] (caminho → texto) que não levam a um dos [files] nem a uma pasta deles, ou levam a um título que o
+    documento não tem. O limite: não confere o endereço de fora, a referência usada sem definição, o link escrito em HTML nem o caminho com
+    espaço."""
+    places = files | {str(folder) for name in files for folder in PurePosixPath(name).parents}
     broken = []
     for document, text in documents.items():
         for link in LINK.findall(re.sub(r"`[^`\n]*`", "", FENCE.sub("", text))):
             path, _, anchor = unquote(link).partition("#")
             target = posixpath.normpath(posixpath.join(posixpath.dirname(document), path)) if path else document
             titles = anchors(documents[target]) if target in documents else {anchor}
-            if "://" not in link and (target not in files or anchor and anchor not in titles):
+            if not SCHEME.match(link) and (target not in places or anchor and anchor not in titles):
                 broken.append(f"{document}: {link}")
     return broken
 
@@ -61,8 +67,10 @@ class LinksTest(unittest.TestCase):
 
         sample = {"docs/a.md": "# O `b`: um título\n[`certo`](../README.md) [certo](a.md#o-b-um-título) [certo](#o-b-um-t%C3%ADtulo)\n"
                                "[certo](https://x.example/b.md#c) `[código](b.md)`\n```\n[código](b.md)\n# Código\n```\n"
-                               "[errado](b.md) [errado](../../README.md) [errado](#código) [errado](a.md#outro)\n"}
-        self.assertEqual([f"docs/a.md: {link}" for link in ("b.md", "../../README.md", "#código", "a.md#outro")],
+                               "[certo](../docs/) [certo](..) [certo](mailto:pessoa@empresa.example) [certo][a]\n\n[a]: <a.md#o-b-um-título>\n"
+                               "[errado](b.md) [errado](../../README.md) [errado](#código) [errado](a.md#outro) [errado](adr/) [errado][b]\n\n"
+                               "[b]: c.md 'Título'\n"}
+        self.assertEqual([f"docs/a.md: {link}" for link in ("b.md", "../../README.md", "#código", "a.md#outro", "adr/", "c.md")],
                          broken_links(sample, {"README.md", "docs/a.md"}))
 
 

@@ -25,9 +25,9 @@
 | 1 e 1b. Repositório e CI | feitas | os jobs que a Tarefa 12 liga |
 | 2 a 8. Kernel, acesso, harness e ambiente local | feitas | — |
 | 9. Front | telas feitas; jornadas do navegador escritas | revisar as jornadas e os retratos das telas |
-| 10. Parceiros | back-end escrito e revisto, em correção | fechar a correção; telas, jornada e teste de operação |
-| 11. Regras novas do harness | escritas e revistas, em segunda correção | fechar a correção |
-| 12. CI, Sonar e documentação | documentação escrita e revista, corrigida | conferir a correção; ligar o que falta no CI |
+| 10. Parceiros | back-end escrito, revisto e junto das regras e dos documentos | conferir a correção da junção; telas, jornada e teste de operação |
+| 11. Regras novas do harness | escritas, revistas e junto do back-end de Parceiros | conferir a correção da junção |
+| 12. CI, Sonar e documentação | documentação escrita, revista e junto do código | conferir a correção da junção; ligar o que falta no CI |
 | 13. Provas negativas e PR | não começou | tudo |
 
 Nada está na `master` ainda: o PR nº 1 segue em rascunho até a Tarefa 13.
@@ -382,7 +382,7 @@ Dígito do CNPJ: módulo 11 sobre `código do caractere − 48`, com pesos de 2 
 - [x] **Passo 5:** testes de integração: fluxo completo; isolamento entre empresas e entre grupos; porta em `PortContractTest`; campos protegidos em `CompanyFieldProjectionTest`. Concorrência, com `@Races`: o mesmo `request_id` duas vezes cria um parceiro só; dois documentos iguais com pedidos diferentes, um entra e o outro recebe 409; dois `PUT` com a mesma revisão, um entra.
 - [ ] **Passo 6:** front: lista com busca e filtro por papel, ficha de criar e editar, inativar e reativar. Teste de componente e jornada `e2e/parties.spec.ts`, com a conta sem contatos incluída.
 - [ ] **Passo 7:** escrever `frontend/operations/parties.spec.ts`, no molde de `operations/shift.spec.ts` do ERP: carga de leituras e cadastros simultâneos, parada forçada da API, cópia e restauração do banco e conferência com `database_compare.py`.
-- [ ] **Passo 8:** acrescentar `parties` em `BoundariesTest`, `TableOwnershipTest` (donos e `bounded`), `CONTEXTS` dos dois scripts, `acceptance.py`, glossário e mapa de comportamento.
+- [x] **Passo 8:** acrescentar `parties` em `BoundariesTest`, `TableOwnershipTest` (donos e `bounded`), `CONTEXTS` dos dois scripts, `acceptance.py`, glossário e mapa de comportamento.
 - [ ] **Passo 9:** `./scripts/verify.ps1 -Stage Portraits -Update`, revisar a diferença e rodar `Fast`, `Integration`, `E2E` e `Operations`. Esperado: verde.
 - [ ] **Passo 10:** commit: `Parceiros reúne clientes, fornecedores e colaboradores`.
 
@@ -392,7 +392,7 @@ Dígito do CNPJ: módulo 11 sobre `código do caractere − 48`, com pesos de 2 
 
 **Arquivos:** `BoundariesTest.kt`, `TableOwnershipTest.kt`, `HarnessSelfTest.kt`, `AGENTS.md`.
 
-- [ ] **Passo 1:** em `HarnessSelfTest`, o caso errado de cada regra, que precisa ser acusado:
+- [x] **Passo 1:** em `HarnessSelfTest`, o caso errado de cada regra, que precisa ser acusado:
 
 | Regra | Caso errado | Confere |
 |---|---|---|
@@ -401,10 +401,10 @@ Dígito do CNPJ: módulo 11 sobre `código do caractere − 48`, com pesos de 2 
 | `ledgersAreAppendOnly` | tabela em `LEDGERS` sem o gatilho `<tabela>_append_only_delete` ou `_update` | os dois gatilhos existem. Começa com `access_audit` e `removed_record` |
 | `overdueIsDerived` | `status enum('open','overdue')` | `overdue`, `late` e `vencido` fora de `db/` e de enums do domínio |
 
-- [ ] **Passo 2:** `./gradlew :finance:app:test -PtestSuite=architecture`. Esperado: falha, porque as regras não existem.
-- [ ] **Passo 3:** implementar as quatro, no mesmo formato das atuais: função no `companion object` que devolve a lista de violações.
-- [ ] **Passo 4:** rodar de novo. Esperado: verde, e o código atual sem violação.
-- [ ] **Passo 5:** descrever as quatro em `AGENTS.md`. Commit: `O harness barra consulta que grava, lançamento editável e vencido gravado`.
+- [x] **Passo 2:** `./gradlew :finance:app:test -PtestSuite=architecture`. Esperado: falha, porque as regras não existem.
+- [x] **Passo 3:** implementar as quatro, no mesmo formato das atuais: função no `companion object` que devolve a lista de violações.
+- [x] **Passo 4:** rodar de novo. Esperado: verde, e o código atual sem violação.
+- [x] **Passo 5:** descrever as quatro em `AGENTS.md`. Commit: `O harness barra consulta que grava, lançamento editável e vencido gravado`.
 
 ---
 
