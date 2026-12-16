@@ -1,47 +1,22 @@
 package finance
 
-import finance.access.adapters.web.AccessWeb
-import finance.access.adapters.web.AdministrationController
-import finance.access.adapters.web.TenantController
-import finance.access.adapters.web.WorkContextController
 import finance.access.api.CompanyAccess
 import finance.access.api.CompanyModule
 import finance.access.api.CompanyRoutes
 import finance.access.api.Permission
 import finance.access.api.RequiresAction
 import finance.access.api.ScopedProjection
-import finance.access.application.TenantLoginQuery
-import finance.access.application.TenantRepository
 import finance.access.domain.Decision
 import finance.access.domain.PersonRule
-import finance.access.domain.TenantAddress
 import finance.shared.kernel.Actor
-import finance.shared.web.ErrorHandler
-import finance.shared.web.ValueJson
-import finance.shared.web.keyedEnums
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
-import org.springframework.context.annotation.AnnotatedBeanDefinitionReader
-import org.springframework.http.HttpMethod
-import org.springframework.http.converter.HttpMessageConverters
-import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter
-import org.springframework.mock.web.MockServletContext
-import org.springframework.security.core.context.SecurityContextHolder
-import org.springframework.security.oauth2.jwt.Jwt
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.context.support.GenericWebApplicationContext
-import org.springframework.web.servlet.config.annotation.EnableWebMvc
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 import tools.jackson.databind.JsonNode
-import tools.jackson.databind.json.JsonMapper
-import tools.jackson.module.kotlin.KotlinModule
 import java.util.UUID
 
 /** As rotas do Acesso, do pedido HTTP ao JSON, com os serviços de verdade sobre repositórios em memória. */
