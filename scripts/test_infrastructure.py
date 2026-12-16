@@ -109,6 +109,16 @@ class ProxyTest(unittest.TestCase):
         self.assertIn("Login indisponível", (ROOT / "frontend" / page[1]).read_text(encoding="utf-8"))
 
 
+class RealmTest(unittest.TestCase):
+    def test_only_the_system_changes_the_login_and_the_email(self):
+        # O que a pessoa trocasse no Keycloak o sistema não saberia, e a próxima edição do cadastro devolveria o valor antigo.
+        realm = json.loads((ROOT / "infra/realm.json").read_text(encoding="utf-8"))
+        provider, = realm["components"]["org.keycloak.userprofile.UserProfileProvider"]
+        profile = json.loads(provider["config"]["kc.user.profile.config"][0])
+        edits = {attribute["name"]: attribute["permissions"]["edit"] for attribute in profile["attributes"]}
+        self.assertEqual({"username": ["admin"], "email": ["admin"]}, {name: edits[name] for name in ("username", "email")})
+
+
 class SonarTest(unittest.TestCase):
     def test_sonar_sees_every_module_and_the_reports_the_build_writes(self):
         # A pasta fora das fontes e o relatório fora do lugar não quebram a análise: só a deixam cega.

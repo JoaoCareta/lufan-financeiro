@@ -125,7 +125,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 ### Scripts e qualidade
 
 - `scripts/test_code_rules.py`: constante com um lar só, teto de mensagem vindo do kernel, versão de dependência só no catálogo do Gradle e nenhum comentário que cale o Sonar.
-- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o texto de um PR que nunca vira comando, a verificação final à espera de todos os jobs, que só perdoa o Sonar desligado, a mutação com todos os módulos de domínio e todos os pacotes do front, o Sonar com todos os módulos e os relatórios deles, o endereço da conexão no histórico, a página própria para o login fora do ar e nenhuma variável deixada no terminal.
+- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o texto de um PR que nunca vira comando, a verificação final à espera de todos os jobs, que só perdoa o Sonar desligado, a mutação com todos os módulos de domínio e todos os pacotes do front, o Sonar com todos os módulos e os relatórios deles, o endereço da conexão no histórico, a página própria para o login fora do ar, o login e o e-mail que só o sistema muda no Keycloak e nenhuma variável deixada no terminal.
 - `scripts/test_repository.py`: nada privado entra no git, e todo link entre os documentos leva a um arquivo ou pasta e a um título que existem.
 - `scripts/inventory.py`: nenhum teste some nem fica pulado, o novo entra em `docs/qa/testes.txt`, e toda rota de comando tem teste de concorrência.
 - `scripts/acceptance.py`: todo contexto tem cenário de aceite, e todos passaram.
