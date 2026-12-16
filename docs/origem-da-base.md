@@ -16,8 +16,10 @@ Cada tarefa da fundação acrescenta aqui a parte que traz.
 | `platform/access-api/` | permissões, marcas das rotas, `Authorizer`, escopo do registro, auditoria de operação, trava e calendário da empresa | abaixo |
 | `platform/access/` | autoridade, catálogo, regras pessoais, pessoas, perfis, histórico, login por cliente, diretório de identidades, rotas e repositórios | as tabelas foram reescritas em três migrações, sem o histórico do ERP; abaixo |
 | `finance/app/` | a aplicação, as regras de arquitetura com o autoteste delas, os retratos e os testes de banco do acesso | o contexto conhecido é só o `access`; abaixo |
-| `scripts/` | `modules.py` (só `modules` e `junit_reports`), `check_test_results.py`, `lint-requirements.txt` | um `settings.gradle.kts` sem módulo agora reprova |
-| `.github/workflows/` | testes unitários, qualidade do back-end com a suíte de arquitetura, Ruff e mutação do back-end | a mutação usa o espelho do Maven, como os outros jobs |
+| `compose.yaml`, `infra/` | banco, login, API e página do ambiente local; o banco em memória da verificação, com a conta da API separada da dona do esquema | o login usa o tema padrão do Keycloak; saíram os modelos e os serviços de produção; abaixo |
+| `scripts/*.ps1`, `.githooks/` | preparar, subir, descer, verificar por estágio e ensaiar a atualização | o estágio de operações e o ensaio da virada do banco antigo; abaixo |
+| `scripts/*.py` | módulos, resultados dos testes, cobertura, inventário, cenários de aceite, mapa de comportamento, catálogo de versões, avisos de segurança, comparação de esquemas e regras de código | abaixo |
+| `.github/workflows/` | testes unitários, qualidade do back-end com a suíte de arquitetura, Ruff, avisos de segurança, testes de banco com o ensaio de atualização, cobertura e mutação do back-end | a mutação usa o espelho do Maven, como os outros jobs |
 
 Do kernel saíram:
 
@@ -66,6 +68,19 @@ Entraram:
 - `everyRuleHasASelfTest`: regra sem um teste de mesmo nome no `HarnessSelfTest`, ou que ele nunca chama, não passa;
 - `Demo` e `TestTenants`, com os ids da demonstração e os cadastros que cada teste cria para si, e `FakeDirectory`, o diretório de identidades dos testes;
 - em `ResponseContractTest`, a recusa do campo que a API devolve e o `docs/openapi.json` não declara.
+
+No ambiente e na verificação:
+
+- a demonstração é nova: dois grupos que entram pelo mesmo realm, três empresas e cinco contas, com os mesmos ids no banco, no realm e no `Demo.kt` dos testes. Ligada sem `FINANCE_DEMO_ISSUER` e `FINANCE_DEMO_JWKS`, a aplicação não sobe;
+- o segredo do cliente de serviço do diretório é sorteado na primeira subida e chega à API como arquivo, como em produção;
+- o ensaio de atualização parte sempre da `master`. Enquanto ela não tem banco, ele parte da própria revisão e percorre os mesmos passos;
+- nenhum script tem lista de módulos ou de contextos: a cobertura mede cada projeto do `settings.gradle.kts` e cada pacote do front, com o piso de 90% em cada um. O mapa de comportamento dá um arquivo a cada contexto e reprova o contexto sem arquivo;
+- `check_test_results.py` reprova também o teste que falhou e o que foi pulado, a não ser que o ensaio de atualização o tenha aprovado. `advisories.py` reprova todo aviso que não seja sabidamente baixo ou médio, e ganhou teste;
+- `junit.py` lê os relatórios para todos os scripts, com uma regra só para o teste que rodou mais de uma vez.
+
+Ficaram no ERP os scripts de publicação, de segredos e de cadastro de cliente em produção, os da virada do banco antigo, os da planilha e o `ncloc.py`, que nada chamava.
+
+Nos testes de banco, as listas fixas viraram conferência: o isolamento entre clientes percorre todas as rotas de empresa, cada rota do contrato precisa de uma resposta conferida, cada porta publicada é exercida contra o provedor real, e toda rota com variável tem a amostra dela nos retratos. Entraram o pool de duas conexões sob negativas simultâneas, o custo de leitura da página do histórico e a prova de que as conferências de leitura e de corrida estão ligadas.
 
 ## Como trazer uma correção do ERP
 

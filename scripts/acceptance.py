@@ -1,0 +1,57 @@
+"""Exige os cenários de aceite entre os testes aprovados nesta execução: renomear ou apagar a prova de um deles reprova."""
+import json
+
+from junit import PASSED, all_reports, cases, summary
+from modules import ROOT
+
+# Cenário → a classe do Gradle, ou o arquivo do Vitest, e os testes que o provam.
+SCENARIOS = {
+    "negativa-por-padrao": ("finance.AccessDecisionsTest", [
+        "anUnknownAccountOrOneOutsideTheCompanyIsRefused", "wholeRecordsNeedEveryProtectedFieldOfTheirOwnModule",
+        "theAdvertisedActionsFollowEachChangeWithTheSameToken"]),
+    "isolamento-entre-clientes": ("finance.TenantIsolationTest", [
+        "anAdministratorOfOneClientReachesNothingOfTheOther", "idsOfTheOtherClientAreNotFoundThroughTheOwnCompany",
+        "aSuspendedClientLosesAccessAtOnceAndComesBackWhenReactivated"]),
+    "administracao-de-pessoas": ("finance.UserAdministrationTest", [
+        "promotionRenunciationAndRemovalTakeEffectOnTheNextRequest", "anAdministratorCannotTakeOverTheAccountOfAnother",
+        "theLastAdministratorNeitherLeavesNorDropsTheRole", "aRefusalOfTheDirectoryUndoesTheWholeCommand"]),
+    "historico-integro": ("finance.AuditTrailTest", [
+        "historyAndRemovedRecordsOnlyAcceptNewRows", "repeatedDenialsWithinAMinuteBecomeOneLineWithACounter",
+        "theApiAccountCannotChangeTheSchemaOrDropTheGuards", "aPersonOfAnotherClientIsNeverNamedInTheHistory"]),
+    "negativas-simultaneas": ("finance.DenialPoolTest", ["simultaneousDenialsNeverWaitForEachOther"]),
+    "comandos-em-corrida": ("finance.CommandRacesTest", [
+        "profilesRaceToOneNameOneRevisionAndOneRemoval", "peopleRaceToOneLoginOneRevisionAndOneRemoval",
+        "oneCreationSentTwiceLeavesOnePerson", "twoAdministratorsLeavingTogetherKeepOne"]),
+    "contrato-da-api": ("finance.ResponseContractTest", ["theOpenRoutesMatchTheirSchemas", "theAdministrationMatchesItsSchemas"]),
+    "atualizacao-do-banco": ("finance.RecentUpgradeTest", [
+        "migratesTheRecentInstallationToTheCurrentSchema", "keepsEveryRecordOfTheRecentInstallation",
+        "readsEveryCompanyAfterTheUpgrade"]),
+    "instalacao-do-zero": ("finance.ServerCollationTest", ["migratesADatabaseCreatedWithTheServerDefaultCollation"]),
+    "sessao-na-tela": ("tests/account-context.test.tsx", [
+        "cada pedido recusado relê o contexto, e não só o primeiro",
+        "a renovação do token que falha pela rede mantém a empresa e o que foi digitado; a sessão encerrada fecha"]),
+}
+
+
+def reconcile(root=ROOT):
+    """Cada cenário com os testes exigidos e os que não foram aprovados."""
+    runs = {}
+    for report in all_reports(root):
+        for owner, name, outcome in cases(report):
+            runs.setdefault((owner.replace("\\", "/"), name.removesuffix("()")), set()).add(outcome)
+    passed = {test for test, outcomes in runs.items() if summary(outcomes) == PASSED}
+    return {scenario: {"required": required, "missing": [name for name in required if (owner, name) not in passed]}
+            for scenario, (owner, required) in SCENARIOS.items()}
+
+
+def main():
+    report = reconcile()
+    (ROOT / "reports/acceptance.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    missing = [f"{scenario}: {name}" for scenario, found in report.items() for name in found["missing"]]
+    if missing:
+        raise SystemExit("Cenário obrigatório sem teste aprovado\n" + "\n".join(missing))
+    print(f"{len(report)} cenários de aceite aprovados")
+
+
+if __name__ == "__main__":
+    main()

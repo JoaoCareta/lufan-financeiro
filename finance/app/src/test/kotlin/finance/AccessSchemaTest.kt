@@ -36,19 +36,22 @@ class AccessSchemaTest @Autowired constructor(private val db: JdbcTemplate) {
     }
 
     @Test fun aPersonNeverEntersACompanyOfAnotherGroup() {
+        fun enter(account: UUID, group: String) =
+            db.update("insert into user_policy(company_id,account_id,group_id) values(?,?,?)", Demo.OTHER_COMPANY, account, group)
         val account = db.createAccount()
         for (group in listOf(Demo.GROUP, Demo.OTHER_GROUP)) {
-            assertThrows<DataIntegrityViolationException>(group) {
-                db.update("insert into user_policy(company_id,account_id,group_id) values(?,?,?)", Demo.OTHER_COMPANY, account, group)
-            }
+            assertThrows<DataIntegrityViolationException>(group) { enter(account, group) }
         }
+        assertEquals(1, enter(db.createAccount(Demo.OTHER_GROUP), Demo.OTHER_GROUP))
     }
 
     @Test fun aPersonNeverUsesAProfileOfAnotherCompany() {
         val account = db.createAccount()
         db.join(company, account)
         fun use(profile: UUID) = db.update("update user_policy set profile_id=? where account_id=?", profile, account)
-        assertThrows<DataIntegrityViolationException> { use(createProfile(Demo.BRANCH)) }
+        // Criado fora do assertThrows: o perfil existe, e o que o banco recusa é o uso dele.
+        val foreign = createProfile(Demo.BRANCH)
+        assertThrows<DataIntegrityViolationException> { use(foreign) }
         assertEquals(1, use(createProfile(company)))
     }
 
@@ -63,6 +66,19 @@ class AccessSchemaTest @Autowired constructor(private val db: JdbcTemplate) {
         val account = db.createAccount()
         assertThrows<DataIntegrityViolationException> { db.update("update account set directory_login=null where id=?", account) }
         assertThrows<DataIntegrityViolationException> { db.update("update account set removed_at=utc_timestamp(6) where id=?", account) }
+        assertEquals(1, db.update("update account set removed_at=utc_timestamp(6),directory_login=null where id=?", account))
+    }
+
+    /** As colunas são binárias: com maiúsculas, a chave única deixaria passar o mesmo endereço e o mesmo login duas vezes. */
+    @Test fun addressesAndLoginsAreStoredInLowercase() {
+        val group = "minusculas-${UUID.randomUUID()}".also(db::createGroup)
+        fun address(host: String) = db.update("update tenant set web_host=? where group_id=?", host, group)
+        assertThrows<DataIntegrityViolationException> { address("$group.Example") }
+        assertEquals(1, address("$group.example"))
+        val account = db.createAccount()
+        fun login(login: String) = db.update("update account set directory_login=? where id=?", login, account)
+        assertThrows<DataIntegrityViolationException> { login("Maria-$account") }
+        assertEquals(1, login("maria-$account"))
     }
 
     @Test fun oidcIdentityUsesExactStringComparison() {

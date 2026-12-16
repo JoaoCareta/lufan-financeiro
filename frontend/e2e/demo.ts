@@ -5,8 +5,9 @@ export const ACCOUNTS = {
   /** Administra as duas empresas do primeiro grupo. */
   admin: "administrador",
   viewer: "consulta",
-  /** Cadastra parceiros, sem ver documentos e contatos. */
+  /** Consulta os parceiros sem ver documentos e contatos. */
   clerk: "cadastro",
+  /** Participa de uma empresa sem nenhuma permissão. */
   none: "sem-concessao",
   /** Administra a única empresa do segundo grupo. */
   otherGroup: "administrador-outro",

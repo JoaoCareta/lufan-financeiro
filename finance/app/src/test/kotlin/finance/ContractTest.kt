@@ -43,6 +43,21 @@ class ContractTest @Autowired constructor(
         assertEquals(setOf("200", "401"), codes("/api/ready/detail"))
     }
 
+    /** A tela lê a mensagem de todo erro no mesmo corpo. Só a prontidão é diferente: o 503 dela é a própria resposta. */
+    @Test fun everyErrorHasTheSameBody() {
+        val bodies = contract["paths"].properties().flatMap { (path, operations) ->
+            operations.properties().flatMap { (method, operation) ->
+                operation["responses"].properties().filter { (code, _) -> code in listOf("400", "404", "409", "503") }
+                    .map { (code, response) -> "$method $path $code" to response.at("/content/application~1json/schema/\$ref").asString() }
+            }
+        }
+        assertTrue(bodies.isNotEmpty())
+        assertEquals(
+            listOf("get /api/ready 503" to "#/components/schemas/Readiness"),
+            bodies.filter { (_, schema) -> schema != "#/components/schemas/ErrorBody" },
+        )
+    }
+
     /** A senha temporária entra e nunca volta. */
     @Test fun theTemporaryPasswordIsOnlyWritten() {
         val schemas = contract["components"]["schemas"]
@@ -53,9 +68,5 @@ class ContractTest @Autowired constructor(
         }
         assertFalse(schemas["UpdateDirectoryPerson"]["required"].any { it.stringValue() == "temporaryPassword" })
         assertNull(schemas["DirectoryPerson"]["properties"]["temporaryPassword"])
-    }
-
-    @Test fun theFrontKnowsEveryPermissionTheBackSends() {
-        assertEquals(emptyList<String>(), PermissionKeysTest.theFrontTypesListEveryKeyTheBackSends(RepoFiles.doc("openapi.json")))
     }
 }

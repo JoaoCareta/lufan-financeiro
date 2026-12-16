@@ -37,8 +37,8 @@ class HttpPortraitTest @Autowired constructor(
     private val swept = mapping.routes().filter { it.key !in RouteSamples.skipped }.map { it.key }.distinct()
 
     @Test fun everyRouteIsSweptOrExplicitlySkipped() {
-        val unfilled = swept.filter { key -> variables(key).any { it != "company" && it !in RouteSamples.values } }
-        assertEquals(emptyList<String>(), unfilled, "rota com variável sem valor em RouteSamples.values")
+        val paths = swept.map { it.substringAfter(" ") }.distinct()
+        assertEquals(emptyList<String>(), RouteSamples.missing(paths), "caminho sem amostra em RouteSamples, ou amostra sem caminho")
         val keys = mapping.routes().map { it.key }.toSet()
         assertEquals(emptyList<String>(), RouteSamples.skipped.keys.filter { it !in keys }, "rota pulada que não existe")
         assertEquals(emptyList<String>(), UNSTABLE.keys.filter { it !in swept }, "campo instável de rota fora da varredura")
@@ -50,7 +50,7 @@ class HttpPortraitTest @Autowired constructor(
             val (method, template) = key.split(" ", limit = 2)
             val companies = if ("{company}" in template) RouteSamples.companies else listOf(null)
             companies.flatMap { company ->
-                val path = fill(template, company)
+                val path = RouteSamples.fill(template, company)
                 Persona.entries.map { persona -> "${persona.name}|$method $path|${call(persona, key, path)}" }
             }
         }
@@ -66,13 +66,6 @@ class HttpPortraitTest @Autowired constructor(
         val response = result.response
         val body = sha256(normalized(response.contentAsByteArray, UNSTABLE[key].orEmpty()))
         return "${response.status}|$body|q=${QueryLog.of(result.request).size}"
-    }
-
-    private fun variables(template: String) = VARIABLE.findAll(template).map { it.groupValues[1] }.toList()
-
-    private fun fill(template: String, company: String?) = VARIABLE.replace(template) { match ->
-        val name = match.groupValues[1]
-        if (name == "company") checkNotNull(company) else RouteSamples.values.getValue(name)
     }
 
     /**
@@ -92,7 +85,6 @@ class HttpPortraitTest @Autowired constructor(
     }
 
     private companion object {
-        val VARIABLE = Regex("""\{(\w+)}""")
         val json: JsonMapper = JsonMapper.builder().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build()
 

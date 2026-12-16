@@ -3,6 +3,7 @@ package finance
 import finance.access.application.DirectoryIdentity
 import finance.harness.RepoFiles
 import finance.shared.adapters.persistence.one
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -22,7 +23,10 @@ import java.util.UUID
 
 private const val ADMINISTRATION = "/api/companies/{company}/administration"
 
-/** Cada resposta da API cabe no esquema que o `docs/openapi.json` declara para ela, sem campo a mais. */
+/**
+ * Cada resposta da API cabe no esquema que o `docs/openapi.json` declara para ela, sem campo a mais. Toda rota do contrato, que o
+ * `ContractTest` iguala às da aplicação, tem aqui ao menos uma resposta de sucesso conferida.
+ */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
@@ -74,6 +78,7 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         assertEquals(status, actual.status, "$route: $text")
         val definition = contract["paths"][template][method.name().lowercase()]["responses"].path(status.toString())
         assertTrue(definition.isObject, "Resposta fora do contrato: $route")
+        if (status in 200..299) answered += "$method $template"
         if (!definition.has("content")) {
             assertEquals("", text, "$route: o contrato não declara corpo")
             return json.readTree("null")
@@ -86,6 +91,7 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
 
     @Test fun theOpenRoutesMatchTheirSchemas() {
         call(HttpMethod.GET, "/api/tenant", 200, by = null)
+        call(HttpMethod.GET, "/api/ready", 200, by = null)
         call(HttpMethod.GET, "/api/ready/detail", 200)
         call(HttpMethod.GET, "/api/ready/detail", 401, by = null)
         call(HttpMethod.GET, "/api/me/context", 200)
@@ -117,6 +123,7 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         call(HttpMethod.GET, ADMINISTRATION, 403, by = Demo.reader)
 
         call(HttpMethod.PUT, "$profiles/{id}", 200, id = profileId, body = profile + mapOf("revision" to 1))
+        call(HttpMethod.DELETE, "$profiles/{id}", 400, id = profileId)
         call(HttpMethod.DELETE, "$profiles/{id}", 409, id = profileId, query = "?revision=1")
         call(HttpMethod.DELETE, "$profiles/{id}", 204, id = profileId, query = "?revision=2")
         call(HttpMethod.DELETE, "$profiles/{id}", 404, id = profileId, query = "?revision=2")
@@ -124,5 +131,18 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         call(HttpMethod.DELETE, "$people/{id}", 204, id = id, query = "?revision=$revision")
         val names = call(HttpMethod.GET, "$ADMINISTRATION/history", 200)["names"]
         assertEquals(listOf("Contrato", "Maria (Removido)"), listOf(profileId, id).map { names[it].stringValue() })
+    }
+
+    companion object {
+        private val answered = mutableSetOf<String>()
+
+        @AfterAll
+        @JvmStatic
+        fun everyRouteOfTheContractWasAnswered() {
+            val declared = ObjectMapper().readTree(RepoFiles.doc("openapi.json"))["paths"].properties().flatMap { (path, operations) ->
+                operations.propertyNames().map { "${it.uppercase()} $path" }
+            }
+            assertEquals(emptyList<String>(), declared - answered, "rota do contrato sem resposta conferida")
+        }
     }
 }

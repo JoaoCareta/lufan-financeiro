@@ -1,9 +1,11 @@
-"""Lista única dos módulos do Gradle para os scripts. Nenhuma lista volta vazia: vazio reprova."""
+"""Lista única dos módulos do Gradle para os scripts, lida do settings. Nenhuma lista volta vazia: vazio reprova."""
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 INCLUDE = re.compile(r"\binclude\(([^)]*)\)")
+KOTLIN_MAIN = "src/main/kotlin"
+BUILD_SCRIPT = "*.gradle.kts"
 
 
 def present(found, what):
@@ -24,6 +26,17 @@ def modules(root=ROOT):
     return present(folders, "módulo do Gradle")
 
 
-def junit_reports(root=ROOT):
-    return present([p for m in modules(root) for p in sorted(m.glob("build/test-results/test/TEST-*.xml"))],
-                   "relatório JUnit do Gradle")
+def main_roots(root=ROOT):
+    """As pastas de código Kotlin de produção; `tools/` é Java e fica de fora."""
+    return present([m / KOTLIN_MAIN for m in modules(root) if (m / KOTLIN_MAIN).is_dir()], KOTLIN_MAIN)
+
+
+def build_files(root=ROOT):
+    logic = [p for p in (root / "build-logic").rglob(BUILD_SCRIPT) if "build" not in p.relative_to(root).parts[1:]]
+    return [root / "settings.gradle.kts", *(p for m in modules(root) for p in sorted(m.glob(BUILD_SCRIPT))), *sorted(logic)]
+
+
+def lockfiles(root=ROOT):
+    """Os locks dos módulos e o do build-logic, que é o classpath dos plugins do Gradle."""
+    return present([p for folder in (*modules(root), root / "build-logic") if (p := folder / "gradle.lockfile").is_file()],
+                   "gradle.lockfile")

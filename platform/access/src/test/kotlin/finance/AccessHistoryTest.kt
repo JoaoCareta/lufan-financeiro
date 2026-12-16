@@ -121,11 +121,11 @@ class AccessHistoryTest {
         fun rows(count: Int) = List(count) { index ->
             AuditEntry(1000L - index, Instant.EPOCH, null, "account.create", "matriz", "allowed", "", null, 1, null)
         }
-        val full = AuditPage.of(rows(AuditPage.SIZE + 1))
-        assertEquals(AuditPage.SIZE, full.entries.size)
+        val full = AuditPage.of(rows(AuditPage.ENTRIES + 1))
+        assertEquals(AuditPage.ENTRIES, full.entries.size)
         assertEquals(full.entries.last().id, full.next)
-        val last = AuditPage.of(rows(AuditPage.SIZE))
-        assertEquals(AuditPage.SIZE, last.entries.size)
+        val last = AuditPage.of(rows(AuditPage.ENTRIES))
+        assertEquals(AuditPage.ENTRIES, last.entries.size)
         assertNull(last.next)
         assertEquals(AuditPage(emptyList(), null), AuditPage.of(emptyList()))
     }

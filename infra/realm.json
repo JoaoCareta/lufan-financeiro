@@ -1,0 +1,161 @@
+{
+  "realm": "demonstracao",
+  "enabled": true,
+  "displayName": "Lufan Financeiro",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "pt-BR"
+  ],
+  "defaultLocale": "pt-BR",
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "editUsernameAllowed": true,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "minimumQuickLoginWaitSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "quickLoginCheckMilliSeconds": 1000,
+  "passwordPolicy": "length(12) and notUsername and passwordHistory(3)",
+  "clients": [
+    {
+      "clientId": "financeiro-web",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${WEB_ORIGIN}/*"
+      ],
+      "webOrigins": [
+        "${WEB_ORIGIN}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${WEB_ORIGIN}/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "financeiro-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "financeiro-api",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "financeiro-directory",
+      "protocol": "openid-connect",
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${FINANCE_DIRECTORY_SECRET}",
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "administrador",
+      "enabled": true,
+      "firstName": "Pessoa Administradora",
+      "email": "administrador@demonstracao.example",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-financeiro",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "username": "consulta",
+      "enabled": true,
+      "firstName": "Pessoa de Consulta",
+      "email": "consulta@demonstracao.example",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-financeiro",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "username": "cadastro",
+      "enabled": true,
+      "firstName": "Pessoa de Cadastro",
+      "email": "cadastro@demonstracao.example",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-financeiro",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "username": "sem-concessao",
+      "enabled": true,
+      "firstName": "Pessoa Sem Concessão",
+      "email": "sem-concessao@demonstracao.example",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-financeiro",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "username": "administrador-outro",
+      "enabled": true,
+      "firstName": "Administradora do Outro Grupo",
+      "email": "administrador-outro@demonstracao.example",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "demo-financeiro",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "service-account-financeiro-directory",
+      "enabled": true,
+      "serviceAccountClientId": "financeiro-directory",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users"
+        ]
+      }
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "name": "declarative-user-profile",
+        "providerId": "declarative-user-profile",
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"validations\":{\"length\":{\"min\":1,\"max\":191}}},{\"name\":\"email\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"firstName\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"lastName\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"financeiroAccountId\",\"permissions\":{\"view\":[\"admin\"],\"edit\":[\"admin\"]},\"multivalued\":false}]}"
+          ]
+        }
+      }
+    ]
+  }
+}

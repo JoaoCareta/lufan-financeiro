@@ -64,9 +64,9 @@ test("quem só consulta entra na empresa, sem tela nem API de administração", 
   expect(await status(page, `companies/${companies[0].id}/administration`, authorization)).toBe(403);
 });
 
-test("quem não tem concessão não vê empresa nenhuma", async ({ page }) => {
+test("quem não tem concessão entra na empresa e não vê tela nenhuma", async ({ page }) => {
   await signIn(page, ACCOUNTS.none);
-  await expect(page.getByRole("heading", { name: "Nenhuma empresa liberada" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nenhum módulo liberado" })).toBeVisible();
 });
 
 test("o administrador escolhe e retoma a empresa, e não alcança a do outro grupo", async ({ page, browser }) => {
@@ -104,7 +104,7 @@ test("a troca de pessoa no mesmo computador não mostra nada da anterior", async
   const contextRequest = page.waitForRequest((r) => r.url().endsWith("/api/me/context"));
   await fillLogin(page, ACCOUNTS.none);
   const { authorization } = await (await contextRequest).allHeaders();
-  const blocked = page.getByRole("heading", { name: "Nenhuma empresa liberada" });
+  const blocked = page.getByRole("heading", { name: "Nenhum módulo liberado" });
   await expect(blocked).toBeVisible();
   await page.goBack();
   // Voltar passa de novo pelo login, que devolve ao sistema com o código na URL: o goto só depois do estado final, ou ele

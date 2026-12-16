@@ -54,7 +54,7 @@ test("um administrador cadastra outro, que entra, deixa o papel com a tela abert
   const other = await browser.newPage({ baseURL: test.info().project.use.baseURL });
   try {
     await firstSignIn(other, login, initial, personal);
-    await other.getByLabel("Trocar empresa").selectOption({ index: 1 });
+    // Com uma empresa só, a tela abre direto nela.
     await expect(other.getByRole("button", { name: "Cadastrar usuário", exact: true })).toBeVisible();
     const session = await other.evaluate(() => performance.timeOrigin);
     await choosePerson(other);
@@ -105,7 +105,7 @@ test("a pessoa com perfil entra só com o que ele concede e, excluída, perde o 
   await page.getByLabel("Nome", { exact: true }).fill("Pessoa " + login.slice(-8));
   await page.getByLabel("Login", { exact: true }).fill(login);
   await page.getByLabel(/^Senha temporária/).fill(password);
-  await page.getByLabel("Perfil", { exact: true }).selectOption({ label: name });
+  await page.getByRole("combobox", { name: "Perfil", exact: true }).selectOption({ label: name });
   await page.getByRole("button", { name: "Salvar usuário" }).click();
   await expect(page.locator(".ua-detail").getByText(`${login} · ${name}`, { exact: true })).toBeVisible();
 

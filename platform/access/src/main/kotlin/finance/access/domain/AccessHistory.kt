@@ -43,12 +43,12 @@ data class AuditEntry(
  */
 data class AuditPage(val entries: List<AuditEntry>, val next: Long?, val names: Map<UUID, Shown> = emptyMap()) {
     companion object {
-        const val SIZE = 50
+        const val ENTRIES = 50
 
-        /** A página das [rows], lidas com uma linha a mais que [SIZE]: se ela vier, há outra página. */
+        /** A página das [rows], lidas com uma linha a mais que [ENTRIES]: se ela vier, há outra página. */
         fun of(rows: List<AuditEntry>): AuditPage {
-            val entries = rows.take(SIZE)
-            return AuditPage(entries, if (rows.size > SIZE) entries.last().id else null)
+            val entries = rows.take(ENTRIES)
+            return AuditPage(entries, if (rows.size > ENTRIES) entries.last().id else null)
         }
     }
 }

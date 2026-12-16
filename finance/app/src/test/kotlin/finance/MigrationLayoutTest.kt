@@ -21,10 +21,14 @@ class MigrationLayoutTest {
     }
 
     @Test fun everyMigrationFolderIsRegistered() {
-        // O `@Bean` de cada módulo, ligado por padrão ou não: a demonstração só sobe com `FINANCE_DEMO`.
+        // O `@Bean` de cada módulo, ligado por padrão ou não: a demonstração só sobe com `FINANCE_DEMO`. O que ele pede são
+        // propriedades em texto, e aqui qualquer uma serve.
         val beans = ClassFileImporter().withImportOption(ImportOption.DoNotIncludeTests()).importPackages("finance").flatMap { it.methods }
             .filter { it.isAnnotatedWith(Bean::class.java) && it.rawReturnType.isEquivalentTo(SchemaModule::class.java) }
-        val registered = beans.map { it.reflect().invoke(it.owner.reflect().getDeclaredConstructor().newInstance()) as SchemaModule }
+        val registered = beans.map { bean ->
+            val properties = Array(bean.rawParameterTypes.size) { "ensaio" }
+            bean.reflect().invoke(bean.owner.reflect().getDeclaredConstructor().newInstance(), *properties) as SchemaModule
+        }
         assertEquals(emptyList<String>(), everyMigrationFolderIsRegistered(RepoFiles.migrationModules(), registered))
     }
 

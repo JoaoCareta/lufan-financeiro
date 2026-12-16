@@ -34,6 +34,9 @@ object Demo {
     /** Administra [OTHER_COMPANY], do outro grupo. */
     val otherAdministrator = account(5)
 
+    /** O perfil de [COMPANY] que a [reader] e a [restricted] usam. */
+    val profile: UUID = UUID.fromString("00000000-0000-4000-8000-000000000101")
+
     /** O emissor dos dois grupos, o mesmo que a aplicação recebe. */
     val issuer: String by lazy { checkNotNull(System.getenv("FINANCE_DEMO_ISSUER")) { "FINANCE_DEMO_ISSUER ausente" } }
 

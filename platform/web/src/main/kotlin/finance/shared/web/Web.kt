@@ -9,12 +9,13 @@ import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 
-/** Corpo de erro do contrato (`ValidationError`): a mensagem vai para a tela como frase, com ponto final ([Text.sentence]). */
+/** Corpo de erro do contrato: a mensagem vai para a tela como frase, com ponto final ([Text.sentence]). */
 data class ErrorBody(val error: String?)
 
 private fun refusal(message: String?) = ErrorBody(message?.let(Text::sentence))
@@ -33,13 +34,14 @@ class ErrorHandler {
     }
 
     /**
-     * Entradas malformadas detectadas por bibliotecas, como uma conversão de texto em número. A mensagem é fixa: o texto
-     * da biblioteca (`No enum constant…`, `Invalid UUID string…`) expõe detalhes internos.
+     * Entradas malformadas detectadas por bibliotecas, como uma conversão de texto em número ou um parâmetro que faltou no
+     * endereço. A mensagem é fixa: o texto da biblioteca (`No enum constant…`, `Invalid UUID string…`) expõe detalhes internos.
      */
     @ExceptionHandler(
         IllegalArgumentException::class,
         HttpMessageNotReadableException::class,
         MethodArgumentTypeMismatchException::class,
+        MissingServletRequestParameterException::class,
     )
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun invalid() = refusal(INVALID_INPUT)
