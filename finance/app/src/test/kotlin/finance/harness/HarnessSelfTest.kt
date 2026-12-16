@@ -196,8 +196,8 @@ class HarnessSelfTest {
         )
     }
 
-    /** Um contrato sem nada errado: as regras dos contratos reprovam quando não acham nenhum. */
-    private fun plainContract() = file("finance/plain-api/src/main/kotlin/Plain.kt", "package finance.plain.api\n")
+    /** Um contrato sem nada errado, num repositório dentro de outro `src`: as regras dos contratos reprovam sem achar nenhum. */
+    private fun plainContract() = file("src/finance/plain-api/src/main/kotlin/Plain.kt", "package finance.plain.api\n")
 
     @Test fun moneyTravelsTypedInContracts() {
         val text = "data class Terms(val total: BigDecimal?, val fine: Long?, val openBalance: String, val parts: Long)\n"
@@ -296,17 +296,23 @@ class HarnessSelfTest {
         assertEquals(silenced.size, violations.size, violations.toString())
     }
 
+    /** Reprova a regra sem autoteste e a que tem um de mesmo nome que não a chama. */
     @Test fun everyRuleHasASelfTest() {
         val tag = "@Tag(\"architecture\")\n"
         val files = listOf(
             file(
                 "RuleTest.kt",
-                tag + "class RuleTest {\n    @Test fun proven() = Unit\n\n    @Test\n    @Slow\n    fun unproven() = Unit\n}\n",
+                tag + "class RuleTest {\n    @Test fun proven() = Unit\n\n    @Test\n    @Slow\n    fun unproven() = Unit\n\n" +
+                    "    @Test fun uncalled() = Unit\n}\n",
             ),
-            file("HarnessSelfTest.kt", tag + "class HarnessSelfTest {\n    @Test fun proven() = Unit\n}\n"),
+            file(
+                "HarnessSelfTest.kt",
+                tag + "class HarnessSelfTest {\n    @Test fun proven() = check(RuleTest.proven(1))\n\n" +
+                    "    // RuleTest.uncalled(1)\n    @Test fun uncalled() = Unit\n}\n",
+            ),
             file("PieceTest.kt", "@Tag(\"unit\")\nclass PieceTest {\n    @Test fun piece() = Unit\n}\n"),
         )
-        assertEquals(listOf("RuleTest.kt: unproven"), BoundariesTest.everyRuleHasASelfTest(files))
+        assertEquals(listOf("RuleTest.kt: unproven", "RuleTest.kt: uncalled"), BoundariesTest.everyRuleHasASelfTest(files))
     }
 
     @Test fun springFreeTestsAreTagged() = assertCites(
@@ -514,19 +520,21 @@ class HarnessSelfTest {
         BoundariesTest.springFreeTestsAreTagged(listOf(file("ConfigFixture.kt", "@TestConfiguration\nclass ConfigFixture\n"))),
     )
 
-    @Test fun everyTableHasExactlyOneOwner() = assertCites(
-        "orphan_fixture",
-        TableOwnershipTest.everyTableHasExactlyOneOwner(
-            listOf(file("V1__sample_orphan_fixture.sql", "create table orphan_fixture (id int);\n")),
-        ),
-    )
+    @Test fun everyTableHasExactlyOneOwner() {
+        val migration = file("V1__sample_owners.sql", "create table orphan (id int);\ncreate table shared (id int);\n")
+        assertEquals(
+            listOf("shared tem mais de um dono", "orphan sem dono", "gone tem dono e não existe"),
+            TableOwnershipTest.everyTableHasExactlyOneOwner(listOf(migration), listOf("shared", "shared", "gone")),
+        )
+    }
 
-    @Test fun everyTableDeclaresItsGrowth() = assertCites(
-        "unmarked_fixture sem GROWS nem BOUNDED",
-        TableOwnershipTest.everyTableDeclaresItsGrowth(
-            listOf(file("V1__sample_unmarked.sql", "create table unmarked_fixture (id int);\n")),
-        ),
-    )
+    @Test fun everyTableDeclaresItsGrowth() {
+        val migration = file("V1__sample_growth.sql", "create table unmarked (id int);\ncreate table twice (id int);\n")
+        assertEquals(
+            listOf("unmarked sem GROWS nem BOUNDED", "twice em GROWS e BOUNDED", "gone marcada e não existe"),
+            TableOwnershipTest.everyTableDeclaresItsGrowth(listOf(migration), setOf("twice"), setOf("twice", "gone")),
+        )
+    }
 
     @Test fun noQueryPerRow() {
         val perRow = (1..3).flatMap {
@@ -653,12 +661,15 @@ class HarnessSelfTest {
 
     @Test fun declaredDependenciesAreTheImportedOnes() {
         val app = "dependencies { implementation(project(\":finance:titles\")); implementation(project(\":finance:parties-api\")) }\n"
-        val violations = ModuleGraphTest.declaredDependenciesAreTheImportedOnes(
-            graph(":finance:app" to app, ":finance:titles" to "", ":finance:parties-api" to "", ":finance:parties" to ""),
-        )
+        val modules = graph(":finance:app" to app, ":finance:titles" to "", ":finance:parties-api" to "", ":finance:parties" to "")
+        file("finance/titles/src/main/kotlin/Title.kt", "package finance.titles.domain\n\nimport finance.parties.api.PartyId\n")
         assertEquals(
-            listOf(":finance:app declara :finance:parties-api sem importar", ":finance:app não junta :finance:parties"),
-            violations,
+            listOf(
+                ":finance:app declara :finance:parties-api sem importar",
+                ":finance:app não junta :finance:parties",
+                ":finance:titles importa :finance:parties-api sem declarar",
+            ),
+            ModuleGraphTest.declaredDependenciesAreTheImportedOnes(modules),
         )
     }
 

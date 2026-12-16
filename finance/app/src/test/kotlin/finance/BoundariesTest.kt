@@ -436,7 +436,8 @@ class BoundariesTest {
         )
 
         /** Sem nenhum contrato, as regras deles passariam caladas. */
-        private fun contractsIn(files: List<File>) = files.filter { it.invariantSeparatorsPath.substringBefore("/src/").endsWith("-api") }
+        private fun contractsIn(files: List<File>) = files
+            .filter { it.invariantSeparatorsPath.substringBeforeLast("/src/").endsWith("-api") }
             .also { check(it.isNotEmpty()) { "Nenhum arquivo de módulo -api" } }
 
         /**
@@ -516,12 +517,16 @@ class BoundariesTest {
 
         /**
          * Toda regra (cada `@Test` de uma classe com a tag `architecture`) tem no `HarnessSelfTest` um teste de mesmo nome, com
-         * o exemplo que ela reprova. O teste de uma peça do harness, como o `RepoFilesTest`, leva a tag `unit`.
+         * o exemplo que ela reprova, e é chamada nele (`Classe.regra(`). O teste de uma peça do harness, como o `RepoFilesTest`,
+         * leva a tag `unit`.
          */
         fun everyRuleHasASelfTest(files: List<File>): List<String> {
             val (proofs, rules) = files.filter { "@Tag(\"architecture\")" in it.readText() }.partition { it.name == "HarnessSelfTest.kt" }
             val proven = proofs.flatMap(::testNames).toSet()
-            return rules.flatMap { file -> testNames(file).filter { it !in proven }.map { "${file.name}: $it" } }
+            val calls = proofs.joinToString("\n") { KotlinText.code(it.readText()) }
+            return rules.flatMap { file ->
+                testNames(file).filter { it !in proven || "${file.nameWithoutExtension}.$it(" !in calls }.map { "${file.name}: $it" }
+            }
         }
 
         private fun testNames(file: File) = testName.findAll(KotlinText.code(file.readText())).map { it.groupValues[1] }.toList()
