@@ -1,0 +1,59 @@
+# Documentação do Lufan Financeiro
+
+O Lufan Financeiro cuida de contas a pagar e a receber, tesouraria, resultado e fluxo de caixa de pequenas e médias empresas. O back-end é Kotlin com Spring, o front é React com TypeScript, e o banco é MariaDB. Hoje ele tem a fundação: login, empresas, pessoas, perfis de acesso e histórico. O que vem depois está no [plano mestre](plano-mestre.md).
+
+## Por onde começar
+
+1. Suba o sistema na sua máquina, como descrito abaixo, e entre com uma conta de demonstração.
+2. Leia o [mapa de comportamento](comportamento/README.md): o que o sistema faz, com o teste que prova cada coisa.
+3. Leia as regras, no [AGENTS.md](../AGENTS.md), e as palavras que o projeto usa, no [glossário](glossario.md).
+4. Para escrever código, siga [como criar uma feature](como-criar-feature.md).
+
+## Como rodar
+
+Você precisa de Git, Docker, JDK 25, Node.js 24, Python 3 e PowerShell 7. As versões exatas estão no [catálogo](versoes.md).
+
+```powershell
+./scripts/setup.ps1   # uma vez: baixa as dependências e liga a verificação que roda antes de cada push
+./scripts/up.ps1      # sobe o banco, o login, a API e a página, com dados de demonstração
+./scripts/down.ps1    # desliga; com -Volumes, apaga também o banco e os logins locais
+```
+
+A página abre em <http://localhost:18090>. As contas de demonstração e a senha delas estão em `infra/realm.json`, e só valem no ambiente local: `administrador` alcança tudo, `cadastro` e `consulta` têm menos acesso, e `sem-concessao` não tem nenhum.
+
+## Como verificar
+
+```powershell
+./scripts/verify.ps1 -Stage Fast          # sem Docker: estilo, arquitetura, regras de domínio e front
+./scripts/verify.ps1 -Stage Integration   # com banco: migrações, retratos da API e testes de banco
+./scripts/verify.ps1 -Stage E2E           # as jornadas no navegador
+./scripts/verify.ps1                      # tudo o que o CI exige, menos o Sonar
+```
+
+O Fast roda sozinho antes de cada push. Quando uma mudança altera de propósito uma rota, uma permissão ou uma resposta, `./scripts/verify.ps1 -Stage Portraits -Update` grava os retratos novos, e a diferença é revista no PR.
+
+## Onde está cada coisa
+
+| Documento | Responde |
+|---|---|
+| [AGENTS.md](../AGENTS.md) | Quais são as regras, e qual teste cobra cada uma |
+| [Como criar uma feature](como-criar-feature.md) | O passo a passo, da tabela à tela |
+| [Glossário](glossario.md) | O nome de cada coisa, igual na tela e no código |
+| [Mapa de comportamento](comportamento/README.md) | O que o sistema faz hoje, e o que prova |
+| [Decisões de arquitetura](adr/README.md) | Por que é assim |
+| [Catálogo de versões](versoes.md) | Que bibliotecas usamos, em que versão, e o manual de cada uma |
+| [Contrato da API](openapi.json) | Rotas, campos e respostas. Um teste o confere contra a API, e a tela é compilada contra ele |
+| [Inventário de testes](qa/testes.txt) | Todo teste que existe. É gerado, e nenhum some sem aparecer no PR |
+| [Plano mestre](plano-mestre.md) e [plano da fundação](plano-fundacao.md) | O que será construído, e em que ordem |
+| [Origem da base](origem-da-base.md) | De onde veio a base técnica |
+
+## Onde está o código
+
+| Pasta | O que tem |
+|---|---|
+| `platform/` | A base comum (`kernel`, `persistence`, `web`) e o Acesso (`access-api`, `access`) |
+| `finance/` | Os contextos do negócio, e o `app`, que junta tudo e guarda os testes do sistema inteiro |
+| `frontend/packages/` | Um pacote por contexto, o `shared`, com as peças comuns, e o `app`, com o menu e o cabeçalho |
+| `frontend/tests/`, `frontend/e2e/` | Os testes das telas e as jornadas no navegador |
+| `infra/` | O servidor da página, o login local e o banco da verificação |
+| `scripts/` | Os comandos acima e os conferidores |
