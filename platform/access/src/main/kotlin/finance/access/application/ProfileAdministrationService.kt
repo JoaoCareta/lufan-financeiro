@@ -20,11 +20,12 @@ internal const val PROFILE_MISSING = "Perfil não encontrado"
 /** Administração dos perfis: conjuntos nomeados de permissões, com nome único na empresa. */
 @Service
 class ProfileAdministrationService(private val gate: AdministrationGate, private val profiles: ProfileRepository) {
+    /** Um perfil novo, com o id do pedido ([request]): repeti-lo com os mesmos dados devolve o que ele já criou. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    fun createProfile(actor: Actor, company: CompanyId, input: ProfileInput): AdminProfile {
+    fun createProfile(actor: Actor, company: CompanyId, request: UUID?, input: ProfileInput): AdminProfile {
         gate.lockedGroup(actor, company)
         input.validate()
-        val id = input.id ?: UUID.randomUUID()
+        val id = request ?: UUID.randomUUID()
         replayedCreation(profiles.profile(company, id), profiles.exists(id)) { it.replays(input) }?.let { return it }
         input.requireFreeName(id, profiles.profiles(company))
         profiles.create(company, id, input)
@@ -33,11 +34,11 @@ class ProfileAdministrationService(private val gate: AdministrationGate, private
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    fun updateProfile(actor: Actor, company: CompanyId, id: UUID, input: ProfileInput): AdminProfile {
+    fun updateProfile(actor: Actor, company: CompanyId, id: UUID, revision: Int, input: ProfileInput): AdminProfile {
         gate.lockedGroup(actor, company)
         input.validate()
         val prior = profile(company, id)
-        requireRevision(prior.revision, input.revision)
+        requireRevision(prior.revision, revision)
         input.requireFreeName(id, profiles.profiles(company))
         profiles.update(company, id, input)
         gate.done(actor, id, mapOf(company to profileHistory(prior, input)))

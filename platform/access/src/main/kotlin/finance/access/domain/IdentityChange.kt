@@ -1,25 +1,19 @@
 package finance.access.domain
 
 import finance.shared.kernel.DomainError
-import finance.shared.kernel.ensure
 import finance.shared.kernel.ensureNoConflict
 
 /** O que uma edição muda na conta da pessoa: nome, login e e-mail vivem no provedor de identidade, junto com a senha. */
 class IdentityChange(prior: AdminPerson, input: PersonInput) {
     val login = input.trimmedLogin
-
-    init {
-        ensure(login.isNotEmpty()) { "Informe o login do usuário" }
-    }
-
     val name = input.trimmedName
+    val email = input.trimmedEmail
     val newLogin = login.takeIf { it != prior.login }
     val newName = name.takeIf { it != prior.name }
-    val newEmail = input.trimmedEmail.takeIf { it != prior.email }
+    val newEmail = email.takeIf { it != prior.email }
     val password = input.temporaryPassword
     val renamed = newLogin != null || newName != null || newEmail != null
     val none get() = !renamed && password == null
-    val storedEmail = input.trimmedEmail.ifEmpty { null }
 
     /**
      * Quem define a senha entra como o dono da conta, e quem troca o login ou o e-mail também, pela recuperação de senha.

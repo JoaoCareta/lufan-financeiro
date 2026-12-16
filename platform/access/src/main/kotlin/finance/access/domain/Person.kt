@@ -19,19 +19,17 @@ private const val PASSWORD_MAX = 128
 fun personId(group: GroupId, requestKey: UUID): UUID = UUID.nameUUIDFromBytes("person:${group.value}:$requestKey".toByteArray())
 
 /**
- * Cadastro de pessoa enviado pela administração, sempre inteiro. Só a senha pode faltar, e numa edição isso mantém a atual. Não é
- * `data class`, para que ela não saia no `toString`.
+ * Cadastro de pessoa enviado pela administração, sempre inteiro: nenhum campo tem padrão, e o esquecido não compila em vez de apagar o
+ * gravado. Só a senha pode faltar, e numa edição isso mantém a atual. Não é `data class`, para que ela não saia no `toString`.
  */
 class PersonInput(
     val name: String,
     val login: String,
-    val administrator: Boolean = false,
-    val rules: List<PersonRule> = emptyList(),
-    val revision: Int? = null,
-    val id: UUID? = null,
-    val temporaryPassword: String? = null,
-    val profileId: UUID? = null,
-    val email: String = "",
+    val administrator: Boolean,
+    val rules: List<PersonRule>,
+    val temporaryPassword: String?,
+    val profileId: UUID?,
+    val email: String,
 ) {
     val trimmedName get() = Text.clean(name)
     val trimmedLogin get() = login.trim()
@@ -46,7 +44,7 @@ class PersonInput(
         // O diretório recusa a senha igual ao login sem dizer o motivo. A caixa não conta: o login é sempre minúsculo.
         ensure(!trimmedLogin.equals(temporaryPassword, ignoreCase = true)) { "Use uma senha temporária diferente do login" }
         ensure(trimmedName.length in 1..RECORD_NAME_MAX) { "Nome inválido" }
-        ensure(trimmedLogin.isEmpty() || Login.valid(trimmedLogin)) {
+        ensure(Login.valid(trimmedLogin)) {
             "Use no login de ${Login.MIN} a ${Login.MAX} letras minúsculas sem acento, números, ponto, hífen ou sublinhado"
         }
         Text.optional(email)?.let(Email::of)
@@ -61,9 +59,9 @@ class PersonInput(
         if (!administrator) validateRequirements(grants(rules, profile), before)
     }
 
-    /** Uma conta nova nasce com login e senha temporária. */
-    fun requireCredentials() = ensure(trimmedLogin.isNotEmpty() && temporaryPassword != null) {
-        "Informe um login e uma senha temporária entre $PASSWORD_MIN e $PASSWORD_MAX caracteres"
+    /** Uma conta nova nasce com senha temporária. */
+    fun requirePassword() = ensure(temporaryPassword != null) {
+        "Informe uma senha temporária entre $PASSWORD_MIN e $PASSWORD_MAX caracteres"
     }
 }
 

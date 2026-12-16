@@ -9,7 +9,6 @@ import finance.access.application.OperationAuditLog
 import finance.access.domain.AccessDenied
 import finance.access.domain.Decision
 import finance.access.domain.PersonRule
-import finance.access.domain.ProfileInput
 import finance.shared.kernel.Actor
 import finance.shared.kernel.Shown
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -97,7 +96,7 @@ class AuthorizationServiceTest {
 
     @Test fun theAdministrationIsReadOnlyByTheAdministrator() {
         val query = access.query
-        val profile = access.profileService.createProfile(boss, matriz, ProfileInput("Consulta", rights = setOf("parties.open")))
+        val profile = access.profileService.createProfile(boss, matriz, null, profileInput("Consulta", rights = setOf("parties.open")))
         assertEquals(listOf(profile), query.view(boss, matriz).profiles)
         assertEquals(listOf("parties", "admin"), query.view(boss, matriz).modules.map { it.id })
         assertEquals(listOf("Leitor"), query.people(boss, matriz, " Lei ", null).items.map { it.name })

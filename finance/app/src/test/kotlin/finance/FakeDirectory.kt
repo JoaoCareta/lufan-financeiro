@@ -14,7 +14,7 @@ class FakeDirectory : DirectoryIdentity {
     var refusal: DomainError? = null
 
     override fun provision(issuer: String, account: UUID, input: PersonInput): String {
-        call("cria ${input.trimmedLogin} ${input.trimmedEmail.orEmpty()}".trim())
+        call("cria ${input.trimmedLogin} ${input.trimmedEmail}".trim())
         return account.toString()
     }
 

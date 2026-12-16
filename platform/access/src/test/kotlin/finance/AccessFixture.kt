@@ -113,7 +113,7 @@ class AccessFixture {
         }
 
         override fun rename(account: UUID, change: IdentityChange) {
-            saved[account] = saved.getValue(account).copy(name = change.name, login = change.login, email = change.storedEmail)
+            saved[account] = saved.getValue(account).copy(name = change.name, login = change.login, email = change.email)
             note("grava a conta")
         }
 

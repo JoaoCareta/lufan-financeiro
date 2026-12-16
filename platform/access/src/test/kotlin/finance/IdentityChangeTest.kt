@@ -2,7 +2,6 @@ package finance
 
 import finance.access.domain.AdminPerson
 import finance.access.domain.IdentityChange
-import finance.access.domain.PersonInput
 import finance.access.domain.emailInUse
 import finance.access.domain.identityInUse
 import finance.access.domain.identityRefused
@@ -26,29 +25,26 @@ class IdentityChangeTest {
 
     /** A edição de Ana, inteira, com só o que muda. */
     private fun edit(name: String = "Ana", login: String = "ana", password: String? = null, email: String = "ana@x.example") =
-        IdentityChange(prior, PersonInput(name, login, temporaryPassword = password, email = email))
-
-    private fun refusal(block: () -> Unit) = assertThrows<DomainError.Invalid>(block).message
+        IdentityChange(prior, personInput(name, login, temporaryPassword = password, email = email))
 
     private fun conflict(block: () -> Unit) = assertThrows<DomainError.Conflict>(block).message
 
-    @Test fun anIdentityChangeKnowsWhatChangedAndKeepsTheLoginRequired() {
+    @Test fun anIdentityChangeKnowsWhatChanged() {
         val same = edit(" Ana ")
         assertTrue(same.none)
         assertFalse(same.renamed)
         assertEquals(listOf(null, null, null, null), with(same) { listOf(newLogin, newName, newEmail, password) })
-        assertEquals("ana" to "ana@x.example", same.login to same.storedEmail)
+        assertEquals("ana" to "ana@x.example", same.login to same.email)
         val all = edit(" Bia ", " bia ", password, " ")
         assertEquals(listOf("bia", "Bia", "", password), with(all) { listOf(newLogin, newName, newEmail, password) })
         assertEquals("Bia", all.name)
-        assertEquals("bia" to null, all.login to all.storedEmail)
+        assertEquals("bia" to "", all.login to all.email)
         assertTrue(all.renamed)
         assertFalse(all.none)
         for (change in listOf(edit(login = "outra"), edit("Bea"), edit(email = "a@b.example"))) assertTrue(change.renamed)
         val reset = edit(password = password)
         assertFalse(reset.renamed)
         assertFalse(reset.none)
-        assertEquals("Informe o login do usuário", refusal { edit(login = " ") })
     }
 
     /** A senha, o login e o e-mail levam à conta: com a recuperação de senha, quem troca o e-mail entra como o dono. */

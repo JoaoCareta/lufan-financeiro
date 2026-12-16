@@ -81,7 +81,7 @@ class KeycloakDirectory(
      * banco, esta a corrige. Uma senha temporária já faz o próximo acesso pedir outra.
      */
     override fun update(identity: Actor, change: IdentityChange) {
-        val user = named(change.login, change.name) + contact(change.storedEmail.orEmpty()) + credentials(change.password)
+        val user = named(change.login, change.name) + contact(change.email) + credentials(change.password)
         Realm(identity.issuer).put(identity.subject, user, setOf(HTTP_NO_CONTENT))
     }
 

@@ -22,16 +22,7 @@ class NewPerson(
     val profileId: UUID?,
     val rules: List<PersonRule> = emptyList(),
 ) {
-    fun input() = PersonInput(
-        name,
-        login,
-        administrator,
-        rules,
-        id = id,
-        temporaryPassword = temporaryPassword,
-        profileId = profileId,
-        email = email,
-    )
+    fun input() = PersonInput(name, login, administrator, rules, temporaryPassword, profileId, email)
 }
 
 /** Corpo da edição de pessoa: sem [temporaryPassword], a senha continua a mesma. */
@@ -45,23 +36,14 @@ class EditedPerson(
     val rules: List<PersonRule>,
     val revision: Int,
 ) {
-    fun input() = PersonInput(
-        name,
-        login,
-        administrator,
-        rules,
-        revision,
-        temporaryPassword = temporaryPassword,
-        profileId = profileId,
-        email = email,
-    )
+    fun input() = PersonInput(name, login, administrator, rules, temporaryPassword, profileId, email)
 }
 
 /** Corpo do cadastro de perfil. O [id] é a chave do envio, e o id do perfil novo. */
 data class NewProfile(val id: UUID?, val name: String, val description: String = "", val rights: Set<String>) {
-    fun input() = ProfileInput(name, description, rights, id = id)
+    fun input() = ProfileInput(name, description, rights)
 }
 
 data class EditedProfile(val name: String, val description: String, val rights: Set<String>, val revision: Int) {
-    fun input() = ProfileInput(name, description, rights, revision)
+    fun input() = ProfileInput(name, description, rights)
 }

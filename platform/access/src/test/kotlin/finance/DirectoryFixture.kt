@@ -5,7 +5,6 @@ import finance.access.adapters.directory.KeycloakDirectory
 import finance.access.application.TenantRepository
 import finance.access.domain.AdminPerson
 import finance.access.domain.IdentityChange
-import finance.access.domain.PersonInput
 import finance.access.domain.TenantAddress
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.mock
@@ -93,7 +92,7 @@ class DirectoryFixture : AutoCloseable {
     fun directory(settings: DirectorySettings = settings()) = KeycloakDirectory(JsonMapper.builder().build(), settings, tenants, http)
 
     fun input(login: String = "maria", name: String = "Maria", password: String? = "Temporaria-4567", email: String = "") =
-        PersonInput(name, login, temporaryPassword = password, email = email)
+        personInput(name, login, temporaryPassword = password, email = email)
 
     /** A edição de Maria pela administração, inteira, com só o que muda. */
     fun change(

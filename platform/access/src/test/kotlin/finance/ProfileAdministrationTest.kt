@@ -1,6 +1,5 @@
 package finance
 
-import finance.access.domain.ProfileInput
 import finance.shared.kernel.DomainError
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -17,7 +16,8 @@ class ProfileAdministrationTest {
     private val matriz = access.matriz
     private val boss = access.person(UUID(0, 1), "chefe", listOf(matriz, access.filial), administrator = true)
     private val profiles = access.profileService
-    private val input = ProfileInput("Consulta", "Escritório", setOf("parties.open"), id = UUID(0, 5))
+    private val input = profileInput("Consulta", "Escritório", setOf("parties.open"))
+    private val key = UUID(0, 5)
     private val lock = "trava o grupo de matriz"
     private val published = "publica AdministrationChanged(company=matriz)"
     private val stale = "Este cadastro mudou; recarregue antes de salvar"
@@ -26,31 +26,31 @@ class ProfileAdministrationTest {
     private fun conflict(block: () -> Unit) = assertThrows<DomainError.Conflict>(block).message
 
     @Test fun aProfileIsCreatedOnceWithItsHistory() {
-        val profile = profiles.createProfile(boss, matriz, input)
+        val profile = profiles.createProfile(boss, matriz, key, input)
         assertEquals(listOf(lock, "grava o perfil", "audita access.rule", "audita profile.create", published), access.journal)
         assertEquals("access.rule matriz/${profile.id}/parties.open allowed inherit → allow", access.trail.first())
         access.journal.clear()
-        assertEquals(profile, profiles.createProfile(boss, matriz, input))
+        assertEquals(profile, profiles.createProfile(boss, matriz, key, input))
         assertEquals(listOf(lock), access.journal)
-        assertEquals(stale, conflict { profiles.createProfile(boss, matriz, input.copy(name = "Outro")) })
-        assertEquals(stale, conflict { profiles.createProfile(boss, access.filial, input) })
-        assertEquals(taken, conflict { profiles.createProfile(boss, matriz, input.copy(id = null)) })
-        assertNotEquals(profile.id, profiles.createProfile(boss, matriz, input.copy(name = "Outro", id = null)).id)
+        assertEquals(stale, conflict { profiles.createProfile(boss, matriz, key, input.copy(name = "Outro")) })
+        assertEquals(stale, conflict { profiles.createProfile(boss, access.filial, key, input) })
+        assertEquals(taken, conflict { profiles.createProfile(boss, matriz, null, input) })
+        assertNotEquals(profile.id, profiles.createProfile(boss, matriz, null, input.copy(name = "Outro")).id)
     }
 
     @Test fun anEditChecksTheRevisionAndTheName() {
-        val profile = profiles.createProfile(boss, matriz, input)
-        profiles.createProfile(boss, matriz, ProfileInput("Cadastro", rights = setOf("parties.open")))
-        val edited = profiles.updateProfile(boss, matriz, profile.id, input.copy(name = "Leitura", revision = 1))
+        val profile = profiles.createProfile(boss, matriz, key, input)
+        profiles.createProfile(boss, matriz, null, profileInput("Cadastro", rights = setOf("parties.open")))
+        val edited = profiles.updateProfile(boss, matriz, profile.id, 1, input.copy(name = "Leitura"))
         assertEquals("Leitura" to 2, edited.name to edited.revision)
         assertEquals("profile.update matriz/${profile.id} allowed Administração de acessos", access.trail.last())
-        assertEquals(stale, conflict { profiles.updateProfile(boss, matriz, profile.id, input.copy(revision = 1)) })
-        assertEquals(taken, conflict { profiles.updateProfile(boss, matriz, profile.id, input.copy(name = "cadastro", revision = 2)) })
-        assertThrows<DomainError.Invalid> { profiles.updateProfile(boss, matriz, profile.id, ProfileInput("Vazio", revision = 2)) }
+        assertEquals(stale, conflict { profiles.updateProfile(boss, matriz, profile.id, 1, input) })
+        assertEquals(taken, conflict { profiles.updateProfile(boss, matriz, profile.id, 2, input.copy(name = "cadastro")) })
+        assertThrows<DomainError.Invalid> { profiles.updateProfile(boss, matriz, profile.id, 2, profileInput("Vazio")) }
     }
 
     @Test fun aRemovedProfileIsGoneAndAudited() {
-        val profile = profiles.createProfile(boss, matriz, input)
+        val profile = profiles.createProfile(boss, matriz, key, input)
         assertEquals(stale, conflict { profiles.deleteProfile(boss, matriz, profile.id, 2) })
         access.journal.clear()
         profiles.deleteProfile(boss, matriz, profile.id, 1)
@@ -61,9 +61,9 @@ class ProfileAdministrationTest {
 
     @Test fun onlyAnAdministratorWrites() {
         val reader = access.person(UUID(0, 2), "leitor", listOf(matriz))
-        assertThrows<DomainError.Forbidden> { profiles.createProfile(reader, matriz, input) }
-        assertThrows<DomainError.Forbidden> { profiles.updateProfile(reader, matriz, UUID(0, 5), input) }
-        assertThrows<DomainError.Forbidden> { profiles.deleteProfile(reader, matriz, UUID(0, 5), 1) }
+        assertThrows<DomainError.Forbidden> { profiles.createProfile(reader, matriz, key, input) }
+        assertThrows<DomainError.Forbidden> { profiles.updateProfile(reader, matriz, key, 1, input) }
+        assertThrows<DomainError.Forbidden> { profiles.deleteProfile(reader, matriz, key, 1) }
         assertTrue(access.profileRows.isEmpty())
     }
 }

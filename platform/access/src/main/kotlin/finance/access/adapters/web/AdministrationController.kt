@@ -55,11 +55,11 @@ class AdministrationController(
 
     @PostMapping("/people")
     fun createPerson(@PathVariable company: String, @RequestBody body: NewPerson): AdminPerson =
-        people.createPerson(currentActor(), CompanyId(company), body.input())
+        people.createPerson(currentActor(), CompanyId(company), body.id, body.input())
 
     @PutMapping("/people/{id}")
     fun updatePerson(@PathVariable company: String, @PathVariable id: UUID, @RequestBody body: EditedPerson): AdminPerson =
-        people.updatePerson(currentActor(), CompanyId(company), id, body.input())
+        people.updatePerson(currentActor(), CompanyId(company), id, body.revision, body.input())
 
     @DeleteMapping("/people/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -68,11 +68,11 @@ class AdministrationController(
 
     @PostMapping("/profiles")
     fun createProfile(@PathVariable company: String, @RequestBody body: NewProfile): AdminProfile =
-        profiles.createProfile(currentActor(), CompanyId(company), body.input())
+        profiles.createProfile(currentActor(), CompanyId(company), body.id, body.input())
 
     @PutMapping("/profiles/{id}")
     fun updateProfile(@PathVariable company: String, @PathVariable id: UUID, @RequestBody body: EditedProfile): AdminProfile =
-        profiles.updateProfile(currentActor(), CompanyId(company), id, body.input())
+        profiles.updateProfile(currentActor(), CompanyId(company), id, body.revision, body.input())
 
     @DeleteMapping("/profiles/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

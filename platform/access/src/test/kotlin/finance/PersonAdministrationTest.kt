@@ -4,7 +4,6 @@ import finance.access.domain.AccessDenied
 import finance.access.domain.Decision
 import finance.access.domain.PersonInput
 import finance.access.domain.PersonRule
-import finance.access.domain.ProfileInput
 import finance.access.domain.personId
 import finance.shared.kernel.DomainError
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -24,6 +23,7 @@ class PersonAdministrationTest {
     private val bossId = UUID(0, 1)
     private val anaId = UUID(0, 2)
     private val boss = access.person(bossId, "chefe", listOf(matriz, filial), administrator = true)
+    private val key = UUID(0, 9)
     private val password = "x".repeat(12)
     private val open = PersonRule("parties.open", Decision.ALLOW)
     private val contacts = PersonRule("parties.data.contacts", Decision.ALLOW)
@@ -36,28 +36,27 @@ class PersonAdministrationTest {
 
     private fun denied(block: () -> Unit) = assertThrows<AccessDenied>(block).let { "${it.action} ${it.target}" }
 
-    private fun newcomer(name: String, login: String, key: UUID? = UUID(0, 9), profile: UUID? = null, vararg rules: PersonRule) =
-        PersonInput(name, login, id = key, temporaryPassword = password, profileId = profile, rules = rules.toList())
+    private fun newcomer(name: String, login: String, profile: UUID? = null, vararg rules: PersonRule) =
+        personInput(name, login, temporaryPassword = password, profileId = profile, rules = rules.toList())
 
     /** Uma edição inteira, com o e-mail que [AccessFixture.person] dá a quem tem o [login]. */
     private fun edit(
         name: String,
         login: String,
-        revision: Int = 1,
         administrator: Boolean = false,
         rules: List<PersonRule> = emptyList(),
         password: String? = null,
-    ) = PersonInput(name, login, administrator, rules, revision, temporaryPassword = password, email = "$login@x.example")
+    ) = personInput(name, login, administrator, rules, password, email = "$login@x.example")
 
-    private fun create(input: PersonInput) = access.people.createPerson(boss, matriz, input)
+    private fun create(input: PersonInput, request: UUID? = key) = access.people.createPerson(boss, matriz, request, input)
 
-    private fun update(id: UUID, input: PersonInput) = access.people.updatePerson(boss, matriz, id, input)
+    private fun update(id: UUID, input: PersonInput, revision: Int = 1) = access.people.updatePerson(boss, matriz, id, revision, input)
 
     @Test fun aNewPersonIsWrittenAfterTheLockAndPublishedLast() {
-        val profile = access.profileService.createProfile(boss, matriz, ProfileInput("Consulta", rights = setOf("parties.open")))
+        val profile = access.profileService.createProfile(boss, matriz, null, profileInput("Consulta", rights = setOf("parties.open")))
         access.journal.clear()
         val person = create(newcomer("Ana", "ana", profile = profile.id, rules = arrayOf(contacts)))
-        assertEquals(personId(access.group, UUID(0, 9)), person.id)
+        assertEquals(personId(access.group, key), person.id)
         assertEquals(listOf("Ana", "ana", 1, profile.id), with(person) { listOf(name, login, revision, profileId) })
         assertEquals(listOf(contacts), person.rules)
         val writes = listOf("cria o login", "cria a conta", "cria a pessoa")
@@ -75,16 +74,16 @@ class PersonAdministrationTest {
         assertEquals(person, create(ana))
         assertEquals(listOf(lock), access.journal)
         assertEquals(stale, conflict { create(newcomer("Bia", "ana")) })
-        assertEquals(stale, conflict { access.people.createPerson(boss, filial, ana) })
+        assertEquals(stale, conflict { access.people.createPerson(boss, filial, key, ana) })
         // Sem a chave da tela, cada pedido é uma pessoa.
-        val others = listOf("caio", "caio.b").map { create(newcomer("Caio", it, key = null)).id }
+        val others = listOf("caio", "caio.b").map { create(newcomer("Caio", it), request = null).id }
         assertEquals(3, (others + person.id).toSet().size)
     }
 
     @Test fun aRefusedCreationNeverReachesTheDirectory() {
         assertThrows<DomainError.Invalid> { create(newcomer("Bia", "bia", rules = arrayOf(contacts))) }
         assertThrows<DomainError.Invalid> { create(newcomer(" ", "bia")) }
-        assertThrows<DomainError.Invalid> { create(PersonInput("Bia", "bia")) }
+        assertThrows<DomainError.Invalid> { create(personInput("Bia", "bia")) }
         assertEquals("Login já cadastrado", conflict { create(newcomer("Bia", "chefe")) })
         val missing = assertThrows<DomainError.NotFound> { create(newcomer("Bia", "bia", profile = UUID(0, 7))) }
         assertEquals("Perfil não encontrado", missing.message)
@@ -93,8 +92,8 @@ class PersonAdministrationTest {
 
     @Test fun onlyAnAdministratorWrites() {
         val reader = access.person(anaId, "ana", listOf(matriz))
-        assertEquals("admin.open matriz", denied { access.people.createPerson(reader, matriz, newcomer("Bia", "bia")) })
-        assertEquals("admin.open matriz", denied { access.people.updatePerson(reader, matriz, bossId, edit("Chefe", "chefe")) })
+        assertEquals("admin.open matriz", denied { access.people.createPerson(reader, matriz, key, newcomer("Bia", "bia")) })
+        assertEquals("admin.open matriz", denied { access.people.updatePerson(reader, matriz, bossId, 1, edit("Chefe", "chefe")) })
         assertEquals("admin.open matriz", denied { access.people.deletePerson(reader, matriz, bossId, 1) })
         assertEquals(setOf(lock), access.journal.toSet())
     }
@@ -110,7 +109,7 @@ class PersonAdministrationTest {
         val line = { company: String -> "account.update $company/$anaId allowed name=Ana → Ana Maria" }
         assertEquals(listOf(line("matriz"), line("filial")), access.trail)
         assertEquals(stale, conflict { update(anaId, edit("Ana", "ana")) })
-        assertEquals("Login já cadastrado", conflict { update(anaId, edit("Ana", "chefe", revision = 2)) })
+        assertEquals("Login já cadastrado", conflict { update(anaId, edit("Ana", "chefe"), revision = 2) })
         val missing = assertThrows<DomainError.NotFound> { update(UUID(0, 8), edit("Ana", "ana")) }
         assertEquals("Pessoa não encontrada", missing.message)
     }
@@ -119,12 +118,12 @@ class PersonAdministrationTest {
     @Test fun aChangeOfAccessStaysInTheCompany() {
         access.person(anaId, "ana", listOf(matriz, filial))
         val manager = access.person(UUID(0, 3), "gerente", listOf(matriz), administrator = true)
-        val edited = access.people.updatePerson(manager, matriz, anaId, edit("Ana", "ana", rules = listOf(open)))
+        val edited = access.people.updatePerson(manager, matriz, anaId, 1, edit("Ana", "ana", rules = listOf(open)))
         assertEquals(listOf(open), edited.rules)
         assertEquals(listOf(lock, "grava a pessoa", "audita access.rule", "audita account.update", published), access.journal)
         assertEquals(1, access.held.getValue(filial to anaId).revision)
         // Mudar o nome ou remover a pessoa exige administrar também a filial.
-        assertEquals("admin.open filial", denied { access.people.updatePerson(manager, matriz, anaId, edit("Bia", "ana", revision = 2)) })
+        assertEquals("admin.open filial", denied { access.people.updatePerson(manager, matriz, anaId, 2, edit("Bia", "ana")) })
         assertEquals("admin.open filial", denied { access.people.deletePerson(manager, matriz, anaId, 2) })
         assertEquals("Ana" to "ana", with(access.saved.getValue(anaId)) { name to login })
     }
@@ -156,7 +155,7 @@ class PersonAdministrationTest {
         assertEquals(setOf(lock), access.journal.toSet())
         assertFalse(update(bossId, edit("Chefe", "chefe")).administrator)
         // O chefe ainda administra a filial, sozinho: lá ele não larga o papel.
-        val last = conflict { access.people.updatePerson(boss, filial, bossId, edit("Chefe", "chefe")) }
+        val last = conflict { access.people.updatePerson(boss, filial, bossId, 1, edit("Chefe", "chefe")) }
         assertEquals("A empresa precisa de ao menos um administrador", last)
         assertTrue(access.held.getValue(filial to bossId).administrator)
     }

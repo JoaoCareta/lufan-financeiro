@@ -1,7 +1,7 @@
 package finance.shared.kernel
 
 /** Toda edição de cadastro informa a revisão que a pessoa leu; uma revisão diferente indica edição concorrente. */
-fun requireRevision(actual: Int, expected: Int?) {
+fun requireRevision(actual: Int, expected: Int) {
     if (actual != expected) staleRecord()
 }
 

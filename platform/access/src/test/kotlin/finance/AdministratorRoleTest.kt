@@ -1,7 +1,6 @@
 package finance
 
 import finance.access.domain.AdminPerson
-import finance.access.domain.PersonInput
 import finance.access.domain.requireAnotherAdministrator
 import finance.access.domain.requireRoleKept
 import finance.shared.kernel.CompanyId
@@ -19,14 +18,14 @@ class AdministratorRoleTest {
     private val bia = UUID(0, 2)
     private val matriz = CompanyId("matriz")
     private val filial = CompanyId("filial")
-    private val demotion = PersonInput("Ana", "ana")
+    private val demotion = personInput("Ana", "ana")
 
     private fun person(administrator: Boolean) = AdminPerson(ana, "Ana", "ana", administrator, 1, emptyList(), emptyList())
 
     private fun conflict(block: () -> Unit) = assertThrows<DomainError.Conflict>(block).message
 
     @Test fun anEditThatKeepsOrGivesTheRoleAsksNothing() {
-        val promotion = PersonInput("Ana", "ana", administrator = true)
+        val promotion = personInput("Ana", "ana", administrator = true)
         for ((prior, input) in listOf(true to promotion, false to promotion, false to demotion)) {
             person(prior).requireRoleKept(input, { error("não consulta") }) { error("não consulta") }
         }

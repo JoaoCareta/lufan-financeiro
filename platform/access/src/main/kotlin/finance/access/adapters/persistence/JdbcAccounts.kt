@@ -99,10 +99,10 @@ class JdbcAccounts(private val db: JdbcTemplate) : AccountRepository {
 
     override fun rename(account: UUID, change: IdentityChange) {
         db.update(
-            "update account set name=?,directory_login=?,email=? where id=?",
+            "update account set name=?,directory_login=?,email=nullif(?,'') where id=?",
             change.name,
             change.login,
-            change.storedEmail,
+            change.email,
             account,
         )
     }

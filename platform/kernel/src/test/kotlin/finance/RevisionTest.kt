@@ -20,7 +20,6 @@ class RevisionTest {
     @Test fun staleRevisionsAreConflicts() {
         requireRevision(3, 3)
         assertEquals(message, conflict { requireRevision(3, 2) })
-        assertEquals(message, conflict { requireRevision(3, null) })
         assertEquals(message, conflict { staleRecord() })
     }
 

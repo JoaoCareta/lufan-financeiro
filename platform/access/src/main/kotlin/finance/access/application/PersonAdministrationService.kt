@@ -32,12 +32,13 @@ class PersonAdministrationService(
     private val policies: PersonPolicyRepository,
     private val profiles: ProfileRepository,
 ) {
+    /** Uma pessoa nova. O mesmo pedido ([request]) com os mesmos dados devolve a que ele já criou. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    fun createPerson(actor: Actor, company: CompanyId, input: PersonInput): AdminPerson {
+    fun createPerson(actor: Actor, company: CompanyId, request: UUID?, input: PersonInput): AdminPerson {
         val group = gate.lockedGroup(actor, company)
         input.validate()
-        input.requireCredentials()
-        val id = personId(group, input.id ?: UUID.randomUUID())
+        input.requirePassword()
+        val id = personId(group, request ?: UUID.randomUUID())
         replayedCreation(gate.find(company, id), accounts.exists(id)) { it.replays(input) }?.let { return it }
         input.validateRequirements(rights(company, input.profileId))
         identity.create(actor, group, id, input)
@@ -47,11 +48,11 @@ class PersonAdministrationService(
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    fun updatePerson(actor: Actor, company: CompanyId, id: UUID, input: PersonInput): AdminPerson {
+    fun updatePerson(actor: Actor, company: CompanyId, id: UUID, revision: Int, input: PersonInput): AdminPerson {
         gate.lockedGroup(actor, company)
         input.validate()
         val prior = gate.person(company, id)
-        requireRevision(prior.revision, input.revision)
+        requireRevision(prior.revision, revision)
         prior.requireRoleKept(input, { identity.owns(actor, id) }) { policies.administrators(listOf(company)) }
         input.validateRequirements(rights(company, input.profileId), grants(prior.rules, rights(company, prior.profileId)))
         val change = IdentityChange(prior, input)

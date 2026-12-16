@@ -7,14 +7,8 @@ import java.util.UUID
 
 private const val DESCRIPTION_MAX = 255
 
-/** Perfil enviado pela administração: permissões nomeadas e reaproveitáveis, que valem na empresa. */
-data class ProfileInput(
-    val name: String,
-    val description: String = "",
-    val rights: Set<String> = emptySet(),
-    val revision: Int? = null,
-    val id: UUID? = null,
-) {
+/** Perfil enviado pela administração, inteiro: permissões nomeadas e reaproveitáveis, que valem na empresa. */
+data class ProfileInput(val name: String, val description: String, val rights: Set<String>) {
     val trimmedName get() = Text.clean(name)
     val trimmedDescription get() = Text.clean(description)
 
