@@ -121,6 +121,13 @@ e2e|access.spec.ts#quem não tem concessão entra na empresa e não vê tela nen
 e2e|access.spec.ts#quem só consulta entra na empresa, sem tela nem API de administração
 e2e|history.spec.ts#o histórico guarda quem fez o quê, com a tentativa negada
 e2e|page-spacing.spec.ts#as telas de acesso separam o título do conteúdo e cabem no celular
+e2e|page-spacing.spec.ts#as telas de parceiros separam o título do conteúdo e cabem no celular, com os campos na largura toda
+e2e|page-spacing.spec.ts#o estilo da tela vem depois do comum: sob o mouse, a pessoa escolhida mantém a cor, e o botão principal, o destaque
+e2e|parties.spec.ts#a busca e os filtros levam à ficha, e continuam depois do Voltar
+e2e|parties.spec.ts#cadastra com a resposta perdida no caminho, edita, inativa e reativa um parceiro
+e2e|parties.spec.ts#com o formulário alterado, o Voltar, o menu e a troca de empresa perguntam antes de descartar
+e2e|parties.spec.ts#o cadastro que mudou enquanto se editava avisa, e recarregar mostra o que está gravado
+e2e|parties.spec.ts#quem não vê os contatos consulta o parceiro sem eles, e a tela diz por quê
 e2e|portrait.spec.ts#retrato das telas por perfil
 e2e|user-administration.spec.ts#a pessoa com perfil entra só com o que ele concede e, excluída, perde o acesso com a tela aberta
 e2e|user-administration.spec.ts#um administrador cadastra outro, que entra, deixa o papel com a tela aberta e recebe senha nova
@@ -285,12 +292,24 @@ ui|tests/domain-access.test.ts#regra pessoal > a regra decide; sem ela, vale o p
 ui|tests/domain-access.test.ts#regra pessoal > grava só a diferença para o perfil
 ui|tests/domain-access.test.ts#regra pessoal > o perfil concede só o que está nele, e só o escolhido
 ui|tests/domain-access.test.ts#regra pessoal > troca só a regra da própria permissão, e sem decisão a remove
+ui|tests/domain-parties.test.ts#filtro da lista > o pedido leva só o que foi preenchido
+ui|tests/domain-parties.test.ts#filtro da lista > vale quando algo foi escolhido ou digitado; só espaços não contam
+ui|tests/domain-parties.test.ts#o documento aparece com a pontuação, com letras quando houver
+ui|tests/domain-parties.test.ts#os papéis e a situação saem em português, na ordem do servidor
+ui|tests/entry-form.test.tsx#a chave é uma só até o servidor confirmar, também depois de uma recusa, e o formulário seguinte leva outra
+ui|tests/entry-form.test.tsx#a escolha múltipla vai como lista, e o campo opcional diz que é
 ui|tests/entry-form.test.tsx#a nova tentativa apaga a mensagem da anterior enquanto grava: só fica a da última ação
+ui|tests/entry-form.test.tsx#a recusa que cita um campo aparece junto dele, marcado e com o foco, até ele mudar; o que foi digitado fica
 ui|tests/entry-form.test.tsx#a recusa sem texto do servidor orienta a conferir os dados e a permissão
+ui|tests/entry-form.test.tsx#a revisão lida vai com o envio pendente: a leitura mais nova não a troca debaixo do que foi digitado
 ui|tests/entry-form.test.tsx#a área guarda a confirmação quando a última ação tira o formulário da tela
 ui|tests/entry-form.test.tsx#com o armazenamento bloqueado, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
 ui|tests/entry-form.test.tsx#com o armazenamento cheio, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
+ui|tests/entry-form.test.tsx#o cadastro que outra pessoa mudou > o comando sem campos recarrega na hora; outra recusa, ou quem não sabe recarregar, não oferece
+ui|tests/entry-form.test.tsx#o cadastro que outra pessoa mudou > oferece recarregar, e só troca o que foi digitado depois de perguntar
 ui|tests/entry-form.test.tsx#o campo barrado pelo navegador sai como frase da tela, marcado e com o foco, até mudar
+ui|tests/entry-form.test.tsx#o comando com pergunta só vai depois da confirmação, e o reenvio não pergunta de novo
+ui|tests/entry-form.test.tsx#o envio que voltou com a tela e foi recusado mantém o que foi digitado; o confirmado limpa
 ui|tests/entry-form.test.tsx#o rascunho guardado em outro formato não volta à tela
 ui|tests/entry-form.test.tsx#o texto longo demais é recusado pela tela, sem ser cortado nem enviado
 ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > diz o que cabe, com a data em português; sem violação, não há recusa
@@ -313,7 +332,7 @@ ui|tests/navigation.test.ts#o endereço antigo /dashboard?periodo=mes abre a pri
 ui|tests/navigation.test.ts#o endereço antigo /lancamentos abre a primeira tela liberada
 ui|tests/navigation.test.ts#o endereço antigo /login abre a primeira tela liberada
 ui|tests/navigation.test.ts#o endereço leva só os parâmetros preenchidos da página aberta
-ui|tests/navigation.test.ts#quem só tem um módulo sem tela vê que nada está liberado
+ui|tests/navigation.test.ts#quem não abre módulo nenhum vê que nada está liberado
 ui|tests/package-graph.test.ts#casos negativos do grafo de pacotes > D1: shared não depende de contexto
 ui|tests/package-graph.test.ts#casos negativos do grafo de pacotes > D2: import do interior de outro contexto, pelo pacote ou por caminho relativo
 ui|tests/package-graph.test.ts#casos negativos do grafo de pacotes > D4: contexto não depende do shell, e o shell depende de todos
@@ -321,9 +340,41 @@ ui|tests/package-graph.test.ts#casos negativos do grafo de pacotes > D5: depend�
 ui|tests/package-graph.test.ts#casos negativos do grafo de pacotes > aceita o grafo válido
 ui|tests/package-graph.test.ts#casos negativos do grafo de pacotes > o contexto exporta só o index.ts, com o nome da pasta
 ui|tests/package-graph.test.ts#pacotes do front > seguem D1 a D5
+ui|tests/parties.test.tsx#a resposta que chega depois > de quem já abriu outro parceiro não tira a tela nem o que se digita
+ui|tests/parties.test.tsx#a resposta que chega depois > de quem já trocou de empresa não abre na empresa nova o parceiro da outra
+ui|tests/parties.test.tsx#a resposta que chega depois > durante o envio, Cancelar espera: ele não desfaz o que já foi
+ui|tests/parties.test.tsx#cadastro > Cancelar volta à lista sem gravar nem perguntar
+ui|tests/parties.test.tsx#cadastro > a falta do papel aparece nos papéis
+ui|tests/parties.test.tsx#cadastro > a recusa "CPF ou CNPJ inválido." aparece no campo CPF ou CNPJ, e o que foi digitado fica
+ui|tests/parties.test.tsx#cadastro > a recusa "E-mail inválido." aparece no campo E-mail, e o que foi digitado fica
+ui|tests/parties.test.tsx#cadastro > a recusa "Informe um endereço de até 255 caracteres." aparece no campo Endereço, e o que foi digitado fica
+ui|tests/parties.test.tsx#cadastro > a recusa "Informe um nome de até 160 caracteres." aparece no campo Nome, e o que foi digitado fica
+ui|tests/parties.test.tsx#cadastro > a recusa "Informe um telefone de até 40 caracteres." aparece no campo Telefone, e o que foi digitado fica
+ui|tests/parties.test.tsx#cadastro > a recusa "Já existe um parceiro com este documento." aparece no campo CPF ou CNPJ, e o que foi digitado fica
+ui|tests/parties.test.tsx#cadastro > cadastra com uma chave só em dois cliques, abre a ficha e avisa; o Voltar vai à lista
+ui|tests/parties.test.tsx#cadastro > com o login fora do ar, o que foi digitado fica, e o reenvio leva a mesma chave
+ui|tests/parties.test.tsx#edição > a ficha que não carrega avisa
+ui|tests/parties.test.tsx#edição > a ficha que não existe diz isso, e a que falhou tenta de novo
+ui|tests/parties.test.tsx#edição > manda o cadastro inteiro, o campo apagado como nulo, com a situação e a revisão lidas
+ui|tests/parties.test.tsx#edição > o cadastro que outra pessoa mudou se recarrega, depois de perguntar pelo que foi digitado
+ui|tests/parties.test.tsx#lista > a busca e os filtros vão ao servidor, e continuam quando se volta da ficha
+ui|tests/parties.test.tsx#lista > a busca que o servidor recusa mostra o motivo, sem dizer que nada foi encontrado
+ui|tests/parties.test.tsx#lista > a leitura que falha avisa e tenta de novo
+ui|tests/parties.test.tsx#lista > a página seguinte entra por Mostrar mais
+ui|tests/parties.test.tsx#lista > mostra cada parceiro na ordem do servidor, com o documento pontuado, e abre a ficha pelo nome
+ui|tests/parties.test.tsx#lista > o cadastro vazio, para quem pode [ 'parties.open' ]
+ui|tests/parties.test.tsx#lista > o cadastro vazio, para quem pode [ 'parties.open', …(2) ]
+ui|tests/parties.test.tsx#lista > sem nenhum cadastro, convida a fazer o primeiro; sem resultado, oferece limpar os filtros
+ui|tests/parties.test.tsx#permissões > para quem vê os contatos, o campo sem valor diz que não foi informado
+ui|tests/parties.test.tsx#permissões > quem não vê os contatos lê que falta a permissão, e não um campo vazio
+ui|tests/parties.test.tsx#permissões > quem só consulta não vê botão de gravar, nem abre o formulário pelo endereço
+ui|tests/parties.test.tsx#situação > a ficha que outra pessoa mudou se recarrega na hora, porque nada foi digitado
+ui|tests/parties.test.tsx#situação > inativar e reativar dizem o efeito, pedem confirmação e gravam só a situação
+ui|tests/parties.test.tsx#situação > o aviso do comando anterior sai quando o seguinte começa, e não fica ao lado da falha dele
 ui|tests/reload-tab.test.tsx#a pergunta da troca de empresa não volta depois que a empresa fechou
 ui|tests/reload-tab.test.tsx#clicar de novo na aba aberta recarrega a tela sem perguntar quando nada foi alterado
 ui|tests/reload-tab.test.tsx#com um cadastro alterado e não salvo, Sair pergunta antes e só encerra na confirmação
+ui|tests/reload-tab.test.tsx#com um cadastro alterado e não salvo, o Voltar do navegador pergunta antes e só sai na confirmação
 ui|tests/reload-tab.test.tsx#com um cadastro alterado e não salvo, pergunta antes de recarregar e descarta só na confirmação
 ui|tests/reload-tab.test.tsx#com um cadastro alterado e não salvo, pergunta antes de trocar de aba e só sai na confirmação
 ui|tests/reload-tab.test.tsx#com um cadastro alterado e não salvo, trocar de empresa pergunta antes
@@ -359,18 +410,26 @@ ui|tests/shared.test.tsx#estilo > o campo recusado tem a borda de erro do base.c
 ui|tests/shared.test.tsx#estilo > toda tabela rola na própria caixa e a célula não parte palavra
 ui|tests/shared.test.tsx#estilo > todo seletor de classe tem quem o use
 ui|tests/shared.test.tsx#estilo > todo texto se lê sobre todo fundo, e a borda do campo se vê no cartão
+ui|tests/shared.test.tsx#leituras > Mostrar mais junta a página seguinte à lista, e some na última
+ui|tests/shared.test.tsx#leituras > a página seguinte que falha não tira a lista da tela, e a nova tentativa lê só ela
 ui|tests/shared.test.tsx#leituras > a recusa com o motivo do servidor guarda o motivo; a lista paginada fica de pé, vazia e com o aviso
 ui|tests/shared.test.tsx#leituras > a resposta atrasada de um caminho anterior, boa ou ruim, é descartada
-ui|tests/shared.test.tsx#leituras > o filtro novo volta à primeira página e mantém a última na tela até a resposta
+ui|tests/shared.test.tsx#leituras > o filtro novo volta à primeira página e mantém a lista na tela até a resposta
+ui|tests/shared.test.tsx#leituras > o registro que mudou de página entre uma leitura e outra aparece uma vez, como está agora
 ui|tests/shared.test.tsx#leituras > refresh mantém o valor na tela até a nova leitura; reload volta a consultar
+ui|tests/shared.test.tsx#leituras > voltar a um filtro anterior começa da primeira página, e não da última que ele mostrou
 ui|tests/shared.test.tsx#o redirecionamento atrasado não desfaz a tela que o menu abriu
 ui|tests/shared.test.tsx#porta para o servidor > a mensagem do domínio vem só do corpo do contrato; o corpo padrão do servidor usa o texto da tela
 ui|tests/shared.test.tsx#porta para o servidor > o pedido leva o token e o corpo, dentro da empresa, e a resposta vazia vira indefinido
 ui|tests/shared.test.tsx#porta para o servidor > o pedido nunca sai de /api/ na própria origem
 ui|tests/shared.test.tsx#rotas na URL > a mesma rota não repete a entrada no histórico, e o Voltar restaura a anterior
+ui|tests/shared.test.tsx#rotas na URL > a tela que fecha um formulário fica no lugar dele no histórico: o Voltar não o reabre
 ui|tests/shared.test.tsx#rotas na URL > ida e volta de { page: 'access' }
 ui|tests/shared.test.tsx#rotas na URL > ida e volta de { page: 'parties' }
+ui|tests/shared.test.tsx#rotas na URL > ida e volta de { page: 'parties', editing: true }
 ui|tests/shared.test.tsx#rotas na URL > ida e volta de { page: 'parties', partyId: 'p/1' }
+ui|tests/shared.test.tsx#rotas na URL > ida e volta de { page: 'parties', …(2) }
+ui|tests/shared.test.tsx#rotas na URL > o link troca de tela sem recarregar, e com uma tecla de outra aba fica por conta do navegador
 ui|tests/shared.test.tsx#rotas na URL > página ausente ou desconhecida pede Parceiros
 ui|tests/tenant.test.ts#a renovação falhou: sem rede, a tela avisa que volta sozinha
 ui|tests/tenant.test.ts#a renovação falhou: sessão encerrada, a tela pede para entrar de novo
@@ -387,7 +446,7 @@ ui|tests/tenant.test.ts#quando o servidor responde com erro, a página avisa e a
 ui|tests/tenant.test.ts#sair esquece os comandos guardados e volta ao endereço da página
 ui|tests/ui.test.tsx#a tela proibida aberta pelo endereço troca o endereço pelo da tela que abriu
 ui|tests/ui.test.tsx#menu pelas permissões > a rota sem permissão vira a primeira liberada, ou nenhuma
-ui|tests/ui.test.tsx#menu pelas permissões > cada item aparece só com a permissão que o abre, e todo item tem tela
+ui|tests/ui.test.tsx#menu pelas permissões > cada item aparece só com a permissão que o abre, e Permissões fica por último
 ui|tests/ui.test.tsx#o cabeçalho diz o sistema, o grupo, a empresa e a tela aberta, e o Sair encerra
 ui|tests/ui.test.tsx#quem tem várias empresas escolhe uma, troca pelo cabeçalho, e a escolha volta na próxima vez
 ui|tests/ui.test.tsx#sessão encerrada e conta suspensa não mostram empresa nenhuma
@@ -401,7 +460,7 @@ ui|tests/user-administration.test.tsx#a exclusão recusada com 403 avisa e deixa
 ui|tests/user-administration.test.tsx#a exclusão recusada com 404 avisa e deixa recarregar os perfis
 ui|tests/user-administration.test.tsx#a exclusão recusada com 500 avisa e deixa recarregar os perfis
 ui|tests/user-administration.test.tsx#a exclusão recusada com 503 avisa e deixa recarregar os perfis
-ui|tests/user-administration.test.tsx#a lista de pessoas pagina por Próximos e Anteriores
+ui|tests/user-administration.test.tsx#a lista de pessoas cresce por Mostrar mais
 ui|tests/user-administration.test.tsx#a lista diz o papel de cada um, e a pessoa escolhida aparece no detalhe
 ui|tests/user-administration.test.tsx#a lista que não pôde ser lida oferece nova tentativa, e nenhuma pessoa parece estar em consulta
 ui|tests/user-administration.test.tsx#a pessoa recém-salva só volta a ser editável com os valores e a revisão da leitura nova
