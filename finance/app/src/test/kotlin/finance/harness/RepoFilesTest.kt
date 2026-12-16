@@ -41,7 +41,8 @@ class RepoFilesTest {
 
     @Test fun aFrontWithoutSourcesFailsInsteadOfPassingEmpty(@TempDir root: File) {
         assertThrows<IllegalStateException> { RepoFiles.frontSources(root = root) }
-        root.resolve("frontend/packages/app/src").mkdirs()
+        root.resolve("frontend/packages/app/src/base.css").apply { parentFile.mkdirs() }.writeText("a {}\n")
+        root.resolve("frontend/packages/app/build.ts").writeText("export {};\n")
         assertThrows<IllegalStateException> { RepoFiles.frontSources(root = root) }
         root.resolve("frontend/packages/app/src/menu.ts").writeText("export {};\n")
         assertEquals(listOf("menu.ts"), RepoFiles.frontSources(root = root).map { it.name })

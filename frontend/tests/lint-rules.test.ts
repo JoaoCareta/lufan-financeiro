@@ -150,7 +150,7 @@ describe("lint do front", () => {
       'export const back = <a title="sector">Voltar ao ERP? (stock)</a>;\n',
       'export const stockholder = "stock"; // workbook\n',
       "export const implantation = (reproduction: string) => `plant ${reproduction}`;\n",
-      "export const INTERPRETER = 1;\n",
+      "export const IMPLANT = INTERPRETER;\n",
     ];
     for (const path of ["packages/payables/src/Fixture.tsx", "packages/shared/src/Fixture.tsx"]) {
       const missed: string[] = [];

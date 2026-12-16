@@ -39,7 +39,7 @@ class LedgerTest {
 
         /** O único gatilho que recusa sob condição: a negativa repetida soma na linha que já existe (`AuditTrailTest`). */
         private const val DENIAL_COUNTER = "access_audit_append_only_update"
-        private val refusal = Regex("""(?i)signal\s+sqlstate\s+'45000'""")
+        private val refusal = Regex("""signal\s+sqlstate\s+'45000'""")
         private val refusalFirst = Regex("""(?i)^(?:begin\s+)?$refusal""")
 
         /**
