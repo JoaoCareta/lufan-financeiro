@@ -1,0 +1,92 @@
+# Plataforma
+
+O que vale para todos os contextos: erros, limites de leitura, dinheiro, datas, migrações e as peças comuns das telas. O código fica em `platform/kernel`, `platform/persistence`, `platform/web`, `finance/app` e `frontend/packages/shared`.
+
+## Telas e ações
+
+A plataforma não tem tela própria. Estas são as peças que toda tela usa.
+
+| Tela | Ação | Rota | Permissão | Prova |
+|---|---|---|---|---|
+| Formulário de lançamento | Saber o que corrigir: a frase diz o campo, que fica marcado e recebe o foco | a da tela | a da tela | `entry-form.test.tsx › o campo barrado pelo navegador sai como frase da tela, marcado e com o foco, até mudar` `entry-form.test.tsx › o texto longo demais é recusado pela tela, sem ser cortado nem enviado` |
+| Formulário de lançamento | Reenviar quando a resposta não chega, sem gravar duas vezes | a da tela | a da tela | `entry-form.test.tsx › sem resposta, os campos ficam travados e o reenvio leva a mesma chave e os mesmos valores` |
+| Formulário de lançamento | Ver a confirmação mesmo quando o formulário sai da tela | a da tela | a da tela | `entry-form.test.tsx › a área guarda a confirmação quando a última ação tira o formulário da tela` |
+| Campo de valor | Digitar em português: vírgula nos centavos, ponto só no milhar | sem rota | a da tela | `shared.test.tsx › decimal > lê o que se digita em português: vírgula nos centavos, ponto só no milhar` `shared.test.tsx › decimal > recusa o ambíguo e o malformado, sem adivinhar` |
+| Lista | Filtrar e paginar sem a tabela sumir entre uma resposta e outra | a da tela | a da tela | `shared.test.tsx › leituras > o filtro novo volta à primeira página e mantém a última na tela até a resposta` |
+| Endereço da página | Voltar, avançar e abrir um endereço guardado; o desconhecido abre a primeira tela liberada | sem rota | a da tela | `shared.test.tsx › rotas na URL > a mesma rota não repete a entrada no histórico, e o Voltar restaura a anterior` `navigation.test.ts › o endereço antigo /login abre a primeira tela liberada` |
+
+## Rotas
+
+| Rota | Autorização | O que faz | Prova |
+|---|---|---|---|
+| `GET /api/ready` | pública | Diz só se a API está pronta: 200 com todas as migrações aplicadas e o diretório de pessoas configurado, 503 sem isso | `ReadinessTest#readyOnlyWithMigrationsAndDirectory()` `ReadinessTest#notReadyWithoutAppliedMigrationsOrDirectory()` `ReadinessTest#notReadyWithAFailedMigration()` `ReadinessTest#notReadyWhileAnyModuleLacksMigrations()` |
+| `GET /api/ready/detail` | quem entrou | Diz quantas migrações foram aplicadas e se o diretório está configurado | `ReadinessTest#readyOnlyWithMigrationsAndDirectory()` |
+| `* /error` | interna do Spring | Responde ao erro que nenhuma rota tratou | `SystemPortraitTest#systemMatchesTheRecordedPortrait()` |
+
+## Regras de negócio
+
+### Pedidos e respostas
+
+| Regra | Recusa | Prova |
+|---|---|---|
+| Cada tipo de recusa tem um código: dado inválido 400, não encontrado 404, conflito 409, serviço fora 503 | `{"error": "frase."}` | `WebErrorsTest#eachDomainErrorHasItsStatusAndTheDenialHasNoBody()` `ContractTest#everyErrorHasTheSameBody()` |
+| A falta de permissão não diz nada além do código | 403 sem corpo | `WebErrorsTest#eachDomainErrorHasItsStatusAndTheDenialHasNoBody()` |
+| Toda recusa é uma frase com ponto final | nenhuma | `WebErrorsTest#everyRefusalEndsWithAFullStop()` |
+| O pedido malformado não recebe de volta o detalhe do erro | 400 "Dados inválidos." | `WebErrorsTest#malformedInputGetsAFixedMessage()` |
+| A chave repetida no banco vira conflito, sem citar a chave | 409 "Já existe um cadastro com esses dados." | `WebErrorsTest#aDuplicateKeyIsAConflictThatDoesNotQuoteTheKey()` |
+| O corpo do pedido tem limite de tamanho, profundidade e dígitos | 400 "Dados inválidos." | `ValueJsonTest#jsonReadingHasLimits()` `ReadLimitsTest#theSpringMapperIsBornWithTheReadLimits()` |
+| O contrato publicado é o que a API responde, e a tela é compilada contra ele | nenhuma | `ContractTest#openApiMatchesHandlers()` `ContractTest#declaredResponsesAreTheOnesTheRoutesProduce()` `ResponseContractTest#theAdministrationMatchesItsSchemas()` |
+| A página só chama `/api/` no próprio endereço | "Endereço inválido." | `shared.test.tsx › porta para o servidor > o pedido nunca sai de /api/ na própria origem` |
+| O endereço gravado no histórico é o da conexão, com até 45 caracteres | nenhuma | `FoundationRulesTest#clientAddressIsTheCurrentRequestAddressUpTo45Characters()` |
+
+### Comando repetido
+
+| Regra | Recusa | Prova |
+|---|---|---|
+| O comando sem resposta guarda a intenção na aba e é reenviado com a mesma chave; a recusa a descarta; dois cliques enviam um pedido | "Resultado pendente. Reenvie para consultar a mesma operação." | `shared.test.tsx › comando idempotente > resposta perdida mantém a intenção; recusa a descarta; clique duplo envia uma vez` |
+| Sair apaga os comandos guardados | nenhuma | `shared.test.tsx › comando idempotente > sair apaga os comandos guardados e preserva o resto da aba` |
+
+### Dinheiro, números e texto
+
+| Regra | Recusa | Prova |
+|---|---|---|
+| Dinheiro tem duas casas, compara pelo valor e viaja como texto ([ADR 0007](../adr/0007-dinheiro-com-duas-casas.md)) | nenhuma | `KernelValuesTest#moneyKeepsCentsAndComparesByValue()` `ValueJsonTest#moneyTravelsAsDecimalText()` `shared.test.tsx › dinheiro > preserva centavos além do inteiro seguro` |
+| O valor digitado tem no máximo duas casas e um teto ([ADR 0013](../adr/0013-campo-digitado-com-duas-casas.md)) | 400 "Informe no máximo 2 casas decimais." | `KernelValuesTest#typedDecimalsTakeAtMostTwoPlaces()` `KernelInputsTest#moneyHasTwoPlacesAndACeiling()` `shared.test.tsx › decimal > o número bem formado com mais de 2 casas recebe a mesma recusa do servidor` |
+| A divisão em parcelas soma o total: a diferença de centavos fica na última | 400 "Informe ao menos uma parcela." ou "O valor não alcança um centavo por parcela." | `MoneySplitTest#thePartsAlwaysAddUpToTheWhole()` `MoneySplitTest#leavesTheDifferenceInTheLastPart()` `MoneySplitTest#refusesPartsBelowOneCent()` |
+| O texto perde caracteres invisíveis e de controle e tem limite | 400 com o limite | `KernelInputsTest#textDropsControlAndInvisibleCharactersAndLimitsLength()` `KernelValuesTest#reasonRefusalNamesTheLimit()` |
+| A busca tem limite, e `%` e `_` digitados valem como texto | 400 "Busque com até 100 caracteres." | `KernelInputsTest#searchIsCleanAndBounded()` `FilteredQueryTest#aSearchFindsTheTextAnywhereAndReadsWildcardsLiterally()` |
+
+### Datas
+
+| Regra | Recusa | Prova |
+|---|---|---|
+| A data de um lançamento fica entre 2000 e hoje; o hoje é o do fuso da empresa | 400 "Informe uma data entre 01/01/2000 e hoje." | `KernelInputsTest#businessDatesStayBetween2000AndToday()` `PortContractTest#theDayOfACompanyFollowsItsTimeZone()` `shared.test.tsx › datas no fuso da empresa > o dia civil depende do fuso, não do navegador` |
+| O período de consulta não começa depois de terminar, fica entre 2000 e 2100 e tem no máximo um ano | 400 "A data inicial não pode ser posterior à data final.", "Informe um período entre 2000 e 2100." ou "O período máximo é de 1 ano." | `KernelInputsTest#aPeriodStartsNoLaterThanItEnds()` `KernelInputsTest#queryPeriodsMayTouchBothEndsOfTheSupportedRange()` |
+| O vencimento pode ser futuro, até 2100. O mensal conta a partir da primeira data: quem vence no dia 31 cai no último dia do mês curto e volta ao 31 no seguinte | 400 "Informe um vencimento entre 2000 e 2100." | `DueDateTest#acceptsAFutureDate()` `DueDateTest#monthlyKeepsTheEndOfTheMonth()` `DueDateTest#staysInsideTheSupportedRange()` |
+| O relógio da aplicação é UTC | nenhuma | `FoundationRulesTest#applicationClockIsUtc()` |
+
+### Banco
+
+| Regra | Recusa | Prova |
+|---|---|---|
+| As migrações rodam na subida, módulo a módulo, a plataforma primeiro; ela recusa um banco que não conhece ([ADR 0010](../adr/0010-migracoes-por-modulo.md)) | a API não sobe | `MigrationsTest#platformFirstAndOnlyItRefusesAnUnknownDatabase()` `ApplicationTest#theMainFunctionStartsAReadyApplication()` |
+| O banco da versão anterior sobe para esta sem perder registro | a verificação reprova | `RecentUpgradeTest#migratesTheRecentInstallationToTheCurrentSchema()` `RecentUpgradeTest#keepsEveryRecordOfTheRecentInstallation()` |
+| O banco criado com outra ordenação de texto fica igual ao nosso | nenhuma | `ServerCollationTest#migratesADatabaseCreatedWithTheServerDefaultCollation()` |
+| Os dados de demonstração só entram quando pedidos | a API não sobe se a demonstração vier sem o login dela | `FinanceSchemaTest#demoOnlyWhenEnabled()` `FinanceSchemaTest#demoWithoutItsLoginDoesNotStart()` |
+| A conta que a API usa no banco não muda o esquema nem apaga os gatilhos | o banco recusa | `AuditTrailTest#theApiAccountCannotChangeTheSchemaOrDropTheGuards()` |
+| Nenhuma consulta passa de trinta segundos | o banco a interrompe | `QueryLimitsTest#everyConnectionStopsAQueryAfterThirtySeconds()` |
+
+## Fatos publicados
+
+A plataforma não publica fatos.
+
+## Integrações e configuração
+
+| Variável | Para que serve |
+|---|---|
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | O banco e a conta com que a API lê e grava dados |
+| `DB_MIGRATE_USER`, `DB_MIGRATE_PASSWORD` | A conta que aplica as migrações. Sem elas, vale a da API |
+| `FINANCE_DEMO` | `true` carrega os dados de demonstração |
+| `FINANCE_DEMO_ISSUER`, `FINANCE_DEMO_JWKS` | O login do cliente de demonstração |
+
+O servidor da página (`infra/nginx.conf`) entrega os arquivos, repassa `/api/` e `/auth/`, envia os cabeçalhos de segurança e grava o endereço da conexão no lugar do que o navegador disser. O `scripts/test_infrastructure.py` confere esse último ponto.
