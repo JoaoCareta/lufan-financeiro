@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
+import java.time.Duration
 import java.util.UUID
 
 /**
@@ -42,6 +43,9 @@ class DenialConnectionsTest {
     private fun assertDenied(actor: Actor, denial: String, method: String, path: String, body: String? = null) {
         mvc.signIn(actor)
         mvc.transactions.most = 0
+        access.trail.clear()
+        // Fora da janela da anterior, cada negativa abre a própria linha.
+        access.now += Duration.ofMinutes(2)
         assertEquals(403 to "", mvc.call(method, path, body), path)
         assertEquals("$denial denied Sem acesso efetivo", access.trail.last(), path)
         assertEquals(1, mvc.transactions.most, "conexões seguradas ao mesmo tempo em $method $path")
@@ -58,7 +62,6 @@ class DenialConnectionsTest {
         // O gerente passa pela rota, que é da matriz, e é negado na filial com o comando já aberto.
         access.person(ana, "ana", listOf(access.matriz, access.filial))
         assertDenied(manager, "admin.open filial", "PUT", "$people/$ana", """{"name":"Bia","revision":1}""")
-        access.trail.clear()
         assertDenied(manager, "admin.open filial", "DELETE", "$people/$ana?revision=1")
     }
 }

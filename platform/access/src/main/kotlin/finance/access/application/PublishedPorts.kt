@@ -13,13 +13,14 @@ import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
 
 /** A auditoria dos outros contextos, sempre dentro da transação do comando deles. */
 @Service
 class OperationAuditLog(private val audit: AuditLog) : OperationAudit {
     @Transactional(propagation = Propagation.MANDATORY)
-    override fun record(actor: Actor, operation: AuditedOperation, target: String, detail: String) =
-        audit.record(actor, operation, target, AUDIT_ALLOWED, detail)
+    override fun record(actor: Actor, operation: AuditedOperation, company: CompanyId, id: UUID, detail: String) =
+        audit.record(actor, operation, "$company/$id", AUDIT_ALLOWED, detail)
 }
 
 /** A trava da empresa para os outros contextos, sempre dentro da transação do comando deles. */

@@ -7,6 +7,7 @@ import finance.shared.kernel.GroupId
 import finance.shared.kernel.Keyed
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.UUID
 
 /**
  * Exige as ações informadas na empresa da rota `{company}` antes de executar o handler, que recebe a concessão por um
@@ -69,9 +70,9 @@ enum class AuditedOperation(override val key: String) : Keyed {
     override fun toString() = key
 }
 
-/** Grava a operação na auditoria do Acesso, na mesma transação do comando. */
+/** Grava a operação na auditoria da empresa, na mesma transação do comando. O `id` é o do registro tocado. */
 fun interface OperationAudit {
-    fun record(actor: Actor, operation: AuditedOperation, target: String, detail: String)
+    fun record(actor: Actor, operation: AuditedOperation, company: CompanyId, id: UUID, detail: String)
 }
 
 /** Bloqueio da linha da empresa, que serializa comandos sem outra linha natural para bloquear (como a chave de um pedido). */

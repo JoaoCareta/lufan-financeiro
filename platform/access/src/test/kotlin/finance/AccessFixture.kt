@@ -183,14 +183,23 @@ class AccessFixture {
         }
     }
 
+    /** A hora do histórico e a primeira de cada negativa que ainda soma. */
+    var now: Instant = Instant.EPOCH
+
     val audit = object : AuditLog {
+        private val firstDenied = mutableMapOf<Any, Instant>()
+
         override fun record(actor: Actor, action: Keyed, target: String, result: String, reason: String) {
             trail += "$action $target $result $reason"
             note("audita $action")
         }
 
-        override fun countDenial(actor: Actor, action: Keyed, target: String, window: Duration) =
-            trail.any { it.startsWith("$action $target denied") }
+        override fun countDenial(actor: Actor, action: Keyed, target: String, window: Duration): Boolean {
+            val denial = Triple(actor, action, target)
+            val counted = firstDenied[denial]?.let { it >= now - window } ?: false
+            if (!counted) firstDenied[denial] = now
+            return counted
+        }
 
         override fun history(group: GroupId, company: CompanyId, before: Long?, limit: Int) = trail.mapIndexed { index, line ->
             val (action, target, result, reason) = line.split(' ', limit = 4)

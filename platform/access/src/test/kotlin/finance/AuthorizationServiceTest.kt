@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -63,12 +64,24 @@ class AuthorizationServiceTest {
         assertEquals(actions.map { "$it matriz denied Sem acesso efetivo" }, access.trail)
     }
 
+    /** Quem insiste não enche o histórico: dentro de um minuto, a mesma negativa soma na mesma linha. */
+    @Test fun aRepeatedDenialIsCountedInTheSameLineForAMinute() {
+        val attempt = { denied { service.require(reader, Permission.PARTIES_WRITE, matriz) } }
+        attempt()
+        access.now += Duration.ofMinutes(1)
+        attempt()
+        assertEquals(1, access.trail.size)
+        access.now += Duration.ofMillis(1)
+        attempt()
+        assertEquals(2, access.trail.size)
+    }
+
     /** Conta desconhecida ou fora da empresa: a negativa é do contexto, e não diz se a empresa existe. */
     @Test fun whoIsOutsideTheCompanyIsDeniedTheContext() {
         denied { service.availableScope(reader, Permission.PARTIES_OPEN, filial) }
         denied { service.require(stranger, Permission.PARTIES_OPEN, matriz) }
         denied { service.requireAdmin(stranger, listOf(filial)) }
-        assertEquals(listOf("filial", "matriz").map { "context.read $it denied Sem acesso efetivo" }, access.trail)
+        assertEquals(listOf("filial", "matriz", "filial").map { "context.read $it denied Sem acesso efetivo" }, access.trail)
         val manager = access.person(UUID(0, 3), "gerente", listOf(matriz), administrator = true)
         denied { service.requireAdmin(manager, listOf(matriz, filial)) }
         assertEquals("admin.open filial denied Sem acesso efetivo", access.trail.last())
@@ -110,8 +123,8 @@ class AuthorizationServiceTest {
     @Test fun thePublishedPortsAnswerForTheCompany() {
         CompanyLocks(access.companies).lock(matriz)
         assertEquals("trava matriz", access.journal.last())
-        OperationAuditLog(access.audit).record(boss, AuditedOperation.PARTY_DEACTIVATE, "matriz/x", "Inativo")
-        assertEquals("parties.deactivate matriz/x allowed Inativo", access.trail.last())
+        OperationAuditLog(access.audit).record(boss, AuditedOperation.PARTY_DEACTIVATE, matriz, readerId, "Inativo")
+        assertEquals("parties.deactivate matriz/$readerId allowed Inativo", access.trail.last())
         val calendar = CompanyCalendar(access.companies, Clock.fixed(Instant.parse("2026-12-15T02:00:00Z"), ZoneOffset.UTC))
         assertEquals(ZoneId.of("America/Manaus"), calendar.timeZone(matriz))
         assertEquals(LocalDate.of(2026, 12, 14), calendar.today(matriz))
