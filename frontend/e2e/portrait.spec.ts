@@ -61,25 +61,12 @@ async function readScreen(page: Page): Promise<Screen & { loading: boolean }> {
   };
 }
 
-/** Tempo em "Consultando" depois do qual a tela é aberta de novo pelo menu. */
-const STUCK_MS = 8_000;
-
-/**
- * Espera a tela terminar de consultar e ficar igual em duas leituras seguidas, com 400 ms entre elas. Presa em
- * "Consultando" por [STUCK_MS] (uma resposta retida no Docker do Windows), a tela é aberta de novo ([reopen]), que repete as
- * leituras, dentro do mesmo prazo.
- */
-async function stableScreen(page: Page, reopen?: () => Promise<void>): Promise<Screen> {
+/** Espera a tela terminar de consultar e ficar igual em duas leituras seguidas, com 400 ms entre elas. */
+async function stableScreen(page: Page): Promise<Screen> {
   let previous: Screen | undefined;
   let screen: Screen | undefined;
-  let since = Date.now();
   await expect(async () => {
     const { loading, ...current } = await readScreen(page);
-    if (!loading) since = Date.now();
-    else if (reopen && Date.now() - since >= STUCK_MS) {
-      since = Date.now();
-      await reopen();
-    }
     const before = previous;
     previous = loading ? undefined : current;
     expect(loading).toBe(false);
@@ -114,8 +101,7 @@ test("retrato das telas por perfil", { tag: "@sozinho" }, async ({ browser }) =>
       const item = nav.getByRole("button", { name: entry.label, exact: true });
       await item.click();
       await expect(item).toHaveAttribute("aria-current", "page");
-      // Clicar de novo no item aberto recarrega a tela e repete as consultas.
-      pages[entry.page] = await stableScreen(page, () => item.click());
+      pages[entry.page] = await stableScreen(page);
     }
     portrait[profile] = { menu: structure(labels), pages };
     await context.close();
