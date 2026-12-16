@@ -41,10 +41,12 @@ private const val ACCOUNT_ATTRIBUTE = "financeiroAccountId"
 
 /** Administra os logins no Keycloak, cada conta no realm do próprio emissor. */
 @Component
-class KeycloakDirectory(private val json: ObjectMapper, private val settings: DirectorySettings, private val tenants: TenantRepository) :
-    DirectoryIdentity {
-    private val http = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build()
-
+class KeycloakDirectory(
+    private val json: ObjectMapper,
+    private val settings: DirectorySettings,
+    private val tenants: TenantRepository,
+    private val http: HttpClient = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build(),
+) : DirectoryIdentity {
     override fun provision(issuer: String, account: UUID, input: PersonInput): String {
         val realm = Realm(issuer)
         val email = input.trimmedEmail.orEmpty()
