@@ -58,6 +58,11 @@ object RepoFiles {
         root.resolve("frontend/packages").walk().filter { it.isFile && it.extension in setOf("ts", "tsx") }.toList()
             .also { check(it.isNotEmpty()) { "Nenhum .ts em frontend/packages" } }
 
+    /** As folhas de estilo de `frontend/packages`. */
+    fun frontStyles(root: File = this.root): List<File> =
+        root.resolve("frontend/packages").walk().filter { it.isFile && it.extension == "css" }.toList()
+            .also { check(it.isNotEmpty()) { "Nenhum .css em frontend/packages" } }
+
     private fun resourcesOf(path: String, root: File) = modules(root).map { it.resolve("src/main/resources/$path") }.filter { it.exists() }
 
     fun doc(path: String): File = root.resolve("docs/$path").also { check(it.exists()) { "Documento ausente: $it" } }

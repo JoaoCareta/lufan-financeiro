@@ -6,8 +6,9 @@ Comece pelo [plano mestre](docs/plano-mestre.md) e pelo [plano da fundação](do
 
 - O código cumpre todas as regras abaixo. Mudança nova não abre exceção nem cala uma regra: se ela atrapalha, um ADR a revê.
 - Código em inglês. Tela, mensagens, documentos e commits em português. O repositório é público: nenhum segredo e nenhum dado de servidor, de cliente ou de pessoa real.
-- O teste vem antes do código. Uma regra nova traz, no `HarnessSelfTest`, o exemplo que ela reprova.
-- Use o PowerShell 7. `./scripts/setup.ps1` prepara a cópia e `./scripts/verify.ps1` confere tudo o que o CI confere, menos o Sonar. Um estágio só: `-Stage Fast` (sem Docker; roda antes de cada push), `Integration`, `Portraits` ou `E2E`.
+- O teste vem antes do código. Uma regra nova traz, no `HarnessSelfTest`, o exemplo que ela reprova, e uma linha neste arquivo.
+- Use o PowerShell 7. `./scripts/setup.ps1` prepara a cópia. `./scripts/up.ps1` sobe o sistema com a demonstração em `http://localhost:18090`, e `./scripts/down.ps1` o desliga; com `-Volumes`, apaga também os dados.
+- `./scripts/verify.ps1` confere tudo o que o CI confere, menos o Sonar. Um estágio só: `-Stage Fast` (sem Docker; roda antes de cada push), `Integration`, `Portraits` ou `E2E`.
 - Uma suíte só: `./gradlew test -PtestSuite=architecture` (ou `unit`). Mutação do domínio: `./gradlew pitest -PmutationThreshold=90` e, em `frontend/`, `npm run mutation`.
 
 ## Onde mora cada coisa
@@ -40,7 +41,6 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 - `mappersOnlyReadColumns`: o repositório lê colunas, e quem decide é o domínio.
 - `refusalsAreBornInTheDomain`: a recusa de uma regra de negócio nasce no domínio.
 - `balancesAreCountedInTheDomain`: a conta de saldo mora no domínio, e não no serviço.
-- `detektLayers` (`detekt-layers.yml`): fora do domínio, o código quase não tem ramos.
 
 ### Transações, comandos e consultas: `BoundariesTest`
 
@@ -75,7 +75,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 
 ### Vocabulário: `VocabularyTest`
 
-- `neutralVocabulary`: nenhum nome do código, do banco ou do front vem da fábrica ou do sistema de origem.
+- `neutralVocabulary`: nenhum nome do código, do banco, do front ou dos estilos vem da fábrica ou do sistema de origem.
 - `overdueIsDerived`: o vencido é calculado na leitura, e nunca é coluna, valor ou chave de enum.
 
 ### Código: `BoundariesTest`
@@ -84,7 +84,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 - `lintIsNeverSilenced`: nenhum `@Suppress`.
 - `docsSitOnTheirDeclaration`: o KDoc fica na declaração que ele descreve.
 - `springFreeTestsAreTagged`: teste sem Spring leva a tag da suíte dele.
-- `everyRuleHasASelfTest`: toda regra tem no `HarnessSelfTest` o exemplo que ela reprova.
+- `everyRuleHasASelfTest`: toda regra tem no `HarnessSelfTest` o exemplo que ela reprova, e uma linha neste arquivo.
 
 ### Banco: `TableOwnershipTest` e `MigrationLayoutTest`
 
@@ -93,7 +93,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 - `onlyTheOwnerQueriesItsTables`: só o dono consulta a tabela.
 - `eachModuleCreatesOnlyItsOwnTables`: cada módulo cria só as suas, e a plataforma não aponta para as dos outros.
 - `viewsReadOtherContextsOnlyThroughPublishedViews`: uma visão só lê de outro contexto o que ele publica.
-- `ledgersAreAppendOnly`: o banco recusa alterar e apagar um lançamento. A tabela em que o código só inclui é lançamento, ou está marcada como editável.
+- `ledgersAreAppendOnly`: toda tabela que cresce com o uso é lançamento, e o banco recusa alterar e apagar nela. A exceção é a marcada como editável.
 - `everyModuleNumbersItsMigrationsWithoutGapsOrRepeats`: as migrações de um módulo seguem a sequência.
 - `everyMigrationFolderIsRegistered`: toda pasta de migrações tem um `SchemaModule`.
 - `theCollationCallbackIsTheOnlyFileOutsideTheModules`: fora das pastas dos módulos só há o callback da collation.
@@ -126,4 +126,5 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 - `scripts/check_test_results.py`: nenhuma execução passa com teste falho, pulado ou ausente.
 - `scripts/advisories.py`: nenhuma dependência com aviso de segurança alto ou crítico.
 - `ktlint`, `detekt` e `ruff`: estilo, tamanho e complexidade.
+- `detektLayers`, tarefa do Gradle que roda com o `detekt`: fora do domínio, o código quase não tem ramos.
 - Mutação: o domínio mata ao menos 90% dos mutantes.

@@ -306,23 +306,42 @@ class HarnessSelfTest {
         assertEquals(silenced.size, violations.size, violations.toString())
     }
 
-    /** Reprova a regra sem autoteste e a que tem um de mesmo nome que não a chama. */
+    /** Reprova a regra sem autoteste, a que tem um de mesmo nome que não a chama e a que o `AGENTS.md` não cita pelo nome inteiro. */
     @Test fun everyRuleHasASelfTest() {
-        val tag = "@Tag(\"architecture\")\n"
-        val files = listOf(
-            file(
-                "RuleTest.kt",
-                tag + "class RuleTest {\n    @Test fun proven() = Unit\n\n    @Test\n    @Slow\n    fun unproven() = Unit\n\n" +
-                    "    @Test fun uncalled() = Unit\n}\n",
+        val rules = """
+            @Tag("architecture")
+            class RuleTest {
+                @Test fun proven() = Unit
+
+                @Test
+                @Slow
+                fun unproven() = Unit
+
+                @Test fun uncalled() = Unit
+
+                @Test fun unlisted() = Unit
+            }
+        """.trimIndent()
+        val proofs = """
+            @Tag("architecture")
+            class HarnessSelfTest {
+                @Test fun proven() = check(RuleTest.proven(1))
+
+                // RuleTest.uncalled(1)
+                @Test fun uncalled() = Unit
+
+                @Test fun unlisted() = check(RuleTest.unlisted(1))
+            }
+        """.trimIndent()
+        val piece = "@Tag(\"unit\")\nclass PieceTest {\n    @Test fun piece() = Unit\n}\n"
+        val guide = "- `proven`: a.\n- `unproven`: b.\n- `uncalled`: c.\n- `unlistedToo` e unlisted.\n"
+        assertEquals(
+            listOf("RuleTest.kt: unproven", "RuleTest.kt: uncalled", "AGENTS.md não cita unlisted"),
+            BoundariesTest.everyRuleHasASelfTest(
+                listOf(file("RuleTest.kt", rules), file("HarnessSelfTest.kt", proofs), file("PieceTest.kt", piece)),
+                guide,
             ),
-            file(
-                "HarnessSelfTest.kt",
-                tag + "class HarnessSelfTest {\n    @Test fun proven() = check(RuleTest.proven(1))\n\n" +
-                    "    // RuleTest.uncalled(1)\n    @Test fun uncalled() = Unit\n}\n",
-            ),
-            file("PieceTest.kt", "@Tag(\"unit\")\nclass PieceTest {\n    @Test fun piece() = Unit\n}\n"),
         )
-        assertEquals(listOf("RuleTest.kt: unproven", "RuleTest.kt: uncalled"), BoundariesTest.everyRuleHasASelfTest(files))
     }
 
     @Test fun springFreeTestsAreTagged() = assertCites(
@@ -579,37 +598,74 @@ class HarnessSelfTest {
     }
 
     /**
-     * Cada tabela é um caso. Reprovam: `cash`, em que o código só inclui; `fee`, só na lista; `half`, com um gatilho só; `swapped`,
-     * cujo gatilho guarda outra tabela; `noted`, com o gatilho num comentário; `dropped` e `mute`, que numa migração seguinte perdem
-     * o gatilho ou a recusa dele; e `child`, apagada em cascata, que o gatilho não vê. Passam: `good`, `title`, que o código altera,
-     * e `draft`, marcada como editável.
+     * Cada tabela é um caso, e o nome diz qual. A `cash_movement` não tem gatilho: reprova, mesmo que o código altere a linha. As
+     * migrações valem na ordem: `dropped`, `muted`, `remade`, `replaced`, `renamed`, `rekeyed` e `heir` só se estragam na segunda, e
+     * `freed` só nela se conserta. Passam também `good`, `optional`, `title`, que está em EDITABLE, a visão `statement` e
+     * `access_audit`, o único gatilho que pode recusar sob condição, e mesmo ele precisa recusar.
      */
     @Test fun ledgersAreAppendOnly() {
-        fun guard(table: String, event: String, on: String = table, body: String = "signal sqlstate '45000'") =
-            "create or replace trigger ${table}_append_only_$event before $event on $on for each row $body$$\n"
-        val tables = listOf("cash", "fee", "half", "mute", "swapped", "dropped", "noted", "child", "good", "title", "draft")
-        val first = tables.joinToString("") { "create table $it (id int);\n" } + "delimiter $$\n" +
-            listOf("dropped", "mute", "child", "good").joinToString("") { guard(it, "update") + guard(it, "delete") } +
-            guard("half", "update") +
-            guard("swapped", "update") + guard("swapped", "delete", on = "title") +
-            guard("noted", "update") + "-- " + guard("noted", "delete")
-        val second = "drop trigger dropped_append_only_delete;\n" +
-            guard("mute", "delete", body = "set @seen = 'signal sqlstate no texto'") +
-            "alter table child drop column note, add constraint fk_child_id foreign key (id) references title (id) on delete cascade;\n"
-        val code = listOf("cash", "title", "draft").joinToString("") { "val $it = \"insert into $it(id) values(?)\"\n" } +
-            "val change = \"update title set id=?\"\n// \"delete from cash\"\n"
-        val violations = TableOwnershipTest.ledgersAreAppendOnly(
-            listOf(file("V1__sample_ledgers.sql", first), file("V2__sample_ledgers.sql", second)),
-            listOf(file("LedgerFixture.kt", code)),
-            listed = setOf("fee"),
-            editable = setOf("draft", "title"),
-        )
+        val refusal = "signal sqlstate '45000' set message_text = 'Só aceita inclusão'"
+        val condition = "begin if new.id <> old.id then $refusal; end if; end"
+
+        fun guard(table: String, event: String, body: String = refusal, on: String = table, create: String = "create trigger") =
+            "$create ${table}_append_only_$event before $event on $on for each row $body$$\n"
+
+        fun guards(vararg tables: String) = tables.joinToString("") { guard(it, "update") + guard(it, "delete", "begin $refusal; end") }
+        val cascade = "references title (id) on update restrict on delete cascade"
+        val first = """
+            create table remade (id int, constraint fk_remade foreign key (id) $cascade);
+            create table child (id int, title_id int references title (id) on delete no action on update cascade);
+            create table freed (id int, constraint fk_freed foreign key (id) $cascade, constraint fk_free foreign key (id) $cascade);
+            create table `quoted` (id int, constraint `fk_quoted` foreign key (`id`) references `title` (`id`) on delete set null);
+            create table if not exists donor (id int, constraint fk_donor foreign key (id) $cascade);
+            create view statement as select id from title;
+            delimiter $$
+        """.trimIndent() + "\n" +
+            guards("good", "dropped", "muted", "remade", "replaced", "renamed", "child", "freed", "quoted", "rekeyed", "heir") +
+            guard("half", "update") + guard("swapped", "update") + guard("swapped", "delete", on = "title") +
+            guard("noted", "update") + "-- " + guard("noted", "delete") +
+            guard("crossed", "update") + guard("crossed", "delete").replace("before delete", "before update") +
+            guard("warned", "update") + guard("warned", "delete", "signal sqlstate '01000'") +
+            guard("doubtful", "update", condition) + guard("doubtful", "delete") +
+            guard("access_audit", "update", condition) + guard("access_audit", "delete") +
+            guard("kept", "update") + guard("kept", "delete", "set @seen = 1") +
+            guard("optional", "update", create = "create or replace trigger") +
+            guard("optional", "delete", create = "create trigger if not exists")
+        val second = """
+            drop trigger if exists dropped_append_only_delete;
+            drop table if exists other, remade;
+            create table remade (id int);
+            create or replace table replaced (id int);
+            rename table other_old to other, renamed to renamed_old;
+            alter table donor rename to heir;
+            alter table freed drop foreign key fk_freed, drop constraint if exists fk_free, rename column id to title_id;
+            alter table rekeyed drop foreign key fk_rekeyed, add constraint fk_rekeyed foreign key (id) $cascade;
+            delimiter $$
+        """.trimIndent() + "\n" + guard("muted", "delete", "set @seen = 'signal sqlstate'", create = "create or replace trigger") +
+            guard("kept", "delete", create = "create trigger if not exists")
+        val growing = (
+            "cash_movement half swapped noted crossed warned doubtful dropped muted remade replaced renamed kept " +
+                "child quoted rekeyed heir freed good optional title statement access_audit"
+            ).split(" ").toSet()
+        val missing = listOf("cash_movement", "remade", "replaced", "renamed").flatMap { listOf("$it update", "$it delete") } +
+            listOf("half delete", "swapped delete", "noted delete", "crossed delete", "warned delete", "doubtful update") +
+            listOf("dropped delete", "muted delete", "kept delete")
         assertEquals(
-            listOf("cash update", "cash delete", "fee update", "fee delete", "half delete", "mute delete", "swapped delete")
-                .plus(listOf("dropped delete", "noted delete")).map { it.split(" ") }
-                .map { (table, event) -> "$table sem ${table}_append_only_$event" }.toSet() +
-                setOf("child muda em cascata, sem passar pelo gatilho", "title em EDITABLE, mas o código não só inclui nela"),
-            violations.map { it.substringBefore(" que recuse") }.toSet(),
+            (
+                missing.map { it.split(" ") }.map { (table, event) -> "$table cresce e não tem `${table}_append_only_$event`" } +
+                    listOf("child", "quoted", "rekeyed", "heir").map { "$it muda em cascata, sem passar pelo gatilho" } +
+                    "company em EDITABLE, mas não em GROWS"
+                ).sorted(),
+            TableOwnershipTest.ledgersAreAppendOnly(
+                listOf(file("V1__sample_ledgers.sql", first), file("V2__sample_ledgers.sql", second)),
+                growing,
+                editable = setOf("title", "company"),
+            ).map { it.substringBefore(" com `signal`") }.sorted(),
+        )
+        val silent = file("V1__sample_silent.sql", guard("access_audit", "update", "set @seen = 1") + guard("access_audit", "delete"))
+        assertCites(
+            "access_audit cresce e não tem `access_audit_append_only_update`",
+            TableOwnershipTest.ledgersAreAppendOnly(listOf(silent), setOf("access_audit"), emptySet()),
         )
     }
 
@@ -642,21 +698,37 @@ class HarnessSelfTest {
             /* machine */
             const workbooks = `plant`;
             const text = <p title="sector">Produção</p>;
+            const back = <a>Voltar ao ERP?</a>;
+            const note = <p>ERP {name} do ERP <b>{sector}</b>, do ERP <br /></p>;
+            const list = <StockList />;
+            if (total > plants) {
+            }
+
+            interface Plant {
         """.trimIndent()
+        val generics = "interface Box<T> extends Stock<T> {}\n"
+        val style = "/* plant */\n.stock-list { color: var(--sector); }\n.b::after { content: \"kanban\"; }\n"
         val violations = VocabularyTest.neutralVocabulary(
-            listOf(file("Word.kt", kotlin), file("V1__sample_word.sql", sql), file("Word.tsx", front)),
+            listOf(
+                file("Word.kt", kotlin),
+                file("V1__sample_word.sql", sql),
+                file("Word.tsx", front),
+                file("Compare.ts", generics),
+                file("word.css", style),
+            ),
         )
         assertEquals(
             listOf("Word.kt: erp", "Word.kt: stock", "Word.kt: sector", "Word.kt: plant", "Word.kt: machine") +
                 listOf("V1__sample_word.sql: stock", "V1__sample_word.sql: production") +
-                listOf("Word.tsx: erp", "Word.tsx: kanban", "Word.tsx: workbooks"),
+                "erp kanban workbooks sector stock plants plant".split(" ").map { "Word.tsx: $it" } +
+                listOf("Compare.ts: stock", "word.css: stock", "word.css: sector"),
             violations.map { it.substringBefore(" em ") },
         )
     }
 
     /**
-     * Na coluna, no valor e na chave, com a constante de outro nome. A multa por atraso (`late_fee`) não é o estado, e a frase de um
-     * gatilho ou de um comentário não é coluna.
+     * Na coluna, no valor e na chave, com a constante de outro nome. A multa e os juros por atraso (`late_fee`, `late_interest`) não
+     * são o estado, e a frase de um gatilho ou de um comentário não é coluna.
      */
     @Test fun overdueIsDerived() {
         val sql = """
@@ -666,13 +738,23 @@ class HarnessSelfTest {
               is_late boolean,
               vencido boolean,
               contas_atrasadas int,
+              past_due boolean,
+              late_since date,
+              late_days int,
+              in_arrears boolean,
+              delinquent boolean,
+              em_atraso boolean,
               late_fee decimal(15,2),
-              translate varchar(9)
+              late_interest_rate decimal(9,4),
+              due_date date,
+              translate varchar(9),
+              latest date
             );
             signal sqlstate '45000' set message_text = 'Título vencido';
         """.trimIndent()
         assertEquals(
-            listOf("overdue", "is_late", "vencido", "contas_atrasadas").map { "V1__sample_title.sql: $it" } +
+            "overdue is_late vencido contas_atrasadas past_due late_since late_days in_arrears delinquent em_atraso".split(" ")
+                .map { "V1__sample_title.sql: $it" } +
                 listOf("TitleStatusFixture.OVERDUE", "TitleStatusFixture.CLOSED_LATE", "ReceiptStatusFixture.PENDING"),
             VocabularyTest.overdueIsDerived(
                 classes(TitleStatusFixture::class.java, SettlementPartFixture::class.java, ReceiptStatusFixture::class.java),

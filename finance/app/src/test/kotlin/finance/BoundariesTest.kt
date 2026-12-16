@@ -176,7 +176,10 @@ class BoundariesTest {
 
     @Test fun balancesAreCountedInTheDomain() = assertEquals(emptyList<String>(), balancesAreCountedInTheDomain(RepoFiles.kotlinMain()))
 
-    @Test fun everyRuleHasASelfTest() = assertEquals(emptyList<String>(), everyRuleHasASelfTest(RepoFiles.kotlinTest()))
+    @Test fun everyRuleHasASelfTest() = assertEquals(
+        emptyList<String>(),
+        everyRuleHasASelfTest(RepoFiles.kotlinTest(), RepoFiles.root.resolve("AGENTS.md").readText()),
+    )
 
     companion object {
         /** Todo pacote abaixo de `finance`, menos o `shared`, é um contexto: um novo é conferido sem entrar em lista nenhuma. */
@@ -568,16 +571,16 @@ class BoundariesTest {
 
         /**
          * Toda regra (cada `@Test` de uma classe com a tag `architecture`) tem no `HarnessSelfTest` um teste de mesmo nome, com
-         * o exemplo que ela reprova, e é chamada nele (`Classe.regra(`). O teste de uma peça do harness, como o `RepoFilesTest`,
-         * leva a tag `unit`.
+         * o exemplo que ela reprova, é chamada nele (`Classe.regra(`) e aparece no [guide], o `AGENTS.md`. O teste de uma peça do
+         * harness, como o `RepoFilesTest`, leva a tag `unit`.
          */
-        fun everyRuleHasASelfTest(files: List<File>): List<String> {
+        fun everyRuleHasASelfTest(files: List<File>, guide: String): List<String> {
             val (proofs, rules) = files.filter { "@Tag(\"architecture\")" in it.readText() }.partition { it.name == "HarnessSelfTest.kt" }
             val proven = proofs.flatMap(::testNames).toSet()
             val calls = proofs.joinToString("\n") { KotlinText.code(it.readText()) }
             return rules.flatMap { file ->
                 testNames(file).filter { it !in proven || "${file.nameWithoutExtension}.$it(" !in calls }.map { "${file.name}: $it" }
-            }
+            } + rules.flatMap(::testNames).filter { "`$it`" !in guide }.map { "AGENTS.md não cita $it" }
         }
 
         private fun testNames(file: File) = testName.findAll(KotlinText.code(file.readText())).map { it.groupValues[1] }.toList()

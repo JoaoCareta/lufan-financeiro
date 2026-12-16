@@ -1,8 +1,7 @@
 package finance
 
-import finance.harness.KotlinText
 import finance.harness.RepoFiles
-import finance.harness.SqlText
+import finance.harness.TableGuards
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -23,7 +22,7 @@ class TableOwnershipTest {
     }
 
     @Test fun ledgersAreAppendOnly() {
-        assertEquals(emptyList<String>(), ledgersAreAppendOnly(SQL, RepoFiles.kotlinMain()))
+        assertEquals(emptyList<String>(), ledgersAreAppendOnly(SQL))
     }
 
     @Test fun onlyTheOwnerQueriesItsTables() {
@@ -136,53 +135,29 @@ class TableOwnershipTest {
                 (growing + registers - tables).map { "$it marcada e não existe" }
         }
 
-        /** Os lançamentos de hoje. O novo é achado sozinho: pelo gatilho que já tem ou porque o código só inclui nele. */
-        private val LEDGERS = setOf("access_audit", "removed_record")
-
-        /** Tabelas em que o código por ora só inclui, mas que não são lançamento: a linha pode vir a mudar ou a sair. */
+        /** Tabelas de [grows] em que a linha pode mudar, como a que tem um estado. As outras são lançamentos. */
         private val EDITABLE = emptySet<String>()
 
+        /** O único gatilho que recusa sob condição: a negativa repetida soma na linha que já existe (`AuditTrailTest`). */
+        private const val DENIAL_COUNTER = "access_audit_append_only_update"
+
         /**
-         * Lançamento só aceita inclusão: o banco recusa alterar e apagar, e o estorno é outra linha. É lançamento a tabela de
-         * [LEDGERS], a que tem um gatilho `_append_only_` e a que o código só inclui, se não estiver em [EDITABLE]. Cada uma tem
-         * os dois gatilhos, `<tabela>_append_only_update` e `<tabela>_append_only_delete`, que recusam com `signal`, e nenhuma
-         * chave estrangeira em cascata, porque a cascata não aciona gatilho.
+         * Lançamento só aceita inclusão: o banco recusa alterar e apagar, e o estorno é outra linha. É lançamento toda tabela de
+         * [grows] fora de [EDITABLE], faça o código o que fizer com ela. Cada uma tem os dois gatilhos, `<tabela>_append_only_update`
+         * e `<tabela>_append_only_delete`, que sempre recusam, e nenhuma chave estrangeira em cascata.
          */
-        fun ledgersAreAppendOnly(
-            migrations: List<File>,
-            production: List<File>,
-            listed: Set<String> = LEDGERS,
-            editable: Set<String> = EDITABLE,
-        ): List<String> {
-            val statements = migrations.flatMap { SqlText.code(it.readText()).lowercase().split(statementStart) }
-            val triggers = mutableMapOf<String, String?>()
-            for (statement in statements) {
-                droppedTrigger.find(statement)?.let { triggers -= it.groupValues[1] }
-                trigger.find(statement)?.let { triggers[it.groupValues[1]] = it.groupValues[2].takeIf { "signal sqlstate" in statement } }
-            }
-            val onlyInserted = onlyInserted(production)
-            val guarded = triggers.keys.filter { "_append_only_" in it }.map { it.substringBefore("_append_only_") }
-            val ledgers = listed + guarded + (onlyInserted - editable)
-            val open = ledgers.flatMap { table ->
-                listOf("update", "delete").filter { triggers["${table}_append_only_$it"] != "$it on $table" }
-                    .map { "$table sem ${table}_append_only_$it que recuse: o lançamento não muda; se este muda, marque em EDITABLE" }
-            }
-            val cascades = statements.filter(cascade::containsMatchIn).mapNotNull { alteredTable.find(it)?.groupValues?.get(1) }
-            return open + (ledgers intersect cascades.toSet()).map { "$it muda em cascata, sem passar pelo gatilho" } +
-                (editable - onlyInserted).map { "$it em EDITABLE, mas o código não só inclui nela" }
+        fun ledgersAreAppendOnly(migrations: List<File>, growing: Set<String> = grows, editable: Set<String> = EDITABLE): List<String> {
+            val guards = TableGuards(migrations, DENIAL_COUNTER)
+            val ledgers = (growing - editable).filterNot(guards::isView)
+            return ledgers.flatMap { table ->
+                listOf("update", "delete").map { it to "${table}_append_only_$it" }
+                    .filterNot { (event, trigger) -> guards.refuses(trigger, event, table) }
+                    .map { (_, trigger) ->
+                        "$table cresce e não tem `$trigger` com `signal`: crie-o (modelo: `removed_record` na V3) ou, se a linha muda, " +
+                            "marque em `EDITABLE`"
+                    }
+            } + ledgers.filter(guards::cascades).map { "$it muda em cascata, sem passar pelo gatilho" } +
+                (editable - growing).map { "$it em EDITABLE, mas não em GROWS" }
         }
-
-        /** As tabelas em que o código de produção inclui, sem nunca alterar nem apagar. */
-        private fun onlyInserted(production: List<File>): Set<String> {
-            val sql = production.flatMap { KotlinText.codeLiterals(it.readText()) }.joinToString("\n").lowercase()
-            fun tables(command: Regex) = command.findAll(sql).map { it.groupValues[1] }.toSet()
-            return tables(Regex("""\binsert\s+into\s+(\w+)""")) - tables(Regex("""\b(?:update|delete\s+from)\s+(\w+)"""))
-        }
-
-        private val statementStart = Regex("""(?=\b(?:create|alter|drop)\s+(?:or\s+replace\s+)?(?:table|trigger|view)\b)""")
-        private val trigger = Regex("""^create\s+(?:or\s+replace\s+)?trigger\s+(\w+)\s+before\s+((?:update|delete) on \w+)""")
-        private val droppedTrigger = Regex("""^drop\s+trigger\s+(?:if\s+exists\s+)?(\w+)""")
-        private val alteredTable = Regex("""^(?:create|alter)\s+table\s+(\w+)""")
-        private val cascade = Regex("""\bon\s+(?:update|delete)\s+(?:cascade|set\s+(?:null|default))\b""")
     }
 }

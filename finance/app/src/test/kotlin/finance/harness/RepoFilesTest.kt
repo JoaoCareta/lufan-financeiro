@@ -45,6 +45,9 @@ class RepoFilesTest {
         assertThrows<IllegalStateException> { RepoFiles.frontSources(root) }
         root.resolve("frontend/packages/app/src/menu.ts").writeText("export {};\n")
         assertEquals(listOf("menu.ts"), RepoFiles.frontSources(root).map { it.name })
+        assertThrows<IllegalStateException> { RepoFiles.frontStyles(root) }
+        root.resolve("frontend/packages/app/src/base.css").writeText("a {}\n")
+        assertEquals(listOf("base.css"), RepoFiles.frontStyles(root).map { it.name })
     }
 
     @Test fun migrationsComeInVersionOrder(@TempDir root: File) {
