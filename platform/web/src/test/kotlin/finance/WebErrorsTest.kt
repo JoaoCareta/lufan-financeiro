@@ -6,19 +6,30 @@ import finance.shared.web.ErrorBody
 import finance.shared.web.ErrorHandler
 import finance.shared.web.currentActor
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.extension.ExtendWith
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
+import java.net.URI
 
 /** O que cada falha do domínio vira em HTTP, sem repetir o texto interno de uma biblioteca. */
 @Tag("unit")
+@ExtendWith(OutputCaptureExtension::class)
 class WebErrorsTest {
-    @Test fun malformedInputGetsAFixedMessage() {
-        assertEquals(ErrorBody("Dados inválidos."), ErrorHandler().invalid())
+    /** O 400 também esconderia um erro nosso: o tipo e o lugar dele vão para o log, sem a mensagem, que pode repetir o que foi digitado. */
+    @Test fun malformedInputGetsAFixedMessageAndItsKindGoesToTheLog(output: CapturedOutput) {
+        val error = assertThrows<IllegalArgumentException> { URI.create("endereço digitado") }
+        assertEquals(ErrorBody("Dados inválidos."), ErrorHandler().invalid(error))
+        assertTrue("Pedido recusado como inválido: java.lang.IllegalArgumentException em java.base/java.net.URI.create" in output.out)
+        assertFalse("digitado" in output.out)
     }
 
     /** A chave única violada é um 409 de mensagem fixa, não um 500 que cita a chave. */

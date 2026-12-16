@@ -115,6 +115,7 @@ A permissão é concedida por empresa, num perfil ou numa regra da pessoa. Ela s
 | A mudança de acesso fica na empresa em que foi feita | nenhuma | `PersonAdministrationTest#aChangeOfAccessStaysInTheCompany()` |
 | O papel e a exclusão valem no pedido seguinte | 403 sem corpo | `UserAdministrationTest#promotionRenunciationAndRemovalTakeEffectOnTheNextRequest()` |
 | O login só muda junto com o cadastro: se o diretório recusa, nada fica gravado | 503 "Diretório de identidades indisponível." ou a recusa do diretório | `UserAdministrationTest#aRefusalOfTheDirectoryUndoesTheWholeCommand()` `PersonAdministrationTest#aDirectoryRefusalReachesTheCallerToUndoTheTransaction()` |
+| O endereço errado do diretório não deixa a API subir, em vez de só falhar no primeiro cadastro | a API não sobe, e o log diz "FINANCE_DIRECTORY_BASE precisa ser um endereço completo, com http:// ou https://" | `DirectoryIdentityTest#anAddressThatIsNotHttpStopsTheStart()` |
 | A pessoa excluída libera o login e o e-mail, e o nome dela continua nos registros | nenhuma | `DirectoryIdentityTest#aDisabledLoginFreesItsNameAndEmail()` `AccessSchemaTest#onlyTheRemovedAccountHasNoLogin()` |
 
 ### Perfis e regras
