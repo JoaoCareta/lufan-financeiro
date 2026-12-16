@@ -124,7 +124,6 @@ e2e|operations/parties.spec.ts#o banco refeito do zero com a cópia volta igual,
 e2e|page-spacing.spec.ts#as telas de acesso separam o título do conteúdo e cabem no celular
 e2e|page-spacing.spec.ts#as telas de parceiros separam o título do conteúdo e cabem no celular, com os campos na largura toda
 e2e|page-spacing.spec.ts#o estilo da tela vem depois do comum: sob o mouse, a pessoa escolhida mantém a cor, e o botão principal, o destaque
-e2e|page-spacing.spec.ts#o estilo da tela vem depois do comum: sob o mouse, o botão principal e a pessoa escolhida mantêm a cor
 e2e|parties.spec.ts#a busca e os filtros levam à ficha, e continuam depois do Voltar
 e2e|parties.spec.ts#cadastra com a resposta perdida no caminho, edita, inativa e reativa um parceiro
 e2e|parties.spec.ts#com o formulário alterado, o Voltar, o menu e a troca de empresa perguntam antes de descartar
