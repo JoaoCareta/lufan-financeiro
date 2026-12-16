@@ -16,10 +16,11 @@ Cada tarefa da fundação acrescenta aqui a parte que traz.
 | `platform/access-api/` | permissões, marcas das rotas, `Authorizer`, escopo do registro, auditoria de operação, trava e calendário da empresa | abaixo |
 | `platform/access/` | autoridade, catálogo, regras pessoais, pessoas, perfis, histórico, login por cliente, diretório de identidades, rotas e repositórios | as tabelas foram reescritas em três migrações, sem o histórico do ERP; abaixo |
 | `finance/app/` | a aplicação, as regras de arquitetura com o autoteste delas, os retratos e os testes de banco do acesso | o contexto conhecido é só o `access`; abaixo |
+| `frontend/` | os pacotes `shared`, `access` e `app`, as regras de código, a mutação, as jornadas e o retrato das telas | abaixo |
 | `compose.yaml`, `infra/` | banco, login, API e página do ambiente local; o banco em memória da verificação, com a conta da API separada da dona do esquema | o login usa o tema padrão do Keycloak; saíram os modelos e os serviços de produção; abaixo |
 | `scripts/*.ps1`, `.githooks/` | preparar, subir, descer, verificar por estágio e ensaiar a atualização | o estágio de operações e o ensaio da virada do banco antigo; abaixo |
 | `scripts/*.py` | módulos, resultados dos testes, cobertura, inventário, cenários de aceite, mapa de comportamento, catálogo de versões, avisos de segurança, comparação de esquemas e regras de código | abaixo |
-| `.github/workflows/` | testes unitários, qualidade do back-end com a suíte de arquitetura, Ruff, avisos de segurança, testes de banco com o ensaio de atualização, cobertura e mutação do back-end | a mutação usa o espelho do Maven, como os outros jobs |
+| `.github/workflows/` | testes unitários, qualidade do back-end com a suíte de arquitetura, Ruff, avisos de segurança, testes de banco com o ensaio de atualização, front, jornadas no navegador, cobertura e mutação | a mutação usa o espelho do Maven, como os outros jobs; as jornadas rodam sobre o que os jobs de qualidade compilaram, sem recompilar |
 
 Do kernel saíram:
 
@@ -71,13 +72,22 @@ Entraram:
 - `Demo` e `TestTenants`, com os ids da demonstração e os cadastros que cada teste cria para si, e `FakeDirectory`, o diretório de identidades dos testes;
 - em `ResponseContractTest`, a recusa do campo que a API devolve e o `docs/openapi.json` não declara.
 
+No front:
+
+- o endereço do login vem do `authUrl` do cliente, e não da página;
+- o armazenamento do navegador, bloqueado ou cheio, não derruba a tela nem trava o formulário: só a recarga deixa de lembrar a empresa e o envio pendente;
+- toda página sem tela a mostrar (sem login, sem rede, sessão encerrada, acesso negado, nada liberado) diz o que houve e o que fazer;
+- o campo recusado mostra só a mensagem da tela, sem a bolha do navegador, e toda tabela rola na própria caixa (`.table-scroll`). Um teste confere o contraste das cores do tema.
+
 No ambiente e na verificação:
 
 - a demonstração é nova: dois grupos que entram pelo mesmo realm, três empresas e cinco contas, com os mesmos ids no banco, no realm e no `Demo.kt` dos testes. Ligada sem `FINANCE_DEMO_ISSUER` e `FINANCE_DEMO_JWKS`, a aplicação não sobe;
 - o segredo do cliente de serviço do diretório é sorteado na primeira subida e chega à API como arquivo, como em produção. Ele fica fora da cópia do projeto, porque os volumes valem para todas as cópias da máquina;
 - a API usa a conta que só lê e grava dados também no ambiente local, e não só na verificação;
+- a API copia as bibliotecas para o disco do contêiner a cada subida: lidas da pasta montada do Windows, com a máquina ocupada, elas atrasavam o primeiro login em um minuto;
 - o proxy sobrescreve o `X-Forwarded-For`: o endereço que entra no histórico é o da conexão, e não o que o pedido diz;
 - todo script roda com as variáveis de ambiente isoladas (`Invoke-Isolated`) e diz qual arquivo do Compose usa;
+- o estágio `All` inclui as jornadas, sobre um banco recém-semeado, e os retratos não dependem da porta do `-WebPort`;
 - o ensaio de atualização parte sempre da `master`. Enquanto ela não tem banco, ele parte da própria revisão e percorre os mesmos passos;
 - nenhum script tem lista de módulos ou de contextos: a cobertura mede cada projeto do `settings.gradle.kts` e cada pacote do front, com o piso de 90% em cada um. O mapa de comportamento acha o arquivo de cada contexto pela linha `Contexto:` dele e reprova o contexto sem arquivo;
 - `check_test_results.py` reprova também o teste que falhou e o que foi pulado, a não ser que o ensaio de atualização o tenha aprovado. `advisories.py` reprova todo aviso que não seja sabidamente baixo ou médio, e a resposta cortada, e ganhou teste. `inventory.py` reprova também o teste novo que ainda não entrou no inventário, e `acceptance.py`, o contexto sem cenário;

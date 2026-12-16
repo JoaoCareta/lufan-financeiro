@@ -2,17 +2,18 @@ import React, { type ReactNode } from "react";
 import type { Company } from "@finance/shared/session/CompanySession";
 import { CompanyWorkspace, AppHeader, type Leave } from "./CompanyWorkspace";
 import { useRoute } from "./navigation";
-import { useAccountContext, type Context } from "./useAccountContext";
+import { Notice, type NoticeText } from "./Notice";
+import { useAccountContext, type Context, type Fault } from "./useAccountContext";
 
 type Picker = { context: Context; selected: string; choose: (id: string) => void };
 
 function CompanyPicker({ context, selected, choose }: Readonly<Picker>) {
   return (
     <label className="company-picker">
-      Trocar empresa{" "}
+      Empresa{" "}
       <select value={selected} onChange={(e) => choose(e.target.value)}>
         <option value="" disabled>
-          Escolha uma empresa
+          Selecione
         </option>
         {context.companies.map((c) => (
           <option key={c.id} value={c.id}>
@@ -83,17 +84,27 @@ function Controls({
   );
 }
 
-function statusText(message: string, context: Context | null): string {
-  if (message) return message;
-  if (!context) return "Carregando…";
-  return context.companies.length ? "Escolha uma empresa" : "Nenhuma empresa liberada";
+const ASK_ACCESS = "Fale com o administrador para solicitar acesso.";
+const faults: Record<Fault, NoticeText> = {
+  offline: { title: "Sem conexão com o servidor", hint: "A tela volta sozinha quando a rede voltar." },
+  signedOut: { title: "Sua sessão terminou", hint: "Entre novamente para continuar.", again: "Entrar novamente" },
+  denied: { title: "Acesso negado", hint: "Sua conta não tem acesso ao Financeiro. " + ASK_ACCESS },
+};
+
+/** O que a página diz enquanto nenhuma empresa está aberta. */
+function noticeOf(fault: Fault | null, context: Context | null): NoticeText {
+  if (fault) return faults[fault];
+  if (!context) return { title: "Carregando…" };
+  return context.companies.length
+    ? { title: "Escolha uma empresa" }
+    : { title: "Nenhuma empresa liberada", hint: ASK_ACCESS };
 }
 
 /** Sem empresa aberta não há o que perder: sai sem perguntar. */
 const leaveNow: Leave = (proceed) => proceed();
 
 export function AppShell({ token, logout }: Readonly<{ token: () => Promise<string>; logout: () => void }>) {
-  const { api, context, selected, choose, message } = useAccountContext(token);
+  const { api, context, selected, choose, fault } = useAccountContext(token);
   const { route, navigate, replace } = useRoute();
   const company = context?.companies.find((c) => c.id === selected);
   function change(id: string) {
@@ -120,15 +131,13 @@ export function AppShell({ token, logout }: Readonly<{ token: () => Promise<stri
       />
     );
   }
+  const notice = noticeOf(fault, context);
   return (
     <>
       <AppHeader controls={controls(leaveNow)} />
       <main className="workspace-content">
-        <h1 key={message || (context ? "ready" : "loading")} className="workspace-status">
-          {statusText(message, context)}
-        </h1>
+        <Notice key={notice.title} {...notice} />
         {picker(leaveNow)}
-        {context?.companies.length === 0 && <p>Fale com o administrador para solicitar acesso.</p>}
       </main>
     </>
   );

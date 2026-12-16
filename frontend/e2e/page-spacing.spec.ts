@@ -19,7 +19,7 @@ test("as telas de acesso separam o título do conteúdo e cabem no celular", asy
   const screens = [
     { open: "Permissões", content: page.locator(".ua-directory") },
     { open: "Gerenciar perfis", content: page.locator(".ua-cards") },
-    { open: "Histórico de acessos", content: page.locator(".ua-history") },
+    { open: "Histórico de acessos", content: page.locator(".table-scroll") },
   ];
   for (const { open, content } of screens) {
     // As duas outras telas abrem pela de pessoas, que o item do menu reabre.

@@ -23,9 +23,10 @@ Element.prototype.scrollIntoView ??= function () {};
 /** Cada teste começa na raiz, sem estado de navegador nem globais substituídos. */
 afterEach(() => {
   cleanup();
+  // Antes de limpar o armazenamento, que um teste pode ter trocado por um bloqueado.
+  vi.unstubAllGlobals();
   sessionStorage.clear();
   localStorage.clear();
   window.history.replaceState(null, "", "/");
-  vi.unstubAllGlobals();
   vi.useRealTimers();
 });

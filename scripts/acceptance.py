@@ -5,7 +5,7 @@ import json
 from junit import PASSED, all_reports, cases, summary
 from modules import ROOT, contexts
 
-# Contexto (o segundo nome do pacote) → cenário → a classe do Gradle, ou o arquivo do Vitest, e os testes que o provam.
+# Contexto (o segundo nome do pacote) → cenário → a classe do Gradle, ou o arquivo do Vitest ou do Playwright, e os testes que o provam.
 SCENARIOS = {
     "access": {
         "negativa-por-padrao": ("finance.AccessDecisionsTest", [
@@ -27,6 +27,10 @@ SCENARIOS = {
         "sessao-na-tela": ("tests/account-context.test.tsx", [
             "cada pedido recusado relê o contexto, e não só o primeiro",
             "a renovação do token que falha pela rede mantém a empresa e o que foi digitado; a sessão encerrada fecha"]),
+        "computador-compartilhado": ("access.spec.ts", [
+            "a troca de pessoa no mesmo computador não mostra nada da anterior",
+            "o administrador escolhe e retoma a empresa, e não alcança a do outro grupo"]),
+        "endereco-forjado": ("history.spec.ts", ["o histórico guarda quem fez o quê, com a tentativa negada"]),
     },
     "parties": {
         "cadastro-de-parceiros": ("finance.PartiesTest", [

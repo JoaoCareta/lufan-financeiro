@@ -4,13 +4,17 @@ import type { Page, Route } from "@finance/shared/navigation/routes";
 import { CompanySessionContext, type CompanySession } from "@finance/shared/session/CompanySession";
 import { allowedRoute, menu, visibleMenu } from "./menu";
 import { toSearch } from "./navigation";
+import { Notice } from "./Notice";
 import { screens } from "./pages";
 import { UnsavedDialog, useUnsavedEdits } from "./ReloadGuard";
 
 /** Faz o que tira a pessoa da tela: na hora ou, com algo não salvo, depois da confirmação. */
 export type Leave = (proceed: () => void) => void;
 
-export function AppHeader({ controls, children }: Readonly<{ controls: React.ReactNode; children?: React.ReactNode }>) {
+export function AppHeader({
+  controls,
+  children,
+}: Readonly<{ controls?: React.ReactNode; children?: React.ReactNode }>) {
   return (
     <header className="app-header">
       <div className="app-bar">
@@ -27,14 +31,10 @@ export function AppHeader({ controls, children }: Readonly<{ controls: React.Rea
 }
 
 /** A pessoa entra, mas nenhuma tela do acesso dela existe no menu. */
-function NothingReleased() {
-  return (
-    <>
-      <h1>Nenhum módulo liberado</h1>
-      <p>Nenhuma tela desta empresa está disponível para você. Fale com o administrador para solicitar acesso.</p>
-    </>
-  );
-}
+const NOTHING_RELEASED = {
+  title: "Nenhum módulo liberado",
+  hint: "Nenhuma tela desta empresa está disponível para você. Fale com o administrador para solicitar acesso.",
+};
 
 /**
  * Tela de uma empresa: menu pelas permissões e a rota atual. Cada tela lê a sessão por contexto React.
@@ -101,7 +101,7 @@ export function CompanyWorkspace({
       </AppHeader>
       {asking && <UnsavedDialog {...asking} close={() => setAsking(null)} />}
       <main className="workspace-content" key={JSON.stringify(current) + "#" + reloads} {...edits.watch}>
-        {page ? <h1>{label}</h1> : <NothingReleased />}
+        {page ? <h1>{label}</h1> : <Notice {...NOTHING_RELEASED} />}
         {page && screens[page]?.()}
       </main>
     </CompanySessionContext.Provider>

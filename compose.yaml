@@ -35,8 +35,10 @@ services:
       - identity-data:/opt/keycloak/data
   api:
     image: eclipse-temurin:25-jre@sha256:4ed132f6832e9804b123e89a849a7b4502756ae64a4ee08ebab939d9d5d0a9fa
-    command: ["java", "-cp", "/app/lib/*", "finance.ApplicationKt"]
-    volumes: ["./finance/app/build/install/lufan-financeiro:/app:ro"]
+    # A API lê as classes do disco do contêiner, copiadas a cada subida, e não da pasta montada: no Docker do Windows cada leitura da
+    # pasta atravessa para o Windows, e com a máquina ocupada o primeiro login esperava um minuto pelas classes que ele usa.
+    command: ["sh", "-c", "rm -rf /app && cp -r /build /app && exec java -cp '/app/lib/*' finance.ApplicationKt"]
+    volumes: ["./finance/app/build/install/lufan-financeiro:/build:ro"]
     environment:
       DB_URL: jdbc:mariadb://db:3306/finance
       DB_USER: finance_app

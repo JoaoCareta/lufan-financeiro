@@ -24,6 +24,11 @@
 .ua-tools {
   justify-content: flex-start;
 }
+/* O título cede espaço e quebra; os botões só descem quando ele ficaria estreito demais. */
+.ua-heading > div:first-child {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
 .ua-heading p {
   margin-top: 0.25rem;
 }
@@ -51,7 +56,7 @@
 .ua-detail,
 .ua-cards,
 .ua-form,
-.ua-block,
+.ua-form section,
 .ua-form > fieldset {
   display: grid;
   align-content: start;
@@ -60,7 +65,11 @@
 .ua-person-list {
   gap: 0.3rem;
 }
-.ua-person-list button {
+.ua-person-list input {
+  margin-bottom: 0.4rem;
+}
+/* Só a pessoa: o "Tentar novamente" e as páginas da lista continuam com cara de botão. */
+.ua-person-list button[aria-pressed] {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -90,13 +99,14 @@
 .ua-effective > div {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   gap: 0.5rem;
   border-bottom: 1px solid var(--edge);
   padding: 0.6rem 0;
 }
 .ua-effective > div:last-child {
   border: 0;
+  padding-bottom: 0;
 }
 .ua-effective dd {
   display: grid;
@@ -108,19 +118,24 @@
 .ua-effective dd svg {
   width: 1rem;
   height: 1rem;
-  margin-top: 0.15em;
+  margin-top: 0.25em;
 }
 .ua-cards {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 }
 .ua-cards > .ua-card {
   display: grid;
   align-content: start;
   gap: 0.6rem;
 }
-.ua-block {
+/* A parte de um cartão é separada por uma linha, e não por outro cartão dentro dele. */
+:is(.ua-card, .ua-form) section {
+  margin: 0;
+  padding: 1rem 0 0;
+  border: 0;
   border-top: 1px solid var(--edge);
-  padding-top: 1rem;
+  border-radius: 0;
+  background: none;
 }
 .ua-primary,
 .ua-section button.ua-primary {
@@ -130,8 +145,8 @@
   font-weight: 700;
 }
 .ua-section button.ua-danger {
-  color: #ffb7af;
-  border-color: #965f65;
+  color: var(--refusal);
+  border-color: #a8757a;
 }
 .ua-form {
   max-width: 65rem;
@@ -148,15 +163,16 @@
   font-weight: 650;
 }
 .ua-form > fieldset > legend {
+  margin: 0;
   font-size: 1.4rem;
-  padding-bottom: 1rem;
 }
 .ua-form fieldset fieldset > legend {
-  padding-block: 0.4rem;
+  margin: 0;
+  padding-block: 0.75rem 0.4rem;
 }
 .ua-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   align-items: start;
   gap: 1rem;
 }
@@ -175,6 +191,7 @@
 .ua-form :is(input[readonly], select:disabled) {
   color: var(--muted);
   background: var(--panel-inset);
+  opacity: 1;
 }
 .ua-form input[type="checkbox"] {
   accent-color: var(--accent);
@@ -197,6 +214,10 @@
   margin: 0.25rem 0 0.5rem;
   font-weight: 600;
 }
+/* A ajuda e o erro de um campo respiram abaixo dele. */
+.ua-form label + :is(div, small, span) {
+  margin-top: 0.35rem;
+}
 .ua-hint {
   margin: 0 0 0.5rem;
   color: var(--muted);
@@ -212,18 +233,18 @@
   gap: 0.75rem;
   flex-wrap: wrap;
   width: fit-content;
-  max-width: 100%;
+  max-width: min(100%, 65rem);
   padding: 0.65rem 1rem;
   border-inline-start: 3px solid var(--accent);
   background: var(--panel);
   scroll-margin-block: 5rem;
 }
 .ua-feedback[role="alert"] {
-  border-color: #ffb7af;
+  border-color: var(--refusal);
 }
 .ua-field-error {
   display: block;
-  color: #ffb7af;
+  color: var(--refusal);
   font-size: 0.9rem;
 }
 @media (max-width: 42rem) {
@@ -246,20 +267,6 @@
     min-height: 44px;
   }
 }
-/* Histórico de acessos: rola na horizontal dentro da própria caixa em vez de espremer as colunas. */
-.ua-history {
-  display: block;
-  overflow-x: auto;
-  border-collapse: collapse;
-  width: 100%;
-}
-.ua-history th,
-.ua-history td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--edge);
-  text-align: left;
-  vertical-align: top;
-}
-.ua-history tr.ua-denied td {
-  color: #ffb7af;
+tr.ua-denied :is(td, small) {
+  color: var(--refusal);
 }

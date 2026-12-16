@@ -107,8 +107,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - *java
       - *maven-mirror
-      - run: ./gradlew ktlintCheck detekt test -PtestSuite=architecture
+      - run: ./gradlew ktlintCheck detekt test distTar -PtestSuite=architecture
       - run: python scripts/check_test_results.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: {name: api, path: finance/app/build/distributions/*.tar, if-no-files-found: error}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -147,6 +149,35 @@ jobs:
             reports/
           if-no-files-found: error
 
+  e2e:
+    name: Jornadas no navegador
+    needs: [frontend-quality, backend-quality]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - *node
+      - *install
+      # A página e a API testadas são as que os jobs de qualidade compilaram.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: api, path: incoming}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: web, path: frontend/dist}
+      - run: |
+          mkdir -p finance/app/build/install
+          tar xf incoming/*.tar -C finance/app/build/install
+      - shell: pwsh
+        run: ./scripts/verify.ps1 -Stage E2E -Built
+      # Na falha, vão junto o trace e a tela do Playwright e o log dos contêineres. O trace leva a senha da demonstração, que já é
+      # pública, e tokens do Keycloak desta execução, que some com ela. As senhas do banco e do diretório não passam pelo navegador.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: e2e-evidence
+          path: |
+            reports/
+            frontend/test-results/
+          if-no-files-found: error
+
   coverage:
     name: Coverage >= 90%
     needs: [frontend-unit, integration]
@@ -171,7 +202,7 @@ jobs:
   verify:
     name: Verificação final
     if: always()
-    needs: [frontend-quality, harness, frontend-unit, backend-unit, backend-quality, integration, coverage]
+    needs: [frontend-quality, harness, frontend-unit, backend-unit, backend-quality, integration, e2e, coverage]
     runs-on: ubuntu-24.04
     steps:
       - name: Exigir sucesso de todos os jobs
@@ -182,6 +213,8 @@ jobs:
         with: {name: ui-evidence}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: {name: backend-evidence}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: e2e-evidence}
       - run: python scripts/acceptance.py
       # Nenhum teste some, é pulado ou falha: cada um do docs/qa/testes.txt passou nesta execução.
       - run: python scripts/inventory.py --check

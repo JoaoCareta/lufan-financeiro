@@ -155,7 +155,7 @@ export function PeopleOverview({ directory, admin, version }: Readonly<Props>) {
         </div>
       </div>
       {nobody ? (
-        <p>Nenhum usuário cadastrado.</p>
+        <p className="empty">Nenhum usuário cadastrado.</p>
       ) : (
         <PeopleDirectory
           people={list.items}

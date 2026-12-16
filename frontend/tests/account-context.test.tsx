@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, expect, test, vi } from "vitest";
 import { AppShell } from "../packages/app/src/AppShell";
 import { ApiError } from "../packages/shared/src/api/http";
+import { brokenStorage } from "./support/brokenStorage";
 
 const company = {
   id: "matriz",
@@ -49,8 +50,10 @@ test("a releitura do contexto que não responde expira e a seguinte volta a vale
   await vi.waitFor(() => expect(reads).toBe(1));
   act(() => window.dispatchEvent(new Event("focus")));
   expect(reads).toBe(1);
+  // Enquanto carrega, a página só diz isso.
+  expect(screen.getByRole("main").children).toHaveLength(1);
   await act(async () => timeouts[0].abort(new DOMException("tempo esgotado", "TimeoutError")));
-  expect(screen.getByRole("heading", { level: 1, name: "Carregando…" })).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1, name: "Sem conexão com o servidor" })).toBeTruthy();
   await focus();
   expect(await screen.findByRole("button", { name: "Permissões" })).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
@@ -100,11 +103,8 @@ test("sem rede, a empresa continua na tela, e o primeiro acesso avisa em portugu
   cleanup();
   online = false;
   shell();
-  expect(
-    await screen.findByRole("heading", {
-      name: "Sem conexão com o servidor. A tela volta sozinha quando a rede voltar.",
-    }),
-  ).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Sem conexão com o servidor" })).toBeTruthy();
+  expect(screen.getByText("A tela volta sozinha quando a rede voltar.")).toBeTruthy();
   expect(screen.queryByText("Failed to fetch")).toBeNull();
 });
 
@@ -167,9 +167,17 @@ test("fechar a tela cancela a leitura do contexto em andamento e deixa de ouvir 
 });
 
 /** A pessoa removida com a tela aberta: o primeiro pedido recusado, de qualquer tela, relê o contexto e fecha a empresa. */
-test.each([401, 403])(
+test.each([
+  [401, "Sua sessão terminou", "Entre novamente para continuar.", "Entrar novamente"],
+  [
+    403,
+    "Acesso negado",
+    "Sua conta não tem acesso ao Financeiro. Fale com o administrador para solicitar acesso.",
+    null,
+  ],
+])(
   "o %i de um pedido relê o contexto, e quem perdeu o acesso perde a tela aberta",
-  async (status) => {
+  async (status, title, hint, again) => {
     let removed = false;
     vi.stubGlobal(
       "fetch",
@@ -183,7 +191,9 @@ test.each([401, 403])(
     removed = true;
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     fireEvent.click(screen.getByRole("button", { name: "Histórico de acessos" }));
-    expect(await screen.findByText(status === 401 ? "Entre novamente." : "Acesso negado.")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
+    expect(screen.getByText(hint)).toBeTruthy();
+    expect(screen.queryByRole("link")?.textContent ?? null).toBe(again);
     expect(screen.queryByRole("button", { name: "Permissões" })).toBeNull();
     expect(screen.queryByText("Matriz")).toBeNull();
   },
@@ -233,7 +243,7 @@ test("a renovação do token que falha pela rede mantém a empresa e o que foi d
   expect(draft()).toBe("Miguel");
   token.mockRejectedValue(new ApiError(401));
   await focus();
-  expect(await screen.findByText("Entre novamente.")).toBeTruthy();
+  expect(await screen.findByRole("heading", { level: 1, name: "Sua sessão terminou" })).toBeTruthy();
   expect(draft()).toBeUndefined();
 });
 
@@ -248,7 +258,7 @@ test("trocar a empresa em outra aba do navegador não troca a desta nem apaga o 
   await typeDraft();
   localStorage.setItem("finance.company.a", "filial");
   await focus();
-  expect(screen.getByLabelText<HTMLSelectElement>("Trocar empresa").value).toBe("matriz");
+  expect(screen.getByLabelText<HTMLSelectElement>("Empresa").value).toBe("matriz");
   expect(draft()).toBe("Miguel");
 });
 
@@ -261,7 +271,7 @@ test("recarregar a aba mantém a empresa dela, e só a aba nova abre a última e
   );
   const opened = async () => {
     await screen.findByRole("button", { name: "Cadastrar usuário" });
-    return screen.getByLabelText<HTMLSelectElement>("Trocar empresa").value;
+    return screen.getByLabelText<HTMLSelectElement>("Empresa").value;
   };
   const reload = () => {
     cleanup();
@@ -296,10 +306,39 @@ test("a empresa escolhida nesta aba passa a ser a das abas novas", async () => {
   localStorage.setItem("finance.company.a", "matriz");
   shell();
   await screen.findByRole("button", { name: "Cadastrar usuário" });
-  fireEvent.change(screen.getByLabelText("Trocar empresa"), { target: { value: "filial" } });
+  fireEvent.change(screen.getByLabelText("Empresa"), { target: { value: "filial" } });
   expect(await screen.findByRole("button", { name: "Cadastrar usuário" })).toBeTruthy();
   expect([localStorage, sessionStorage].map((storage) => storage.getItem("finance.company.a"))).toEqual([
     "filial",
     "filial",
   ]);
 });
+
+/**
+ * O navegador pode bloquear o armazenamento (qualquer uso lança) ou estar sem espaço (só a gravação lança). A pessoa perde a
+ * lembrança entre recargas, e nada mais: a empresa escolhida continua aberta, releitura após releitura, e Sair funciona.
+ */
+test.each(brokenStorage)(
+  "com o armazenamento do navegador %s, a empresa escolhida abre e continua aberta",
+  async (_, breakStorage) => {
+    breakStorage();
+    const other = { ...company, id: "filial", name: "Filial" };
+    let reads = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string) => {
+        if (path !== "/api/me/context") return Response.json(directory);
+        reads++;
+        return context([company, other]);
+      }),
+    );
+    shell();
+    expect(await screen.findByRole("heading", { level: 1, name: "Escolha uma empresa" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Empresa"), { target: { value: "filial" } });
+    await typeDraft();
+    await focus();
+    expect(reads).toBe(2);
+    expect(screen.getByLabelText<HTMLSelectElement>("Empresa").value).toBe("filial");
+    expect(draft()).toBe("Miguel");
+  },
+);

@@ -6,6 +6,7 @@
   "exports": {
     "./api/http": "./src/api/http.ts",
     "./api/schema": "./src/api/schema.d.ts",
+    "./commands/tryStorage": "./src/commands/tryStorage.ts",
     "./commands/useIdempotentCommand": "./src/commands/useIdempotentCommand.ts",
     "./domain/plural": "./src/domain/plural.ts",
     "./format/dates": "./src/format/dates.ts",

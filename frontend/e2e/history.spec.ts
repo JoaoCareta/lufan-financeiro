@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
 import { checkNotNull } from "../tests/support/checkNotNull";
-import { ACCOUNTS, createProfile, openAdministration, signIn } from "./demo";
+import { ACCOUNTS, companyPicker, createProfile, openAdministration, signIn } from "./demo";
 
 const FORGED = "203.0.113.66";
 
 test("o histórico guarda quem fez o quê, com a tentativa negada", { tag: "@sozinho" }, async ({ page, browser }) => {
   test.slow(); // Dois logins no mesmo teste.
   const administrator = await openAdministration(page);
-  const company = await page.getByLabel("Trocar empresa").inputValue();
+  const company = await companyPicker(page).inputValue();
   const profile = "Perfil do histórico " + randomUUID().slice(0, 8);
   await createProfile(page, profile, "Consultar");
 

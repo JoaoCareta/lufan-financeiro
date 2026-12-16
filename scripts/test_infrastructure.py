@@ -55,6 +55,13 @@ class WorkflowTest(unittest.TestCase):
                      "cancel-in-progress: ${{ github.event_name == 'push' }}"):
             self.assertEqual([], outside_data(data))
 
+    def test_the_final_check_waits_for_every_job(self):
+        # O GitHub exige só a "Verificação final": um job fora do `needs` dela falharia sem barrar o merge.
+        jobs = (ROOT / ".github/workflows/verify.yml").read_text(encoding="utf-8").split("\njobs:\n")[1]
+        names = present(re.findall(r"^  ([\w-]+):$", jobs, re.M), "job no verify.yml")
+        needs = jobs.split("\n  verify:\n")[1].split("needs: [")[1].split("]")[0].split(", ")
+        self.assertCountEqual([name for name in names if name != "verify"], needs)
+
 
 class ProxyTest(unittest.TestCase):
     def test_the_api_receives_the_address_of_the_connection(self):

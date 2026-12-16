@@ -31,7 +31,7 @@ function serve(companies: () => Company[]) {
 
 const shell = (logout = () => {}) => render(<AppShell token={async () => "jwt"} logout={logout} />);
 const focus = () => act(async () => window.dispatchEvent(new Event("focus")));
-const picker = () => screen.getByLabelText<HTMLSelectElement>("Trocar empresa");
+const picker = () => screen.getByLabelText<HTMLSelectElement>("Empresa");
 const choose = (id: string) => act(async () => fireEvent.change(picker(), { target: { value: id } }));
 
 test("o cabeçalho diz o sistema, o grupo, a empresa e a tela aberta, e o Sair encerra", async () => {
@@ -49,7 +49,7 @@ test("o cabeçalho diz o sistema, o grupo, a empresa e a tela aberta, e o Sair e
       .getAllByRole("definition")
       .map((dd) => dd.textContent),
   ).toEqual(["Grupo Demonstração", "Matriz"]);
-  expect(screen.queryByLabelText("Trocar empresa")).toBeNull();
+  expect(screen.queryByLabelText("Empresa")).toBeNull();
   fireEvent.click(banner().getByRole("button", { name: "Sair" }));
   expect(logout).toHaveBeenCalledOnce();
 });
@@ -107,14 +107,14 @@ test("sessão encerrada e conta suspensa não mostram empresa nenhuma", async ()
   const token = vi.fn(async () => "jwt");
   token.mockRejectedValueOnce(new ApiError(401));
   const app = render(<AppShell token={token} logout={() => {}} />);
-  expect(await screen.findByText("Entre novamente.")).toBeTruthy();
+  expect(await screen.findByRole("heading", { level: 1, name: "Sua sessão terminou" })).toBeTruthy();
   app.unmount();
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => new Response("", { status: 403 })),
   );
   render(<AppShell token={token} logout={() => {}} />);
-  expect(await screen.findByText("Acesso negado.")).toBeTruthy();
+  expect(await screen.findByRole("heading", { level: 1, name: "Acesso negado" })).toBeTruthy();
 });
 
 describe("menu pelas permissões", () => {

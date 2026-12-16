@@ -107,7 +107,7 @@ export function PersonEditor({
       <fieldset disabled={busy}>
         <legend>{person ? "Editar usuário" : "Cadastrar usuário"}</legend>
         <Credentials person={person} locked={locked} refusal={refusal} />
-        <section className="ua-block">
+        <section>
           <AccessType administrator={administrator} locked={locked} change={setAdministrator} />
           {!administrator && <ProfileSelect directory={directory} profileId={profileId} change={setProfileId} />}
         </section>

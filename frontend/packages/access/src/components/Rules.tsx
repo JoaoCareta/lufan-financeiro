@@ -27,7 +27,7 @@ export function Rules({
 }>) {
   const base = (key: PermissionKey) => inherited(directory, profileId, key);
   return (
-    <section className="ua-block">
+    <section>
       <h3>Permissões por módulo</h3>
       <p className="ua-hint">
         Vêm marcadas as permissões do perfil escolhido. Marque ou desmarque para ajustar só este usuário.

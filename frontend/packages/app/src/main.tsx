@@ -5,6 +5,8 @@ import { forgetAllCommands } from "@finance/shared/commands/useIdempotentCommand
 import "@finance/shared/ui/base.css";
 import "@finance/shared/ui/motion.css";
 import { AppShell } from "./AppShell";
+import { AppHeader } from "./CompanyWorkspace";
+import { Notice, type NoticeText } from "./Notice";
 
 /** Validade mínima, em segundos, que o token precisa ter antes de cada chamada; abaixo dela, é renovado. */
 const TOKEN_MIN_VALIDITY_S = 15;
@@ -12,7 +14,24 @@ const TOKEN_MIN_VALIDITY_S = 15;
 const element = document.getElementById("root");
 if (!element) throw new Error("Elemento #root ausente");
 const root = createRoot(element);
-const unavailable = () => root.render(<p role="alert">Login indisponível. Recarregue para tentar novamente.</p>);
+/** Antes do login não há sessão: só a marca e o aviso. */
+const stop = (notice: NoticeText) =>
+  root.render(
+    <>
+      <AppHeader />
+      <main className="workspace-content">
+        <div role="alert">
+          <Notice {...notice} />
+        </div>
+      </main>
+    </>,
+  );
+const unavailable = () =>
+  stop({
+    title: "Login indisponível",
+    hint: "O serviço de login não respondeu. Aguarde um instante.",
+    again: "Tentar novamente",
+  });
 
 /** O login fica onde o cliente informa (`authUrl`), que pode ser outro endereço que não o da página. */
 function start({ authUrl, realm, clientId }: Tenant) {
@@ -42,7 +61,11 @@ function start({ authUrl, realm, clientId }: Tenant) {
 try {
   const tenant = await loadTenant();
   if (tenant) start(tenant);
-  else root.render(<p role="alert">Empresa não encontrada.</p>);
+  else
+    stop({
+      title: "Empresa não encontrada",
+      hint: "Confira o endereço digitado ou fale com o administrador da sua empresa.",
+    });
 } catch {
   unavailable();
 }

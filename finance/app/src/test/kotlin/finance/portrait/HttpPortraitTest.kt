@@ -1,5 +1,6 @@
 package finance.portrait
 
+import finance.Demo
 import finance.harness.QueryLog
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Tag
@@ -69,8 +70,8 @@ class HttpPortraitTest @Autowired constructor(
     }
 
     /**
-     * As chaves do JSON são ordenadas e os campos de [unstable] trocados por um marcador; o resto fica exato (`1.50` não
-     * vira `1.5`). Corpo que não é JSON vai cru.
+     * As chaves do JSON são ordenadas, e trocados por um marcador os campos de [unstable] e o endereço desta execução, que leva
+     * a porta do `-WebPort`; o resto fica exato (`1.50` não vira `1.5`). Corpo que não é JSON vai cru.
      */
     private fun normalized(body: ByteArray, unstable: Set<String>): ByteArray = try {
         json.writeValueAsBytes(masked(json.readValue(body, Any::class.java), unstable))
@@ -81,12 +82,16 @@ class HttpPortraitTest @Autowired constructor(
     private fun masked(value: Any?, unstable: Set<String>): Any? = when (value) {
         is Map<*, *> -> value.mapValues { (field, inner) -> if (field in unstable) "<instável>" else masked(inner, unstable) }
         is List<*> -> value.map { masked(it, unstable) }
+        is String -> value.replace(origin, "<origem>")
         else -> value
     }
 
     private companion object {
         val json: JsonMapper = JsonMapper.builder().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build()
+
+        /** Só este endereço sai do retrato: outro que a API responda, inclusive o de outra porta, aparece como diferença. */
+        val origin = Demo.issuer.substringBefore("/auth/")
 
         /**
          * Campos que mudam de uma execução para outra, mesmo com bancos novos. O histórico de acessos carimba a negativa com o

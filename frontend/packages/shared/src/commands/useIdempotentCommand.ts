@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { ApiError, Status } from "../api/http";
+import { tryStorage } from "./tryStorage";
 
 /** Valida o que foi lido do armazenamento. Dados de outra versão ou adulterados viram `null`. */
 export type IntentParser<I> = (raw: unknown) => I | null;
@@ -16,7 +17,7 @@ export type Outcome<R> =
  * `sessionStorage` sem passar por ele.
  */
 function store(key: string, stored: string) {
-  sessionStorage.setItem(key, encodeURIComponent(stored));
+  tryStorage(() => sessionStorage.setItem(key, encodeURIComponent(stored)));
 }
 
 function read<I>(key: string, parse: IntentParser<I>): I | null {
@@ -29,7 +30,9 @@ function read<I>(key: string, parse: IntentParser<I>): I | null {
 
 /** Remove a intenção somente se ainda for a mesma: uma resposta atrasada não apaga um comando mais novo. */
 function release(key: string, intent: string) {
-  if (sessionStorage.getItem(key) === encodeURIComponent(intent)) sessionStorage.removeItem(key);
+  tryStorage(() => {
+    if (sessionStorage.getItem(key) === encodeURIComponent(intent)) sessionStorage.removeItem(key);
+  });
 }
 
 /** Prefixo das chaves de comando no `sessionStorage` (veja `useCommandKey`). */
@@ -37,15 +40,17 @@ export const COMMAND_PREFIX = "finance.command.";
 
 /** Ao sair, nenhum rascunho fica no computador para a próxima pessoa. */
 export function forgetAllCommands() {
-  const keys = Array.from({ length: sessionStorage.length }, (_, i) => sessionStorage.key(i));
-  for (const key of keys) if (key?.startsWith(COMMAND_PREFIX)) sessionStorage.removeItem(key);
+  tryStorage(() => {
+    const keys = Array.from({ length: sessionStorage.length }, (_, i) => sessionStorage.key(i));
+    for (const key of keys) if (key?.startsWith(COMMAND_PREFIX)) sessionStorage.removeItem(key);
+  });
 }
 
 /**
  * A única implementação de comando idempotente: a chave e a carga ficam no `sessionStorage` antes do
- * envio e sobrevivem a recarga até o servidor confirmar ou recusar. Uma resposta perdida mantém a
- * intenção para reenvio com a mesma chave; uma recusa definitiva (4xx de domínio, inclusive 403) a descarta.
- * Dois acionamentos antes da resposta enviam um só pedido.
+ * envio e sobrevivem a recarga até o servidor confirmar ou recusar. Sem o armazenamento, o comando vai do mesmo jeito, e só
+ * a recarga o esquece. Uma resposta perdida mantém a intenção para reenvio com a mesma chave; uma recusa definitiva (4xx de
+ * domínio, inclusive 403) a descarta. Dois acionamentos antes da resposta enviam um só pedido.
  */
 export function useIdempotentCommand<I>(key: string, parse: IntentParser<I>) {
   const [pending, setPending] = useState<I | null>(() => read(key, parse));

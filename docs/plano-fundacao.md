@@ -14,6 +14,36 @@
 
 **Especificação:** [plano-mestre.md](plano-mestre.md). Leia antes. Os nomes trocados estão na seção 3.2 dela.
 
+## Situação em 16/12/2026
+
+**A construção para na fundação**, por decisão do dono. As fases 1 e 2 não começam sem um novo pedido; os planos delas estão escritos como rascunho ([fase 1](plano-fase-1.md), [fase 2](plano-fase-2.md)).
+
+"Feita" quer dizer revista por quem não a escreveu e com os portões verdes.
+
+| Tarefa | Estado | O que falta |
+|---|---|---|
+| 1 e 1b. Repositório e CI | feitas | os jobs que a Tarefa 12 liga |
+| 2 a 8. Kernel, acesso, harness e ambiente local | feitas | — |
+| 9. Front | telas feitas; jornadas do navegador escritas | revisar as jornadas e os retratos das telas |
+| 10. Parceiros | back-end escrito e revisto, em correção | fechar a correção; telas, jornada e teste de operação |
+| 11. Regras novas do harness | escritas e revistas, em segunda correção | fechar a correção |
+| 12. CI, Sonar e documentação | documentação escrita e revista, corrigida | conferir a correção; ligar o que falta no CI |
+| 13. Provas negativas e PR | não começou | tudo |
+
+Nada está na `master` ainda: o PR nº 1 segue em rascunho até a Tarefa 13.
+
+### O que mudou durante a execução
+
+- As Tarefas 9, 10 e 12 foram divididas, para correr em paralelo: telas e jornadas; back-end e telas de Parceiros; documentação e ligação no CI.
+- `parties.write` exige `parties.data.contacts`: quem não vê os contatos não grava, porque os apagaria. A conta de demonstração "cadastro sem contatos" virou "consulta sem contatos".
+- Toda empresa mantém ao menos um administrador, e um administrador não muda o login, o e-mail, a senha nem o papel de outro.
+- A negativa de acesso é gravada na borda da rota, depois da transação do comando, para cada pedido usar uma conexão só.
+- A empresa escolhida vale por aba do navegador.
+- O dono e o crescimento de cada tabela são descobertos, sem lista para editar (Tarefa 10, passo 8).
+- A regra do lançamento só de inclusão confere o banco migrado, e não o texto das migrações. A do vocabulário, no front, é do ESLint.
+- O Sonar só entra no CI quando o dono importar o repositório no SonarCloud e criar a variável `SONAR_ENABLED`.
+- Dar a uma pessoa que já existe acesso a outra empresa do grupo ficou fora da fundação.
+
 ## Restrições globais
 
 - Origem da base: ERP em `D:\Documentos\Lufan\ERP Industrial`, commit **`7d33acc5`**, lido só por `git archive` e `git show`. **Nunca alterar esse repositório.**
@@ -55,7 +85,7 @@ infra/  scripts/  docs/  .github/workflows/
 
 **Repositório:** `JoaoCareta/lufan-financeiro`, público. Se não existir, criar com `gh repo create JoaoCareta/lufan-financeiro --public`.
 
-- [ ] **Passo 1:** escrever `scripts/test_repository.py`:
+- [x] **Passo 1:** escrever `scripts/test_repository.py`:
 
 ```python
 """O legado e os segredos nunca entram no repositório."""
@@ -81,11 +111,11 @@ if __name__ == "__main__":
     unittest.main()
 ```
 
-- [ ] **Passo 2:** `git init -b master`; `python scripts/test_repository.py`. Esperado: `test_legacy_is_ignored` falha.
-- [ ] **Passo 3:** copiar `.gitignore`, `.gitattributes` e `.editorconfig` do ERP; trocar `.erp-local` por `.finance-local`; acrescentar `/legado/`, `.env*` e `/.worktrees/`.
-- [ ] **Passo 4:** rodar o teste de novo. Esperado: 2 testes OK.
-- [ ] **Passo 5:** `git add` só de `.gitignore`, `.gitattributes`, `.editorconfig`, `README.md`, `docs` e `scripts`. Conferir em `git status --short` que `legado/` não aparece. Commit: `Repositório do Lufan Financeiro com o plano`.
-- [ ] **Passo 6:** ligar o remoto, enviar a `master` e criar a branch `feature/fundacao`. As Tarefas 2 a 13 acontecem nela, com envio ao GitHub ao fim de cada tarefa, e viram **um PR**.
+- [x] **Passo 2:** `git init -b master`; `python scripts/test_repository.py`. Esperado: `test_legacy_is_ignored` falha.
+- [x] **Passo 3:** copiar `.gitignore`, `.gitattributes` e `.editorconfig` do ERP; trocar `.erp-local` por `.finance-local`; acrescentar `/legado/`, `.env*` e `/.worktrees/`.
+- [x] **Passo 4:** rodar o teste de novo. Esperado: 2 testes OK.
+- [x] **Passo 5:** `git add` só de `.gitignore`, `.gitattributes`, `.editorconfig`, `README.md`, `docs` e `scripts`. Conferir em `git status --short` que `legado/` não aparece. Commit: `Repositório do Lufan Financeiro com o plano`.
+- [x] **Passo 6:** ligar o remoto, enviar a `master` e criar a branch `feature/fundacao`. As Tarefas 2 a 13 acontecem nela, com envio ao GitHub ao fim de cada tarefa, e viram **um PR**.
 
 ---
 
@@ -95,9 +125,9 @@ O dono pediu o CI configurado antes de tudo. Ele nasce com o que já existe e ca
 
 **Arquivos:** `.github/workflows/verify.yml`, `.github/gradle/central.gradle`, `.github/pull_request_template.md`.
 
-- [ ] **Passo 1:** `verify.yml` com os jobs `harness` (testes de `scripts/test_*.py` e Actions fixadas por SHA) e `verify` ("Verificação final"), que exige o sucesso de todos os outros.
-- [ ] **Passo 2:** abrir o PR da fundação em rascunho, para o CI rodar a cada envio.
-- [ ] **Passo 3:** proteger a `master` já: só por PR, com "Verificação final" obrigatória.
+- [x] **Passo 1:** `verify.yml` com os jobs `harness` (testes de `scripts/test_*.py` e Actions fixadas por SHA) e `verify` ("Verificação final"), que exige o sucesso de todos os outros.
+- [x] **Passo 2:** abrir o PR da fundação em rascunho, para o CI rodar a cada envio.
+- [x] **Passo 3:** proteger a `master` já: só por PR, com "Verificação final" obrigatória.
 - [ ] **Passo 4:** as Tarefas 2 a 10 acrescentam os jobs do ERP conforme o alvo passa a existir: `backend-unit` (2), `backend-quality` (2 e 7), `integration` (8), `frontend-quality` e `frontend-unit` (9), `e2e`, `coverage` e `acceptance` (9 e 10). A Tarefa 12 fecha com `sonar`, mutação e revisão por IA.
 
 ---
@@ -122,16 +152,16 @@ object DueDate {
 }
 ```
 
-- [ ] **Passo 1:** extrair a base do commit fixo:
+- [x] **Passo 1:** extrair a base do commit fixo:
 
 ```powershell
 git -C "D:/Documentos/Lufan/ERP Industrial" archive 7d33acc5 -o "$env:TEMP/erp-base.zip" build-logic gradle gradlew gradlew.bat tools detekt.yml detekt-layers.yml ruff.toml platform/kernel
 Expand-Archive "$env:TEMP/erp-base.zip" . -Force
 ```
 
-- [ ] **Passo 2:** aplicar os nomes da seção 3.2. Os plugins viram `finance.kotlin`, `finance.spring` e `finance.app`; o binário, `lufan-financeiro`; os alvos do Pitest, `finance.*.domain.*` e `finance.shared.kernel.*`. `settings.gradle.kts` inclui só `:platform:kernel` e `:tools:mutation-filter`.
-- [ ] **Passo 3:** registrar em `docs/origem-da-base.md` o commit, a data, o que veio, o que saiu e como trazer uma correção (comparar o arquivo no ERP desde `7d33acc5` e aplicar à mão, com teste).
-- [ ] **Passo 4:** escrever os testes novos, com `@Tag("unit")`:
+- [x] **Passo 2:** aplicar os nomes da seção 3.2. Os plugins viram `finance.kotlin`, `finance.spring` e `finance.app`; o binário, `lufan-financeiro`; os alvos do Pitest, `finance.*.domain.*` e `finance.shared.kernel.*`. `settings.gradle.kts` inclui só `:platform:kernel` e `:tools:mutation-filter`.
+- [x] **Passo 3:** registrar em `docs/origem-da-base.md` o commit, a data, o que veio, o que saiu e como trazer uma correção (comparar o arquivo no ERP desde `7d33acc5` e aplicar à mão, com teste).
+- [x] **Passo 4:** escrever os testes novos, com `@Tag("unit")`:
 
 ```kotlin
 @Test fun leavesTheDifferenceInTheLastPart() =
@@ -152,10 +182,10 @@ Expand-Archive "$env:TEMP/erp-base.zip" . -Force
 
 `split(0)` também recusa, com `Informe ao menos uma parcela`. Data fora da faixa: `Informe um vencimento entre 2000 e 2100`.
 
-- [ ] **Passo 5:** `./gradlew :platform:kernel:test -PtestSuite=unit`. Esperado: falha de compilação nos nomes novos.
-- [ ] **Passo 6:** implementar o que entra e retirar o que sai (seção 3.3), com os testes correspondentes. `monthly` soma os meses sempre a partir de `first`.
-- [ ] **Passo 7:** `./gradlew :platform:kernel:test -PtestSuite=unit ktlintCheck detekt` e `./gradlew :platform:kernel:pitest -PmutationThreshold=90`. Esperado: verde.
-- [ ] **Passo 8:** regravar os `gradle.lockfile` com `--write-locks`. Commit: `O kernel fala de empresa, parcela e vencimento`.
+- [x] **Passo 5:** `./gradlew :platform:kernel:test -PtestSuite=unit`. Esperado: falha de compilação nos nomes novos.
+- [x] **Passo 6:** implementar o que entra e retirar o que sai (seção 3.3), com os testes correspondentes. `monthly` soma os meses sempre a partir de `first`.
+- [x] **Passo 7:** `./gradlew :platform:kernel:test -PtestSuite=unit ktlintCheck detekt` e `./gradlew :platform:kernel:pitest -PmutationThreshold=90`. Esperado: verde.
+- [x] **Passo 8:** regravar os `gradle.lockfile` com `--write-locks`. Commit: `O kernel fala de empresa, parcela e vencimento`.
 
 ---
 
@@ -165,11 +195,11 @@ Expand-Archive "$env:TEMP/erp-base.zip" . -Force
 
 **Interfaces que produz:** `SchemaModule(key, location, order, baseline)`, `Migrations`, `TrustedIssuers.jwks(issuer)`, `TenantAuthentication.forFinance(audience)`, `PUBLIC_ROUTES = listOf("/api/ready", "/api/tenant")`.
 
-- [ ] **Passo 1:** ajustar o teste da audiência: `forFinance(listOf("financeiro-api"))` é verdadeiro; `listOf("erp-api")`, lista vazia e `null` são falsos.
-- [ ] **Passo 2:** `./gradlew :platform:web:test -PtestSuite=unit`. Esperado: falha.
-- [ ] **Passo 3:** renomear e trocar a audiência; retirar `materialItem`, `materialQuantity` e, no `ValueJson`, `RouteStep`, `Quantity` e `Shown.Reach`, com os testes deles.
-- [ ] **Passo 4:** `./gradlew test -PtestSuite=unit ktlintCheck detekt`. Esperado: verde.
-- [ ] **Passo 5:** commit: `A API aceita só tokens emitidos para o Financeiro`.
+- [x] **Passo 1:** ajustar o teste da audiência: `forFinance(listOf("financeiro-api"))` é verdadeiro; `listOf("erp-api")`, lista vazia e `null` são falsos.
+- [x] **Passo 2:** `./gradlew :platform:web:test -PtestSuite=unit`. Esperado: falha.
+- [x] **Passo 3:** renomear e trocar a audiência; retirar `materialItem`, `materialQuantity` e, no `ValueJson`, `RouteStep`, `Quantity` e `Shown.Reach`, com os testes deles.
+- [x] **Passo 4:** `./gradlew test -PtestSuite=unit ktlintCheck detekt`. Esperado: verde.
+- [x] **Passo 5:** commit: `A API aceita só tokens emitidos para o Financeiro`.
 
 ---
 
@@ -210,11 +240,11 @@ data class Authority(
 
 `PARTIES_CONTACTS` protege CPF/CNPJ, e-mail, telefone e endereço. `AuditedOperation` fica com `PARTY_DEACTIVATE("parties.deactivate")`. `Correction` e `CorrectionAudit` saem.
 
-- [ ] **Passo 1:** reescrever `AuthorityTest` com estes casos: administrador alcança tudo; ninguém mais alcança `admin.open`, nem com regra pessoal; a regra pessoal vence o perfil, para permitir e para negar; `parties.write` sem `parties.open` não vale; `parties.data.contacts` sem `parties.open` não aparece; chave desconhecida não concede nada.
-- [ ] **Passo 2:** `./gradlew :platform:access:test -PtestSuite=unit`. Esperado: falha.
-- [ ] **Passo 3:** implementar. Retirar setor, equipe, conta legada, `canonical`, `legacy`, `.unit` e `groupWideOnly`. O catálogo tem o módulo "Parceiros", com "Consultar", "Cadastrar e alterar" e o campo "Documentos e contatos".
-- [ ] **Passo 4:** testes unitários, `ktlintCheck`, `detekt` e `:platform:access:pitest -PmutationThreshold=90`. Esperado: verde.
-- [ ] **Passo 5:** commit: `O acesso vale por empresa, com perfil e regra pessoal`.
+- [x] **Passo 1:** reescrever `AuthorityTest` com estes casos: administrador alcança tudo; ninguém mais alcança `admin.open`, nem com regra pessoal; a regra pessoal vence o perfil, para permitir e para negar; `parties.write` sem `parties.open` não vale; `parties.data.contacts` sem `parties.open` não aparece; chave desconhecida não concede nada.
+- [x] **Passo 2:** `./gradlew :platform:access:test -PtestSuite=unit`. Esperado: falha.
+- [x] **Passo 3:** implementar. Retirar setor, equipe, conta legada, `canonical`, `legacy`, `.unit` e `groupWideOnly`. O catálogo tem o módulo "Parceiros", com "Consultar", "Cadastrar e alterar" e o campo "Documentos e contatos".
+- [x] **Passo 4:** testes unitários, `ktlintCheck`, `detekt` e `:platform:access:pitest -PmutationThreshold=90`. Esperado: verde.
+- [x] **Passo 5:** commit: `O acesso vale por empresa, com perfil e regra pessoal`.
 
 ---
 
@@ -226,14 +256,14 @@ data class Authority(
 
 **Interfaces que produz:** rotas sob `/api/companies/{company}/administration`: `GET` raiz, `GET /history`, `GET|POST /people`, `GET|PUT|DELETE /people/{id}`, `POST /profiles`, `PUT|DELETE /profiles/{id}`; e `GET /api/me/context`, `GET /api/ready`, `GET /api/ready/detail`.
 
-- [ ] **Passo 1:** escrever a V1 com as 10 tabelas da seção 3.4 do plano mestre, no estilo do ADR 0011 do ERP (InnoDB, `utf8mb4_nopad_bin`, nomes explícitos `fk_`, `ix_`, `uq_`, `ck_`). Diferenças em relação ao ERP:
+- [x] **Passo 1:** escrever a V1 com as 10 tabelas da seção 3.4 do plano mestre, no estilo do ADR 0011 do ERP (InnoDB, `utf8mb4_nopad_bin`, nomes explícitos `fk_`, `ix_`, `uq_`, `ck_`). Diferenças em relação ao ERP:
   - `company(id, group_id, name, time_zone not null default 'America/Sao_Paulo')`;
   - `person_rule` sem setor, única por `(company_id, account_id, permission_key)`;
   - `removed_record.kind` só com `account` e `profile`.
-- [ ] **Passo 2:** V2 com `account_display`; V3 com os gatilhos de inclusão apenas em `access_audit` e `removed_record`, e o da empresa em `access_profile_right`.
-- [ ] **Passo 3:** adaptar serviços, repositórios e controllers às interfaces da Tarefa 4. Todo comando trava antes de ler e termina em `AdministrationGate.done`.
-- [ ] **Passo 4:** `./gradlew :platform:access:test -PtestSuite=unit ktlintCheck detekt`. Esperado: verde. Os testes com banco rodam a partir da Tarefa 8.
-- [ ] **Passo 5:** commit: `As tabelas e as rotas de acesso nascem sem setores nem equipes`.
+- [x] **Passo 2:** V2 com `account_display`; V3 com os gatilhos de inclusão apenas em `access_audit` e `removed_record`, e o da empresa em `access_profile_right`.
+- [x] **Passo 3:** adaptar serviços, repositórios e controllers às interfaces da Tarefa 4. Todo comando trava antes de ler e termina em `AdministrationGate.done`.
+- [x] **Passo 4:** `./gradlew :platform:access:test -PtestSuite=unit ktlintCheck detekt`. Esperado: verde. Os testes com banco rodam a partir da Tarefa 8.
+- [x] **Passo 5:** commit: `As tabelas e as rotas de acesso nascem sem setores nem equipes`.
 
 ---
 
@@ -248,13 +278,13 @@ data class TenantLogin(val name: String, val realm: String, val authUrl: String,
 fun authUrlOf(issuer: String, realm: String): String
 ```
 
-- [ ] **Passo 1:** testes unitários:
+- [x] **Passo 1:** testes unitários:
   - `authUrlOf("https://login.exemplo.com/auth/realms/demonstracao", "demonstracao")` devolve `https://login.exemplo.com/auth`;
   - emissor que não termina em `/realms/<realm>` falha com `Emissor fora do padrão do realm`.
-- [ ] **Passo 2:** `./gradlew :platform:access:test -PtestSuite=unit`. Esperado: falha.
-- [ ] **Passo 3:** implementar. `/api/tenant` devolve `name`, `realm`, `authUrl` e `clientId`.
-- [ ] **Passo 4:** rodar de novo, com `ktlintCheck` e `detekt`. Esperado: verde.
-- [ ] **Passo 5:** commit: `A tela pergunta à API onde fica o login`.
+- [x] **Passo 2:** `./gradlew :platform:access:test -PtestSuite=unit`. Esperado: falha.
+- [x] **Passo 3:** implementar. `/api/tenant` devolve `name`, `realm`, `authUrl` e `clientId`.
+- [x] **Passo 4:** rodar de novo, com `ktlintCheck` e `detekt`. Esperado: verde.
+- [x] **Passo 5:** commit: `A tela pergunta à API onde fica o login`.
 
 ---
 
@@ -265,13 +295,13 @@ fun authUrlOf(issuer: String, realm: String): String
 - Copiar de `erp/app/src/test/kotlin/erp/`: `harness/`, `portrait/`, `BoundariesTest`, `TableOwnershipTest`, `MigrationLayoutTest`, `PermissionKeysTest`, `PortContractTest`, `DomainJsonContractTest`, `ContractTest`, `ResponseContractTest`, `FactDiscipline`, `FoundationRulesTest`, `QueryLimitsTest`, `ServerCollationTest`, `RecentUpgradeTest`, `ErpSchemaTest` (vira `FinanceSchemaTest`), `AccessDecisionsTest`, `AccessSchemaTest`, `AuditTrailTest`, `TenantIsolationTest`, `TestTenants`, `UserAdministrationTest`, `CommandRacesTest`, `UnitFieldProjectionTest` (vira `CompanyFieldProjectionTest`) e as classes `*Fixture`.
 - Não copiar: os outros testes de `erp/app`, inclusive `CutoverTest`.
 
-- [ ] **Passo 1:** copiar e renomear. Nas listas fixas (seção 3.6 do plano mestre), o contexto conhecido é `access`; `parties` entra na Tarefa 10.
-- [ ] **Passo 2:** mover os exemplos errados de `erp.stock` e `erp.costs` para o contexto `access`. Em `HarnessSelfTest`, toda regra mantém seu caso errado.
-- [ ] **Passo 3:** dos testes com banco, manter só os cenários de acesso, login, isolamento e auditoria. `CompanyFieldProjectionTest` fica com o mecanismo e ganha os campos de Parceiros na Tarefa 10. Em `CommandRacesTest`, ficam os 6 comandos da administração. Em `UserAdministrationTest`, conferir que a pessoa desligada recebe recusa no pedido seguinte, com um token ainda válido.
-- [ ] **Passo 4:** `FinanceSchema` registra `finance` (`db/finance`, ordem 20) e, com `FINANCE_DEMO=true`, `demo` (`seed/demo`, ordem 30). Enquanto não houver `db/finance`, só a demonstração.
-- [ ] **Passo 5:** em `application.properties`, trocar os nomes; manter o limite de 30 s por consulta, 10 conexões e `READ_COMMITTED`.
-- [ ] **Passo 6:** `./gradlew ktlintCheck detekt test -PtestSuite=architecture` e depois `-PtestSuite=unit`. Esperado: verde, com os testes de `HarnessSelfTest` aprovados.
-- [ ] **Passo 7:** commit: `O harness do ERP confere o Financeiro`.
+- [x] **Passo 1:** copiar e renomear. Nas listas fixas (seção 3.6 do plano mestre), o contexto conhecido é `access`; `parties` entra na Tarefa 10.
+- [x] **Passo 2:** mover os exemplos errados de `erp.stock` e `erp.costs` para o contexto `access`. Em `HarnessSelfTest`, toda regra mantém seu caso errado.
+- [x] **Passo 3:** dos testes com banco, manter só os cenários de acesso, login, isolamento e auditoria. `CompanyFieldProjectionTest` fica com o mecanismo e ganha os campos de Parceiros na Tarefa 10. Em `CommandRacesTest`, ficam os 6 comandos da administração. Em `UserAdministrationTest`, conferir que a pessoa desligada recebe recusa no pedido seguinte, com um token ainda válido.
+- [x] **Passo 4:** `FinanceSchema` registra `finance` (`db/finance`, ordem 20) e, com `FINANCE_DEMO=true`, `demo` (`seed/demo`, ordem 30). Enquanto não houver `db/finance`, só a demonstração.
+- [x] **Passo 5:** em `application.properties`, trocar os nomes; manter o limite de 30 s por consulta, 10 conexões e `READ_COMMITTED`.
+- [x] **Passo 6:** `./gradlew ktlintCheck detekt test -PtestSuite=architecture` e depois `-PtestSuite=unit`. Esperado: verde, com os testes de `HarnessSelfTest` aprovados.
+- [x] **Passo 7:** commit: `O harness do ERP confere o Financeiro`.
 
 ---
 
@@ -281,14 +311,14 @@ fun authUrlOf(issuer: String, realm: String): String
 
 Não copiar agora os scripts que só servem em produção; eles vêm no plano de publicação: `deploy_release`, `upload_release`, `public_release`, `pull_release`, `merged_release`, `configure_directory`, `check_directory`, `rotate_secrets`, `onboard_tenant`, `offboard_tenant`, com os testes, `infra/realm-template.json` e as unidades do systemd.
 
-- [ ] **Passo 1:** aplicar nomes e portas da seção 3.2. Projeto do Compose: `lufan-financeiro-dev`; o de verificação, `finance-check-<guid>`.
-- [ ] **Passo 2:** demonstração com 2 grupos, 3 empresas e estas contas: administrador, consulta, cadastro sem contatos, sem concessão e administrador do outro grupo.
-- [ ] **Passo 3:** `upgrade.ps1` sem o ramo do corte. Se a base não tem `platform/access/src/main/resources/db`, o ensaio usa `HEAD` como origem. Assim o primeiro PR percorre o mesmo caminho, sem pular a etapa.
-- [ ] **Passo 4:** `verify.ps1 -Stage All` passa a rodar também `detekt`, ruff e todos os `scripts/test_*.py`. Fica igual ao CI, menos o Sonar.
-- [ ] **Passo 5:** `advisories.py` reprova HIGH e CRITICAL. Criar `scripts/test_advisories.py` com um aviso HIGH que reprova e um MEDIUM que passa.
-- [ ] **Passo 6:** ajustar `CONTEXTS` em `coverage.py` e `behavior_map.py` e os cenários de `acceptance.py` para acesso e plataforma. O inventário passa a `docs/qa/testes.txt`.
-- [ ] **Passo 7:** `./scripts/setup.ps1`; `./scripts/verify.ps1 -Stage Integration`. Na primeira vez, gerar os retratos com `-Stage Portraits -Update` e **ler** o resultado antes de aceitar. Esperado: verde.
-- [ ] **Passo 8:** commit: `O ambiente local e os estágios de verificação sobem sozinhos`.
+- [x] **Passo 1:** aplicar nomes e portas da seção 3.2. Projeto do Compose: `lufan-financeiro-dev`; o de verificação, `finance-check-<guid>`.
+- [x] **Passo 2:** demonstração com 2 grupos, 3 empresas e estas contas: administrador, consulta, cadastro sem contatos, sem concessão e administrador do outro grupo.
+- [x] **Passo 3:** `upgrade.ps1` sem o ramo do corte. Se a base não tem `platform/access/src/main/resources/db`, o ensaio usa `HEAD` como origem. Assim o primeiro PR percorre o mesmo caminho, sem pular a etapa.
+- [x] **Passo 4:** `verify.ps1 -Stage All` passa a rodar também `detekt`, ruff e todos os `scripts/test_*.py`. Fica igual ao CI, menos o Sonar.
+- [x] **Passo 5:** `advisories.py` reprova HIGH e CRITICAL. Criar `scripts/test_advisories.py` com um aviso HIGH que reprova e um MEDIUM que passa.
+- [x] **Passo 6:** ajustar `CONTEXTS` em `coverage.py` e `behavior_map.py` e os cenários de `acceptance.py` para acesso e plataforma. O inventário passa a `docs/qa/testes.txt`.
+- [x] **Passo 7:** `./scripts/setup.ps1`; `./scripts/verify.ps1 -Stage Integration`. Na primeira vez, gerar os retratos com `-Stage Portraits -Update` e **ler** o resultado antes de aceitar. Esperado: verde.
+- [x] **Passo 8:** commit: `O ambiente local e os estágios de verificação sobem sozinhos`.
 
 ---
 
@@ -298,16 +328,16 @@ Não copiar agora os scripts que só servem em produção; eles vêm no plano de
 
 **Interfaces que produz:** `Company`, `CompanySession`, `useCompanySession()`, `useApi()`, `usePermission(action)`; `Tenant = { name, realm, authUrl, clientId }`; `Route = { page: "parties"; partyId?: string } | { page: "access" }`.
 
-- [ ] **Passo 1:** testes primeiro:
+- [x] **Passo 1:** testes primeiro:
   - `tenant.test.ts`: o `Keycloak` recebe `url` igual ao `authUrl` do cliente, e não `origin + "/auth"`;
   - `navigation.test.ts`: `/lancamentos`, `/login` e `/dashboard` abrem a primeira tela liberada;
   - `user-administration.test.tsx`: incluir pessoa pede nome, login, e-mail e senha provisória.
-- [ ] **Passo 2:** `npm test` em `frontend/`. Esperado: falha nesses casos.
-- [ ] **Passo 3:** implementar. Remover os componentes e módulos listados no plano mestre e os estilos que sobrarem. Marca: "Lufan Financeiro". Sem conta legada, `managed` e `useAllowed` deixam de existir.
-- [ ] **Passo 4:** em `infra/nginx.conf`, CSP ativa: `default-src 'self'; connect-src 'self' <origem do authUrl>; frame-ancestors 'none'; object-src 'none'; base-uri 'none'`. No Compose, a origem é a do próprio ambiente.
-- [ ] **Passo 5:** `docs/openapi.json` só com as rotas existentes; `npm run api:types`.
+- [x] **Passo 2:** `npm test` em `frontend/`. Esperado: falha nesses casos.
+- [x] **Passo 3:** implementar. Remover os componentes e módulos listados no plano mestre e os estilos que sobrarem. Marca: "Lufan Financeiro". Sem conta legada, `managed` e `useAllowed` deixam de existir.
+- [x] **Passo 4:** em `infra/nginx.conf`, CSP ativa: `default-src 'self'; connect-src 'self' <origem do authUrl>; frame-ancestors 'none'; object-src 'none'; base-uri 'none'`. No Compose, a origem é a do próprio ambiente.
+- [x] **Passo 5:** `docs/openapi.json` só com as rotas existentes; `npm run api:types`.
 - [ ] **Passo 6:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run mutation` e `./scripts/verify.ps1 -Stage E2E`. Esperado: verde. Olhar as telas no navegador, em 1280 px e em 375 px.
-- [ ] **Passo 7:** commit: `A tela entra pelo login do cliente e administra pessoas e perfis`.
+- [x] **Passo 7:** commit: `A tela entra pelo login do cliente e administra pessoas e perfis`.
 
 ---
 
@@ -333,7 +363,7 @@ Rotas, sob `/api/companies/{company}/parties`: `GET` (paginada, com `search`, `r
 
 Tabelas, donas de `parties`: `party(company_id, id, name, document, email, phone, address, active, revision, request_id)`, única por `(company_id, document)` e por `(company_id, request_id)`; `party_role(company_id, party_id, role)`.
 
-- [ ] **Passo 1:** testes do documento:
+- [x] **Passo 1:** testes do documento:
 
 ```kotlin
 @Test fun acceptsTheAlphanumericCnpj() = assertEquals("12ABC34501DE35", TaxDocument.of("12.abc.345/01de-35").text)
@@ -346,10 +376,10 @@ fun refusesAnInvalidDocument(raw: String) =
 
 Dígito do CNPJ: módulo 11 sobre `código do caractere − 48`, com pesos de 2 a 9 da direita para a esquerda; resto 0 ou 1 dá 0. Conferir a regra vigente na Receita Federal e citar a fonte no ADR.
 
-- [ ] **Passo 2:** testes das regras: nome de 1 a 160 caracteres (`Informe um nome de até 160 caracteres`); ao menos um papel (`Escolha ao menos um papel`); documento opcional; documento repetido na empresa (`Já existe um parceiro com este documento`); revisão desatualizada (`Este cadastro mudou; recarregue antes de salvar`).
-- [ ] **Passo 3:** rodar, ver falhar e implementar o domínio.
-- [ ] **Passo 4:** migração, repositório, serviço e controller pela receita `docs/como-criar-feature.md`. Quem não tem `parties.data.contacts` recebe o parceiro sem documento, e-mail, telefone e endereço, e não pode gravar. Inativar grava a auditoria `parties.deactivate`.
-- [ ] **Passo 5:** testes de integração: fluxo completo; isolamento entre empresas e entre grupos; porta em `PortContractTest`; campos protegidos em `CompanyFieldProjectionTest`. Concorrência, com `@Races`: o mesmo `request_id` duas vezes cria um parceiro só; dois documentos iguais com pedidos diferentes, um entra e o outro recebe 409; dois `PUT` com a mesma revisão, um entra.
+- [x] **Passo 2:** testes das regras: nome de 1 a 160 caracteres (`Informe um nome de até 160 caracteres`); ao menos um papel (`Escolha ao menos um papel`); documento opcional; documento repetido na empresa (`Já existe um parceiro com este documento`); revisão desatualizada (`Este cadastro mudou; recarregue antes de salvar`).
+- [x] **Passo 3:** rodar, ver falhar e implementar o domínio.
+- [x] **Passo 4:** migração, repositório, serviço e controller pela receita `docs/como-criar-feature.md`. Quem não tem `parties.data.contacts` recebe o parceiro sem documento, e-mail, telefone e endereço, e não pode gravar. Inativar grava a auditoria `parties.deactivate`.
+- [x] **Passo 5:** testes de integração: fluxo completo; isolamento entre empresas e entre grupos; porta em `PortContractTest`; campos protegidos em `CompanyFieldProjectionTest`. Concorrência, com `@Races`: o mesmo `request_id` duas vezes cria um parceiro só; dois documentos iguais com pedidos diferentes, um entra e o outro recebe 409; dois `PUT` com a mesma revisão, um entra.
 - [ ] **Passo 6:** front: lista com busca e filtro por papel, ficha de criar e editar, inativar e reativar. Teste de componente e jornada `e2e/parties.spec.ts`, com a conta sem contatos incluída.
 - [ ] **Passo 7:** escrever `frontend/operations/parties.spec.ts`, no molde de `operations/shift.spec.ts` do ERP: carga de leituras e cadastros simultâneos, parada forçada da API, cópia e restauração do banco e conferência com `database_compare.py`.
 - [ ] **Passo 8:** acrescentar `parties` em `BoundariesTest`, `TableOwnershipTest` (donos e `bounded`), `CONTEXTS` dos dois scripts, `acceptance.py`, glossário e mapa de comportamento.
@@ -425,4 +455,4 @@ Um portão só vale se reprovar. Cada sabotagem é feita numa cópia de trabalho
 - [ ] O sistema sobe na sua máquina com `./scripts/up.ps1`, com login, acessos e Parceiros.
 - [ ] As regras "antes da fase 1" (seção 8 do plano mestre) estão confirmadas. Sem resposta do dono, vale a coluna "Proposta".
 - [ ] O projeto está na `master` do GitHub.
-- [ ] O plano de tarefas da fase 1 (plano de contas, tesouraria e títulos) está escrito.
+- [x] O plano de tarefas da fase 1 (plano de contas, tesouraria e títulos) está escrito, como rascunho: [plano-fase-1.md](plano-fase-1.md).
