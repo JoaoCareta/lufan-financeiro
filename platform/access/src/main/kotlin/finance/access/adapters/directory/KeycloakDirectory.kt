@@ -47,7 +47,7 @@ class KeycloakDirectory(private val json: ObjectMapper, private val settings: Di
 
     override fun provision(issuer: String, account: UUID, input: PersonInput): String {
         val realm = Realm(issuer)
-        val email = input.trimmedEmail.orEmpty()
+        val email = input.trimmedEmail
         val user = named(input.trimmedLogin, input.trimmedName) + credentials(input.temporaryPassword) + mapOf(
             "enabled" to true,
             "attributes" to mapOf(ACCOUNT_ATTRIBUTE to listOf(account.toString())),

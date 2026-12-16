@@ -61,7 +61,7 @@ class CommandRacesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemp
     )
     fun profilesRaceToOneNameOneRevisionAndOneRemoval() {
         val ids = List(2) { UUID.randomUUID() }
-        val form = mapOf("name" to "Consulta", "rights" to listOf("parties.open"))
+        val form = mapOf("name" to "Consulta", "description" to "", "rights" to listOf("parties.open"))
         val created = ids.map { posting("$path/profiles", form + mapOf("id" to it)) }
         assertEquals(listOf(200, 409), race(*created.toTypedArray()))
         val id = ids.single { count("select count(*) from access_profile where id=?", it) == 1 }
@@ -84,7 +84,7 @@ class CommandRacesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemp
         val created = keys.map { posting("$path/people", form + mapOf("id" to it, "temporaryPassword" to "temporaria-local-1234")) }
         assertEquals(listOf(200, 409), race(*created.toTypedArray()))
         val id = keys.map { personId(GroupId(company), it) }.single { count("select count(*) from account where id=?", it) == 1 }
-        val edits = listOf("Maria A", "Maria B").map { putting("$path/people/$id", form + mapOf("name" to it, "revision" to 1)) }
+        val edits = listOf("Maria A", "Maria B").map { putting("$path/people/$id", personEdit(it, login, 1)) }
         assertEquals(listOf(200, 409), race(*edits.toTypedArray()))
         val removal = deleting("$path/people/$id?revision=2")
         assertEquals(listOf(204, 404), race(removal, removal))
@@ -114,7 +114,7 @@ class CommandRacesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemp
     fun twoAdministratorsLeavingTogetherKeepOne() {
         val other = db.createAccount(company, "Outra")
         db.join(company, other, administrator = true)
-        val drop = putting("$path/people/$admin", mapOf("name" to "Administração", "revision" to 1))
+        val drop = putting("$path/people/$admin", personEdit("Administração", "login-$admin", 1))
         val leave = deleting("$path/people/$other?revision=1", by = other)
         val statuses = race(drop, leave)
         assertEquals(409, statuses.last())

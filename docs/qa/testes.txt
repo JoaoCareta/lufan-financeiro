@@ -132,6 +132,7 @@ integration|finance.CompanyFieldProjectionTest#whoDoesNotSeeTheDocumentDoesNotFi
 integration|finance.CompanyFieldProjectionTest#writingTakesTheWholeRecord
 integration|finance.ContractTest#declaredResponsesAreTheOnesTheRoutesProduce
 integration|finance.ContractTest#everyErrorHasTheSameBody
+integration|finance.ContractTest#everyRequestBodyHasTheFieldsOfItsClass
 integration|finance.ContractTest#openApiMatchesHandlers
 integration|finance.ContractTest#theTemporaryPasswordIsOnlyWritten
 integration|finance.DenialPoolTest#simultaneousDenialsNeverWaitForEachOther
@@ -381,6 +382,7 @@ ui|tests/user-administration.test.tsx#excluir um perfil com 0 pessoas diz quem p
 ui|tests/user-administration.test.tsx#excluir um perfil com 2 pessoas diz quem perde os acessos
 ui|tests/user-administration.test.tsx#incluir uma pessoa pede nome, login, e-mail e senha temporária
 ui|tests/user-administration.test.tsx#limpar a busca que não achou ninguém mantém o campo e o foco até a lista voltar
+ui|tests/user-administration.test.tsx#mudar só o nome reenvia o cadastro inteiro, com a senha nula para não a trocar
 ui|tests/user-administration.test.tsx#na pessoa, a caixa marca o que ela exige, a tela explica por quê, e desmarcar tira o que depende dela
 ui|tests/user-administration.test.tsx#nada aparece quando a leitura falha, e a nova tentativa lê de novo
 ui|tests/user-administration.test.tsx#o acesso efetivo mostra o que o servidor calculou em cada módulo, e o cadeado segue o que ele concedeu
@@ -401,7 +403,6 @@ ui|tests/user-administration.test.tsx#o perfil escolhido já marca o que concede
 ui|tests/user-administration.test.tsx#o perfil reaberto logo depois de salvar não leva valores de uma leitura com a revisão de outra
 ui|tests/user-administration.test.tsx#o perfil sem nome ou sem acesso nenhum é recusado na tela, e a recusa sai quando se corrige
 ui|tests/user-administration.test.tsx#quem passa a administrador não leva as regras pessoais que a tela deixou de mostrar
-ui|tests/user-administration.test.tsx#quem tem o login em branco mantém login e senha ao mudar o nome
 ui|tests/user-administration.test.tsx#sem ninguém cadastrado, a tela diz isso e oferece cadastrar
 ui|tests/user-administration.test.tsx#sem perfil nenhum, a tela diz isso
 unit|finance.AccessHistoryTest#aNewPersonRecordsTheAccessSheStartsWith

@@ -19,10 +19,15 @@ object RouteSamples {
     private class Sample(val values: Map<String, String>, val body: String? = null)
 
     private val samples = mapOf(
-        "/api/companies/{company}/administration/people/{id}" to
-            Sample(mapOf("id" to Demo.reader.toString()), """{"name":"Intrusa","revision":1}"""),
-        "/api/companies/{company}/administration/profiles/{id}" to
-            Sample(mapOf("id" to Demo.profile.toString()), """{"name":"Intruso","rights":["parties.open"],"revision":1}"""),
+        "/api/companies/{company}/administration/people/{id}" to Sample(
+            mapOf("id" to Demo.reader.toString()),
+            """{"name":"Intrusa","login":"intrusa","email":"","temporaryPassword":null,"administrator":false,"profileId":null,""" +
+                """"rules":[],"revision":1}""",
+        ),
+        "/api/companies/{company}/administration/profiles/{id}" to Sample(
+            mapOf("id" to Demo.profile.toString()),
+            """{"name":"Intruso","description":"","rights":["parties.open"],"revision":1}""",
+        ),
         "/api/companies/{company}/parties/{id}" to Sample(
             mapOf("id" to Demo.party.toString()),
             """{"name":"Intrusa","roles":["customer"],"document":null,"email":null,"phone":null,"address":null,"active":true,"revision":1}""",

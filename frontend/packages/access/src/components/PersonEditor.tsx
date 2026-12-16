@@ -90,7 +90,6 @@ export function PersonEditor({
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    const temporaryPassword = formText(data, "password");
     onSave({
       name: formText(data, "name").trim(),
       login: formText(data, "login").trim(),
@@ -99,7 +98,8 @@ export function PersonEditor({
       // O administrador alcança tudo: as regras e o perfil que a tela deixou de mostrar não vão junto.
       rules: administrator ? [] : rules,
       profileId: administrator ? null : profileId,
-      ...(temporaryPassword && { temporaryPassword }),
+      // Em branco na edição: a senha continua a mesma.
+      temporaryPassword: formText(data, "password") || null,
     });
   }
   return (

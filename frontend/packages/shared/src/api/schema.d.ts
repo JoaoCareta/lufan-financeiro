@@ -1227,7 +1227,7 @@ export interface components {
         };
         UpdateDirectoryProfile: {
             name: string;
-            description?: string;
+            description: string;
             rights: components["schemas"]["PermissionKey"][];
             revision: number;
         };
@@ -1302,22 +1302,21 @@ export interface components {
         };
         UpdateDirectoryPerson: {
             name: string;
-            /** @description Vazio ou ausente mantém o login atual. */
-            login?: string;
-            /** @description Omita para manter o e-mail atual; vazio o apaga. */
-            email?: string;
+            login: string;
+            /** @description Vazio apaga o e-mail. */
+            email: string;
             /**
              * Format: password
-             * @description Define uma senha temporária com troca obrigatória no próximo acesso. Omita para manter a senha atual.
+             * @description Define uma senha temporária com troca obrigatória no próximo acesso. Nula mantém a senha atual.
              */
-            temporaryPassword?: string;
-            administrator?: boolean;
+            temporaryPassword: string | null;
+            administrator: boolean;
             /**
              * Format: uuid
-             * @description Perfil de acesso da pessoa. Nulo ou ausente deixa a pessoa sem perfil.
+             * @description Perfil de acesso da pessoa. Nulo deixa a pessoa sem perfil.
              */
-            profileId?: string | null;
-            rules?: components["schemas"]["DirectoryRule"][];
+            profileId: string | null;
+            rules: components["schemas"]["DirectoryRule"][];
             revision: number;
         };
         AuditPage: {

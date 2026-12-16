@@ -52,3 +52,15 @@ fun JdbcTemplate.allow(company: String, account: UUID, right: Permission) {
         right.key,
     )
 }
+
+/** O corpo de uma edição de pessoa, inteiro como a rota o exige, com [changes] por cima. */
+fun personEdit(name: String, login: String, revision: Int, vararg changes: Pair<String, Any?>): Map<String, Any?> = mapOf(
+    "name" to name,
+    "login" to login,
+    "email" to "",
+    "temporaryPassword" to null,
+    "administrator" to false,
+    "profileId" to null,
+    "rules" to emptyList<Any>(),
+    "revision" to revision,
+) + changes

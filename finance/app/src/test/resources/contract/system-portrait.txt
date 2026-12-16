@@ -121,7 +121,11 @@ class|finance.access.adapters.web.AdministrationController
 class|finance.access.adapters.web.CompanyProjectionGuard
 class|finance.access.adapters.web.CompanyProjectionGuardKt
 class|finance.access.adapters.web.DeniedRoutes
+class|finance.access.adapters.web.EditedPerson
+class|finance.access.adapters.web.EditedProfile
 class|finance.access.adapters.web.GrantedAccess
+class|finance.access.adapters.web.NewPerson
+class|finance.access.adapters.web.NewProfile
 class|finance.access.adapters.web.RequiredActions
 class|finance.access.adapters.web.TenantController
 class|finance.access.adapters.web.WorkContextController

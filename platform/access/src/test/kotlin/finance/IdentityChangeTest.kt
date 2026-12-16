@@ -24,46 +24,47 @@ class IdentityChangeTest {
     private val password = "x".repeat(12)
     private val prior = AdminPerson(UUID(0, 1), "Ana", "ana", false, 1, emptyList(), emptyList(), email = "ana@x.example")
 
+    /** A edição de Ana, inteira, com só o que muda. */
+    private fun edit(name: String = "Ana", login: String = "ana", password: String? = null, email: String = "ana@x.example") =
+        IdentityChange(prior, PersonInput(name, login, temporaryPassword = password, email = email))
+
     private fun refusal(block: () -> Unit) = assertThrows<DomainError.Invalid>(block).message
 
     private fun conflict(block: () -> Unit) = assertThrows<DomainError.Conflict>(block).message
 
     @Test fun anIdentityChangeKnowsWhatChangedAndKeepsTheLoginRequired() {
-        val same = IdentityChange(prior, PersonInput(" Ana "))
+        val same = edit(" Ana ")
         assertTrue(same.none)
         assertFalse(same.renamed)
         assertEquals(listOf(null, null, null, null), with(same) { listOf(newLogin, newName, newEmail, password) })
         assertEquals("ana" to "ana@x.example", same.login to same.storedEmail)
-        val all = IdentityChange(prior, PersonInput(" Bia ", " bia ", temporaryPassword = password, email = " "))
+        val all = edit(" Bia ", " bia ", password, " ")
         assertEquals(listOf("bia", "Bia", "", password), with(all) { listOf(newLogin, newName, newEmail, password) })
         assertEquals("Bia", all.name)
         assertEquals("bia" to null, all.login to all.storedEmail)
         assertTrue(all.renamed)
         assertFalse(all.none)
-        for (input in listOf(PersonInput("Ana", "outra"), PersonInput("Bea"), PersonInput("Ana", email = "a@b.example"))) {
-            assertTrue(IdentityChange(prior, input).renamed)
-        }
-        val reset = IdentityChange(prior, PersonInput("Ana", temporaryPassword = password))
+        for (change in listOf(edit(login = "outra"), edit("Bea"), edit(email = "a@b.example"))) assertTrue(change.renamed)
+        val reset = edit(password = password)
         assertFalse(reset.renamed)
         assertFalse(reset.none)
-        assertEquals("Informe o login do usuário", refusal { IdentityChange(prior, PersonInput("Ana", " ")) })
+        assertEquals("Informe o login do usuário", refusal { edit(login = " ") })
     }
 
     /** A senha, o login e o e-mail levam à conta: com a recuperação de senha, quem troca o e-mail entra como o dono. */
     @Test fun onlyTheOwnerChangesHowAnAdministratorSignsIn() {
         val changes = mapOf(
-            "Um administrador não redefine a senha de outro administrador" to PersonInput("Ana", temporaryPassword = password),
-            "Um administrador não altera o login de outro administrador" to PersonInput("Ana", "outra"),
-            "Um administrador não altera o e-mail de outro administrador" to PersonInput("Ana", email = "outra@x.example"),
+            "Um administrador não redefine a senha de outro administrador" to edit(password = password),
+            "Um administrador não altera o login de outro administrador" to edit(login = "outra"),
+            "Um administrador não altera o e-mail de outro administrador" to edit(email = "outra@x.example"),
         )
-        for ((message, input) in changes) {
-            val change = IdentityChange(prior, input)
+        for ((message, change) in changes) {
             change.requireOwner({ true }) { error("não consulta") }
             change.requireOwner({ false }) { false }
             assertEquals(message, conflict { change.requireOwner({ false }) { true } })
         }
         // O nome não leva à conta, e reenviar o login e o e-mail gravados não os muda.
-        IdentityChange(prior, PersonInput("Bia", "ana", email = "ana@x.example")).requireOwner({ error("não consulta") }) { true }
+        edit("Bia").requireOwner({ error("não consulta") }) { true }
     }
 
     /** O diretório de identidades só traz o status; a recusa e a mensagem têm nome aqui. */

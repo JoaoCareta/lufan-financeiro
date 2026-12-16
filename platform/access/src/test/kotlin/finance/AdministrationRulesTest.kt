@@ -1,10 +1,11 @@
 package finance
 
+import finance.access.adapters.web.EditedPerson
+import finance.access.adapters.web.NewPerson
 import finance.access.domain.AdminPerson
 import finance.access.domain.AdminProfile
 import finance.access.domain.Authority
 import finance.access.domain.Decision
-import finance.access.domain.IdentityChange
 import finance.access.domain.PersonInput
 import finance.access.domain.PersonRecord
 import finance.access.domain.PersonRule
@@ -50,9 +51,13 @@ class AdministrationRulesTest {
         assertEquals(listOf(" Ana ", " ana ", password, " ana@x.example "), with(input) { listOf(name, login, temporaryPassword, email) })
         assertEquals(3 to uuid(1), input.revision to input.id)
         assertEquals(listOf("Ana", "ana", "ana@x.example"), with(input) { listOf(trimmedName, trimmedLogin, trimmedEmail) })
-        assertEquals("", PersonInput("Ana").trimmedLogin)
-        assertEquals("ana@x.example", PersonInput("Ana", email = "\u200Bana@x\u200B.example ").trimmedEmail)
-        assertFalse(password in input.toString())
+        assertEquals("ana@x.example", PersonInput("Ana", "ana", email = "\u200Bana@x\u200B.example ").trimmedEmail)
+        val bodies =
+            listOf(
+                NewPerson(null, "Ana", "ana", password, profileId = null),
+                EditedPerson("Ana", "ana", "", password, false, null, emptyList(), 1),
+            )
+        for (holder in bodies + input) assertFalse(password in holder.toString())
         val profile = ProfileInput(" Líder ", " Escritório ", revision = 4, id = uuid(2))
         assertEquals(listOf<Any?>(" Líder ", " Escritório ", 4, uuid(2)), with(profile) { listOf(name, description, revision, id) })
         val pasted = ProfileInput("Lí\u200Bder \u200B", "\u200BEscritório")
@@ -62,10 +67,10 @@ class AdministrationRulesTest {
     @Test fun personNameLoginAndPasswordHaveBounds() {
         PersonInput(" Ana ", " ana ").validate()
         PersonInput("A".repeat(128), "l".repeat(64), temporaryPassword = password).validate()
-        PersonInput("Ana", temporaryPassword = "x".repeat(128)).validate()
+        PersonInput("Ana", "ana", temporaryPassword = "x".repeat(128)).validate()
         PersonInput("A", "a.b_c-1").validate()
-        assertEquals("Ana", PersonInput("A​na").trimmedName)
-        for (name in listOf("   ", "​", "A".repeat(129))) assertEquals("Nome inválido", refusal { PersonInput(name).validate() })
+        assertEquals("Ana", PersonInput("A​na", "ana").trimmedName)
+        for (name in listOf("   ", "​", "A".repeat(129))) assertEquals("Nome inválido", refusal { PersonInput(name, "ana").validate() })
         for (login in listOf("l".repeat(65), "ab", "Ana", "a​dmin", "ana silva", "ana\u0007")) {
             assertEquals(
                 "Use no login de 3 a 64 letras minúsculas sem acento, números, ponto, hífen ou sublinhado",
@@ -75,18 +80,18 @@ class AdministrationRulesTest {
         for (length in listOf(11, 129)) {
             assertEquals(
                 "Use de 12 a 128 caracteres na senha temporária",
-                refusal { PersonInput("Ana", temporaryPassword = "x".repeat(length)).validate() },
+                refusal { PersonInput("Ana", "ana", temporaryPassword = "x".repeat(length)).validate() },
             )
         }
-        assertEquals("Regra repetida", refusal { PersonInput("Ana", rules = listOf(open, open)).validate() })
+        assertEquals("Regra repetida", refusal { PersonInput("Ana", "ana", rules = listOf(open, open)).validate() })
     }
 
     @Test fun emailIsOptionalButMustLookLikeAnAddress() {
-        for (email in listOf(null, "", "  ", " ana@empresa.example ", "a@b.co", "a".repeat(242) + "@empresa.com")) {
-            PersonInput("Ana", email = email).validate()
+        for (email in listOf("", "  ", " ana@empresa.example ", "a@b.co", "a".repeat(242) + "@empresa.com")) {
+            PersonInput("Ana", "ana", email = email).validate()
         }
         val wrong = listOf("ana", "ana@", "@empresa.example", "ana@empresa", "ana silva@empresa.example", "a".repeat(243) + "@empresa.com")
-        for (email in wrong) assertEquals("E-mail inválido", refusal { PersonInput("Ana", email = email).validate() }, email)
+        for (email in wrong) assertEquals("E-mail inválido", refusal { PersonInput("Ana", "ana", email = email).validate() }, email)
     }
 
     /** O diretório recusa a senha igual ao login sem dizer o motivo: a regra nasce aqui, no cadastro e na edição. */
@@ -97,10 +102,6 @@ class AdministrationRulesTest {
             assertEquals(message, refusal { PersonInput("Ana", login, temporaryPassword = same).validate() })
         }
         PersonInput("Ana", login, temporaryPassword = "ana.oliveira.12").validate()
-        // A edição sem login compara com o login gravado.
-        val prior = person(login = login)
-        assertEquals(message, refusal { IdentityChange(prior, PersonInput("Ana", temporaryPassword = login)) })
-        assertEquals("ana.oliveira.12", IdentityChange(prior, PersonInput("Ana", temporaryPassword = "ana.oliveira.12")).password)
     }
 
     @Test fun aNewPersonNeedsALoginAndAPassword() {
@@ -112,12 +113,12 @@ class AdministrationRulesTest {
 
     /** As regras da pessoa valem junto com o perfil escolhido; o administrador alcança tudo, e as dele não pedem nada. */
     @Test fun personalRulesComeWithWhatTheyRequire() {
-        val contacts = PersonInput("Ana", rules = listOf(PersonRule("parties.data.contacts", Decision.ALLOW)))
+        val contacts = PersonInput("Ana", "ana", rules = listOf(PersonRule("parties.data.contacts", Decision.ALLOW)))
         contacts.validateRequirements(profile = setOf("parties.open"))
         val message = "Marque Consultar em Parceiros para Documentos e contatos"
         assertEquals(message, refusal { contacts.validateRequirements(profile = emptySet()) })
         contacts.validateRequirements(profile = emptySet(), before = grants(contacts.rules, emptySet()))
-        PersonInput("Ana", administrator = true, rules = contacts.rules).validateRequirements(profile = emptySet())
+        PersonInput("Ana", "ana", administrator = true, rules = contacts.rules).validateRequirements(profile = emptySet())
     }
 
     @Test fun personCreationReplaysOnlyTheSameUntouchedRecord() {
@@ -128,7 +129,7 @@ class AdministrationRulesTest {
             administrator: Boolean = false,
             rules: List<PersonRule> = listOf(write, open),
             profile: UUID? = uuid(3),
-            email: String? = " ana@x.example",
+            email: String = " ana@x.example",
             person: AdminPerson = saved,
         ) = person.replays(PersonInput(name, login, administrator, rules, profileId = profile, email = email))
         assertTrue(replays())
@@ -138,8 +139,8 @@ class AdministrationRulesTest {
         assertFalse(replays(administrator = true))
         assertFalse(replays(rules = listOf(open)))
         assertFalse(replays(profile = null))
-        assertFalse(replays(email = null))
-        assertTrue(replays(email = null, person = saved.copy(email = "")))
+        assertFalse(replays(email = ""))
+        assertTrue(replays(email = "", person = saved.copy(email = "")))
     }
 
     @Test fun profilesNeedANameAndAtLeastOneAccess() {

@@ -113,21 +113,28 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
 
         val people = "$ADMINISTRATION/people"
         val rules = listOf(mapOf("key" to "parties.data.contacts", "decision" to "deny"))
-        val person = mapOf("name" to "Maria", "profileId" to profileId, "rules" to rules, "email" to "maria@empresa.example")
-        val credentials = mapOf("login" to "maria.contrato", "temporaryPassword" to "temporaria-local-1234")
-        val id = call(HttpMethod.POST, people, 200, body = person + credentials)["id"].stringValue()
-        call(HttpMethod.POST, people, 400, body = person)
+        val person = mapOf(
+            "name" to "Maria",
+            "login" to "maria.contrato",
+            "temporaryPassword" to "temporaria-local-1234",
+            "profileId" to profileId,
+            "rules" to rules,
+            "email" to "maria@empresa.example",
+        )
+        val id = call(HttpMethod.POST, people, 200, body = person)["id"].stringValue()
+        call(HttpMethod.POST, people, 400, body = person - "login")
         call(HttpMethod.GET, people, 200)
         call(HttpMethod.GET, people, 400, query = "?after=x")
         call(HttpMethod.GET, "$people/{id}", 200, id = id)
         call(HttpMethod.GET, "$people/{id}", 404, id = UUID.randomUUID().toString())
-        call(HttpMethod.PUT, "$people/{id}", 200, id = id, body = person + mapOf("revision" to 1, "administrator" to true))
-        call(HttpMethod.PUT, "$people/{id}", 409, id = id, body = person + mapOf("revision" to 1))
+        val edit = person + mapOf("temporaryPassword" to null, "administrator" to true, "revision" to 1)
+        call(HttpMethod.PUT, "$people/{id}", 200, id = id, body = edit)
+        call(HttpMethod.PUT, "$people/{id}", 409, id = id, body = edit)
         call(HttpMethod.GET, ADMINISTRATION, 200)
         call(HttpMethod.GET, ADMINISTRATION, 401, by = null)
         call(HttpMethod.GET, ADMINISTRATION, 403, by = Demo.reader)
 
-        call(HttpMethod.PUT, "$profiles/{id}", 200, id = profileId, body = profile + mapOf("revision" to 1))
+        call(HttpMethod.PUT, "$profiles/{id}", 200, id = profileId, body = profile - "id" + mapOf("description" to "", "revision" to 1))
         call(HttpMethod.DELETE, "$profiles/{id}", 400, id = profileId)
         call(HttpMethod.DELETE, "$profiles/{id}", 409, id = profileId, query = "?revision=1")
         call(HttpMethod.DELETE, "$profiles/{id}", 204, id = profileId, query = "?revision=2")
@@ -168,10 +175,10 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
 
     /**
      * Uma edição grava o cadastro inteiro por cima: o corpo sem um dos campos do contrato é recusado, porque supor o que falta
-     * apagaria o que estava gravado. No Acesso é diferente: lá a falta mantém a senha, o login e o e-mail atuais.
+     * apagaria o que estava gravado, e num acesso as permissões.
      */
     @Test fun anEditNamesEveryField() {
-        val edits = contract["paths"].properties().filter { (path, methods) -> methods.has("put") && !path.startsWith(ADMINISTRATION) }
+        val edits = contract["paths"].properties().filter { (path, methods) -> methods.has("put") }
         assertTrue(edits.isNotEmpty())
         for ((path, methods) in edits) {
             val form = contract.at(methods.at("/put/requestBody/content/application~1json/schema/\$ref").stringValue().removePrefix("#"))
@@ -180,7 +187,10 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
             assertEquals(fields, required, "PUT $path: o campo opcional também é obrigatório, e `nullable`")
             val whole = json.readValue<Map<String, Any?>>(checkNotNull(RouteSamples.body("PUT", path)))
             call(HttpMethod.PUT, path, 200, body = whole)
-            for (field in fields) call(HttpMethod.PUT, path, 400, body = whole - field)
+            for (field in fields) {
+                val refusal = call(HttpMethod.PUT, path, 400, body = whole - field)["error"].stringValue()
+                assertEquals("Dados inválidos.", refusal, "PUT $path sem $field")
+            }
         }
     }
 

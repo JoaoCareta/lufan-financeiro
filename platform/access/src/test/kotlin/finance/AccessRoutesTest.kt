@@ -72,7 +72,9 @@ class AccessRoutesTest {
         assertEquals("Consultar", person["effective"][0]["access"].asString())
         val path = "$administration/people/${person["id"].asString()}"
         assertEquals(person, ok("GET", path))
-        val edited = ok("PUT", path, """{"name":"Ana Maria","revision":1}""")
+        val form = """{"name":"Ana Maria","login":"ana","email":"","temporaryPassword":null,"administrator":false,"profileId":null,""" +
+            """"rules":[],"revision":1}"""
+        val edited = ok("PUT", path, form)
         assertEquals("Ana Maria" to 2, edited["name"].asString() to edited["revision"].asInt())
         val page = ok("GET", "$administration/people?q=Ana")
         assertEquals(setOf("items", "next"), page.fields())
@@ -92,7 +94,10 @@ class AccessRoutesTest {
         assertEquals(setOf("key", "label", "requires"), view["modules"][0]["actions"][0].fields())
         assertEquals(profile, view["profiles"][0])
         val path = "$administration/profiles/${profile["id"].asString()}"
-        assertEquals(2, ok("PUT", path, """{"name":"Leitura","rights":["parties.open"],"revision":1}""")["revision"].asInt())
+        assertEquals(
+            2,
+            ok("PUT", path, """{"name":"Leitura","description":"","rights":["parties.open"],"revision":1}""")["revision"].asInt(),
+        )
         assertEquals(204 to "", call("DELETE", "$path?revision=2"))
         val history = ok("GET", "$administration/history?before=4")
         assertEquals(setOf("entries", "next", "names"), history.fields())

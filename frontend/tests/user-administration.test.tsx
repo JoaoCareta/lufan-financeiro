@@ -305,19 +305,24 @@ test.each([
   expect(await screen.findByRole("heading", { name: "Maria" })).toBeTruthy();
 });
 
-test("quem tem o login em branco mantém login e senha ao mudar o nome", async () => {
-  const api = server({ people: [{ ...maria, login: "" }] });
+test("mudar só o nome reenvia o cadastro inteiro, com a senha nula para não a trocar", async () => {
+  const api = server();
   open(api);
   await clickWhenReady("Editar usuário");
-  const login = screen.getByRole<HTMLInputElement>("textbox", { name: "Login", description: /manter o login atual/i });
-  expect(login.checkValidity()).toBe(true);
   expect(field("Senha temporária").required).toBe(false);
   fill("Nome", "Maria atualizada");
   click("Salvar alterações");
   await screen.findByText("Alterações confirmadas.");
-  const body = sent(api, "PUT")[2];
-  expect(body).toMatchObject({ name: "Maria atualizada", login: "" });
-  expect(body).not.toHaveProperty("temporaryPassword");
+  expect(sent(api, "PUT")[2]).toEqual({
+    name: "Maria atualizada",
+    login: maria.login,
+    email: maria.email,
+    temporaryPassword: null,
+    administrator: maria.administrator,
+    profileId: maria.profileId,
+    rules: maria.rules,
+    revision: maria.revision,
+  });
 });
 
 test("a senha temporária digitada vai como foi escrita e some ao reabrir", async () => {
@@ -351,6 +356,7 @@ test("de outro administrador a tela só muda o nome: login, e-mail, senha e pape
   expect(sent(api, "PUT")[2]).toEqual({
     name: "João atualizado",
     login: "joao",
+    temporaryPassword: null,
     email: "maria@exemplo.test",
     administrator: true,
     profileId: null,

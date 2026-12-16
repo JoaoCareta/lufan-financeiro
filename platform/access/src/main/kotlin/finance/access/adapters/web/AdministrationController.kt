@@ -10,8 +10,6 @@ import finance.access.domain.AdminProfile
 import finance.access.domain.AuditPage
 import finance.access.domain.DirectoryView
 import finance.access.domain.PersonEntry
-import finance.access.domain.PersonInput
-import finance.access.domain.ProfileInput
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.Page
 import finance.shared.web.currentActor
@@ -56,12 +54,12 @@ class AdministrationController(
         directory.person(currentActor(), CompanyId(company), id)
 
     @PostMapping("/people")
-    fun createPerson(@PathVariable company: String, @RequestBody input: PersonInput): AdminPerson =
-        people.createPerson(currentActor(), CompanyId(company), input)
+    fun createPerson(@PathVariable company: String, @RequestBody body: NewPerson): AdminPerson =
+        people.createPerson(currentActor(), CompanyId(company), body.input())
 
     @PutMapping("/people/{id}")
-    fun updatePerson(@PathVariable company: String, @PathVariable id: UUID, @RequestBody input: PersonInput): AdminPerson =
-        people.updatePerson(currentActor(), CompanyId(company), id, input)
+    fun updatePerson(@PathVariable company: String, @PathVariable id: UUID, @RequestBody body: EditedPerson): AdminPerson =
+        people.updatePerson(currentActor(), CompanyId(company), id, body.input())
 
     @DeleteMapping("/people/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -69,12 +67,12 @@ class AdministrationController(
         people.deletePerson(currentActor(), CompanyId(company), id, revision)
 
     @PostMapping("/profiles")
-    fun createProfile(@PathVariable company: String, @RequestBody input: ProfileInput): AdminProfile =
-        profiles.createProfile(currentActor(), CompanyId(company), input)
+    fun createProfile(@PathVariable company: String, @RequestBody body: NewProfile): AdminProfile =
+        profiles.createProfile(currentActor(), CompanyId(company), body.input())
 
     @PutMapping("/profiles/{id}")
-    fun updateProfile(@PathVariable company: String, @PathVariable id: UUID, @RequestBody input: ProfileInput): AdminProfile =
-        profiles.updateProfile(currentActor(), CompanyId(company), id, input)
+    fun updateProfile(@PathVariable company: String, @PathVariable id: UUID, @RequestBody body: EditedProfile): AdminProfile =
+        profiles.updateProfile(currentActor(), CompanyId(company), id, body.input())
 
     @DeleteMapping("/profiles/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -256,8 +256,6 @@ class PartiesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate,
         for ((body, message) in refused) post(body).refuses(400, message)
         assertEquals(0, count("party"))
         val id = register("Ana")
-        // A edição grava o cadastro inteiro por cima: supor o campo que falta apagaria o que estava lá, sem ninguém pedir.
-        for (missing in edit("Ana").keys) put(id, edit("Ana") - missing).refuses(400, "Dados inválidos.")
         put(id, edit("")).refuses(400, "Informe um nome de até 160 caracteres.")
         put(UUID.randomUUID().toString(), edit("Ana")).refuses(404, MISSING)
         get("/${UUID.randomUUID()}").refuses(404, MISSING)

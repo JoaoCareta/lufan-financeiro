@@ -10,8 +10,6 @@ export function Credentials({
   locked,
   refusal,
 }: Readonly<{ person?: Person; locked: boolean; refusal: FieldRefusal }>) {
-  const preserveLogin = person?.login === "";
-  const loginHelp = preserveLogin ? "Deixe em branco para manter o login atual." : undefined;
   return (
     <div className="ua-grid">
       <PersonField
@@ -27,7 +25,7 @@ export function Credentials({
         refusal={refusal}
         label="Login"
         name="login"
-        required={!preserveLogin}
+        required
         pattern="\s*[a-z0-9._\-]{3,64}\s*"
         maxLength={64}
         autoCapitalize="none"
@@ -35,7 +33,7 @@ export function Credentials({
         autoComplete="off"
         defaultValue={person?.login}
         readOnly={locked}
-        help={locked ? "Só o próprio administrador altera o login e a senha dele." : loginHelp}
+        help={locked ? "Só o próprio administrador altera o login e a senha dele." : undefined}
         error="Use no login de 3 a 64 letras minúsculas sem acento, números, ponto, hífen ou sublinhado."
       />
       <PersonField

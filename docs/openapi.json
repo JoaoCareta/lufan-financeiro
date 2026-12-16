@@ -481,7 +481,7 @@
       },
       "UpdateDirectoryProfile": {
         "type": "object",
-        "required": ["name", "rights", "revision"],
+        "required": ["name", "description", "rights", "revision"],
         "properties": {
           "name": {"type": "string", "minLength": 1, "maxLength": 128},
           "description": {"type": "string", "maxLength": 255},
@@ -559,14 +559,14 @@
       },
       "UpdateDirectoryPerson": {
         "type": "object",
-        "required": ["name", "revision"],
+        "required": ["name", "login", "email", "temporaryPassword", "administrator", "profileId", "rules", "revision"],
         "properties": {
           "name": {"type": "string", "minLength": 1, "maxLength": 128},
-          "login": {"type": "string", "maxLength": 128, "description": "Vazio ou ausente mantém o login atual."},
-          "email": {"type": "string", "maxLength": 254, "description": "Omita para manter o e-mail atual; vazio o apaga."},
-          "temporaryPassword": {"type": "string", "format": "password", "minLength": 12, "maxLength": 128, "writeOnly": true, "description": "Define uma senha temporária com troca obrigatória no próximo acesso. Omita para manter a senha atual."},
+          "login": {"type": "string", "minLength": 1, "maxLength": 128},
+          "email": {"type": "string", "maxLength": 254, "description": "Vazio apaga o e-mail."},
+          "temporaryPassword": {"type": "string", "format": "password", "minLength": 12, "maxLength": 128, "writeOnly": true, "nullable": true, "description": "Define uma senha temporária com troca obrigatória no próximo acesso. Nula mantém a senha atual."},
           "administrator": {"type": "boolean"},
-          "profileId": {"type": "string", "format": "uuid", "nullable": true, "description": "Perfil de acesso da pessoa. Nulo ou ausente deixa a pessoa sem perfil."},
+          "profileId": {"type": "string", "format": "uuid", "nullable": true, "description": "Perfil de acesso da pessoa. Nulo deixa a pessoa sem perfil."},
           "rules": {"type": "array", "items": {"$ref": "#/components/schemas/DirectoryRule"}},
           "revision": {"type": "integer", "minimum": 0}
         }

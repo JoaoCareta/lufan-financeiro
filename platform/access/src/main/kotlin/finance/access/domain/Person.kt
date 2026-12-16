@@ -19,31 +19,32 @@ private const val PASSWORD_MAX = 128
 fun personId(group: GroupId, requestKey: UUID): UUID = UUID.nameUUIDFromBytes("person:${group.value}:$requestKey".toByteArray())
 
 /**
- * Cadastro de pessoa enviado pela administração. `login` nulo numa edição mantém o login atual. Não é `data class`, para que a
- * senha temporária não saia no `toString`.
+ * Cadastro de pessoa enviado pela administração, sempre inteiro. Só a senha pode faltar, e numa edição isso mantém a atual. Não é
+ * `data class`, para que ela não saia no `toString`.
  */
 class PersonInput(
     val name: String,
-    val login: String? = null,
+    val login: String,
     val administrator: Boolean = false,
     val rules: List<PersonRule> = emptyList(),
     val revision: Int? = null,
     val id: UUID? = null,
     val temporaryPassword: String? = null,
     val profileId: UUID? = null,
-    val email: String? = null,
+    val email: String = "",
 ) {
     val trimmedName get() = Text.clean(name)
-    val trimmedLogin get() = login?.trim().orEmpty()
+    val trimmedLogin get() = login.trim()
 
-    /** Nulo numa edição mantém o e-mail atual; vazio o apaga. */
-    val trimmedEmail get() = email?.let(Text::clean)
+    /** Vazio é a pessoa sem e-mail. */
+    val trimmedEmail get() = Text.clean(email)
 
     fun validate() {
         ensure(temporaryPassword == null || temporaryPassword.length in PASSWORD_MIN..PASSWORD_MAX) {
             "Use de $PASSWORD_MIN a $PASSWORD_MAX caracteres na senha temporária"
         }
-        requirePasswordApartFrom(trimmedLogin, temporaryPassword)
+        // O diretório recusa a senha igual ao login sem dizer o motivo. A caixa não conta: o login é sempre minúsculo.
+        ensure(!trimmedLogin.equals(temporaryPassword, ignoreCase = true)) { "Use uma senha temporária diferente do login" }
         ensure(trimmedName.length in 1..RECORD_NAME_MAX) { "Nome inválido" }
         ensure(trimmedLogin.isEmpty() || Login.valid(trimmedLogin)) {
             "Use no login de ${Login.MIN} a ${Login.MAX} letras minúsculas sem acento, números, ponto, hífen ou sublinhado"
@@ -66,13 +67,6 @@ class PersonInput(
     }
 }
 
-/**
- * O diretório recusa a senha igual ao login sem dizer o motivo; a recusa nasce aqui, com ele. A comparação ignora a caixa,
- * como o login, que é sempre minúsculo.
- */
-fun requirePasswordApartFrom(login: String, password: String?) =
-    ensure(password == null || !password.equals(login, ignoreCase = true)) { "Use uma senha temporária diferente do login" }
-
 data class AdminPerson(
     val id: UUID,
     val name: String,
@@ -87,7 +81,7 @@ data class AdminPerson(
     /** Uma criação repetida com os mesmos dados devolve a pessoa já criada, desde que ela ainda não tenha sido editada. */
     fun replays(input: PersonInput) = revision == 1 && name == input.trimmedName && login == input.trimmedLogin &&
         administrator == input.administrator && rules.toSet() == input.rules.toSet() && profileId == input.profileId &&
-        email == input.trimmedEmail.orEmpty()
+        email == input.trimmedEmail
 }
 
 /** Linha da lista paginada de pessoas; o cadastro com o acesso efetivo vem de `people/{id}`. */
@@ -135,11 +129,10 @@ private fun shown(profile: UUID?) = profile?.toString() ?: "-"
 /** Um dado do cadastro no histórico: a chave, o valor de antes e o de depois. */
 private typealias Field = Triple<String, String, String>
 
-/** Login em branco e e-mail nulo mantêm os atuais. */
 private fun accountFields(prior: AdminPerson, input: PersonInput) = listOf(
     Field("name", prior.name, input.trimmedName),
-    Field("login", prior.login, input.trimmedLogin.ifEmpty { prior.login }),
-    Field("email", prior.email, input.trimmedEmail ?: prior.email),
+    Field("login", prior.login, input.trimmedLogin),
+    Field("email", prior.email, input.trimmedEmail),
 )
 
 /** O perfil vai pelo id (`-` sem perfil), e a tela põe o nome. */

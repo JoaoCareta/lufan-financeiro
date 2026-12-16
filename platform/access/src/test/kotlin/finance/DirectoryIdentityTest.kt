@@ -30,7 +30,7 @@ class DirectoryIdentityTest {
 
     private fun tree(value: Any): JsonNode = json.valueToTree(value)
 
-    private fun provision(email: String? = null) = directory.provision(issuer, fixture.account, fixture.input(email = email))
+    private fun provision(email: String = "") = directory.provision(issuer, fixture.account, fixture.input(email = email))
 
     private inline fun <reified E : DomainError> refusal(noinline request: () -> Unit) = assertThrows<E>(request).message
 

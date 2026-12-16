@@ -31,11 +31,13 @@ class DenialPoolTest @Autowired constructor(private val mvc: MockMvc, private va
         val shared = db.createAccount(company).also { db.join(company, it) }.also { db.join("$company-b", it) }
         val unknown = UUID.randomUUID()
         val administration = "/api/companies/$company/administration"
+        val edit = """{"name":"Outra","login":"login-$shared","email":"","temporaryPassword":null,"administrator":false,""" +
+            """"profileId":null,"rules":[],"revision":1}"""
         val denials = listOf(
             Command(HttpMethod.GET, administration, actor = Demo.token(member)),
             Command(HttpMethod.GET, "/api/me/context", actor = Demo.token(unknown)),
             // Negada com o comando já aberto: a pessoa também é de uma empresa que o gerente não administra.
-            Command(HttpMethod.PUT, "$administration/people/$shared", """{"name":"Outra","revision":1}""", Demo.token(manager)),
+            Command(HttpMethod.PUT, "$administration/people/$shared", edit, Demo.token(manager)),
         )
 
         val rounds = List(ROUNDS) { denials }.flatten()

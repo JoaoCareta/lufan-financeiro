@@ -1,6 +1,8 @@
 package finance
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import finance.harness.RepoFiles
+import finance.portrait.routes
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -9,8 +11,16 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
+import kotlin.reflect.KClass
+import kotlin.reflect.KParameter
+import kotlin.reflect.KType
+import kotlin.reflect.full.findAnnotation
+import kotlin.reflect.full.primaryConstructor
+import kotlin.reflect.full.starProjectedType
 
 /** O `docs/openapi.json`, de onde a tela tira os tipos, descreve as rotas que a API tem. */
 @SpringBootTest
@@ -33,6 +43,38 @@ class ContractTest @Autowired constructor(
         }.toSet()
         assertEquals(expected, actual)
     }
+
+    /**
+     * O corpo que a rota lê tem os campos do contrato, com os mesmos obrigatórios, e cada objeto dentro dele também. O campo que
+     * só a classe conhecesse chegaria sempre vazio, e numa edição o cliente o apagaria sem saber.
+     */
+    @Test fun everyRequestBodyHasTheFieldsOfItsClass() {
+        val bodies = mappings.routes().mapNotNull { route ->
+            val body = route.handler.methodParameters.firstOrNull { it.hasParameterAnnotation(RequestBody::class.java) }
+            body?.let { "${route.method.lowercase()} ${route.path}" to it.parameterType.kotlin.starProjectedType }
+        }.toMap()
+        val forms = contract["paths"].properties().flatMap { (path, operations) ->
+            operations.properties().filter { (_, operation) -> operation.has("requestBody") }
+                .map { (method, operation) -> "$method $path" to operation.at("/requestBody/content/application~1json/schema") }
+        }.toMap()
+        assertEquals(forms.keys, bodies.keys)
+        for ((route, form) in forms) assertSameFields(route, form, bodies.getValue(route))
+    }
+
+    private fun assertSameFields(where: String, schema: JsonNode, type: KType) {
+        val form = schema["\$ref"]?.let { contract.at(it.stringValue().removePrefix("#")) } ?: schema
+        if (form.has("items")) return assertSameFields(where, form["items"], checkNotNull(type.arguments.single().type))
+        val fields = form["properties"] ?: return
+        val parameters = checkNotNull((type.classifier as KClass<*>).primaryConstructor).parameters.associateBy { checkNotNull(it.name) }
+        assertEquals(fields.propertyNames().toSet(), parameters.keys, "$where: os campos do contrato e os de $type")
+        val required = form.path("required").values().map { it.stringValue() }.toSet()
+        assertEquals(required, parameters.filterValues(::required).keys, "$where: os obrigatórios do contrato e os de $type")
+        for ((name, field) in fields.properties()) assertSameFields("$where, $name", field, parameters.getValue(name).type)
+    }
+
+    /** Sem o campo, a leitura do corpo recusa: ele não tem valor padrão nem aceita nulo, ou a anotação o exige. */
+    private fun required(field: KParameter) = !field.isOptional &&
+        (!field.type.isMarkedNullable || field.findAnnotation<JsonProperty>()?.required == true)
 
     /** Estas rotas declaram só as respostas que produzem. */
     @Test fun declaredResponsesAreTheOnesTheRoutesProduce() {
@@ -66,7 +108,8 @@ class ContractTest @Autowired constructor(
             assertTrue(password["writeOnly"].booleanValue(), form)
             assertEquals(listOf(12, 128), listOf("minLength", "maxLength").map { password[it].intValue() }, form)
         }
-        assertFalse(schemas["UpdateDirectoryPerson"]["required"].any { it.stringValue() == "temporaryPassword" })
+        // Na edição ela vai nula para não mudar: todo campo vai.
+        assertTrue(schemas["UpdateDirectoryPerson"]["properties"]["temporaryPassword"]["nullable"].booleanValue())
         assertNull(schemas["DirectoryPerson"]["properties"]["temporaryPassword"])
     }
 }

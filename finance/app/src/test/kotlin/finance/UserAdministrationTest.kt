@@ -194,11 +194,11 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         val maria = createPerson("maria", "rules" to listOf(rule(Permission.PARTIES_OPEN)))
         assertEquals(listOf("parties.open"), actions(maria))
         get(path, maria).answers(403)
-        val edit = mapOf("name" to "Maria", "rules" to listOf(rule(Permission.PARTIES_OPEN)))
-        put("$path/people/$maria", edit + mapOf("administrator" to true, "revision" to 1)).answers(200)
+        fun edit(revision: Int) = personEdit("Maria", "maria", revision, "rules" to listOf(rule(Permission.PARTIES_OPEN)))
+        put("$path/people/$maria", edit(1) + ("administrator" to true)).answers(200)
         get(path, maria).answers(200)
-        put("$path/people/$maria", edit + mapOf("revision" to 1)).answers(409, STALE)
-        put("$path/people/$maria", edit + mapOf("revision" to 2), by = maria).answers(200)
+        put("$path/people/$maria", edit(1)).answers(409, STALE)
+        put("$path/people/$maria", edit(2), by = maria).answers(200)
         get(path, maria).answers(403)
         assertEquals(listOf("parties.open"), actions(maria))
 
@@ -229,7 +229,8 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
 
     @Test fun profilesGrantWhatTheyHoldAndFollowEveryEdit(events: ApplicationEvents) {
         val profile = UUID.randomUUID()
-        fun form(name: String, vararg rights: Permission) = mapOf("id" to profile, "name" to name, "rights" to rights.map { it.key })
+        fun form(name: String, vararg rights: Permission) =
+            mapOf("id" to profile, "name" to name, "description" to "Só leitura", "rights" to rights.map { it.key })
         // O reenvio do mesmo pedido devolve o perfil; o mesmo id com outro conteúdo é um cadastro alterado.
         repeat(2) { post("$path/profiles", form("Consulta", Permission.PARTIES_OPEN)).answers(200) }
         post("$path/profiles", form("Outro", Permission.PARTIES_OPEN)).answers(409, STALE)
@@ -242,8 +243,8 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         val maria = createPerson("maria", "profileId" to profile)
         assertEquals(listOf("parties.open"), actions(maria))
         get(path).andExpect { jsonPath("$.profiles[0].members") { value(1) } }
-        val wider = form("Consulta", Permission.PARTIES_OPEN, Permission.PARTIES_CONTACTS)
-        put("$path/profiles/$profile", wider + mapOf("revision" to 1)).answers(200)
+        val wider = form("Consulta", Permission.PARTIES_OPEN, Permission.PARTIES_CONTACTS) - "id" + ("description" to "Com contatos")
+        assertEquals("Com contatos", put("$path/profiles/$profile", wider + mapOf("revision" to 1)).body()["description"].stringValue())
         put("$path/profiles/$profile", wider + mapOf("revision" to 1)).answers(409, STALE)
         assertEquals(listOf("parties.open", "parties.data.contacts"), actions(maria))
 
@@ -257,8 +258,10 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
 
         put("$path/profiles/$profile", wider + mapOf("revision" to 2)).answers(404, "Perfil não encontrado.")
         delete("$path/profiles/$profile?revision=2").answers(404, "Perfil não encontrado.")
-        val edit = mapOf("name" to "Maria", "profileId" to profile, "revision" to revision(maria))
-        put("$path/people/$maria", edit).answers(404, "Perfil não encontrado.")
+        put(
+            "$path/people/$maria",
+            personEdit("Maria", "maria", revision(maria), "profileId" to profile),
+        ).answers(404, "Perfil não encontrado.")
     }
 
     @Test fun rulesOfThePersonWinOverTheProfile() {
@@ -267,7 +270,7 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         post("$path/profiles", mapOf("id" to profile, "name" to "Cadastro", "rights" to rights)).answers(200)
         val maria = createPerson("maria", "profileId" to profile)
         fun edit(vararg rules: Map<String, String>) =
-            put("$path/people/$maria", mapOf("name" to "Maria", "profileId" to profile, "rules" to rules, "revision" to revision(maria)))
+            put("$path/people/$maria", personEdit("Maria", "maria", revision(maria), "profileId" to profile, "rules" to rules))
         edit(rule(Permission.PARTIES_CONTACTS, "deny")).answers(200)
         assertEquals(listOf("parties.open"), actions(maria))
         edit(rule(Permission.PARTIES_WRITE)).answers(200)
@@ -318,9 +321,9 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         }
         post("$path/people", person(UUID.randomUUID(), "maria")).answers(409, "Login já cadastrado.")
         val id = first["id"].stringValue()
-        put("$path/people/$id", mapOf("name" to "Maria", "revision" to 1)).answers(200)
+        put("$path/people/$id", personEdit("Maria", "maria", 1)).answers(200)
         post("$path/people", person(key, "maria")).answers(409, STALE)
-        put("$path/people/${UUID.randomUUID()}", mapOf("name" to "Maria", "revision" to 1)).answers(404, "Pessoa não encontrada.")
+        put("$path/people/${UUID.randomUUID()}", personEdit("Maria", "maria", 1)).answers(404, "Pessoa não encontrada.")
         assertEquals(listOf("cria maria"), directory.calls)
     }
 
@@ -348,12 +351,12 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
 
     @Test fun nameLoginPasswordAndEmailGoToTheDirectoryOnlyWhenTheyChange() {
         val maria = createPerson("maria", "email" to " maria@empresa.example ")
-        fun edit(vararg changes: Pair<String, Any?>) =
-            put("$path/people/$maria", mapOf<String, Any?>("name" to "Maria", "revision" to revision(maria)) + changes).body()
-        assertEquals("maria@empresa.example", edit()["email"].stringValue())
-        assertEquals("maria.silva", edit("name" to "Maria Silva", "login" to "maria.silva")["login"].stringValue())
-        edit("name" to "Maria Silva", "temporaryPassword" to "outra-temporaria-123")
-        assertEquals("", edit("name" to "Maria Silva", "email" to "")["email"].stringValue())
+        fun edit(name: String, login: String, vararg changes: Pair<String, Any?>) =
+            put("$path/people/$maria", personEdit(name, login, revision(maria), "email" to "maria@empresa.example", *changes)).body()
+        assertEquals("maria@empresa.example", edit("Maria", "maria")["email"].stringValue())
+        assertEquals("maria.silva", edit("Maria Silva", "maria.silva")["login"].stringValue())
+        edit("Maria Silva", "maria.silva", "temporaryPassword" to "outra-temporaria-123")
+        assertEquals("", edit("Maria Silva", "maria.silva", "email" to "")["email"].stringValue())
         assertEquals(
             listOf(
                 "cria maria maria@empresa.example",
@@ -373,7 +376,7 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         val other = createPerson("outra", "administrator" to true)
         directory.calls.clear()
         fun edit(by: UUID, vararg changes: Pair<String, Any?>) =
-            put("$path/people/$other", mapOf("name" to "Maria", "administrator" to true, "revision" to revision(other)) + changes, by)
+            put("$path/people/$other", personEdit("Maria", "outra", revision(other), "administrator" to true, *changes), by)
         for ((change, refused) in mapOf(
             ("temporaryPassword" to "nova-temporaria-123") to "redefine a senha",
             ("login" to "tomada") to "altera o login",
@@ -392,7 +395,7 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
     /** Sem administrador, ninguém mais mudaria os acessos da empresa. */
     @Test fun theLastAdministratorNeitherLeavesNorDropsTheRole() {
         val alone = "A empresa precisa de ao menos um administrador."
-        fun drop() = put("$path/people/$admin", mapOf("name" to "Administração", "revision" to revision(admin)))
+        fun drop() = put("$path/people/$admin", personEdit("Administração", "login-$admin", revision(admin)))
         drop().answers(409, alone)
         delete("$path/people/$admin?revision=1").answers(409, alone)
         get(path).answers(200)
@@ -411,8 +414,7 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         val maria = createPerson("maria")
         db.join(second, maria)
         directory.calls.clear()
-        fun edit(vararg changes: Pair<String, Any?>) =
-            put("$path/people/$maria", mapOf<String, Any?>("name" to "Maria", "revision" to revision(maria)) + changes)
+        fun edit(vararg changes: Pair<String, Any?>) = put("$path/people/$maria", personEdit("Maria", "maria", revision(maria), *changes))
         for (change in listOf("name" to "Outra", "login" to "outra", "email" to "outra@empresa.example", "temporaryPassword" to PASSWORD)) {
             edit(change).answers(403)
         }
@@ -425,7 +427,7 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         db.join(second, admin, administrator = true)
         edit("name" to "Maria Silva").answers(200)
         val elsewhere = "/api/companies/$second/administration/people/$maria"
-        put(elsewhere, mapOf("name" to "Maria", "revision" to 1)).answers(409, STALE)
+        put(elsewhere, personEdit("Maria", "maria", 1)).answers(409, STALE)
         get(elsewhere).andExpect {
             jsonPath("$.name") { value("Maria Silva") }
             jsonPath("$.revision") { value(2) }
@@ -436,7 +438,8 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun aRefusalOfTheDirectoryUndoesTheWholeCommand() {
         // Este teste grava de verdade: o login precisa ser só dele.
-        val maria = createPerson("recusa-${admin.toString().take(8)}")
+        val login = "recusa-${admin.toString().take(8)}"
+        val maria = createPerson(login)
         fun stored() = db.queryForMap(
             """select a.name,p.administrator,p.revision,a.removed_at,(select count(*) from access_audit h where h.company_id=p.company_id)
                 from account a join user_policy p on p.account_id=a.id where a.id=?""",
@@ -444,7 +447,7 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         )
         val before = stored()
         directory.refusal = DomainError.Invalid("Cadastro recusado pelo diretório")
-        val edit = mapOf("name" to "Outra", "administrator" to true, "revision" to 1, "temporaryPassword" to "recusada-local-123")
+        val edit = personEdit("Outra", login, 1, "administrator" to true, "temporaryPassword" to "recusada-local-123")
         put("$path/people/$maria", edit).answers(400, "Cadastro recusado pelo diretório.")
         delete("$path/people/$maria?revision=1").answers(400)
         post("$path/people", person(UUID.randomUUID(), "joana")).answers(400)

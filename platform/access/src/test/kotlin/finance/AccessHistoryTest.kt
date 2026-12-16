@@ -70,9 +70,9 @@ class AccessHistoryTest {
                 AccessChange(AuditAction.ADMIN_REVOKE),
                 AccessChange(AuditAction.ACCOUNT_UPDATE, "profile=${uuid(3)} → -;administrator=true → false"),
             ),
-            personHistory(prior, PersonInput("Ana", rules = listOf(open), temporaryPassword = "x".repeat(12))),
+            personHistory(prior, PersonInput("Ana", "ana", rules = listOf(open), temporaryPassword = "x".repeat(12))),
         )
-        assertEquals(listOf(AccessChange(AuditAction.ACCOUNT_UPDATE)), personHistory(person("Ana", "ana"), PersonInput("Ana")))
+        assertEquals(listOf(AccessChange(AuditAction.ACCOUNT_UPDATE)), personHistory(person("Ana", "ana"), PersonInput("Ana", "ana")))
     }
 
     /** O histórico grava só o que mudou no cadastro, com o `%` e o `;` do texto codificados. */
@@ -83,18 +83,18 @@ class AccessHistoryTest {
             "login=julia → julia.costa;email= → julia.costa@x.example;profile=- → ${uuid(4)};administrator=false → true",
             edit(prior, promoted),
         )
-        assertEquals("name=Júlia → Júlia %3B Costa 100%25", edit(prior, PersonInput(" Júlia ; Costa 100% ", email = "")))
-        assertEquals("profile=${uuid(4)} → -", edit(prior.copy(profileId = uuid(4)), PersonInput("Júlia")))
-        // Login em branco e e-mail nulo mantêm os atuais: o cadastro não mudou.
-        assertEquals("", edit(prior.copy(email = "j@x.example"), PersonInput("Júlia", "")))
+        assertEquals("name=Júlia → Júlia %3B Costa 100%25", edit(prior, PersonInput(" Júlia ; Costa 100% ", "julia")))
+        assertEquals("profile=${uuid(4)} → -", edit(prior.copy(profileId = uuid(4)), PersonInput("Júlia", "julia")))
+        assertEquals("email=j@x.example → ", edit(prior.copy(email = "j@x.example"), PersonInput("Júlia", "julia")))
+        assertEquals("", edit(prior, PersonInput("Júlia", "julia")))
     }
 
     /** As outras empresas da pessoa gravam só o que é da conta: o perfil, as regras e o papel são de uma empresa. */
     @Test fun theOtherCompaniesRecordOnlyWhatBelongsToTheAccount() {
-        val access = PersonInput("Júlia", administrator = true, profileId = uuid(4), rules = listOf(open))
+        val access = PersonInput("Júlia", "julia", administrator = true, profileId = uuid(4), rules = listOf(open))
         assertEquals(emptyList<AccessChange>(), identityHistory(person(), access))
         val reset = AccessChange(AuditAction.ACCOUNT_PASSWORD_RESET)
-        assertEquals(listOf(reset), identityHistory(person(), PersonInput("Júlia", temporaryPassword = "x".repeat(12))))
+        assertEquals(listOf(reset), identityHistory(person(), PersonInput("Júlia", "julia", temporaryPassword = "x".repeat(12))))
         val renamed = AccessChange(AuditAction.ACCOUNT_UPDATE, "name=Júlia → Ana;login=julia → ana;email= → ana@x.example")
         val everything = PersonInput("Ana", "ana", true, profileId = uuid(4), temporaryPassword = "x".repeat(12), email = "ana@x.example")
         assertEquals(listOf(reset, renamed), identityHistory(person(), everything))

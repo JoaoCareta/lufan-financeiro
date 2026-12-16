@@ -64,7 +64,9 @@ class DenialConnectionsTest {
         assertDenied(Actor(access.issuer, "ninguem"), "context.read login", "GET", "/api/me/context")
         // O gerente passa pela rota, que é da matriz, e é negado na filial com o comando já aberto.
         access.person(ana, "ana", listOf(access.matriz, access.filial))
-        assertDenied(manager, "admin.open filial", "PUT", "$people/$ana", """{"name":"Bia","revision":1}""")
+        val edit = """{"name":"Bia","login":"ana","email":"","temporaryPassword":null,"administrator":false,"profileId":null,""" +
+            """"rules":[],"revision":1}"""
+        assertDenied(manager, "admin.open filial", "PUT", "$people/$ana", edit)
         assertDenied(manager, "admin.open filial", "DELETE", "$people/$ana?revision=1")
     }
 

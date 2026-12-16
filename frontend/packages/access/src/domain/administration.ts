@@ -11,10 +11,9 @@ export type Person = Schemas["DirectoryPerson"];
 export type PersonEntry = Schemas["PersonEntry"];
 export type Profile = Schemas["DirectoryProfile"];
 export type Directory = Schemas["DirectoryView"];
-export type PersonInput = Pick<Person, "name" | "login" | "email" | "administrator" | "profileId" | "rules"> & {
-  temporaryPassword?: string;
-};
-export type ProfileInput = Pick<Profile, "name" | "description" | "rights">;
+/** O cadastro inteiro, como a edição o exige: o campo que o contrato ganhar falta no editor até alguém o pôr lá. */
+export type PersonInput = Omit<Schemas["UpdateDirectoryPerson"], "revision">;
+export type ProfileInput = Omit<Schemas["UpdateDirectoryProfile"], "revision">;
 export type DirectoryKind = "people" | "profiles";
 export type Screen =
   | "people"

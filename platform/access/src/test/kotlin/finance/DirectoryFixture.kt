@@ -57,11 +57,16 @@ class DirectoryFixture : AutoCloseable {
 
     fun directory(settings: DirectorySettings = settings()) = KeycloakDirectory(JsonMapper.builder().build(), settings, tenants)
 
-    fun input(login: String? = "maria", name: String = "Maria", password: String? = "Temporaria-4567", email: String? = null) =
+    fun input(login: String = "maria", name: String = "Maria", password: String? = "Temporaria-4567", email: String = "") =
         PersonInput(name, login, temporaryPassword = password, email = email)
 
-    /** A edição de Maria pela administração, com só o que muda. */
-    fun change(login: String? = null, name: String = "Maria", password: String? = null, email: String? = null): IdentityChange {
+    /** A edição de Maria pela administração, inteira, com só o que muda. */
+    fun change(
+        login: String = "maria",
+        name: String = "Maria",
+        password: String? = null,
+        email: String = "antigo@x.example",
+    ): IdentityChange {
         val prior = AdminPerson(account, "Maria", "maria", false, 1, emptyList(), emptyList(), email = "antigo@x.example")
         return IdentityChange(prior, input(login, name, password, email))
     }
