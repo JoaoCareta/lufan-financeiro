@@ -1,4 +1,4 @@
-# 0010: cada módulo do banco tem as próprias migrações, só para a frente
+# 0010: Cada módulo do banco tem as próprias migrações e o próprio histórico, só para a frente
 
 Data: 15/12/2026. Situação: aceita.
 
@@ -26,4 +26,4 @@ A API usa uma conta que só lê e grava dados; as migrações usam a dona do esq
 - Diante de um banco com tabelas que não reconhece, a API recusa subir.
 - Não há volta automática: desfazer é escrever outra migração.
 
-Quem mantém: `MigrationLayoutTest`, `TableOwnershipTest.eachModuleCreatesOnlyItsOwnTables`, `MigrationsTest` e o ensaio `scripts/upgrade.ps1`, que sobe esta revisão sobre o banco da `master` e compara o resultado com uma instalação do zero.
+Quem mantém: `MigrationLayoutTest`, `TableOwnershipTest.eachModuleCreatesOnlyItsOwnTables`, `MigrationsTest` e o ensaio `scripts/upgrade.ps1`, que sobe esta revisão sobre o banco da `master` e compara o resultado com uma instalação do zero. Enquanto a `master` não tem migrações, o ensaio parte desta própria revisão e não prova uma atualização entre versões.

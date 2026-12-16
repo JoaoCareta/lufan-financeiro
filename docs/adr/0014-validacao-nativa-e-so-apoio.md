@@ -1,4 +1,4 @@
-# 0014: a validação do navegador é só apoio; a frase da recusa é da tela
+# 0014: A validação do navegador é só apoio: a frase da recusa é da tela
 
 Data: 15/12/2026. Situação: aceita.
 

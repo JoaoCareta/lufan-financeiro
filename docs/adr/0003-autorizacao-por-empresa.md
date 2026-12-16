@@ -1,10 +1,10 @@
-# 0003: o acesso vale por empresa, e a rota que não se declara é negada
+# 0003: O acesso vale por empresa: administrador, regra pessoal e perfil, e a rota que não se declara é negada
 
 Data: 15/12/2026. Situação: aceita.
 
 ## Contexto
 
-Uma pessoa pode trabalhar em várias empresas do mesmo grupo, com papéis diferentes em cada uma. O CPF, o CNPJ e os contatos de um parceiro não podem aparecer para todo mundo que consulta a lista. E uma rota nova, escrita às pressas, não pode nascer aberta.
+Uma pessoa pode trabalhar em várias empresas do mesmo grupo, que é o conjunto de empresas de um cliente, com papéis diferentes em cada uma. O CPF, o CNPJ e os contatos de um parceiro não podem aparecer para todo mundo que consulta a lista. E uma rota nova, escrita às pressas, não pode nascer aberta.
 
 ## Decisão
 

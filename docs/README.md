@@ -11,7 +11,7 @@ O Lufan Financeiro cuida de contas a pagar e a receber, tesouraria, resultado e 
 
 ## Como rodar
 
-Você precisa de Git, Docker, JDK 25, Node.js 24, Python 3 e PowerShell 7. As versões exatas estão no [catálogo](versoes.md).
+Você precisa de Git, Docker com o Compose, JDK 25, Node.js 24, Python 3.10 ou mais novo e PowerShell 7. As bibliotecas e as imagens têm a versão exata no [catálogo](versoes.md), e o `setup.ps1` e o `up.ps1` as baixam.
 
 ```powershell
 ./scripts/setup.ps1   # uma vez: baixa as dependências e liga a verificação que roda antes de cada push
@@ -19,7 +19,7 @@ Você precisa de Git, Docker, JDK 25, Node.js 24, Python 3 e PowerShell 7. As ve
 ./scripts/down.ps1    # desliga; com -Volumes, apaga também o banco e os logins locais
 ```
 
-A página abre em <http://localhost:18090>. As contas de demonstração e a senha delas estão em `infra/realm.json`, e só valem no ambiente local: `administrador` alcança tudo, `cadastro` e `consulta` têm menos acesso, e `sem-concessao` não tem nenhum.
+A página abre em <http://localhost:18090>. As contas de demonstração e a senha delas estão em `infra/realm.json`, o arquivo que monta o servidor de login local (Keycloak), e só valem no ambiente local: `administrador` alcança tudo, `cadastro` e `consulta` têm menos acesso, e `sem-concessao` não tem nenhum.
 
 ## Como verificar
 
@@ -30,7 +30,11 @@ A página abre em <http://localhost:18090>. As contas de demonstração e a senh
 ./scripts/verify.ps1                      # tudo o que o CI exige, menos o Sonar
 ```
 
-O Fast roda sozinho antes de cada push. Quando uma mudança altera de propósito uma rota, uma permissão ou uma resposta, `./scripts/verify.ps1 -Stage Portraits -Update` grava os retratos novos, e a diferença é revista no PR.
+O Fast roda sozinho antes de cada push.
+
+Um **retrato** é um arquivo versionado com o que o sistema faz hoje: as rotas, as permissões e as respostas. Um teste o compara com o sistema no ar, e qualquer diferença reprova. Quando a mudança é de propósito, `./scripts/verify.ps1 -Stage Portraits -Update` grava o retrato novo, e a diferença é revista no PR.
+
+O [mapa de comportamento](comportamento/README.md) é conferido com os resultados de uma verificação completa: rode `./scripts/verify.ps1` e, em seguida, `python scripts/behavior_map.py`.
 
 ## Onde está cada coisa
 

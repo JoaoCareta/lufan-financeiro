@@ -1,4 +1,4 @@
-# 0001: a consulta sai por SQL direto; o comando passa pelo domínio
+# 0001: A consulta sai por SQL direto para o tipo da resposta; o comando passa pelo domínio
 
 Data: 15/12/2026. Situação: aceita.
 

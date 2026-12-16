@@ -1,4 +1,4 @@
-# 0011: um módulo do Gradle e um pacote do npm por contexto
+# 0011: Um módulo do Gradle e um pacote do npm por contexto; os outros só veem o `-api`
 
 Data: 15/12/2026. Situação: aceita.
 

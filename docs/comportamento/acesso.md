@@ -51,7 +51,7 @@ A permissão é concedida por empresa, num perfil ou numa regra da pessoa. Ela s
 
 | Módulo | Ações | Campos protegidos | O que abre | Exige | Prova |
 |---|---|---|---|---|---|
-| Parceiros | `parties.open` | nenhum | Consultar | nenhuma | `PermissionRulesTest#theCatalogNamesEveryPermissionOnce()` |
+| Parceiros | `parties.open` | nenhum | Consultar | nenhuma | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
 | Parceiros | `parties.write` | nenhum | Cadastrar e alterar | a consulta e os documentos e contatos | `AuthorityTest#writingNeedsTheConsultationAndTheContacts()` |
 | Parceiros | nenhuma | `parties.data.contacts` | Documentos e contatos: CPF ou CNPJ, e-mail, telefone e endereço | a consulta | `AuthorityTest#theContactsFieldDoesNotShowWithoutTheConsultation()` |
 | Permissões | `admin.open` | nenhum | Administrar usuários. Só o papel de administrador a dá; perfil e regra pessoal não | o papel de administrador | `AuthorityTest#nobodyElseReachesTheAdministrationNotEvenByAPersonalRule()` `user-administration.test.tsx › administrar usuários não é permissão de perfil nem de pessoa` |
@@ -143,5 +143,5 @@ O `TableOwnershipTest` confere o dono de cada tabela e o `AccessSchemaTest`, as 
 
 ## Integrações e configuração
 
-- **Keycloak.** Cada cliente tem um realm. A página entra pelo cliente `financeiro-web`, e a API aceita só token emitido para `financeiro-api`. Para criar, alterar e desligar logins, a API usa o cliente de serviço `financeiro-directory`; o segredo de cada realm é um arquivo `<realm>.secret`, na pasta de `FINANCE_DIRECTORY_SECRETS`, e o endereço vem de `FINANCE_DIRECTORY_BASE`.
-- **Para os outros contextos**, o `access-api` publica: `Authorizer` e `RequiresAction` (conferir a permissão), `OperationAudit` (gravar no histórico), `CompanyLock` (travar a empresa no comando) e `CompanyDirectory` (o dia de hoje no fuso da empresa). O `PortContractTest` prova cada um.
+- **Keycloak**, o servidor de login. Cada cliente tem nele um **realm**: uma área com as próprias contas, senhas e chaves. A página se apresenta a ele como `financeiro-web`, e a API aceita só token emitido para `financeiro-api`. Para criar, alterar e desligar logins, a API se apresenta como `financeiro-directory`; o segredo de cada realm é um arquivo `<realm>.secret`, na pasta de `FINANCE_DIRECTORY_SECRETS`, e o endereço vem de `FINANCE_DIRECTORY_BASE`.
+- **Para os outros contextos**, o `access-api` publica: `Authorizer` e `RequiresAction` (conferir a permissão), `OperationAudit` (gravar no histórico), `CompanyLock` (travar a empresa no comando) e `CompanyDirectory` (o dia de hoje no fuso da empresa). O `PortContractTest` prova as interfaces; o `AccessRoutesTest`, que a rota com `RequiresAction` entrega a permissão conferida ou responde 403.

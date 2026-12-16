@@ -1,4 +1,4 @@
-# 0008: cada cliente entra pelo próprio emissor de login
+# 0008: Cada cliente entra pelo próprio emissor, e a tela pergunta à API onde fica o login
 
 Data: 15/12/2026. Situação: aceita.
 
@@ -8,9 +8,9 @@ A mesma instalação atende clientes diferentes, que não podem se enxergar. Sus
 
 ## Decisão
 
-- Cliente é um grupo de empresas com uma linha na tabela `tenant`: o emissor, o endereço das chaves, o realm do Keycloak e o endereço web dele. Nenhum cliente fica em arquivo de configuração.
+- Cliente é um grupo de empresas com uma linha na tabela `tenant`: o emissor, que é quem assina os tokens dele, o endereço das chaves, o realm e o endereço web. O login é do Keycloak, um servidor à parte, e o **realm** é a área de um cliente nele, com as próprias contas, senhas e chaves. Nenhum cliente fica em arquivo de configuração.
 - A API aceita só tokens de emissores de clientes ativos, para a audiência `financeiro-api`, e consulta o emissor a cada pedido. Uma conta só vale com o emissor do grupo dela.
-- Antes do login, a tela pergunta `GET /api/tenant`: a resposta traz o nome do cliente, o realm e o `authUrl`, que é o emissor sem o realm. A tela usa esse endereço, e nunca supõe que o login está no dela.
+- Antes do login, a tela pergunta `GET /api/tenant`: a resposta traz o nome do cliente, o realm, o `authUrl`, que é o emissor sem o realm, e o `clientId`, o nome com que a tela se apresenta ao login (`financeiro-web`). A tela usa esse endereço, e nunca supõe que o login está no dela.
 - Um endereço desconhecido responde "Empresa não encontrada", sem dizer quais existem. Na instalação com um cliente só, qualquer endereço leva a ele.
 - O segredo com que a API administra os logins é um arquivo por realm (`<realm>.secret`).
 

@@ -31,7 +31,7 @@ Uma decisão nova entra no mesmo PR que a aplica. Uma decisão revista ganha um 
 ## Formato
 
 ```markdown
-# NNNN: a decisão, numa frase no presente
+# NNNN: a decisão, numa frase no presente, igual à da tabela acima
 
 Data: dd/mm/aaaa. Situação: aceita | substituída pelo NNNN.
 

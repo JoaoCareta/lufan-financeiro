@@ -1,4 +1,4 @@
-# 0017: lançamento só aceita inclusão, e o vencido é calculado
+# 0017: Lançamento só aceita inclusão, e o vencido é calculado
 
 Data: 15/12/2026. Situação: aceita.
 

@@ -1,4 +1,4 @@
-# 0002: a interface que um contexto pede fica na `api` de quem pede
+# 0002: A interface que um contexto pede a outro fica na `api` de quem pede
 
 Data: 15/12/2026. Situação: aceita.
 
@@ -8,10 +8,10 @@ Dois contextos às vezes precisam um do outro. Se cada um importar a `api` do ou
 
 ## Decisão
 
-Há dois tipos de interface entre módulos:
+Uma interface entre módulos se chama **porta**: quem a declara diz o que precisa ou oferece, e quem a implementa fica escondido. Há dois tipos:
 
 - **O dono oferece.** Quem tem o dado publica a interface na própria `api` e a implementa. O Acesso publica assim `Authorizer`, `CompanyDirectory`, `CompanyLock` e `OperationAudit`.
-- **O consumidor pede.** Quando o dono do dado já depende do consumidor, é o consumidor que declara a interface, e o dono a implementa. A dependência continua apontando para um lado só. A plataforma já trabalha assim: `platform/web` declara `TrustedIssuers` (quais emissores de login valem) e `DirectoryStatus` (se o diretório está configurado), e o Acesso implementa as duas.
+- **O consumidor pede** (em inglês, SPI). Quando o dono do dado já depende do consumidor, é o consumidor que declara a interface, e o dono a implementa. A dependência continua apontando para um lado só. A plataforma já trabalha assim: `platform/web` declara `TrustedIssuers` (quais emissores de login valem) e `DirectoryStatus` (se o diretório está configurado), e o Acesso implementa as duas.
 
 A interface pedida usa só tipos do consumidor e do kernel, e a documentação dela diz o que quem implementa precisa responder.
 

@@ -1,4 +1,4 @@
-# 0004: `CompanyId`, `GroupId` e `Actor` em todas as assinaturas
+# 0004: `CompanyId`, `GroupId` e `Actor` em todas as assinaturas; texto só na borda
 
 Data: 15/12/2026. Situação: aceita.
 

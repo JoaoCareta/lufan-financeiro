@@ -1,4 +1,4 @@
-# 0016: a base técnica foi copiada uma vez e segue sozinha
+# 0016: A base técnica foi copiada uma vez e segue sozinha
 
 Data: 15/12/2026. Situação: aceita.
 

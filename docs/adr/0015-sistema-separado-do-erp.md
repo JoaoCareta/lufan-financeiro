@@ -1,4 +1,4 @@
-# 0015: o Financeiro é um sistema separado do ERP
+# 0015: O Financeiro é um sistema separado do ERP, com repositório, banco e endereço próprios
 
 Data: 15/12/2026. Situação: aceita.
 

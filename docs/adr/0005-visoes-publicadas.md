@@ -1,4 +1,4 @@
-# 0005: uma visão do banco lê outro contexto só por visões publicadas
+# 0005: Uma visão do banco lê outro contexto só pelas visões que ele publica
 
 Data: 15/12/2026. Situação: aceita.
 

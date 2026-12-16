@@ -1,4 +1,4 @@
-# 0006: o domínio mata ao menos 90% dos mutantes
+# 0006: O domínio mata ao menos 90% dos mutantes, em cada módulo
 
 Data: 15/12/2026. Situação: aceita.
 
@@ -12,7 +12,7 @@ A cobertura diz que um teste passou por uma linha, não que ele perceberia uma m
 - O alvo é onde moram as regras: `finance.*.domain` e `finance.shared.kernel` no back-end; `src/domain` de cada pacote e os arquivos sem tela do `app` no front.
 - Cada módulo e cada pacote passa do piso sozinho, só com os testes rápidos: os que não sobem o Spring, com a marca `@Tag("unit")`, e os do Vitest.
 - Uma exclusão só: a conferência de nulo que o compilador Kotlin insere em valor vindo do Java. Ninguém a escreve e nenhum teste a enxerga. O filtro (`tools/mutation-filter`) tira essa instrução e mantém as outras alterações da mesma linha.
-- Os dados que o domínio devolve também têm retrato: o `DomainJsonContractTest` compara o JSON de cada classe com o arquivo versionado.
+- Os dados que o domínio devolve também têm retrato ([0012](0012-harness-confere-o-comportamento.md)): o `DomainJsonContractTest` compara o JSON de cada classe com o arquivo versionado.
 
 ## Consequências
 

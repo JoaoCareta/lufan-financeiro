@@ -1,4 +1,4 @@
-# 0013: todo decimal digitado tem no máximo duas casas
+# 0013: Todo decimal digitado tem no máximo duas casas, na tela e na API
 
 Data: 15/12/2026. Situação: aceita.
 

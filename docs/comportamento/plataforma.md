@@ -8,9 +8,9 @@ A plataforma não tem tela própria. Estas são as peças que toda tela usa.
 
 | Tela | Ação | Rota | Permissão | Prova |
 |---|---|---|---|---|
-| Formulário de lançamento | Saber o que corrigir: a frase diz o campo, que fica marcado e recebe o foco | a da tela | a da tela | `entry-form.test.tsx › o campo barrado pelo navegador sai como frase da tela, marcado e com o foco, até mudar` `entry-form.test.tsx › o texto longo demais é recusado pela tela, sem ser cortado nem enviado` |
-| Formulário de lançamento | Reenviar quando a resposta não chega, sem gravar duas vezes | a da tela | a da tela | `entry-form.test.tsx › sem resposta, os campos ficam travados e o reenvio leva a mesma chave e os mesmos valores` |
-| Formulário de lançamento | Ver a confirmação mesmo quando o formulário sai da tela | a da tela | a da tela | `entry-form.test.tsx › a área guarda a confirmação quando a última ação tira o formulário da tela` |
+| Formulário | Saber o que corrigir: a frase diz o campo, que fica marcado e recebe o foco | a da tela | a da tela | `entry-form.test.tsx › o campo barrado pelo navegador sai como frase da tela, marcado e com o foco, até mudar` `entry-form.test.tsx › o texto longo demais é recusado pela tela, sem ser cortado nem enviado` |
+| Formulário | Reenviar quando a resposta não chega, sem gravar duas vezes | a da tela | a da tela | `entry-form.test.tsx › sem resposta, os campos ficam travados e o reenvio leva a mesma chave e os mesmos valores` |
+| Formulário | Ver a confirmação mesmo quando o formulário sai da tela | a da tela | a da tela | `entry-form.test.tsx › a área guarda a confirmação quando a última ação tira o formulário da tela` |
 | Campo de valor | Digitar em português: vírgula nos centavos, ponto só no milhar | sem rota | a da tela | `shared.test.tsx › decimal > lê o que se digita em português: vírgula nos centavos, ponto só no milhar` `shared.test.tsx › decimal > recusa o ambíguo e o malformado, sem adivinhar` |
 | Lista | Filtrar e paginar sem a tabela sumir entre uma resposta e outra | a da tela | a da tela | `shared.test.tsx › leituras > o filtro novo volta à primeira página e mantém a última na tela até a resposta` |
 | Endereço da página | Voltar, avançar e abrir um endereço guardado; o desconhecido abre a primeira tela liberada | sem rota | a da tela | `shared.test.tsx › rotas na URL > a mesma rota não repete a entrada no histórico, e o Voltar restaura a anterior` `navigation.test.ts › o endereço antigo /login abre a primeira tela liberada` |
@@ -20,7 +20,7 @@ A plataforma não tem tela própria. Estas são as peças que toda tela usa.
 | Rota | Autorização | O que faz | Prova |
 |---|---|---|---|
 | `GET /api/ready` | pública | Diz só se a API está pronta: 200 com todas as migrações aplicadas e o diretório de pessoas configurado, 503 sem isso | `ReadinessTest#readyOnlyWithMigrationsAndDirectory()` `ReadinessTest#notReadyWithoutAppliedMigrationsOrDirectory()` `ReadinessTest#notReadyWithAFailedMigration()` `ReadinessTest#notReadyWhileAnyModuleLacksMigrations()` |
-| `GET /api/ready/detail` | quem entrou | Diz quantas migrações foram aplicadas e se o diretório está configurado | `ReadinessTest#readyOnlyWithMigrationsAndDirectory()` |
+| `GET /api/ready/detail` | quem entrou | Diz quantas migrações foram aplicadas e se o diretório está configurado; sem login, 401 | `ReadinessTest#readyOnlyWithMigrationsAndDirectory()` `ResponseContractTest#theOpenRoutesMatchTheirSchemas()` |
 | `* /error` | interna do Spring | Responde ao erro que nenhuma rota tratou | `SystemPortraitTest#systemMatchesTheRecordedPortrait()` |
 
 ## Regras de negócio
@@ -70,7 +70,7 @@ A plataforma não tem tela própria. Estas são as peças que toda tela usa.
 | Regra | Recusa | Prova |
 |---|---|---|
 | As migrações rodam na subida, módulo a módulo, a plataforma primeiro; ela recusa um banco que não conhece ([ADR 0010](../adr/0010-migracoes-por-modulo.md)) | a API não sobe | `MigrationsTest#platformFirstAndOnlyItRefusesAnUnknownDatabase()` `ApplicationTest#theMainFunctionStartsAReadyApplication()` |
-| O banco da versão anterior sobe para esta sem perder registro | a verificação reprova | `RecentUpgradeTest#migratesTheRecentInstallationToTheCurrentSchema()` `RecentUpgradeTest#keepsEveryRecordOfTheRecentInstallation()` |
+| O banco da versão anterior, a da `master`, sobe para esta sem perder registro. Enquanto a `master` não tem migrações, o ensaio parte desta própria revisão e não prova uma atualização entre versões. | a verificação reprova | `RecentUpgradeTest#migratesTheRecentInstallationToTheCurrentSchema()` `RecentUpgradeTest#keepsEveryRecordOfTheRecentInstallation()` |
 | O banco criado com outra ordenação de texto fica igual ao nosso | nenhuma | `ServerCollationTest#migratesADatabaseCreatedWithTheServerDefaultCollation()` |
 | Os dados de demonstração só entram quando pedidos | a API não sobe se a demonstração vier sem o login dela | `FinanceSchemaTest#demoOnlyWhenEnabled()` `FinanceSchemaTest#demoWithoutItsLoginDoesNotStart()` |
 | A conta que a API usa no banco não muda o esquema nem apaga os gatilhos | o banco recusa | `AuditTrailTest#theApiAccountCannotChangeTheSchemaOrDropTheGuards()` |

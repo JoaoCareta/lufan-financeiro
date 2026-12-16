@@ -1,4 +1,4 @@
-# 0018: a negativa de acesso é gravada na borda da rota, e um pedido usa uma conexão por vez
+# 0018: A negativa de acesso é gravada na borda da rota: um pedido usa uma conexão por vez
 
 Data: 16/12/2026. Situação: aceita.
 

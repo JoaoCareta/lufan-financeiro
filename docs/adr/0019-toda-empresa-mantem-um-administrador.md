@@ -1,4 +1,4 @@
-# 0019: toda empresa mantém um administrador, e só ele mesmo larga o papel
+# 0019: Toda empresa mantém um administrador, e só ele mesmo larga o papel
 
 Data: 16/12/2026. Situação: aceita.
 

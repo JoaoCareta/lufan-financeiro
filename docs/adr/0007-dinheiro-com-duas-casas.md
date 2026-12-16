@@ -1,4 +1,4 @@
-# 0007: dinheiro tem duas casas em todo o sistema
+# 0007: Dinheiro tem duas casas em todo o sistema e viaja como texto
 
 Data: 15/12/2026. Situação: aceita.
 

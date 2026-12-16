@@ -1,4 +1,4 @@
-# 0020: a empresa escolhida vale para a aba do navegador
+# 0020: A empresa escolhida vale para a aba do navegador
 
 Data: 16/12/2026. Situação: aceita.
 

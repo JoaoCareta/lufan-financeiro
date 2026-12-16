@@ -2,7 +2,16 @@
 
 O que o sistema faz hoje, contexto por contexto: cada tela, rota, permissão, regra e fato publicado, com o teste que o prova. Serve para saber o que existe antes de mudar, e para ninguém perder um comportamento sem perceber.
 
-`python scripts/behavior_map.py` confere o mapa contra o retrato do sistema, o menu e os resultados dos testes. Ele reprova o item que existe e não está aqui, o que aparece em dois arquivos, a linha sem prova e a prova que não passou na última execução.
+Um conferidor compara o mapa com o retrato do sistema (o arquivo versionado com as rotas, as permissões e os fatos que existem), com o menu e com os resultados dos testes. Ele reprova o item que existe e não está aqui, o que aparece em dois arquivos, a linha sem prova e a prova que não passou na última execução.
+
+Ele lê os resultados que uma verificação completa deixa em `reports/` e em `build/`. Rode as duas, nesta ordem:
+
+```powershell
+./scripts/verify.ps1               # tudo: o Fast não basta, porque não roda os testes de banco nem as jornadas
+python scripts/behavior_map.py
+```
+
+Sem a primeira, ou depois só do Fast, que o push também roda, ele acusa provas que não rodaram.
 
 ## Arquivos
 
@@ -32,6 +41,6 @@ O catálogo de permissões, com a tela de cada uma, fica em [acesso](acesso.md),
 
 ## Quando a mudança traz algo novo
 
-1. `python scripts/behavior_map.py --write` acrescenta a linha de cada rota e fato novo, com `**a descrever**` e `**sem prova**`.
+1. Grave o retrato novo com `./scripts/verify.ps1 -Stage Portraits -Update`. `python scripts/behavior_map.py --write` acrescenta a linha de cada rota e fato novo, com `**a descrever**` e `**sem prova**`.
 2. Descreva e cite o teste. A tela, a regra e a permissão novas são escritas à mão.
 3. Um contexto novo ganha o arquivo dele aqui e a entrada em `CONTEXTS`, no `behavior_map.py`.
