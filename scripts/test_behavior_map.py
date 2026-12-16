@@ -14,6 +14,8 @@ MENU = 'export const menu: Entry[] = [\n  { page: "people", label: "Pessoas", ac
 PEOPLE = """\
 # Pessoas
 
+Contexto: `access`.
+
 ## Telas e ações
 
 | Tela | Ação (o que a pessoa faz) | Rota | Permissão | Prova |
@@ -40,6 +42,8 @@ PEOPLE = """\
 """
 PLATFORM = """\
 # Plataforma
+
+Contexto: `shared`.
 
 ## Regras de negócio
 
@@ -108,11 +112,11 @@ class BehaviorMapTest(unittest.TestCase):
         self.files["finance/app/build/test-results/test/TEST-finance.PeopleTest.xml"] = GRADLE.replace(
             '"rejects()" classname="finance.PeopleTest"/>',
             '"rejects()" classname="finance.PeopleTest"><failure message="x"/></testcase>')
-        self.assertEqual(self.gaps(), ["acesso.md:19: prova não aprovada (falhou): PeopleTest#rejects()"])
+        self.assertEqual(self.gaps(), ["acesso.md:21: prova não aprovada (falhou): PeopleTest#rejects()"])
 
     def test_skipped_proof_fails(self):
         self.files["reports/journeys.xml"] = PLAYWRIGHT.replace('classname="people.spec.ts"/>', 'classname="people.spec.ts"><skipped/></testcase>')
-        self.assertEqual(self.gaps(), ["acesso.md:13: prova não aprovada (pulada): people.spec.ts › cadastro"])
+        self.assertEqual(self.gaps(), ["acesso.md:15: prova não aprovada (pulada): people.spec.ts › cadastro"])
 
     def test_proof_skipped_in_one_run_and_passed_in_another_passes(self):
         # O ensaio de atualização roda o teste com o banco preparado; a suíte inteira o pula depois.
@@ -126,8 +130,8 @@ class BehaviorMapTest(unittest.TestCase):
         self.files["docs/comportamento/acesso.md"] = PEOPLE.replace("`PeopleTest#rejects()`", "**sem prova**").replace(
             "`people.test.tsx › as duas abas`", "`people.test.tsx › outra coisa`")
         self.assertEqual(self.gaps(), [
-            "acesso.md:7: prova não aprovada (ausente): people.test.tsx › outra coisa",
-            "acesso.md:19: item sem prova: Nome obrigatório",
+            "acesso.md:9: prova não aprovada (ausente): people.test.tsx › outra coisa",
+            "acesso.md:21: item sem prova: Nome obrigatório",
         ])
 
     def test_permission_fact_and_page_must_be_mapped(self):

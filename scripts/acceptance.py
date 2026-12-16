@@ -44,7 +44,7 @@ def reconcile(root=ROOT):
     runs = {}
     for report in all_reports(root):
         for owner, name, outcome in cases(report):
-            runs.setdefault((owner.replace("\\", "/"), name.removesuffix("()")), set()).add(outcome)
+            runs.setdefault((owner.replace("\\", "/"), name.split("(")[0]), set()).add(outcome)
     passed = {test for test, outcomes in runs.items() if summary(outcomes) == PASSED}
     return {scenario: {"required": required, "missing": [name for name in required if (owner, name) not in passed]}
             for scenarios in SCENARIOS.values() for scenario, (owner, required) in scenarios.items()}

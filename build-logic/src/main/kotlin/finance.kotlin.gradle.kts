@@ -15,7 +15,11 @@ kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_21) } }
 java { targetCompatibility = JavaVersion.VERSION_21 }
 // Sem isto, um JDK mais novo que o alvo recusa compilar Java (fonte 25, alvo 21).
 tasks.withType<JavaCompile>().configureEach { options.release.set(21) }
-dependencyLocking { lockAllConfigurations() }
+// Módulo sem `gradle.lockfile`, ou com dependência fora dele, não compila: regrave-o com `dependencies --write-locks`.
+dependencyLocking {
+    lockAllConfigurations()
+    lockMode = LockMode.STRICT
+}
 base.archivesName.set("finance-" + project.name)
 
 val libs = the<VersionCatalogsExtension>().named("libs")

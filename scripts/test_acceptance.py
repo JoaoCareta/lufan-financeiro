@@ -23,6 +23,7 @@ class AcceptanceTest(unittest.TestCase):
     def test_every_test_of_the_scenario_must_pass_in_its_class(self):
         first = ("first()", "finance.ATest", "")
         self.assertEqual([], self.missing(first, ("second()", "finance.ATest", "")))
+        self.assertEqual([], self.missing(first, ("second(ApplicationEvents)", "finance.ATest", "")))
         self.assertEqual(["second"], self.missing(first))
         self.assertEqual(["second"], self.missing(first, ("second()", "finance.BTest", "")))
         self.assertEqual(["second"], self.missing(first, ("second()", "finance.ATest", "<skipped/>")))
@@ -32,10 +33,10 @@ class AcceptanceTest(unittest.TestCase):
         self.assertEqual([], acceptance.uncovered())
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / "settings.gradle.kts").write_text('include(":finance:parties")', encoding="utf-8")
-            for context in ("access", "parties"):
-                (root / "finance/parties/src/main/kotlin/finance" / context).mkdir(parents=True)
-            self.assertEqual(["parties"], acceptance.uncovered(root))
+            (root / "settings.gradle.kts").write_text('include(":finance:sample")', encoding="utf-8")
+            for context in ("access", "sample"):
+                (root / "finance/sample/src/main/kotlin/finance" / context).mkdir(parents=True)
+            self.assertEqual(["sample"], acceptance.uncovered(root))
 
 
 if __name__ == "__main__":

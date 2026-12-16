@@ -23,9 +23,8 @@ CODE = re.compile(r"`([^`]+)`")
 # `*` é a rota de erro do Spring (`* /error`), que aceita todo método.
 ROUTE = re.compile(r"(GET|POST|PUT|PATCH|DELETE|\*) (/\S+)")
 JUNIT = re.compile(r"([\w$.]+)#(\w+)\(\)")
-PLATFORM = "plataforma.md"
-# Pacote do dono (finance.<contexto>.…) → arquivo do mapa. Um contexto novo sem arquivo aqui reprova.
-CONTEXTS = {"shared": PLATFORM, "access": "acesso.md"}
+# A linha em que cada arquivo do mapa diz de que contexto é: o segundo nome do pacote (finance.<contexto>.…).
+CONTEXT = re.compile(r"^Contexto: `(\w+)`", re.MULTILINE)
 NEW_ROW = "| `{}` | **a descrever** | **a descrever** | **sem prova** |"
 NEW_ROWS = {"rota": ROUTES, "fato": FACTS}
 PORTRAIT = Path("finance/app/src/test/resources/contract/system-portrait.txt")
@@ -116,6 +115,10 @@ def coverage_gaps(expected, found):
     return sorted(gaps)
 
 
+def files_of_the_map(root):
+    return [path for path in sorted((root / "docs/comportamento").glob("*.md")) if path.name != "README.md"]
+
+
 def mapped(root):
     """O que o retrato e o menu esperam, onde o mapa põe cada item e as linhas de tabela de cada arquivo."""
     expected = portrait(root / PORTRAIT)
@@ -123,9 +126,7 @@ def mapped(root):
     pages = {label: f"{page} ({label})" for page, label in re.findall(r'page:\s*"(\w+)",\s*label:\s*"([^"]+)"', menu)}
     expected["página"] = set(pages.values())
     found, table = defaultdict(lambda: defaultdict(set)), []
-    for path in sorted((root / "docs/comportamento").glob("*.md")):
-        if path.name == "README.md":
-            continue
+    for path in files_of_the_map(root):
         for number, section, row in rows(path):
             for kind, keys in places(section, row, pages).items():
                 for key in keys:
@@ -141,22 +142,24 @@ def check(root=ROOT):
     return coverage_gaps(expected, found) + [gap for path, number, row in table for gap in proof_gaps(path, number, row, executed)]
 
 
-def context_file(owner):
-    """O arquivo do mapa do contexto da classe; o que não é de um contexto (a aplicação, o Spring) é da plataforma."""
-    context = re.match(r"finance\.(\w+)\.", owner)
-    if context and context[1] not in CONTEXTS:
-        raise SystemExit(f"Contexto sem arquivo em CONTEXTS de behavior_map.py: {context[1]}")
-    return CONTEXTS[context[1]] if context else PLATFORM
+def context_file(owner, contexts):
+    """O arquivo do mapa do contexto da classe; o que não é de um contexto (a aplicação, o Spring) é da plataforma, o `shared`."""
+    package = re.match(r"finance\.(\w+)\.", owner)
+    context = package[1] if package else "shared"
+    if context not in contexts:
+        raise SystemExit(f"Nenhum arquivo de docs/comportamento com a linha \"Contexto: `{context}`\"")
+    return contexts[context]
 
 
 def owners(root):
     """Rota e fato do retrato → arquivo do mapa do contexto dono, pelo pacote da classe."""
+    contexts = {found[1]: path.name for path in files_of_the_map(root) if (found := CONTEXT.search(path.read_text(encoding="utf-8")))}
     files = {}
     for line in (root / PORTRAIT).read_text(encoding="utf-8").splitlines():
         kind, value, *rest = line.split("|") + [""]
         key = {"route": ("rota", " ".join(value.split())), "event": ("fato", simple(value))}.get(kind)
         if key:
-            files[key] = context_file(rest[0] if kind == "route" else value)
+            files[key] = context_file(rest[0] if kind == "route" else value, contexts)
     return files
 
 

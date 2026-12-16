@@ -19,8 +19,8 @@ import javax.sql.DataSource
  * As leituras limitadas, conferidas na integração. Todo contexto de teste do Spring ganha o
  * [QueryLog] no `DataSource` (`META-INF/spring.factories` do teste), e, ao fim de cada classe:
  * - `noQueryPerRow`: nenhuma requisição repete a mesma leitura mais de [QueryLog.REPEAT_MAX] vezes;
- * - `readsUseAKey`: o `EXPLAIN` de cada `select` novo não varre uma tabela `GROWS` do [TableOwnershipTest] sem índice que
- *   sirva (`possible_keys` vazio com `type=ALL`, ou `type=index` sem `limit`).
+ * - `readsUseAKey`: o `EXPLAIN` de cada `select` novo não varre uma tabela que cresce (`grows` do [TableOwnershipTest]) sem
+ *   índice que sirva (`possible_keys` vazio com `type=ALL`, ou `type=index` sem `limit`).
  */
 class QueryChecks :
     ContextCustomizerFactory,
@@ -67,8 +67,12 @@ class QueryChecks :
             listOf("sem EXPLAIN (${e.mostSpecificCause.message}): ${sql.take(SHOWN)}")
         }
 
-        fun scans(plan: Plan, sql: String): Boolean = plan.table in TableOwnershipTest.grows && plan.keys == null &&
+        fun scans(plan: Plan, sql: String): Boolean = table(plan, sql) in TableOwnershipTest.grows && plan.keys == null &&
             (plan.type == "ALL" || plan.type == "index" && !limited.containsMatchIn(sql))
+
+        /** O `EXPLAIN` dá o apelido da tabela (`from party p`): o nome dela está no próprio comando. */
+        private fun table(plan: Plan, sql: String): String? =
+            Regex("""(?i)\b(?:from|join)\s+(\w+)\s+(?:as\s+)?${plan.table}\b""").find(sql)?.groupValues?.get(1) ?: plan.table
 
         private const val SHOWN = 160
     }

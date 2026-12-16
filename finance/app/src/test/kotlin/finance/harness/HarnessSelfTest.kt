@@ -521,19 +521,26 @@ class HarnessSelfTest {
     )
 
     @Test fun everyTableHasExactlyOneOwner() {
-        val migration = file("V1__sample_owners.sql", "create table orphan (id int);\ncreate table shared (id int);\n")
+        val migrations = listOf(
+            file("titles/V1__sample_owners.sql", "create table own (id int);\ncreate table shared (id int);\n"),
+            file("titles/V2__other_owners.sql", "create table shared (id int);\n"),
+            file("titles/V3__misspelled_owners.sql", "create view misspelled as select 1;\n"),
+        )
         assertEquals(
-            listOf("shared tem mais de um dono", "orphan sem dono", "gone tem dono e não existe"),
-            TableOwnershipTest.everyTableHasExactlyOneOwner(listOf(migration), listOf("shared", "shared", "gone")),
+            listOf("shared tem mais de um dono", "V3__misspelled_owners.sql não é de nenhum contexto"),
+            TableOwnershipTest.everyTableHasExactlyOneOwner(migrations, setOf("sample", "other")),
         )
     }
 
-    @Test fun everyTableDeclaresItsGrowth() {
-        val migration = file("V1__sample_growth.sql", "create table unmarked (id int);\ncreate table twice (id int);\n")
+    @Test fun everyBoundedTableExists() {
+        val migration = file("V1__sample_growth.sql", "create table unmarked (id int);\ncreate table small (id int);\n")
         assertEquals(
-            listOf("unmarked sem GROWS nem BOUNDED", "twice em GROWS e BOUNDED", "gone marcada e não existe"),
-            TableOwnershipTest.everyTableDeclaresItsGrowth(listOf(migration), setOf("twice"), setOf("twice", "gone")),
+            listOf("gone marcada e não existe"),
+            TableOwnershipTest.everyBoundedTableExists(listOf(migration), setOf("small", "gone")),
         )
+        // Sem marca, a tabela cresce: é a leitura sem chave nela que reprova, e não a falta da marca.
+        assertTrue("access_audit" in TableOwnershipTest.grows)
+        assertFalse("account" in TableOwnershipTest.grows)
     }
 
     @Test fun noQueryPerRow() {
@@ -553,6 +560,8 @@ class HarnessSelfTest {
         assertFalse(QueryChecks.scans(QueryChecks.Plan("access_audit", "index", null), "$sql order by id limit 50"))
         assertFalse(QueryChecks.scans(QueryChecks.Plan("access_audit", "ALL", "company_id"), sql))
         assertFalse(QueryChecks.scans(QueryChecks.Plan("account", "ALL", null), "select * from account"))
+        assertTrue(QueryChecks.scans(QueryChecks.Plan("h", "ALL", null), "select h.id from access_audit h where h.reason=?"))
+        assertFalse(QueryChecks.scans(QueryChecks.Plan("a", "ALL", null), "select a.id from account a"))
     }
 
     @Test fun onlyTheOwnerQueriesItsTables() = assertCites(
@@ -564,9 +573,11 @@ class HarnessSelfTest {
 
     @Test fun eachModuleCreatesOnlyItsOwnTables() {
         val text = "create table sample_fixture (id int references sample_parent(id));\n"
-        val violations = TableOwnershipTest.eachModuleCreatesOnlyItsOwnTables(listOf(file("platform/V1__access_fixture.sql", text)))
-        assertCites("cria sample_fixture", violations)
-        assertCites("aponta FK para sample_parent", violations)
+        val files = listOf(file("platform/V1__platform_fixture.sql", text), file("titles/V1__access_fixture.sql", text))
+        assertEquals(
+            listOf("V1__access_fixture.sql cria sample_fixture", "V1__platform_fixture.sql aponta FK para sample_parent"),
+            TableOwnershipTest.eachModuleCreatesOnlyItsOwnTables(files),
+        )
     }
 
     @Test fun viewsReadOtherContextsOnlyThroughPublishedViews() = assertCites(
