@@ -4,7 +4,8 @@ import re
 import subprocess
 import unittest
 
-from modules import ROOT, present
+import coverage
+from modules import ROOT, modules, present
 
 WORKFLOWS = present(sorted((ROOT / ".github/workflows").glob("*.y*ml")), "workflow")
 PINNED = re.compile(r"@[0-9a-f]{40}( |$)")
@@ -42,6 +43,19 @@ class ProxyTest(unittest.TestCase):
         blocks = present([block for block in re.findall(r"location [^{]*\{([^}]*)\}", conf) if "http://api:" in block], "repasse à API")
         for block in blocks:
             self.assertIn("proxy_set_header X-Forwarded-For $remote_addr;", block)
+
+
+class SonarTest(unittest.TestCase):
+    def test_sonar_sees_every_module_and_the_reports_the_build_writes(self):
+        # A pasta fora das fontes e o relatório fora do lugar não quebram a análise: só a deixam cega.
+        text = (ROOT / "sonar-project.properties").read_text(encoding="utf-8")
+        sonar = {key: value for key, _, value in (line.partition("=") for line in text.splitlines() if line.startswith("sonar."))}
+        sources = sonar["sonar.sources"].split(",")
+        folders = [module.relative_to(ROOT).parts[0] for module in modules()]
+        self.assertEqual([], [folder for folder in folders if folder not in sources])
+        self.assertEqual([], [folder for folder in sources + sonar["sonar.tests"].split(",") if not (ROOT / folder).is_dir()])
+        self.assertEqual(coverage.JACOCO, sonar["sonar.coverage.jacoco.xmlReportPaths"])
+        self.assertEqual(coverage.LCOV, sonar["sonar.javascript.lcov.reportPaths"])
 
 
 class EnvironmentTest(unittest.TestCase):
