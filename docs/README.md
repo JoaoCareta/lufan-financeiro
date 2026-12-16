@@ -29,12 +29,13 @@ Um **retrato** é um arquivo versionado com o que o sistema faz hoje: as rotas, 
 ./scripts/verify.ps1 -Stage Fast          # sem Docker: estilo, arquitetura, regras de domínio e front
 ./scripts/verify.ps1 -Stage Integration   # com banco: migrações, retratos da API e testes de banco
 ./scripts/verify.ps1 -Stage E2E           # as jornadas no navegador
+./scripts/verify.ps1 -Stage Operations    # carga, parada forçada da API, cópia e restauração do banco
 ./scripts/verify.ps1                      # tudo o que o CI exige, menos o Sonar
 ```
 
 O Fast roda sozinho antes de cada push. Quando uma mudança altera um retrato de propósito, `./scripts/verify.ps1 -Stage Portraits -Update` grava o novo, e a diferença é revista no PR.
 
-O [mapa de comportamento](comportamento/README.md) é conferido com os resultados de uma verificação completa: rode `./scripts/verify.ps1` e, em seguida, `python scripts/behavior_map.py`.
+O [mapa de comportamento](comportamento/README.md) é conferido no fim da verificação completa, com os resultados dela.
 
 ## Onde está cada coisa
 
@@ -58,6 +59,6 @@ O [mapa de comportamento](comportamento/README.md) é conferido com os resultado
 | `platform/` | A base comum (`kernel`, `persistence`, `web`) e o Acesso (`access-api`, `access`) |
 | `finance/` | Os contextos do negócio, e o `app`, que junta tudo e guarda os testes do sistema inteiro |
 | `frontend/packages/` | Um pacote por contexto, o `shared`, com as peças comuns, e o `app`, com o menu e o cabeçalho |
-| `frontend/tests/`, `frontend/e2e/` | Os testes das telas e as jornadas no navegador |
+| `frontend/tests/`, `frontend/e2e/`, `frontend/operations/` | Os testes das telas, as jornadas no navegador e o teste de operação |
 | `infra/` | O servidor da página, o login local e o banco da verificação |
 | `scripts/` | Os comandos acima e os conferidores |

@@ -1,8 +1,11 @@
-"""Retrato do esquema de um banco MariaDB e a comparação de dois retratos, para o ensaio de atualização (upgrade.ps1).
+"""Retrato de um banco MariaDB e a comparação de dois retratos, para o ensaio de atualização (upgrade.ps1) e o de restauração
+(frontend/operations).
 
-O retrato cobre tabelas e suas opções, colunas na ordem (tipo, nulo, padrão, collation, expressão gerada), índices, FKs,
+O retrato do esquema cobre tabelas e suas opções, colunas na ordem (tipo, nulo, padrão, collation, expressão gerada), índices, FKs,
 checks, visões e gatilhos. Ele ignora o que muda de um ambiente para outro sem mudar o comportamento: o DEFINER, a collation
-do banco no momento em que cada gatilho foi criado, o nome do banco dentro das visões e os históricos do Flyway.
+do banco no momento em que cada gatilho foi criado, o nome do banco dentro das visões e os históricos do Flyway. Com `--data`,
+entram a contagem e a soma de verificação das linhas de cada tabela, os históricos inclusive; a soma só se compara na mesma versão
+do MariaDB.
 """
 import argparse
 import json
@@ -88,6 +91,17 @@ def schema_snapshot(cursor):
     return snapshot
 
 
+def data_snapshot(cursor):
+    found = {}
+    for (table,) in rows(cursor, "select table_name from information_schema.tables where table_schema=database() "
+                                 "and table_type='BASE TABLE'"):
+        ((count,),) = rows(cursor, f"select count(*) from `{table}`")
+        # O `extended` lê cada linha, e a ordem delas não muda a soma.
+        ((_, checksum),) = rows(cursor, f"checksum table `{table}` extended")
+        found[table] = {"rows": count, "checksum": checksum}
+    return found
+
+
 def differences(left, right, path=""):
     """Cada caminho em que os dois retratos divergem, com os dois valores."""
     if isinstance(left, dict) and isinstance(right, dict):
@@ -111,12 +125,12 @@ def connect(args):
                            database=database, charset="utf8mb4", autocommit=False)
 
 
-def snapshot(connection):
+def snapshot(connection, data=False):
     with connection.cursor() as cursor:
         cursor.execute("set session transaction isolation level repeatable read")
         cursor.execute("start transaction read only")
         try:
-            return schema_snapshot(cursor)
+            return schema_snapshot(cursor) | ({"data": data_snapshot(cursor)} if data else {})
         finally:
             connection.rollback()
 
@@ -124,7 +138,8 @@ def snapshot(connection):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    take = commands.add_parser("snapshot", help="escreve na saída o retrato do esquema de um banco (senha em FINANCE_COMPARE_PASSWORD)")
+    take = commands.add_parser("snapshot", help="escreve na saída o retrato de um banco (senha em FINANCE_COMPARE_PASSWORD)")
+    take.add_argument("--data", action="store_true", help="inclui a contagem e a soma de verificação das linhas de cada tabela")
     take.add_argument("--host", default="127.0.0.1")
     take.add_argument("--port", type=int, default=3306)
     take.add_argument("--user", required=True)
@@ -134,7 +149,7 @@ def main(argv=None):
     # Sem caminhos na linha de comando: quem chama grava a saída e monta a entrada.
     if args.command == "snapshot":
         with connect(args) as connection:
-            json.dump(snapshot(connection), sys.stdout, indent=1, sort_keys=True, default=str)
+            json.dump(snapshot(connection, args.data), sys.stdout, indent=1, sort_keys=True, default=str)
         return 0
     left, right = json.load(sys.stdin)
     found = differences(left, right)

@@ -6,13 +6,13 @@ from modules import ROOT, build_files, lockfiles
 
 
 def check(root=ROOT):
-    gradle = [line for path in lockfiles(root) for line in path.read_text().splitlines()]
+    gradle = [line for path in lockfiles(root) for line in path.read_text(encoding="utf-8").splitlines()]
     # O settings lista projetos ("platform:kernel"), que o padrão de dependência confundiria com group:artifact.
-    build = "\n".join(path.read_text() for path in build_files(root) if path.name != "settings.gradle.kts")
-    package = json.loads((root / "frontend/package.json").read_text())
-    lock = json.loads((root / "frontend/package-lock.json").read_text())["packages"]
+    build = "\n".join(path.read_text(encoding="utf-8") for path in build_files(root) if path.name != "settings.gradle.kts")
+    package = json.loads((root / "frontend/package.json").read_text(encoding="utf-8"))
+    lock = json.loads((root / "frontend/package-lock.json").read_text(encoding="utf-8"))["packages"]
     seen = set()
-    for line in (root / "docs/versoes.md").read_text(encoding="utf8").splitlines():
+    for line in (root / "docs/versoes.md").read_text(encoding="utf-8").splitlines():
         if " | [API]" not in line:
             continue
         name, version, _, source, *_ = [v.strip() for v in line.strip("|").split("|")]
@@ -22,7 +22,7 @@ def check(root=ROOT):
         elif source.endswith("package-lock.json"):
             valid = lock["node_modules/" + name]["version"] == version
         else:
-            valid = version in (root / source).read_text()
+            valid = version in (root / source).read_text(encoding="utf-8")
         if not valid:
             raise SystemExit(f"Divergência no catálogo: {name} {version}")
     if not seen:

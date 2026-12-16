@@ -7,3 +7,5 @@ gradlew text eol=lf
 *.sh text eol=lf
 # Gerado por npm run api:types, sempre com \n: sem isto, o arquivo aparece alterado no Windows depois de cada verificação.
 frontend/packages/shared/src/api/schema.d.ts text eol=lf
+# O grafo do projeto é gerado: o PR não mostra a diferença dele.
+graphify-out/** linguist-generated -diff

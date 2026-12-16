@@ -8,7 +8,8 @@ Comece pelo [plano mestre](docs/plano-mestre.md) e pelo [plano da fundação](do
 - Código em inglês. Tela, mensagens, documentos e commits em português. O repositório é público: nenhum segredo e nenhum dado de servidor, de cliente ou de pessoa real.
 - O teste vem antes do código. Uma regra nova traz, no `HarnessSelfTest`, o exemplo que ela reprova, e uma linha neste arquivo.
 - Use o PowerShell 7. `./scripts/setup.ps1` prepara a cópia. `./scripts/up.ps1` sobe o sistema com a demonstração em `http://localhost:18090`, e `./scripts/down.ps1` o desliga; com `-Volumes`, apaga também os dados.
-- `./scripts/verify.ps1` confere tudo o que o CI confere, menos o Sonar. Um estágio só: `-Stage Fast` (sem Docker; roda antes de cada push), `Integration`, `Portraits` ou `E2E`.
+- `./scripts/verify.ps1` confere tudo o que o CI confere, menos o Sonar. Um estágio só: `-Stage Fast` (sem Docker; roda antes de cada push), `Integration`, `Portraits`, `E2E` ou `Operations`.
+- O [grafo do projeto](graphify-out/GRAPH_REPORT.md) mostra quem chama o quê: `python -m graphify query "<pergunta>"`. Ele é refeito uma vez por PR, com `python -m graphify update .`, na branch de integração e antes de pedir revisão, e não a cada commit. Nenhum teste cobra isso: na dúvida, vale o código.
 - Uma suíte só: `./gradlew test -PtestSuite=architecture` (ou `unit`). Mutação do domínio: `./gradlew pitest -PmutationThreshold=90` e, em `frontend/`, `npm run mutation`.
 
 ## Onde mora cada coisa
@@ -89,9 +90,8 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 ### Banco: `TableOwnershipTest` e `MigrationLayoutTest`
 
 - `everyTableHasExactlyOneOwner`: toda tabela tem um contexto dono.
-- `everyBoundedTableExists`: todo cadastro pequeno marcado existe. A tabela sem a marca cresce com o uso.
 - `onlyTheOwnerQueriesItsTables`: só o dono consulta a tabela.
-- `onlyTheOwnerChangesItsTables`: só as migrações do dono citam a tabela, a visão ou o gatilho. Passam a chave estrangeira, o corpo de uma visão (a regra das visões o confere) e, na demonstração, o destino do `insert into`.
+- `onlyTheOwnerChangesItsTables`: só as migrações do dono citam a tabela, a visão ou o gatilho. O nome é para sempre de quem o criou, mesmo depois de excluído. Passam a chave estrangeira, o corpo de uma visão (a regra das visões o confere) e, na demonstração, o destino do `insert into`.
 - `eachModuleCreatesOnlyItsOwnTables`: cada módulo cria só as suas, e a plataforma não aponta para as dos outros.
 - `viewsReadOtherContextsOnlyThroughPublishedViews`: uma visão só lê de outro contexto o que ele publica.
 - `everyModuleNumbersItsMigrationsWithoutGapsOrRepeats`: as migrações de um módulo seguem a sequência.
@@ -100,7 +100,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 
 ### Com o banco no ar: estágio `Integration`
 
-- `ledgersAreAppendOnly`, no `LedgerTest`: toda tabela que cresce com o uso é lançamento, e o banco recusa alterar e apagar nela. A exceção é a marcada como editável. A regra lê os gatilhos e as chaves do banco que as migrações deixaram, e confere que as tabelas dele são as que as regras leram das migrações.
+- `ledgersAreAppendOnly`, no `LedgerTest`: toda tabela cresce com o uso, menos o cadastro pequeno marcado em `bounded`. A que cresce é lançamento, e o banco recusa alterar e apagar nela, menos a marcada como editável. A regra lê os gatilhos e as chaves do banco que as migrações deixaram, e confere que toda marca é de uma tabela dele e que as regras leram todas as dele nas migrações.
 - `QueryChecks`: nenhuma requisição repete a mesma leitura (`noQueryPerRow`), e toda leitura de tabela que cresce usa índice (`readsUseAKey`).
 - `FactDiscipline`: o fato só sai depois da gravação, e a repetição de um comando não o publica de novo.
 - `RaceRoutes`: o teste que declara uma corrida com `@Races` faz mesmo correr as rotas dela.
@@ -119,15 +119,18 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 - `shared.test.tsx`: a tela chama quem acessa de pessoa, e nunca de usuário; toda tabela rola na própria caixa; o campo recusado tem um estilo só, o do `base.css`; as cores do tema têm contraste.
 - `page-spacing.spec.ts`: o estilo de cada tela vem depois do `base.css` também no sistema compilado.
 - `portrait.spec.ts`: os textos, botões, colunas e campos de cada tela só mudam com o retrato revisado. Data e contagem vão em `<time>` e `<data>`: fora deles, o número do dia entra no retrato.
+- `operations/parties.spec.ts`, no estágio `Operations`: a API derrubada e o banco refeito com a cópia não perdem cadastro confirmado, e o pedido reenviado não duplica.
 - `package-graph.test.ts`: um contexto só usa outro pelo `index.ts` dele, e a dependência declarada é a importada.
 
 ### Scripts e qualidade
 
 - `scripts/test_code_rules.py`: constante com um lar só, teto de mensagem vindo do kernel, versão de dependência só no catálogo do Gradle e nenhum comentário que cale o Sonar.
-- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o texto de um PR que nunca vira comando, a verificação final à espera de todos os jobs, o Sonar com todos os módulos e os relatórios deles, o endereço da conexão no histórico, a página própria para o login fora do ar e nenhuma variável deixada no terminal.
+- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o texto de um PR que nunca vira comando, a verificação final à espera de todos os jobs, que só perdoa o Sonar desligado, a mutação com todos os módulos de domínio e todos os pacotes do front, o Sonar com todos os módulos e os relatórios deles, o endereço da conexão no histórico, a página própria para o login fora do ar e nenhuma variável deixada no terminal.
 - `scripts/test_repository.py`: nada privado entra no git, e todo link entre os documentos leva a um arquivo ou pasta e a um título que existem.
 - `scripts/inventory.py`: nenhum teste some nem fica pulado, o novo entra em `docs/qa/testes.txt`, e toda rota de comando tem teste de concorrência.
 - `scripts/acceptance.py`: todo contexto tem cenário de aceite, e todos passaram.
+- `scripts/behavior_map.py`, no fim do `All` e na verificação final do CI: toda rota, permissão, página e fato está no [mapa de comportamento](docs/comportamento/README.md), uma vez só, e toda prova citada passou nesta execução.
+- `scripts/catalog.py`, no `Fast` e no CI: toda dependência está no [catálogo de versões](docs/versoes.md), com a versão dos arquivos de lock.
 - `scripts/coverage.py`: 90% de linhas e de ramos em cada módulo, no total e no que mudou.
 - `scripts/check_test_results.py`: nenhuma execução passa com teste falho, pulado ou ausente.
 - `scripts/advisories.py`: nenhuma dependência com aviso de segurança alto ou crítico.

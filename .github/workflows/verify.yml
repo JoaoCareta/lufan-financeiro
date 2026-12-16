@@ -58,6 +58,8 @@ jobs:
           "$RUNNER_TEMP/lint-python/bin/python" -m ruff check
       - name: Dependências Maven sem aviso grave
         run: python scripts/advisories.py
+      - name: Catálogo de versões
+        run: python scripts/catalog.py
 
   frontend-unit:
     name: Front-end unit tests
@@ -136,6 +138,15 @@ jobs:
         with: {name: architecture-evidence, path: incoming/architecture}
       # O relatório de cobertura do finance:app soma as execuções das outras suítes, guardadas em reports/unit e reports/architecture.
       - run: for suite in unit architecture; do mkdir -p reports && cp -r "incoming/$suite" "reports/$suite"; done
+      # O Docker Hub recusa o acesso das máquinas do GitHub. O espelho tem as mesmas imagens, fixadas por digest, e o daemon só volta ao
+      # Docker Hub se ele falhar.
+      - &docker-mirror
+        name: Imagens do Docker Hub pelo espelho
+        run: |
+          [ -f /etc/docker/daemon.json ] || echo '{}' | sudo tee /etc/docker/daemon.json
+          jq '."registry-mirrors" = ["https://mirror.gcr.io"]' /etc/docker/daemon.json > "$RUNNER_TEMP/daemon.json"
+          sudo cp "$RUNNER_TEMP/daemon.json" /etc/docker/daemon.json
+          sudo systemctl restart docker
       - shell: pwsh
         run: ./scripts/verify.ps1 -Stage Integration
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -150,8 +161,14 @@ jobs:
           if-no-files-found: error
 
   e2e:
-    name: Jornadas no navegador
+    name: ${{ matrix.check }}
     needs: [frontend-quality, backend-quality]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {stage: E2E, check: Jornadas no navegador, evidence: e2e-evidence}
+          - {stage: Operations, check: 'Carga, parada forçada e restauração', evidence: operations-evidence}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -165,14 +182,16 @@ jobs:
       - run: |
           mkdir -p finance/app/build/install
           tar xf incoming/*.tar -C finance/app/build/install
+      - *docker-mirror
       - shell: pwsh
-        run: ./scripts/verify.ps1 -Stage E2E -Built
+        run: ./scripts/verify.ps1 -Stage ${{ matrix.stage }} -Built
       # Na falha, vão junto o trace e a tela do Playwright e o log dos contêineres. O trace leva a senha da demonstração, que já é
-      # pública, e tokens do Keycloak desta execução, que some com ela. As senhas do banco e do diretório não passam pelo navegador.
+      # pública, e tokens do Keycloak desta execução, que some com ela; a cópia do banco da operação, só os dados inventados. As senhas do
+      # banco e do diretório não passam pelo navegador.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: e2e-evidence
+          name: ${{ matrix.evidence }}
           path: |
             reports/
             frontend/test-results/
@@ -199,15 +218,66 @@ jobs:
         if: always()
         with: {name: coverage, path: reports/coverage.json, if-no-files-found: error}
 
+  # Só com a variável do repositório SONAR_ENABLED igual a true, que o dono cria depois de importar o projeto no SonarCloud.
+  sonar:
+    name: SonarCloud
+    if: vars.SONAR_ENABLED == 'true'
+    needs: [frontend-unit, integration]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: {fetch-depth: 0}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: ui-evidence}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: backend-evidence}
+      - name: Confere os relatórios de cobertura
+        run: |
+          test -s finance/app/build/reports/jacoco/test/jacocoTestReport.xml
+          grep -q '^SF:frontend/packages/' frontend/coverage/lcov.info
+      - uses: SonarSource/sonarqube-auth-action@a0aa643acde4162396015b4f12536c1b9c4aab82
+        with: {project-key: JoaoCareta_lufan-financeiro}
+      # Cada módulo do Gradle vira um módulo no Sonar, que lê caminho relativo a partir da pasta do módulo: só o absoluto acha o relatório.
+      - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16
+        with: {args: "-Dsonar.coverage.jacoco.xmlReportPaths=${{ github.workspace }}/finance/app/build/reports/jacoco/test/jacocoTestReport.xml"}
+      # O quality gate julga só a nota; a issue menor passaria. As migrações ficam de fora: o analisador é de PL/SQL, não de MariaDB.
+      - name: PR sem issue nova do Sonar
+        if: github.event_name == 'pull_request'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          curl --fail --retry 3 --silent --show-error --get https://sonarcloud.io/api/issues/search \
+            --data-urlencode componentKeys=JoaoCareta_lufan-financeiro --data-urlencode "pullRequest=$PR_NUMBER" \
+            --data-urlencode resolved=false --data-urlencode ps=500 -o sonar-issues.json
+          jq -r '.issues[] | select(.component | test("/src/main/resources/(db|seed)/") | not)
+            | "\(.component | sub("^[^:]*:"; "")):\(.line // "-") [\(.severity) \(.rule)] \(.message)"' sonar-issues.json > sonar-new-issues.txt
+          if [ -s sonar-new-issues.txt ]; then
+            { echo "### Issues novas do Sonar neste PR"; echo '```'; cat sonar-new-issues.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            cat sonar-new-issues.txt
+            exit 1
+          fi
+
   verify:
     name: Verificação final
     if: always()
-    needs: [frontend-quality, harness, frontend-unit, backend-unit, backend-quality, integration, e2e, coverage]
+    needs: [frontend-quality, harness, frontend-unit, backend-unit, backend-quality, integration, e2e, coverage, sonar]
     runs-on: ubuntu-24.04
     steps:
       - name: Exigir sucesso de todos os jobs
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
-        run: exit 1
+        shell: python
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          SONAR: ${{ vars.SONAR_ENABLED == 'true' }}
+        # O job pulado também reprova: quem não rodou não provou nada. A única exceção é o Sonar desligado.
+        run: |
+          import json, os, sys
+          jobs = json.loads(os.environ["NEEDS"])
+          if os.environ["SONAR"] != "true":
+              jobs.pop("sonar")
+          sys.exit("\n".join(f"{name}: {job['result']}" for name, job in jobs.items() if job["result"] != "success") or 0)
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: {name: ui-evidence}
@@ -215,6 +285,10 @@ jobs:
         with: {name: backend-evidence}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: {name: e2e-evidence}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: operations-evidence}
       - run: python scripts/acceptance.py
       # Nenhum teste some, é pulado ou falha: cada um do docs/qa/testes.txt passou nesta execução.
       - run: python scripts/inventory.py --check
+      # Cada rota, permissão, página e fato está no mapa, e cada prova citada passou nesta execução.
+      - run: python scripts/behavior_map.py

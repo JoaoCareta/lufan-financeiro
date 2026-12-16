@@ -56,6 +56,10 @@ SCENARIOS = {
             "migratesTheRecentInstallationToTheCurrentSchema", "keepsEveryRecordOfTheRecentInstallation",
             "readsEveryCompanyAfterTheUpgrade"]),
         "instalacao-do-zero": ("finance.ServerCollationTest", ["migratesADatabaseCreatedWithTheServerDefaultCollation"]),
+        "operacao": ("operations/parties.spec.ts", [
+            "leituras e cadastros simultâneos respondem no prazo, e cada leitura traz todo cadastro já confirmado",
+            "a parada forçada da API não perde cadastro confirmado, e o reenvio do que ficou sem resposta não duplica",
+            "o banco refeito do zero com a cópia volta igual, e o reenvio de um pedido antigo não duplica"]),
     },
 }
 
