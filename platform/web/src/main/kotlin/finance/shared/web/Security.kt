@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.client.SimpleClientHttpRequestFactory
 import org.springframework.security.authentication.AuthenticationManager
 import org.springframework.security.authentication.AuthenticationManagerResolver
 import org.springframework.security.authentication.ProviderManager
@@ -18,6 +19,8 @@ import org.springframework.security.oauth2.server.resource.InvalidBearerTokenExc
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationProvider
 import org.springframework.security.oauth2.server.resource.authentication.JwtIssuerAuthenticationManagerResolver
 import org.springframework.security.web.SecurityFilterChain
+import org.springframework.web.client.RestTemplate
+import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 
 /** Emissores aceitos: os dos clientes ativos, cada um com o endereço das suas chaves. */
@@ -33,11 +36,17 @@ fun interface TrustedIssuers {
  */
 class TenantAuthentication(private val issuers: TrustedIssuers) : AuthenticationManagerResolver<String> {
     private val managers = ConcurrentHashMap<Pair<String, String>, AuthenticationManager>()
+    private val keys = RestTemplate(
+        SimpleClientHttpRequestFactory().apply {
+            setConnectTimeout(KEYS_TIMEOUT)
+            setReadTimeout(KEYS_TIMEOUT)
+        },
+    )
 
     override fun resolve(issuer: String): AuthenticationManager {
         val jwks = issuers.jwks(issuer) ?: throw InvalidBearerTokenException("Emissor não aceito")
         return managers.computeIfAbsent(issuer to jwks) {
-            val decoder = NimbusJwtDecoder.withJwkSetUri(jwks).build()
+            val decoder = NimbusJwtDecoder.withJwkSetUri(jwks).restOperations(keys).build()
             decoder.setJwtValidator(
                 DelegatingOAuth2TokenValidator(
                     JwtValidators.createDefaultWithIssuer(issuer),
@@ -50,6 +59,9 @@ class TenantAuthentication(private val issuers: TrustedIssuers) : Authentication
 
     companion object {
         private const val AUDIENCE = "financeiro-api"
+
+        /** Limite para conectar e para ler as chaves: o padrão, de 30 segundos cada, seguraria o pedido com o login mudo. */
+        private val KEYS_TIMEOUT: Duration = Duration.ofSeconds(4)
 
         /** Só tokens emitidos para a API do Financeiro; um token sem audiência é recusado. */
         fun forFinance(audience: List<String>?): Boolean = audience.orEmpty().contains(AUDIENCE)

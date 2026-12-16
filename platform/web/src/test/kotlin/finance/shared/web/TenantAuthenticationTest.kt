@@ -9,14 +9,18 @@ import com.nimbusds.jwt.JWTClaimsSet
 import com.nimbusds.jwt.SignedJWT
 import com.sun.net.httpserver.HttpServer
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTimeoutPreemptively
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.springframework.security.authentication.AuthenticationServiceException
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException
 import org.springframework.security.oauth2.server.resource.authentication.BearerTokenAuthenticationToken
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.time.Duration
 import java.time.Instant
 import java.util.Date
 
@@ -57,6 +61,19 @@ class TenantAuthenticationTest {
             }
         } finally {
             server.stop(0)
+        }
+    }
+
+    /**
+     * O login que aceita a conexão e não responde não segura o pedido. A falha é do serviço, e não do token: a resposta não é
+     * 401, que encerraria a sessão na tela.
+     */
+    @Test fun aSilentLoginDoesNotHoldTheRequest() {
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { silent ->
+            val manager = TenantAuthentication { "http://localhost:${silent.localPort}/certs" }.resolve(issuer)
+            assertTimeoutPreemptively(Duration.ofSeconds(10)) {
+                assertThrows<AuthenticationServiceException> { manager.authenticate(BearerTokenAuthenticationToken(token())) }
+            }
         }
     }
 
