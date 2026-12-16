@@ -47,7 +47,7 @@ class AdministrationQuery(
     @Transactional(readOnly = true)
     fun history(actor: Actor, company: CompanyId, before: Long?): AuditPage {
         val group = authorization.requireAdmin(actor, company)
-        val page = AuditPage.of(audit.history(group, company, before, AuditPage.SIZE + 1))
+        val page = AuditPage.of(audit.history(group, company, before, AuditPage.ENTRIES + 1))
         val cited = citedIds(page.entries)
         return page.copy(names = audit.removedProfiles(company, cited).mapValues { Shown.Plain(it.value) } + accounts.names(group, cited))
     }
