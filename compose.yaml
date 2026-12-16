@@ -7,11 +7,14 @@ services:
       MARIADB_DATABASE: finance
       MARIADB_USER: finance
       MARIADB_PASSWORD: local-demo
+      FINANCE_APP_PASSWORD: local-demo
       MARIADB_ROOT_HOST: localhost
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
       MARIADB_AUTO_UPGRADE: "1"
     ports: ["127.0.0.1:${DB_PORT:-55442}:3306"]
-    volumes: ["mariadb-data:/var/lib/mysql"]
+    volumes:
+      - mariadb-data:/var/lib/mysql
+      - ./infra/app-user.sh:/docker-entrypoint-initdb.d/app-user.sh:ro
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 2s
@@ -36,8 +39,10 @@ services:
     volumes: ["./finance/app/build/install/lufan-financeiro:/app:ro"]
     environment:
       DB_URL: jdbc:mariadb://db:3306/finance
-      DB_USER: finance
+      DB_USER: finance_app
       DB_PASSWORD: local-demo
+      DB_MIGRATE_USER: finance
+      DB_MIGRATE_PASSWORD: local-demo
       FINANCE_DEMO: ${FINANCE_DEMO:-false}
       FINANCE_DEMO_ISSUER: http://localhost:${WEB_PORT:-18090}/auth/realms/demonstracao
       FINANCE_DEMO_JWKS: http://identity:8080/auth/realms/demonstracao/protocol/openid-connect/certs

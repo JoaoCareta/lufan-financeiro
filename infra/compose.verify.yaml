@@ -1,8 +1,8 @@
-# A verificação (scripts/verify.ps1): banco em memória, senhas de uma execução só e a API numa conta que só mexe nos dados.
+# A verificação (scripts/verify.ps1): banco em memória e senhas de uma execução só.
 services:
   db:
     volumes: !override
-      - ./infra/verify-app-user.sh:/docker-entrypoint-initdb.d/app-user.sh:ro
+      - ./infra/app-user.sh:/docker-entrypoint-initdb.d/app-user.sh:ro
     tmpfs:
       - /var/lib/mysql
     environment:
@@ -12,7 +12,5 @@ services:
       FINANCE_APP_PASSWORD: ${FINANCE_APP_PASSWORD:?verification app password required}
   api:
     environment:
-      DB_USER: finance_app
       DB_PASSWORD: ${FINANCE_APP_PASSWORD:?verification app password required}
-      DB_MIGRATE_USER: finance
       DB_MIGRATE_PASSWORD: ${DB_PASSWORD:?verification database password required}
