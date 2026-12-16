@@ -56,6 +56,8 @@ jobs:
           python -m venv "$RUNNER_TEMP/lint-python"
           "$RUNNER_TEMP/lint-python/bin/python" -m pip install --disable-pip-version-check -q --require-hashes --only-binary=:all: -r scripts/lint-requirements.txt
           "$RUNNER_TEMP/lint-python/bin/python" -m ruff check
+      - name: Dependências Maven sem aviso grave
+        run: python scripts/advisories.py
       - name: Workflows só com scripts do npm e Actions fixadas por SHA
         run: |
           ! grep -nE '\bnpx\b' .github/workflows/*.yml || exit 1
@@ -120,13 +122,70 @@ jobs:
             **/build/test-results/test/*.xml
           if-no-files-found: error
 
+  integration:
+    name: Back-end integration and contract
+    needs: [backend-unit, backend-quality]
+    runs-on: ubuntu-24.04
+    steps:
+      # O ensaio de atualização parte da master: precisa do histórico.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: {fetch-depth: 0}
+      - *java
+      - *maven-mirror
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: unit-evidence, path: incoming/unit}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: architecture-evidence, path: incoming/architecture}
+      # O relatório de cobertura do finance:app soma as execuções das outras suítes, guardadas em reports/unit e reports/architecture.
+      - run: for suite in unit architecture; do mkdir -p reports && cp -r "incoming/$suite" "reports/$suite"; done
+      - shell: pwsh
+        run: ./scripts/verify.ps1 -Stage Integration
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: backend-evidence
+          path: |
+            finance/app/build/reports/jacoco/
+            finance/app/build/portrait/
+            **/build/test-results/test/*.xml
+            reports/
+          if-no-files-found: error
+
+  coverage:
+    name: Coverage >= 90%
+    needs: [frontend-unit, integration]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: {fetch-depth: 0}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: ui-evidence}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: backend-evidence}
+      - shell: pwsh
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'pull_request' -and !$env:BASE) { throw 'Base do PR ausente' }
+          if ($env:BASE) { python scripts/coverage.py --base $env:BASE } else { python scripts/coverage.py }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with: {name: coverage, path: reports/coverage.json, if-no-files-found: error}
+
   verify:
     name: Verificação final
     if: always()
-    needs: [frontend-quality, harness, frontend-unit, backend-unit, backend-quality]
+    needs: [frontend-quality, harness, frontend-unit, backend-unit, backend-quality, integration, coverage]
     runs-on: ubuntu-24.04
     steps:
       - name: Exigir sucesso de todos os jobs
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
         run: exit 1
-      - run: echo "Todos os portões verdes."
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: ui-evidence}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: {name: backend-evidence}
+      - run: python scripts/acceptance.py
+      # Nenhum teste some, é pulado ou falha: cada um do docs/qa/testes.txt passou nesta execução.
+      - run: python scripts/inventory.py --check

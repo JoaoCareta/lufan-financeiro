@@ -1,0 +1,18 @@
+# A verificação (scripts/verify.ps1): banco em memória, senhas de uma execução só e a API numa conta que só mexe nos dados.
+services:
+  db:
+    volumes: !override
+      - ./infra/verify-app-user.sh:/docker-entrypoint-initdb.d/app-user.sh:ro
+    tmpfs:
+      - /var/lib/mysql
+    environment:
+      MARIADB_PASSWORD: ${DB_PASSWORD:?verification database password required}
+      MARIADB_RANDOM_ROOT_PASSWORD: !reset null
+      MARIADB_ROOT_PASSWORD: ${FINANCE_VERIFY_ROOT_PASSWORD:?verification root password required}
+      FINANCE_APP_PASSWORD: ${FINANCE_APP_PASSWORD:?verification app password required}
+  api:
+    environment:
+      DB_USER: finance_app
+      DB_PASSWORD: ${FINANCE_APP_PASSWORD:?verification app password required}
+      DB_MIGRATE_USER: finance
+      DB_MIGRATE_PASSWORD: ${DB_PASSWORD:?verification database password required}

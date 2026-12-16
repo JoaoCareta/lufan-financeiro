@@ -6,6 +6,7 @@ build/
 /frontend/coverage/
 /frontend/test-results/
 /frontend/.stryker-tmp/
+/frontend/stryker-setup-*.js
 /frontend/*.tsbuildinfo
 /reports/
 .env*
