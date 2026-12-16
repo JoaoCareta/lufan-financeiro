@@ -8,11 +8,11 @@ Numa pasta só de migrações, o esquema do acesso e o do financeiro ficariam mi
 
 ## Decisão
 
-Um módulo do banco é um `SchemaModule`: uma chave, uma pasta e a ordem em que sobe, com o próprio histórico do Flyway (`flyway_history_<chave>`). Hoje há dois: `platform` (`db/platform`, do Acesso) e `demo` (`seed/demo`, que só sobe com `FINANCE_DEMO=true`). As tabelas do financeiro entram em `db/finance`, com o primeiro contexto.
+Um módulo do banco é um `SchemaModule`: uma chave, uma pasta e a ordem em que sobe, com o próprio histórico do Flyway (`flyway_history_<chave>`). Hoje há três, nesta ordem: `platform` (`db/platform`, do Acesso), `finance` (`db/finance`, dos contextos do negócio) e `demo` (`seed/demo`, que só sobe com `FINANCE_DEMO=true`).
 
 Regras de uma migração:
 
-1. **Dono.** Ela só cria e altera tabelas do próprio módulo, e a plataforma não aponta para tabela de fora.
+1. **Dono.** Ela só cria e altera tabelas do próprio contexto, o que abre o nome do arquivo, e a plataforma não aponta para tabela de fora.
 2. **Número e nome.** Sequência de 1 em diante em cada módulo: `V<n>__<contexto>_<o_que_muda>.sql`, em inglês. Se duas branches criam o mesmo número, a segunda a entrar renumera.
 3. **Imutável depois do merge.** Corrigir ou desfazer é uma migração nova.
 4. **Compatível com a versão anterior**, que ainda está no ar durante a troca: renomear ou tornar obrigatório é acrescentar, preencher, passar a usar e só depois remover, em entregas separadas. Apagar coluna ou tabela com dado pede ADR.
@@ -26,4 +26,4 @@ A API usa uma conta que só lê e grava dados; as migrações usam a dona do esq
 - Diante de um banco com tabelas que não reconhece, a API recusa subir.
 - Não há volta automática: desfazer é escrever outra migração.
 
-Quem mantém: `MigrationLayoutTest`, `TableOwnershipTest.eachModuleCreatesOnlyItsOwnTables`, `MigrationsTest` e o ensaio `scripts/upgrade.ps1`, que sobe esta revisão sobre o banco da `master` e compara o resultado com uma instalação do zero. Enquanto a `master` não tem migrações, o ensaio parte desta própria revisão e não prova uma atualização entre versões.
+Quem mantém: `MigrationLayoutTest`, `TableOwnershipTest` (`eachModuleCreatesOnlyItsOwnTables` e `onlyTheOwnerChangesItsTables`), `MigrationsTest` e o ensaio `scripts/upgrade.ps1`, que sobe esta revisão sobre o banco da `master` e compara o resultado com uma instalação do zero. Enquanto a `master` não tem migrações, o ensaio parte desta própria revisão e não prova uma atualização entre versões.

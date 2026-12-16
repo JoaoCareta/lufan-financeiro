@@ -14,7 +14,7 @@ Comece pelo [plano mestre](docs/plano-mestre.md) e pelo [plano da fundação](do
 ## Onde mora cada coisa
 
 - `platform/`: o núcleo (`kernel`), a persistência, a borda web e o acesso. `finance/app`: a aplicação e os testes do sistema inteiro.
-- Um contexto tem o módulo `-api`, que os outros podem usar, e o módulo da implementação, com as camadas `domain`, `application`, `adapters/persistence` e `adapters/web`, as migrações em `db/<módulo>` e um pacote em `frontend/packages/`.
+- Um contexto tem o módulo `-api`, que os outros podem usar (`finance/parties-api`), e o da implementação (`finance/parties`), com as camadas `domain`, `application`, `adapters/persistence` e `adapters/web`, as migrações em `db/<módulo>` e um pacote em `frontend/packages/`. O passo a passo está em [como criar uma feature](docs/como-criar-feature.md).
 
 ## Regras
 
@@ -107,8 +107,9 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 - `SpringHarnessTest`: as conferências de leitura e de corrida estão ligadas.
 - `TenantIsolationTest`: um cliente não alcança nada do outro.
 - `PortContractTest`: toda porta publicada responde como quem a consome espera.
-- `ContractTest` e `ResponseContractTest`: o `docs/openapi.json` descreve as rotas e as respostas que a API tem.
-- `DomainJsonContractTest`: o JSON das classes do domínio só muda de propósito.
+- `ContractTest` e `ResponseContractTest`: o `docs/openapi.json` descreve as rotas, os corpos e as respostas que a API tem, e a edição sem um dos campos é recusada.
+- `DomainJsonContractTest`, da suíte `unit`: o JSON do que cada rota devolve só muda de propósito.
+- `EnumColumnsTest`: toda coluna de enum aceita exatamente as chaves do enum dela.
 - `SystemPortraitTest` e `HttpPortraitTest`: rotas, beans, permissões, respostas e número de consultas só mudam com o retrato revisado.
 - `scripts/upgrade.ps1`: a versão nova sobe sobre o banco da anterior sem perder registro.
 
@@ -121,6 +122,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 
 - `scripts/test_code_rules.py`: constante com um lar só, teto de mensagem vindo do kernel, versão de dependência só no catálogo do Gradle e nenhum comentário que cale o Sonar.
 - `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o endereço da conexão no histórico e nenhuma variável deixada no terminal.
+- `scripts/test_repository.py`: nada privado entra no git, e todo link entre os documentos leva a um arquivo e a um título que existem.
 - `scripts/inventory.py`: nenhum teste some nem fica pulado, o novo entra em `docs/qa/testes.txt`, e toda rota de comando tem teste de concorrência.
 - `scripts/acceptance.py`: todo contexto tem cenário de aceite, e todos passaram.
 - `scripts/coverage.py`: 90% de linhas e de ramos em cada módulo, no total e no que mudou.

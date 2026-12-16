@@ -17,11 +17,11 @@ Sem a primeira, ou depois só do Fast, que o push também roda, ele acusa provas
 
 - [Plataforma](plataforma.md): o que vale para todo contexto, como erros, limites, dinheiro, datas, migrações e a peça comum dos formulários.
 - [Acesso](acesso.md): login, empresa escolhida, permissões, pessoas, perfis e histórico.
-- [Parceiros](parceiros.md): clientes e fornecedores.
+- [Parceiros](parceiros.md): clientes, fornecedores e colaboradores.
 
 ## Formato
 
-Cada arquivo tem estas seções, e a tabela de cada uma tem estas colunas:
+Logo abaixo do título, cada arquivo diz o contexto que descreve, pelo nome do pacote: ``Contexto: `parties`.`` Ele tem estas seções, e a tabela de cada uma tem estas colunas:
 
 - `## Telas e ações`: Tela, Ação, Rota, Permissão, Prova.
 - `## Rotas`: Rota, Autorização, O que faz, Prova.
@@ -43,4 +43,4 @@ O catálogo de permissões, com a tela de cada uma, fica em [acesso](acesso.md),
 
 1. Grave o retrato novo com `./scripts/verify.ps1 -Stage Portraits -Update`. `python scripts/behavior_map.py --write` acrescenta a linha de cada rota e fato novo, com `**a descrever**` e `**sem prova**`.
 2. Descreva e cite o teste. A tela, a regra e a permissão novas são escritas à mão.
-3. Um contexto novo ganha o arquivo dele aqui e a entrada em `CONTEXTS`, no `behavior_map.py`.
+3. Um contexto novo ganha o arquivo dele aqui, com a linha `Contexto:`. O conferidor acha o arquivo por ela e reprova o contexto sem arquivo.

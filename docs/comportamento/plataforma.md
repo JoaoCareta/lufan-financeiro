@@ -1,5 +1,7 @@
 # Plataforma
 
+Contexto: `shared`.
+
 O que vale para todos os contextos: erros, limites de leitura, dinheiro, datas, migrações e as peças comuns das telas. O código fica em `platform/kernel`, `platform/persistence`, `platform/web`, `finance/app` e `frontend/packages/shared`.
 
 ## Telas e ações

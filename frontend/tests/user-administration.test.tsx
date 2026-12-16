@@ -284,7 +284,7 @@ test("o campo inválido diz o que falta, e a edição recusada deixa o foco no a
 });
 
 test.each([
-  ["com o texto do servidor", "O cadastro foi alterado. Atualize a página."],
+  ["com o texto do servidor", "Este cadastro mudou; recarregue antes de salvar."],
   ["sem texto", undefined],
 ])("o conflito de revisão %s mantém o formulário e oferece recarregar", async (_, refusal) => {
   const api = server({}, refuse("PUT", 409, refusal));

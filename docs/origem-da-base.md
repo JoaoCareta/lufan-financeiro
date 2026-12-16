@@ -15,7 +15,7 @@ Cada tarefa da fundação acrescenta aqui a parte que traz.
 | `platform/web/` | segurança, erros, rotas, prontidão, endereço do cliente, valores do kernel no JSON e limites de leitura | a API aceita só a audiência `financeiro-api`; abaixo |
 | `platform/access-api/` | permissões, marcas das rotas, `Authorizer`, escopo do registro, auditoria de operação, trava e calendário da empresa | abaixo |
 | `platform/access/` | autoridade, catálogo, regras pessoais, pessoas, perfis, histórico, login por cliente, diretório de identidades, rotas e repositórios | as tabelas foram reescritas em três migrações, sem o histórico do ERP; abaixo |
-| `finance/app/` | a aplicação, as regras de arquitetura com o autoteste delas, os retratos e os testes de banco do acesso | o contexto conhecido é só o `access`; abaixo |
+| `finance/app/` | a aplicação, as regras de arquitetura com o autoteste delas, os retratos e os testes de banco do acesso | os contextos são os daqui, descobertos pelo pacote; abaixo |
 | `frontend/` | os pacotes `shared`, `access` e `app`, as regras de código, a mutação, as jornadas e o retrato das telas | abaixo |
 | `compose.yaml`, `infra/` | banco, login, API e página do ambiente local; o banco em memória da verificação, com a conta da API separada da dona do esquema | o login usa o tema padrão do Keycloak; saíram os modelos e os serviços de produção; abaixo |
 | `scripts/*.ps1`, `.githooks/` | preparar, subir, descer, verificar por estágio e ensaiar a atualização | o estágio de operações e o ensaio da virada do banco antigo; abaixo |
@@ -63,7 +63,7 @@ Dos testes da aplicação saíram:
 
 Entraram:
 
-- o contexto de ensaio `sample`, só de teste, para as regras entre contextos terem um exemplo que reprova enquanto existe um contexto só;
+- o contexto de ensaio `sample`, só de teste, para as regras entre contextos terem um exemplo que reprova;
 - a regra `aRequestHoldsOneConnection`, que proíbe `REQUIRES_NEW`, `NESTED` e `NOT_SUPPORTED` no código de produção: um pedido nunca segura uma conexão enquanto pede outra;
 - a descoberta no lugar das listas fixas: o contexto vem do pacote, a pasta de migrações vem do disco (`RepoFiles.migrationModules()`) e precisa de um `SchemaModule`, e o módulo que a aplicação não junta reprova;
 - o dono de cada tabela vem da migração que a cria, e não de uma lista, e toda tabela nasce como a que cresce com o uso: só o cadastro pequeno é marcado (`bounded`). A leitura sem chave é conferida também quando a consulta dá um apelido à tabela;

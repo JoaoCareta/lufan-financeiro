@@ -1,6 +1,6 @@
 # Documentação do Lufan Financeiro
 
-O Lufan Financeiro cuida de contas a pagar e a receber, tesouraria, resultado e fluxo de caixa de pequenas e médias empresas. O back-end é Kotlin com Spring, o front é React com TypeScript, e o banco é MariaDB. Hoje ele tem a fundação: login, empresas, pessoas, perfis de acesso e histórico. O que vem depois está no [plano mestre](plano-mestre.md).
+O Lufan Financeiro cuida de contas a pagar e a receber, tesouraria, resultado e fluxo de caixa de pequenas e médias empresas. O back-end é Kotlin com Spring, o front é React com TypeScript, e o banco é MariaDB. Hoje ele tem a fundação: login, empresas, pessoas, perfis de acesso e histórico, e o cadastro de parceiros (clientes, fornecedores e colaboradores), este ainda só na API. O que vem depois está no [plano mestre](plano-mestre.md).
 
 ## Por onde começar
 

@@ -1,5 +1,7 @@
 # Acesso
 
+Contexto: `access`.
+
 Quem entra, em que empresa trabalha e o que pode fazer nela. O código fica em `platform/access` e `platform/access-api`; as telas, em `frontend/packages/access` e `frontend/packages/app`.
 
 Um **cliente** é um grupo de empresas, com o próprio endereço e o próprio login ([ADR 0008](../adr/0008-login-por-cliente.md)). A pessoa tem uma conta no grupo e entra em uma ou mais **empresas** dele. Os acessos valem por empresa.
@@ -82,7 +84,7 @@ A permissão é concedida por empresa, num perfil ou numa regra da pessoa. Ela s
 |---|---|---|
 | O administrador alcança tudo, só na própria empresa | 403 sem corpo | `AccessDecisionsTest#theAdministratorReachesEverythingOnlyInTheirOwnCompany()` `UserAdministrationTest#managementRequiresAnAdministratorInTheChosenCompany()` |
 | A regra da pessoa vence o perfil, para liberar e para negar; sem regra, vale o perfil | 403 sem corpo | `AuthorityTest#thePersonalRuleBeatsTheProfileToAllowAndToDeny()` `UserAdministrationTest#rulesOfThePersonWinOverTheProfile()` |
-| O campo protegido só sai para quem pode vê-lo, e o registro inteiro só para quem pode ver todos os campos dele | o campo não vai, ou 403 sem corpo | `AccessDecisionsTest#wholeRecordsNeedEveryProtectedFieldOfTheirOwnModule()` `CompanyFieldProjectionTest#aProtectedFieldIsProjectedAndAWholeRecordIsRefused()` |
+| O campo protegido só sai para quem pode vê-lo, e o registro inteiro só para quem pode ver todos os campos dele | o campo não vai, ou 403 sem corpo | `AccessDecisionsTest#wholeRecordsNeedEveryProtectedFieldOfTheirOwnModule()` `CompanyFieldProjectionTest#contactsLeaveOnlyForWhoMaySeeThem()` |
 | Toda rota de empresa é conferida; a que não declara o módulo é negada | 403 sem corpo | `CompanyProjectionGuardTest#theControllerModuleGoesToTheWholeRecordsCheck()` `CompanyProjectionGuardTest#withoutAnAccountOrACompanyInThePathTheRouteIsDenied()` `BoundariesTest#everyRouteDeclaresItsAuthorization()` |
 | Quem não é administrador é recusado antes de o corpo do pedido ser lido | 403 sem corpo | `AccessRoutesTest#whoIsNotAnAdministratorIsRefusedBeforeTheBodyIsRead()` |
 | Toda negativa entra no histórico, e a repetida dentro de um minuto soma na mesma linha ([ADR 0018](../adr/0018-negativa-gravada-na-borda-da-rota.md)) | 403 sem corpo, mesmo quando a gravação falha | `AuditTrailTest#repeatedDenialsWithinAMinuteBecomeOneLineWithACounter()` `DenialConnectionsTest#aDenialThatCannotBeRecordedIsStillADenial()` |
@@ -97,8 +99,9 @@ A permissão é concedida por empresa, num perfil ou numa regra da pessoa. Ela s
 | O e-mail é opcional e precisa parecer um endereço | 400 "E-mail inválido." | `AdministrationRulesTest#emailIsOptionalButMustLookLikeAnAddress()` |
 | A pessoa nova precisa de login e senha temporária, que ela troca no primeiro acesso | 400 "Informe um login e uma senha temporária entre 12 e 128 caracteres." | `AdministrationRulesTest#aNewPersonNeedsALoginAndAPassword()` `DirectoryIdentityTest#aNewLoginIsCreatedInTheRealmOfTheClientAndAsksForAnotherPassword()` |
 | No login de um cliente, dois cadastros não têm o mesmo login nem o mesmo e-mail | 409 "Login já cadastrado.", "Login em uso.", "E-mail em uso." ou "Login ou e-mail em uso." | `DirectoryIdentityTest#aConflictSaysWhetherTheLoginOrTheEmailIsTaken()` `CommandRacesTest#peopleRaceToOneLoginOneRevisionAndOneRemoval()` |
-| O cadastro enviado duas vezes cria uma pessoa só | 409 "O cadastro foi alterado. Atualize a página." quando os dados mudaram | `UserAdministrationTest#aRepeatedCreationReturnsThePersonAndAChangedOneIsStale()` `CommandRacesTest#oneCreationSentTwiceLeavesOnePerson()` |
-| Quem grava sobre uma leitura antiga é recusado, para não desfazer a mudança de outra pessoa | 409 "O cadastro foi alterado. Atualize a página." | `AdministrationRulesTest#staleRevisionsAreConflicts()` |
+| O cadastro enviado duas vezes cria uma pessoa só | 409 "Este cadastro mudou; recarregue antes de salvar." quando os dados mudaram | `UserAdministrationTest#aRepeatedCreationReturnsThePersonAndAChangedOneIsStale()` `CommandRacesTest#oneCreationSentTwiceLeavesOnePerson()` |
+| Quem grava sobre uma leitura antiga é recusado, para não desfazer a mudança de outra pessoa | 409 "Este cadastro mudou; recarregue antes de salvar." | `RevisionTest#staleRevisionsAreConflicts()` |
+| A edição, de pessoa ou de perfil, leva todos os campos, e o opcional sem valor vai nulo. O que falta é recusado: supor um valor apagaria o gravado, e no acesso as permissões | 400 "Dados inválidos." | `ResponseContractTest#anEditNamesEveryField()` |
 | A senha, o login e o e-mail de um administrador, só ele mesmo muda | 409 "Um administrador não redefine a senha de outro administrador."; para os outros dois, "não altera o login" e "não altera o e-mail" | `IdentityChangeTest#onlyTheOwnerChangesHowAnAdministratorSignsIn()` `UserAdministrationTest#anAdministratorCannotTakeOverTheAccountOfAnother()` |
 | O papel de administrador só sai pela mão do titular ([ADR 0019](../adr/0019-toda-empresa-mantem-um-administrador.md)) | 409 "Um administrador não tira o papel de outro administrador." | `AdministratorRoleTest#onlyTheOwnerDropsTheRoleAndOnlyWhenAnotherStays()` |
 | Toda empresa mantém um administrador, mesmo quando dois saem ao mesmo tempo | 409 "A empresa precisa de ao menos um administrador." | `AdministratorRoleTest#noCompanyIsLeftWithoutAnAdministrator()` `CommandRacesTest#twoAdministratorsLeavingTogetherKeepOne()` `UserAdministrationTest#theLastAdministratorNeitherLeavesNorDropsTheRole()` |

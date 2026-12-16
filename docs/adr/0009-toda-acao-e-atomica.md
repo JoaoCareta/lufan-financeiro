@@ -10,7 +10,7 @@ Um comando lê, decide e grava. Se dois decidem ao mesmo tempo sobre os mesmos d
 
 - O comando trava o que decide **antes da primeira leitura que decide**, e grava tudo na mesma transação. As gravações usam `READ COMMITTED`: depois da trava, cada leitura enxerga o último estado gravado.
 - A trava é sempre a mesma para quem decide sobre o mesmo dado. Na administração de acessos é a linha do grupo (`AdministrationGate.lockedGroup`); um contexto sem linha natural para travar usa a da empresa (`CompanyLock`).
-- A edição manda a revisão que a pessoa leu. Se outra gravação veio antes, a resposta é 409, "O cadastro foi alterado. Atualize a página."
+- A edição manda a revisão que a pessoa leu. Se outra gravação veio antes, a resposta é 409, "Este cadastro mudou; recarregue antes de salvar."
 - Todo comando de criar leva uma chave sorteada na tela. Repetir o pedido devolve o que já foi gravado, sem novo histórico nem novo aviso.
 - O sistema externo muda por último. O login, que fica no Keycloak ([0008](0008-login-por-cliente.md)), só é alterado depois das gravações, e a recusa dele desfaz a transação.
 - Baixa de saldo, quando existir, confere o teto no próprio `update` (`where saldo >= ?`).
