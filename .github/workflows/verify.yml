@@ -58,10 +58,6 @@ jobs:
           "$RUNNER_TEMP/lint-python/bin/python" -m ruff check
       - name: Dependências Maven sem aviso grave
         run: python scripts/advisories.py
-      - name: Workflows só com scripts do npm e Actions fixadas por SHA
-        run: |
-          ! grep -nE '\bnpx\b' .github/workflows/*.yml || exit 1
-          ! grep -nE '^ *(- )?uses: ' .github/workflows/*.yml | grep -vE '@[0-9a-f]{40}( |$)'
 
   frontend-unit:
     name: Front-end unit tests

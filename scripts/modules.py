@@ -31,6 +31,12 @@ def main_roots(root=ROOT):
     return present([m / KOTLIN_MAIN for m in modules(root) if (m / KOTLIN_MAIN).is_dir()], KOTLIN_MAIN)
 
 
+def contexts(root=ROOT):
+    """Os contextos do código: o segundo nome do pacote, em `finance.<contexto>`."""
+    return present(sorted({package.name for main in main_roots(root) for package in (main / "finance").glob("*") if package.is_dir()}),
+                   "contexto")
+
+
 def build_files(root=ROOT):
     logic = [p for p in (root / "build-logic").rglob(BUILD_SCRIPT) if "build" not in p.relative_to(root).parts[1:]]
     return [root / "settings.gradle.kts", *(p for m in modules(root) for p in sorted(m.glob(BUILD_SCRIPT))), *sorted(logic)]

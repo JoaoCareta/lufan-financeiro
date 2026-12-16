@@ -4,9 +4,11 @@ import finance.access.application.DirectoryIdentity
 import finance.harness.RepoFiles
 import finance.shared.adapters.persistence.one
 import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInfo
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
@@ -133,12 +135,21 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         assertEquals(listOf("Contrato", "Maria (Removido)"), listOf(profileId, id).map { names[it].stringValue() })
     }
 
+    /** Também depois do teste que falhou: só um teste que não foi pedido deixa a classe incompleta. */
+    @AfterEach fun ran(test: TestInfo) {
+        ran += test.testMethod.get().name
+    }
+
     companion object {
+        private val ran = mutableSetOf<String>()
         private val answered = mutableSetOf<String>()
 
+        /** Vale quando a classe rodou inteira, como em todo estágio da verificação: um teste pedido sozinho não responde a todas. */
         @AfterAll
         @JvmStatic
         fun everyRouteOfTheContractWasAnswered() {
+            val tests = ResponseContractTest::class.java.declaredMethods.filter { it.isAnnotationPresent(Test::class.java) }.map { it.name }
+            if (!ran.containsAll(tests)) return
             val declared = ObjectMapper().readTree(RepoFiles.doc("openapi.json"))["paths"].properties().flatMap { (path, operations) ->
                 operations.propertyNames().map { "${it.uppercase()} $path" }
             }

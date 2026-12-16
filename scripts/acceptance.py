@@ -1,35 +1,41 @@
-"""Exige os cenários de aceite entre os testes aprovados nesta execução: renomear ou apagar a prova de um deles reprova."""
+"""Exige os cenários de aceite entre os testes aprovados nesta execução: renomear ou apagar a prova de um deles reprova, e o contexto
+sem cenário também."""
 import json
 
 from junit import PASSED, all_reports, cases, summary
-from modules import ROOT
+from modules import ROOT, contexts
 
-# Cenário → a classe do Gradle, ou o arquivo do Vitest, e os testes que o provam.
+# Contexto (o segundo nome do pacote) → cenário → a classe do Gradle, ou o arquivo do Vitest, e os testes que o provam.
 SCENARIOS = {
-    "negativa-por-padrao": ("finance.AccessDecisionsTest", [
-        "anUnknownAccountOrOneOutsideTheCompanyIsRefused", "wholeRecordsNeedEveryProtectedFieldOfTheirOwnModule",
-        "theAdvertisedActionsFollowEachChangeWithTheSameToken"]),
-    "isolamento-entre-clientes": ("finance.TenantIsolationTest", [
-        "anAdministratorOfOneClientReachesNothingOfTheOther", "idsOfTheOtherClientAreNotFoundThroughTheOwnCompany",
-        "aSuspendedClientLosesAccessAtOnceAndComesBackWhenReactivated"]),
-    "administracao-de-pessoas": ("finance.UserAdministrationTest", [
-        "promotionRenunciationAndRemovalTakeEffectOnTheNextRequest", "anAdministratorCannotTakeOverTheAccountOfAnother",
-        "theLastAdministratorNeitherLeavesNorDropsTheRole", "aRefusalOfTheDirectoryUndoesTheWholeCommand"]),
-    "historico-integro": ("finance.AuditTrailTest", [
-        "historyAndRemovedRecordsOnlyAcceptNewRows", "repeatedDenialsWithinAMinuteBecomeOneLineWithACounter",
-        "theApiAccountCannotChangeTheSchemaOrDropTheGuards", "aPersonOfAnotherClientIsNeverNamedInTheHistory"]),
-    "negativas-simultaneas": ("finance.DenialPoolTest", ["simultaneousDenialsNeverWaitForEachOther"]),
-    "comandos-em-corrida": ("finance.CommandRacesTest", [
-        "profilesRaceToOneNameOneRevisionAndOneRemoval", "peopleRaceToOneLoginOneRevisionAndOneRemoval",
-        "oneCreationSentTwiceLeavesOnePerson", "twoAdministratorsLeavingTogetherKeepOne"]),
-    "contrato-da-api": ("finance.ResponseContractTest", ["theOpenRoutesMatchTheirSchemas", "theAdministrationMatchesItsSchemas"]),
-    "atualizacao-do-banco": ("finance.RecentUpgradeTest", [
-        "migratesTheRecentInstallationToTheCurrentSchema", "keepsEveryRecordOfTheRecentInstallation",
-        "readsEveryCompanyAfterTheUpgrade"]),
-    "instalacao-do-zero": ("finance.ServerCollationTest", ["migratesADatabaseCreatedWithTheServerDefaultCollation"]),
-    "sessao-na-tela": ("tests/account-context.test.tsx", [
-        "cada pedido recusado relê o contexto, e não só o primeiro",
-        "a renovação do token que falha pela rede mantém a empresa e o que foi digitado; a sessão encerrada fecha"]),
+    "access": {
+        "negativa-por-padrao": ("finance.AccessDecisionsTest", [
+            "anUnknownAccountOrOneOutsideTheCompanyIsRefused", "wholeRecordsNeedEveryProtectedFieldOfTheirOwnModule",
+            "theAdvertisedActionsFollowEachChangeWithTheSameToken"]),
+        "isolamento-entre-clientes": ("finance.TenantIsolationTest", [
+            "anAdministratorOfOneClientReachesNothingOfTheOther", "idsOfTheOtherClientAreNotFoundThroughTheOwnCompany",
+            "aSuspendedClientLosesAccessAtOnceAndComesBackWhenReactivated"]),
+        "administracao-de-pessoas": ("finance.UserAdministrationTest", [
+            "promotionRenunciationAndRemovalTakeEffectOnTheNextRequest", "anAdministratorCannotTakeOverTheAccountOfAnother",
+            "theLastAdministratorNeitherLeavesNorDropsTheRole", "aRefusalOfTheDirectoryUndoesTheWholeCommand"]),
+        "historico-integro": ("finance.AuditTrailTest", [
+            "historyAndRemovedRecordsOnlyAcceptNewRows", "repeatedDenialsWithinAMinuteBecomeOneLineWithACounter",
+            "theApiAccountCannotChangeTheSchemaOrDropTheGuards", "aPersonOfAnotherClientIsNeverNamedInTheHistory"]),
+        "negativas-simultaneas": ("finance.DenialPoolTest", ["simultaneousDenialsNeverWaitForEachOther"]),
+        "comandos-em-corrida": ("finance.CommandRacesTest", [
+            "profilesRaceToOneNameOneRevisionAndOneRemoval", "peopleRaceToOneLoginOneRevisionAndOneRemoval",
+            "oneCreationSentTwiceLeavesOnePerson", "twoAdministratorsLeavingTogetherKeepOne"]),
+        "sessao-na-tela": ("tests/account-context.test.tsx", [
+            "cada pedido recusado relê o contexto, e não só o primeiro",
+            "a renovação do token que falha pela rede mantém a empresa e o que foi digitado; a sessão encerrada fecha"]),
+    },
+    # O que vale para a aplicação inteira.
+    "shared": {
+        "contrato-da-api": ("finance.ResponseContractTest", ["theOpenRoutesMatchTheirSchemas", "theAdministrationMatchesItsSchemas"]),
+        "atualizacao-do-banco": ("finance.RecentUpgradeTest", [
+            "migratesTheRecentInstallationToTheCurrentSchema", "keepsEveryRecordOfTheRecentInstallation",
+            "readsEveryCompanyAfterTheUpgrade"]),
+        "instalacao-do-zero": ("finance.ServerCollationTest", ["migratesADatabaseCreatedWithTheServerDefaultCollation"]),
+    },
 }
 
 
@@ -41,10 +47,17 @@ def reconcile(root=ROOT):
             runs.setdefault((owner.replace("\\", "/"), name.removesuffix("()")), set()).add(outcome)
     passed = {test for test, outcomes in runs.items() if summary(outcomes) == PASSED}
     return {scenario: {"required": required, "missing": [name for name in required if (owner, name) not in passed]}
-            for scenario, (owner, required) in SCENARIOS.items()}
+            for scenarios in SCENARIOS.values() for scenario, (owner, required) in scenarios.items()}
+
+
+def uncovered(root=ROOT):
+    """Os contextos do código sem nenhum cenário."""
+    return [context for context in contexts(root) if not SCENARIOS.get(context)]
 
 
 def main():
+    if forgotten := uncovered():
+        raise SystemExit(f"Contexto sem cenário de aceite em scripts/acceptance.py: {', '.join(forgotten)}")
     report = reconcile()
     (ROOT / "reports/acceptance.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     missing = [f"{scenario}: {name}" for scenario, found in report.items() for name in found["missing"]]

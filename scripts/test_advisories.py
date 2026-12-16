@@ -34,11 +34,15 @@ class AdvisoriesTest(unittest.TestCase):
 
     def test_without_a_level_the_score_decides(self):
         self.assertEqual(self.refused({}, {"g:high": 7.0, "g:medium": 6.9}), ["g:high HIGH: g:high:1.0"])
-        with self.assertRaisesRegex(SystemExit, "pendente"):
-            self.refused({}, {"g:unrated": None})
+        for score in (None, 0):
+            with self.subTest(score=score), self.assertRaisesRegex(SystemExit, "pendente"):
+                self.refused({}, {"g:unrated": score})
 
     def test_an_incomplete_answer_fails(self):
         with mock.patch("advisories.fetch", lambda *_: {"results": []}), self.assertRaisesRegex(SystemExit, "incompleto"):
+            advisories.inspect(["g:a:1.0"])
+        page = {"results": [{"vulns": [{"id": "A"}], "next_page_token": "x"}]}
+        with mock.patch("advisories.fetch", lambda *_: page), self.assertRaisesRegex(SystemExit, "cortou a lista de avisos de g:a:1.0"):
             advisories.inspect(["g:a:1.0"])
 
     def test_the_plugins_of_the_build_stay_out(self):

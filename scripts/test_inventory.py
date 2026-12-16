@@ -54,15 +54,15 @@ class TestInventoryTest(unittest.TestCase):
         return check(self.root)
 
     def test_same_tests_pass(self):
-        self.assertEqual(self.check(), ([], []))
+        self.assertEqual(self.check(), [])
 
     def test_missing_test_fails(self):
         self.files["reports/ui.xml"] = "<testsuites/>"
-        self.assertEqual(self.check()[0], ["ausente: ui|tests/party.test.tsx#cadastro"])
+        self.assertEqual(self.check(), ["ausente: ui|tests/party.test.tsx#cadastro"])
 
     def test_skipped_test_fails(self):
         self.files["reports/journeys.xml"] = PLAYWRIGHT.replace('classname="party.spec.ts"/>', 'classname="party.spec.ts"><skipped/></testcase>')
-        self.assertEqual(self.check()[0], ["pulado: e2e|party.spec.ts#cadastro"])
+        self.assertEqual(self.check(), ["pulado: e2e|party.spec.ts#cadastro"])
 
     def test_without_reports_fails(self):
         for report in (REPORT, "reports/journeys.xml", "reports/ui.xml"):
@@ -76,15 +76,15 @@ class TestInventoryTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "Inventário de testes ausente"):
             self.check()
 
-    def test_new_test_passes_and_is_listed(self):
+    def test_new_test_fails_until_it_enters_the_inventory(self):
         self.files["reports/history.xml"] = PLAYWRIGHT.replace("party.spec.ts", "history.spec.ts")
-        self.assertEqual(self.check(), ([], ["e2e|history.spec.ts#cadastro"]))
+        self.assertEqual(self.check(), ["novo: e2e|history.spec.ts#cadastro"])
 
     def test_skipped_in_one_run_and_passed_in_another_passes(self):
         # O ensaio de atualização guarda em reports/upgrade o resultado do teste que a integração pula depois.
         self.files["reports/upgrade/recent.xml"] = GRADLE
         self.files[REPORT] = GRADLE.replace('classname="finance.StoreTest"/>', 'classname="finance.StoreTest"><skipped/></testcase>')
-        self.assertEqual(self.check(), ([], []))
+        self.assertEqual(self.check(), [])
 
     def test_update_takes_this_run_and_keeps_classes_that_did_not_run(self):
         # Só a PartyTest rodou: perdeu o rejects e ganhou o counts. As outras classes e specs ficam como estavam.

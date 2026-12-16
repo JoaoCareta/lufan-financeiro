@@ -1,6 +1,6 @@
 """Inventário dos testes aprovados (docs/qa/testes.txt): uma linha `<suíte>|<Classe>#<método>` por teste.
 
-Um teste do inventário que some, é pulado ou falha reprova. A suíte não depende de qual execução gerou o XML, para o inventário
+Um teste do inventário que some, é pulado ou falha reprova, e o teste novo também, até entrar nele. A suíte não depende de qual execução gerou o XML, para o inventário
 valer em qualquer estágio:
 - testes do Gradle, pela tag da classe, como o filtro -PtestSuite: unit, architecture, portrait; sem essas, integration;
 - Vitest (reports/ui.xml): ui; Playwright: e2e.
@@ -8,13 +8,13 @@ valer em qualquer estágio:
 import argparse
 import json
 import re
-import sys
 from pathlib import Path
 
 from junit import PASSED, SKIPPED, all_reports, cases, summary
 from modules import ROOT, modules
 
 INVENTORY = Path("docs/qa/testes.txt")
+REMEDY = "Se a mudança é intencional, rode scripts/verify.ps1 -Stage All e, em seguida, python scripts/inventory.py --update."
 OPENAPI = Path("docs/openapi.json")
 COMMANDS = {"post", "put", "patch", "delete"}
 # O teste de concorrência leva @Tag("concurrency") e, logo abaixo, @Races("PUT /api/...").
@@ -62,15 +62,14 @@ def recorded(root):
 
 
 def check(root):
-    """(problemas, testes novos) da execução atual contra o inventário."""
+    """Os testes da execução atual que não batem com o inventário."""
     expected = recorded(root)
     if not expected:
-        raise SystemExit(f"Inventário de testes ausente: {INVENTORY}. Gere-o com --update depois de verify.ps1 -Stage All.")
+        raise SystemExit(f"Inventário de testes ausente: {INVENTORY}. {REMEDY}")
     found = results(root)
     problems = [f"{'pulado' if found.get(line) == SKIPPED else found.get(line, 'ausente')}: {line}"
                 for line in sorted(expected) if found.get(line) != PASSED]
-    new = sorted(line for line, outcome in found.items() if outcome == PASSED and line not in expected)
-    return problems, new
+    return problems + sorted(f"novo: {line}" for line, outcome in found.items() if outcome == PASSED and line not in expected)
 
 
 def updated(root):
@@ -93,13 +92,8 @@ def main():
         (ROOT / INVENTORY).write_text("".join(f"{line}\n" for line in lines), encoding="utf-8", newline="\n")
         print(f"{len(lines)} testes gravados em {INVENTORY}")
         return
-    problems, new = check(ROOT)
-    for line in new:
-        print(f"Teste novo: {line}")
-    for problem in problems:
-        print(problem)
-    if problems:
-        sys.exit(f"{len(problems)} testes do inventário não foram aprovados nesta execução")
+    if problems := check(ROOT):
+        raise SystemExit("\n".join([*problems, f"{len(problems)} testes não batem com {INVENTORY}. {REMEDY}"]))
     print("Inventário de testes completo")
 
 

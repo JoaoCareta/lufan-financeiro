@@ -131,8 +131,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base")
     base = parser.parse_args().base
+    selected = changes(base)
+    if base:
+        commit = subprocess.check_output(["git", "merge-base", base, "HEAD"], text=True).strip()
+        print(f"Linhas alteradas: desde {base}, a partir do commit comum {commit[:9]}")
+    else:
+        print("Linhas alteradas: NÃO conferidas, porque falta --base")
     data = observations()
-    result, errors = evaluate(data, changes(base))
+    result, errors = evaluate(data, selected)
     # Só o front pode deixar um arquivo de fora; o JaCoCo lê todas as classes de cada módulo e só omite a que não tem código.
     missing = {relative(p): p for p in ROOT.glob("frontend/packages/*/src/**/*.ts*")}.items()
     errors += [f"Arquivo sem relatório: {name}" for name, path in sorted(missing)

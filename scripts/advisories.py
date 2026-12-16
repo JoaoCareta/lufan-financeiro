@@ -29,8 +29,9 @@ def severity(advisory):
     doc = fetch("https://api.osv.dev/v1/vulns/" + advisory)
     if level := doc.get("database_specific", {}).get("severity"):
         return level
+    # O deps.dev responde 0 quando não tem a nota: um aviso sem nota não é um aviso leve.
     score = fetch("https://api.deps.dev/v3/advisories/" + advisory).get("cvss3Score")
-    if score is None:
+    if not score:
         raise SystemExit("Severidade pendente de análise: " + advisory)
     return rated(score)
 
@@ -50,6 +51,8 @@ def affected(packages):
         raise SystemExit("Inventário Maven incompleto")
     advisories = {}
     for package, result in zip(packages, matches, strict=True):
+        if result.get("next_page_token"):
+            raise SystemExit(f"O OSV cortou a lista de avisos de {package}")
         for issue in result.get("vulns", []):
             advisories.setdefault(issue["id"], []).append(package)
     return advisories
