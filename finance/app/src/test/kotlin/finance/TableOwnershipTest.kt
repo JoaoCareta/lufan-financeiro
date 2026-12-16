@@ -45,7 +45,7 @@ class TableOwnershipTest {
         private val published = setOf("account_display")
 
         /** As migrações; o callback da collation, fora dos módulos, não cria tabela. */
-        private val SQL = RepoFiles.resources("db").flatMap { db -> db.walk().filter { it.name.startsWith("V") && it.extension == "sql" } }
+        private val SQL = RepoFiles.migrations().filter { it.name.startsWith("V") }
         private val schema by lazy { SQL.flatMap(::created).toSet() }
         private val owners by lazy { owners(SQL) }
 

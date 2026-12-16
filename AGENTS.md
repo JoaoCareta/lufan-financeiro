@@ -1,0 +1,130 @@
+# Trabalho no Lufan Financeiro
+
+Comece pelo [plano mestre](docs/plano-mestre.md) e pelo [plano da fundação](docs/plano-fundacao.md). A [origem da base](docs/origem-da-base.md) diz de onde veio o código comum.
+
+## Como trabalhar
+
+- O código cumpre todas as regras abaixo. Mudança nova não abre exceção nem cala uma regra: se ela atrapalha, um ADR a revê.
+- Código em inglês. Tela, mensagens, documentos e commits em português. O repositório é público: nenhum segredo e nenhum dado de servidor, de cliente ou de pessoa real.
+- O teste vem antes do código. Uma regra nova traz, no `HarnessSelfTest`, o exemplo que ela reprova, e uma linha neste arquivo.
+- Use o PowerShell 7. `./scripts/setup.ps1` prepara a cópia. `./scripts/up.ps1` sobe o sistema com a demonstração em `http://localhost:18090`, e `./scripts/down.ps1` o desliga; com `-Volumes`, apaga também os dados.
+- `./scripts/verify.ps1` confere tudo o que o CI confere, menos o Sonar. Um estágio só: `-Stage Fast` (sem Docker; roda antes de cada push), `Integration`, `Portraits` ou `E2E`.
+- Uma suíte só: `./gradlew test -PtestSuite=architecture` (ou `unit`). Mutação do domínio: `./gradlew pitest -PmutationThreshold=90` e, em `frontend/`, `npm run mutation`.
+
+## Onde mora cada coisa
+
+- `platform/`: o núcleo (`kernel`), a persistência, a borda web e o acesso. `finance/app`: a aplicação e os testes do sistema inteiro.
+- Um contexto tem o módulo `-api`, que os outros podem usar, e o módulo da implementação, com as camadas `domain`, `application`, `adapters/persistence` e `adapters/web`, as migrações em `db/<módulo>` e um pacote em `frontend/packages/`.
+
+## Regras
+
+Cada linha diz o que a regra protege. O nome é o do teste que reprova.
+
+### Módulos: `ModuleGraphTest`
+
+- `platformNeverDependsOnFinance`: a plataforma não conhece o Financeiro.
+- `contextsMeetOnlyThroughTheirApi`: um módulo só alcança outro contexto pelo `-api` dele.
+- `apiModulesStayPlain`: um `-api` depende só do kernel e de outros `-api`, sem Spring.
+- `onlyTheAppDependsOnImplementations`: só `finance:app` junta as implementações.
+- `declaredDependenciesAreTheImportedOnes`: a dependência declarada é a importada, sem sobra nem falta.
+- `everyModuleHoldsCodeOfItsOwnPackages`: todo módulo tem código, e só dos pacotes dele.
+- `contractsAndFilesStaySmall`: módulo `-api` e arquivo Kotlin de produção têm até 250 linhas de código.
+
+### Camadas: `BoundariesTest`
+
+- `contextsSeeEachOtherOnlyThroughTheirApi`: uma classe só usa a `api` de outro contexto.
+- `contextsHaveNoCycles`: os contextos não dependem um do outro em círculo.
+- `layersPointInward`: toda classe de um contexto mora numa das quatro camadas, e o domínio não conhece Spring, JDBC nem JSON.
+- `sqlStaysInPersistenceAdapters`: SQL só em `adapters/persistence`.
+- `httpStaysInWebAdapters`: HTTP só em `adapters/web`.
+- `controllersOnlyConvert`: o controller converte e repassa, sem decidir nem calcular.
+- `mappersOnlyReadColumns`: o repositório lê colunas, e quem decide é o domínio.
+- `refusalsAreBornInTheDomain`: a recusa de uma regra de negócio nasce no domínio.
+- `balancesAreCountedInTheDomain`: a conta de saldo mora no domínio, e não no serviço.
+
+### Transações, comandos e consultas: `BoundariesTest`
+
+- `transactionsBelongToUseCases`: `@Transactional` só em `application`.
+- `aRequestHoldsOneConnection`: um pedido nunca segura uma conexão enquanto pede outra.
+- `readsNeverWrite`: todo caso de uso chamado por um `GET` é `readOnly = true`. `ReadOnlyTransactionTest` prova que o banco então recusa a gravação.
+- `debitsHaveACeiling`: a baixa de saldo confere o teto no próprio `update`.
+- `noQueryInALoop`: nenhuma consulta dentro de laço.
+- `batchesUseInChunk`: o lote de ids usa o `IN_CHUNK`.
+- `sqlNumbersHaveNames`: número dentro do SQL é parâmetro ou constante com nome.
+- `administrationCommandsCloseThroughTheGate`: todo comando da administração termina em `AdministrationGate.done`, que audita e publica juntos.
+- `onlyTheGatePublishesAccessFacts`: só o portão publica fatos do acesso.
+
+### Rotas e autorização: `BoundariesTest` e `PermissionKeysTest`
+
+- `everyRouteDeclaresItsAuthorization`: toda rota exige uma ação, chama o `Authorizer` ou se declara pública ou da própria conta.
+- `companyRoutesDeclareTheirModule`: o controller das rotas de empresa declara o módulo com `@CompanyRoutes`.
+- `routesReceiveEnumKeysAsText`: a rota recebe a chave do enum como texto.
+- `everyPermissionLiteralIsInTheCatalog`: toda permissão citada existe no catálogo.
+- `theFrontTypesListEveryKeyTheBackSends`: o contrato lista as chaves que o back manda.
+
+### Tipos e textos: `BoundariesTest`
+
+- `enumsCarryAStableKey`: o enum trafega pela chave, e não pelo nome em Kotlin.
+- `companyTravelsAsCompanyId`: a empresa trafega como `CompanyId`, e quem age, como `Actor`.
+- `moneyTravelsTypedInContracts`: dinheiro é `Money` nos contratos, e taxa tem tipo próprio.
+- `decimalsTravelTypedInContracts`: nenhum `BigDecimal` nos contratos.
+- `moneyIsRoundedInTheKernel`: só o kernel arredonda e divide dinheiro.
+- `moneyTextLivesInTheKernel`: só o kernel confere o dinheiro digitado.
+- `screenTextStaysOutOfTheBack`: texto de tela não é montado no domínio nem no serviço.
+- `kernelHelpersAreReused`: o erro usa o atalho do kernel.
+
+### Vocabulário: `VocabularyTest`
+
+- `neutralVocabulary`: nenhum nome em Kotlin, SQL ou CSS vem da fábrica ou do sistema de origem. Os do TypeScript quem confere é o ESLint, com a mesma lista, `frontend/factory-words.json`.
+- `overdueIsDerived`: o vencido é calculado na leitura, e nunca é coluna, valor ou chave de enum.
+
+### Código: `BoundariesTest`
+
+- `noNotNullAssertion`: nenhum `!!`.
+- `lintIsNeverSilenced`: nenhum `@Suppress`.
+- `docsSitOnTheirDeclaration`: o KDoc fica na declaração que ele descreve.
+- `springFreeTestsAreTagged`: teste sem Spring leva a tag da suíte dele.
+- `everyRuleHasASelfTest`: toda regra tem no `HarnessSelfTest` o exemplo que ela reprova, e uma linha neste arquivo.
+
+### Banco: `TableOwnershipTest` e `MigrationLayoutTest`
+
+- `everyTableHasExactlyOneOwner`: toda tabela tem um contexto dono.
+- `everyBoundedTableExists`: todo cadastro pequeno marcado existe. A tabela sem a marca cresce com o uso.
+- `onlyTheOwnerQueriesItsTables`: só o dono consulta a tabela.
+- `eachModuleCreatesOnlyItsOwnTables`: cada módulo cria só as suas, e a plataforma não aponta para as dos outros.
+- `viewsReadOtherContextsOnlyThroughPublishedViews`: uma visão só lê de outro contexto o que ele publica.
+- `everyModuleNumbersItsMigrationsWithoutGapsOrRepeats`: as migrações de um módulo seguem a sequência.
+- `everyMigrationFolderIsRegistered`: toda pasta de migrações tem um `SchemaModule`.
+- `theCollationCallbackIsTheOnlyFileOutsideTheModules`: fora das pastas dos módulos só há o callback da collation.
+
+### Com o banco no ar: estágio `Integration`
+
+- `ledgersAreAppendOnly`, no `LedgerTest`: toda tabela que cresce com o uso é lançamento, e o banco recusa alterar e apagar nela. A exceção é a marcada como editável. A regra lê os gatilhos e as chaves do banco que as migrações deixaram.
+- `QueryChecks`: nenhuma requisição repete a mesma leitura (`noQueryPerRow`), e toda leitura de tabela que cresce usa índice (`readsUseAKey`).
+- `FactDiscipline`: o fato só sai depois da gravação, e a repetição de um comando não o publica de novo.
+- `RaceRoutes`: o teste que declara uma corrida com `@Races` faz mesmo correr as rotas dela.
+- `SpringHarnessTest`: as conferências de leitura e de corrida estão ligadas.
+- `TenantIsolationTest`: um cliente não alcança nada do outro.
+- `PortContractTest`: toda porta publicada responde como quem a consome espera.
+- `ContractTest` e `ResponseContractTest`: o `docs/openapi.json` descreve as rotas e as respostas que a API tem.
+- `DomainJsonContractTest`: o JSON das classes do domínio só muda de propósito.
+- `SystemPortraitTest` e `HttpPortraitTest`: rotas, beans, permissões, respostas e número de consultas só mudam com o retrato revisado.
+- `scripts/upgrade.ps1`: a versão nova sobe sobre o banco da anterior sem perder registro.
+
+### Front
+
+- `frontend/eslint.config.js`, provado por `lint-rules.test.ts`: conta e texto de dinheiro só em `@finance/shared`, rede e armazenamento do navegador só pela porta de cada um, arquivo de até 200 linhas, nenhum número solto, nenhum nome da fábrica, nenhum `!` e nenhum comentário que cale uma regra.
+- `package-graph.test.ts`: um contexto só usa outro pelo `index.ts` dele, e a dependência declarada é a importada.
+
+### Scripts e qualidade
+
+- `scripts/test_code_rules.py`: constante com um lar só, teto de mensagem vindo do kernel, versão de dependência só no catálogo do Gradle e nenhum comentário que cale o Sonar.
+- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o endereço da conexão no histórico e nenhuma variável deixada no terminal.
+- `scripts/inventory.py`: nenhum teste some nem fica pulado, o novo entra em `docs/qa/testes.txt`, e toda rota de comando tem teste de concorrência.
+- `scripts/acceptance.py`: todo contexto tem cenário de aceite, e todos passaram.
+- `scripts/coverage.py`: 90% de linhas e de ramos em cada módulo, no total e no que mudou.
+- `scripts/check_test_results.py`: nenhuma execução passa com teste falho, pulado ou ausente.
+- `scripts/advisories.py`: nenhuma dependência com aviso de segurança alto ou crítico.
+- `ktlint`, `detekt` e `ruff`: estilo, tamanho e complexidade.
+- `detektLayers`, tarefa do Gradle que roda com o `detekt`: fora do domínio, o código quase não tem ramos.
+- Mutação: o domínio mata ao menos 90% dos mutantes.

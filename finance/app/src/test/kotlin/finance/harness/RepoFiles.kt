@@ -48,10 +48,14 @@ object RepoFiles {
         .flatMap { it.listFiles().orEmpty().filter { module -> module.isDirectory && module.name != "callback" } }
         .also { check(it.isNotEmpty()) { "Nenhuma pasta de migração em db" } }
 
-    /** O TypeScript de `frontend/packages`. */
-    fun frontSources(root: File = this.root): List<File> =
-        root.resolve("frontend/packages").walk().filter { it.isFile && it.extension in setOf("ts", "tsx") }.toList()
-            .also { check(it.isNotEmpty()) { "Nenhum .ts em frontend/packages" } }
+    /** As migrações de `db/` de todos os módulos. */
+    fun migrations(): List<File> = resources("db").flatMap { db -> db.walk().filter { it.extension == "sql" } }
+
+    /** Os arquivos de `src` de cada pacote do front com uma das extensões: sem dizer qual, o TypeScript. */
+    fun frontSources(extensions: Set<String> = setOf("ts", "tsx"), root: File = this.root): List<File> =
+        root.resolve("frontend/packages").listFiles().orEmpty().flatMap { it.resolve("src").walk() }
+            .filter { it.isFile && it.extension in extensions }
+            .also { check(it.isNotEmpty()) { "Nenhum arquivo $extensions em frontend/packages/*/src" } }
 
     private fun resourcesOf(path: String, root: File) = modules(root).map { it.resolve("src/main/resources/$path") }.filter { it.exists() }
 

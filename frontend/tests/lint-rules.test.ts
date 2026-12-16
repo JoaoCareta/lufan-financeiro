@@ -131,6 +131,35 @@ describe("lint do front", () => {
     }
   });
 
+  it("reprova nome da fábrica ou do sistema de origem, e deixa passar o texto", async () => {
+    const wrong = [
+      "export interface Box<T> extends Stock<T> {}\n",
+      "export const few = (rows: { stock: number }[]) => rows.filter((row) => row.stock < 1);\n",
+      "export type Kind = Box<string>;\nexport enum Machine {}\n",
+      "export const PLANT_IDS = [];\n",
+      "export const overSectors = [];\n",
+      "export const myERPCode = 1;\n",
+      "export class Board {\n  #kanban = 1;\n}\n",
+      "export const list = <StockList />;\n",
+      "export const list = <p stock-id={1} />;\n",
+      'import { Item } from "@erp/shared";\nexport const item = Item;\n',
+      'export * from "./kanbanBoard";\n',
+      'export const load = () => import("./work/production");\n',
+    ];
+    const right = [
+      'export const back = <a title="sector">Voltar ao ERP? (stock)</a>;\n',
+      'export const stockholder = "stock"; // workbook\n',
+      "export const implantation = (reproduction: string) => `plant ${reproduction}`;\n",
+      "export const IMPLANT = INTERPRETER;\n",
+    ];
+    for (const path of ["packages/payables/src/Fixture.tsx", "packages/shared/src/Fixture.tsx"]) {
+      const missed: string[] = [];
+      for (const text of wrong) if (!(await rules(text, path)).includes("no-restricted-syntax")) missed.push(text);
+      expect(missed, path).toEqual([]);
+      for (const text of right) expect(await rules(text, path), path + text).toEqual([]);
+    }
+  });
+
   it("não deixa comentário calar uma regra", async () => {
     const text =
       "// eslint-disable-next-line @typescript-eslint/no-magic-numbers\nexport const late = (days: number) => days > 7;\n";

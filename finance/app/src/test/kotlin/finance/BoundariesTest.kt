@@ -3,6 +3,7 @@ package finance
 import com.tngtech.archunit.base.DescribedPredicate.describe
 import com.tngtech.archunit.core.domain.Dependency
 import com.tngtech.archunit.core.domain.JavaClass
+import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage
 import com.tngtech.archunit.core.domain.JavaClasses
 import com.tngtech.archunit.core.domain.JavaCodeUnit
 import com.tngtech.archunit.core.domain.JavaMethod
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.core.annotation.AnnotatedElementUtils
+import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -48,7 +50,9 @@ import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestMethod
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.servlet.HandlerInterceptor
 import java.io.File
 
 /**
@@ -77,6 +81,8 @@ class BoundariesTest {
     }
 
     @Test fun aRequestHoldsOneConnection() = assertEquals(emptyList<String>(), aRequestHoldsOneConnection(RepoFiles.kotlinMain()))
+
+    @Test fun readsNeverWrite() = assertEquals(emptyList<String>(), readsNeverWrite(classes))
 
     @Test fun sqlStaysInPersistenceAdapters() {
         assertEquals(emptyList<String>(), sqlStaysInPersistenceAdapters(classes))
@@ -170,7 +176,10 @@ class BoundariesTest {
 
     @Test fun balancesAreCountedInTheDomain() = assertEquals(emptyList<String>(), balancesAreCountedInTheDomain(RepoFiles.kotlinMain()))
 
-    @Test fun everyRuleHasASelfTest() = assertEquals(emptyList<String>(), everyRuleHasASelfTest(RepoFiles.kotlinTest()))
+    @Test fun everyRuleHasASelfTest() = assertEquals(
+        emptyList<String>(),
+        everyRuleHasASelfTest(RepoFiles.kotlinTest(), RepoFiles.root.resolve("AGENTS.md").readText()),
+    )
 
     companion object {
         /** Todo pacote abaixo de `finance`, menos o `shared`, é um contexto: um novo é conferido sem entrar em lista nenhuma. */
@@ -235,6 +244,51 @@ class BoundariesTest {
 
         private val secondConnection = Regex("""\b(?:PROPAGATION_)?(?:REQUIRES_NEW|NESTED|NOT_SUPPORTED)\b""")
 
+        /**
+         * Consulta não grava: todo caso de uso que um `GET` chama tem `@Transactional(readOnly = true)`, e aí é o banco que recusa a
+         * gravação, por mais fundo que ela esteja (`ReadOnlyTransactionTest`). Vale também para o que um interceptador chama antes
+         * da rota e para o repositório chamado direto do controller. A negativa de acesso não é exceção: `DeniedRoutes` a grava na
+         * borda da rota, depois que a transação da consulta terminou.
+         */
+        fun readsNeverWrite(classes: JavaClasses): List<String> {
+            val interceptors = classes.filter { it.isAssignableTo(HandlerInterceptor::class.java) }.flatMap { it.methods }
+            return (handlers(classes).filter(::answersGet) + interceptors).flatMap { route ->
+                useCasesOf(route).filterNot { opensAReadOnlyTransaction(it) }
+                    .map { "${route.fullName} chama ${it.fullName} sem readOnly = true" }
+            }
+        }
+
+        private fun opensAReadOnlyTransaction(useCase: JavaMethod) =
+            transactionOf(useCase)?.let { it.readOnly && it.propagation == Propagation.REQUIRED } ?: false
+
+        private fun answersGet(handler: JavaMethod): Boolean {
+            val methods = AnnotatedElementUtils.findMergedAnnotation(handler.reflect(), RequestMapping::class.java)?.method.orEmpty()
+            return methods.isEmpty() || RequestMethod.GET in methods
+        }
+
+        /** Os casos de uso e repositórios que [method] chama, direto, por outro método, numa lambda ou por uma porta. */
+        private fun useCasesOf(method: JavaCodeUnit, seen: MutableSet<JavaCodeUnit> = mutableSetOf()): List<JavaMethod> {
+            if (!seen.add(method)) return emptyList()
+            return (method.methodCallsFromSelf + method.methodReferencesFromSelf)
+                .mapNotNull { it.target.resolveMember().orElse(null) as? JavaMethod }
+                .filter { it.owner.packageName.startsWith("finance.") }
+                .flatMap { target -> listOf(target) + implementationsOf(target) }
+                .flatMap { if (isUseCase(it)) listOf(it) else useCasesOf(it, seen) }
+        }
+
+        private fun implementationsOf(port: JavaMethod) = port.owner.allSubclasses.mapNotNull { type ->
+            type.tryGetMethod(port.name, *port.rawParameterTypes.map { it.name }.toTypedArray()).orElse(null)
+        }
+
+        /**
+         * O método sintético (o de um argumento com valor padrão) só repassa a chamada. A base comum (`finance.shared`) não é um
+         * contexto e não tem caso de uso.
+         */
+        private fun isUseCase(method: JavaMethod) = JavaModifier.SYNTHETIC !in method.modifiers && method.owner.context() != null &&
+            behindTheRoute.test(method.owner) && method.owner.isMetaAnnotatedWith(Component::class.java)
+
+        private val behindTheRoute = resideInAnyPackage("finance.*.application..", "finance.*.adapters.persistence..")
+
         fun sqlStaysInPersistenceAdapters(classes: JavaClasses): List<String> =
             noClasses().that().resideOutsideOfPackage("finance.*.adapters.persistence..").should().dependOnClassesThat()
                 .resideInAPackage("org.springframework.jdbc..").violations(classes)
@@ -271,15 +325,15 @@ class BoundariesTest {
             return commands.filterNot { reachesDone(it) }.map { it.fullName }
         }
 
-        /**
-         * A transação que grava, anotada no método ou na classe (que vale para os métodos públicos). A de `MANDATORY` fica de
-         * fora: só entra na transação de um comando que já começou.
-         */
-        private fun isCommand(method: JavaMethod): Boolean {
+        /** A transação que grava. A de `MANDATORY` fica de fora: só entra na transação de um comando que já começou. */
+        private fun isCommand(method: JavaMethod): Boolean =
+            transactionOf(method)?.let { !it.readOnly && it.propagation != Propagation.MANDATORY } ?: false
+
+        /** A transação do método, anotada nele ou na classe, que vale para os métodos públicos. */
+        private fun transactionOf(method: JavaMethod): Transactional? {
             val byClass = JavaModifier.PUBLIC in method.modifiers && JavaModifier.SYNTHETIC !in method.modifiers
-            val transaction = listOfNotNull<HasAnnotations<*>>(method, method.owner.takeIf { byClass })
+            return listOfNotNull<HasAnnotations<*>>(method, method.owner.takeIf { byClass })
                 .firstNotNullOfOrNull { it.tryGetAnnotationOfType(Transactional::class.java).orElse(null) }
-            return transaction != null && !transaction.readOnly && transaction.propagation != Propagation.MANDATORY
         }
 
         private fun reachesDone(method: JavaMethod, seen: MutableSet<JavaMethod> = mutableSetOf()): Boolean = seen.add(method) &&
@@ -516,21 +570,22 @@ class BoundariesTest {
         }
 
         /**
-         * Toda regra (cada `@Test` de uma classe com a tag `architecture`) tem no `HarnessSelfTest` um teste de mesmo nome, com
-         * o exemplo que ela reprova, e é chamada nele (`Classe.regra(`). O teste de uma peça do harness, como o `RepoFilesTest`,
-         * leva a tag `unit`.
+         * Toda regra (cada `@Test` de uma classe com a tag `architecture`, ou `rule`, a das que leem o banco) tem no
+         * `HarnessSelfTest` um teste de mesmo nome, com o exemplo que ela reprova, é chamada nele (`Classe.regra(`) e aparece no
+         * [guide], o `AGENTS.md`. O teste de uma peça do harness, como o `RepoFilesTest`, leva a tag `unit`.
          */
-        fun everyRuleHasASelfTest(files: List<File>): List<String> {
-            val (proofs, rules) = files.filter { "@Tag(\"architecture\")" in it.readText() }.partition { it.name == "HarnessSelfTest.kt" }
+        fun everyRuleHasASelfTest(files: List<File>, guide: String): List<String> {
+            val (proofs, rules) = files.filter { ruleTag in it.readText() }.partition { it.name == "HarnessSelfTest.kt" }
             val proven = proofs.flatMap(::testNames).toSet()
             val calls = proofs.joinToString("\n") { KotlinText.code(it.readText()) }
             return rules.flatMap { file ->
                 testNames(file).filter { it !in proven || "${file.nameWithoutExtension}.$it(" !in calls }.map { "${file.name}: $it" }
-            }
+            } + rules.flatMap(::testNames).filter { "`$it`" !in guide }.map { "AGENTS.md não cita $it" }
         }
 
         private fun testNames(file: File) = testName.findAll(KotlinText.code(file.readText())).map { it.groupValues[1] }.toList()
 
+        private val ruleTag = Regex("""@Tag\("(?:architecture|rule)"\)""")
         private val testName = Regex("""@Test\b[\s\S]*?\bfun (\w+)""")
 
         private fun outside(owner: String, files: List<File>) = files.filter { RepoFiles.packageOf(it) != owner }

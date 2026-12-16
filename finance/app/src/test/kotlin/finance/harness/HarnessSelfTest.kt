@@ -2,9 +2,11 @@ package finance.harness
 
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import finance.BoundariesTest
+import finance.LedgerTest
 import finance.MigrationLayoutTest
 import finance.PermissionKeysTest
 import finance.TableOwnershipTest
+import finance.VocabularyTest
 import finance.access.adapters.persistence.JdbcLoopFixture
 import finance.access.api.CycleBackFixture
 import finance.access.application.AdministrationFixture
@@ -15,8 +17,17 @@ import finance.access.domain.TransactionalFixture
 import finance.access.domain.UnkeyedFixture
 import finance.access.domain.WholeTransactionalFixture
 import finance.sample.LooseFixture
+import finance.sample.adapters.persistence.JdbcReadFixture
+import finance.sample.adapters.web.ReadsFixture
+import finance.sample.adapters.web.WritingInterceptorFixture
+import finance.sample.api.ReceiptStatusFixture
 import finance.sample.application.CycleFixture
 import finance.sample.application.LeakFixture
+import finance.sample.application.ReadQueriesFixture
+import finance.sample.application.ReadRepositoryFixture
+import finance.sample.application.WholeReadQueriesFixture
+import finance.sample.domain.SettlementPartFixture
+import finance.sample.domain.TitleStatusFixture
 import finance.shared.adapters.persistence.SchemaModule
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -296,23 +307,49 @@ class HarnessSelfTest {
         assertEquals(silenced.size, violations.size, violations.toString())
     }
 
-    /** Reprova a regra sem autoteste e a que tem um de mesmo nome que não a chama. */
+    /** Reprova a regra sem autoteste, a que tem um de mesmo nome que não a chama e a que o `AGENTS.md` não cita pelo nome inteiro. */
     @Test fun everyRuleHasASelfTest() {
-        val tag = "@Tag(\"architecture\")\n"
-        val files = listOf(
-            file(
-                "RuleTest.kt",
-                tag + "class RuleTest {\n    @Test fun proven() = Unit\n\n    @Test\n    @Slow\n    fun unproven() = Unit\n\n" +
-                    "    @Test fun uncalled() = Unit\n}\n",
+        val rules = """
+            @Tag("architecture")
+            class RuleTest {
+                @Test fun proven() = Unit
+
+                @Test
+                @Slow
+                fun unproven() = Unit
+
+                @Test fun uncalled() = Unit
+
+                @Test fun unlisted() = Unit
+            }
+        """.trimIndent()
+        val proofs = """
+            @Tag("architecture")
+            class HarnessSelfTest {
+                @Test fun proven() = check(RuleTest.proven(1))
+
+                // RuleTest.uncalled(1)
+                @Test fun uncalled() = Unit
+
+                @Test fun unlisted() = check(RuleTest.unlisted(1))
+            }
+        """.trimIndent()
+        val schema = "@Tag(\"rule\")\n@SpringBootTest\nclass SchemaTest {\n    @Test fun unseen() = Unit\n}\n"
+        val piece = "@Tag(\"unit\")\nclass PieceTest {\n    @Test fun piece() = Unit\n}\n"
+        val guide = "- `proven`: a.\n- `unproven`: b.\n- `uncalled`: c.\n- `unlistedToo` e unlisted.\n"
+        assertEquals(
+            listOf("RuleTest.kt: unproven", "RuleTest.kt: uncalled", "SchemaTest.kt: unseen") +
+                listOf("AGENTS.md não cita unlisted", "AGENTS.md não cita unseen"),
+            BoundariesTest.everyRuleHasASelfTest(
+                listOf(
+                    file("RuleTest.kt", rules),
+                    file("SchemaTest.kt", schema),
+                    file("HarnessSelfTest.kt", proofs),
+                    file("PieceTest.kt", piece),
+                ),
+                guide,
             ),
-            file(
-                "HarnessSelfTest.kt",
-                tag + "class HarnessSelfTest {\n    @Test fun proven() = check(RuleTest.proven(1))\n\n" +
-                    "    // RuleTest.uncalled(1)\n    @Test fun uncalled() = Unit\n}\n",
-            ),
-            file("PieceTest.kt", "@Tag(\"unit\")\nclass PieceTest {\n    @Test fun piece() = Unit\n}\n"),
         )
-        assertEquals(listOf("RuleTest.kt: unproven", "RuleTest.kt: uncalled"), BoundariesTest.everyRuleHasASelfTest(files))
     }
 
     @Test fun springFreeTestsAreTagged() = assertCites(
@@ -541,6 +578,140 @@ class HarnessSelfTest {
         // Sem marca, a tabela cresce: é a leitura sem chave nela que reprova, e não a falta da marca.
         assertTrue("access_audit" in TableOwnershipTest.grows)
         assertFalse("account" in TableOwnershipTest.grows)
+    }
+
+    /**
+     * Um exemplo por parte: o comando, o caso de uso sem transação (numa lambda), o que não abre uma, o repositório chamado
+     * pela porta e o interceptador. As duas leituras boas e o comando do `POST` passam.
+     */
+    @Test fun readsNeverWrite() {
+        val violations = BoundariesTest.readsNeverWrite(
+            classes(
+                ReadsFixture::class.java,
+                WritingInterceptorFixture::class.java,
+                ReadQueriesFixture::class.java,
+                WholeReadQueriesFixture::class.java,
+                ReadRepositoryFixture::class.java,
+                JdbcReadFixture::class.java,
+            ),
+        )
+        val sample = "finance.sample"
+        assertEquals(
+            setOf(
+                "$sample.adapters.web.ReadsFixture.readsByCommand() chama $sample.application.ReadQueriesFixture.command()",
+                "$sample.adapters.web.ReadsFixture.readsInLambda() chama $sample.application.ReadQueriesFixture.loose()",
+                "$sample.adapters.web.ReadsFixture.readsUnopened() chama $sample.application.ReadQueriesFixture.unopened()",
+                "$sample.adapters.web.ReadsFixture.readsByRepository() chama $sample.adapters.persistence.JdbcReadFixture.settle()",
+                "$sample.adapters.web.WritingInterceptorFixture.preHandle(${listOf(
+                    "jakarta.servlet.http.HttpServletRequest",
+                    "jakarta.servlet.http.HttpServletResponse",
+                    "java.lang.Object",
+                ).joinToString()}) chama $sample.application.ReadQueriesFixture.command()",
+            ).map { "$it sem readOnly = true" }.toSet(),
+            violations.toSet(),
+        )
+    }
+
+    /**
+     * As linhas que o banco devolveria, um caso por tabela. Passam `good`, `title`, que está em EDITABLE, a visão `statement` e
+     * `access_audit`, o único gatilho que pode recusar sob condição, e mesmo ele precisa recusar.
+     */
+    @Test fun ledgersAreAppendOnly() {
+        val refusal = "signal sqlstate '45000' set message_text = 'Só aceita inclusão'"
+        val condition = "begin if new.id <> old.id then $refusal; end if; end"
+
+        fun guards(table: String, update: String = refusal, on: String = table) = listOf(
+            LedgerTest.Trigger("${table}_append_only_update", "before update on $on", update),
+            LedgerTest.Trigger("${table}_append_only_delete", "before delete on $on", "BEGIN\n  ${refusal.uppercase()}; END"),
+        )
+        val triggers = guards("half").drop(1) + guards("swapped", on = "good") + guards("warned", "signal sqlstate '01000'") +
+            guards("doubtful", condition) + guards("child") + guards("good") + guards("access_audit", condition)
+        val tables = "cash_movement half swapped warned doubtful child good access_audit title".split(" ").toSet()
+        assertEquals(
+            listOf("cash_movement update", "cash_movement delete", "half update", "swapped update", "swapped delete", "warned update")
+                .plus("doubtful update").map { it.split(" ") }
+                .map { (table, event) -> "$table cresce e não tem `${table}_append_only_$event`" } +
+                "child muda em cascata, sem passar pelo gatilho" + "company em EDITABLE, mas não em GROWS",
+            LedgerTest.ledgersAreAppendOnly(tables, triggers, setOf("child", "title"), tables + "statement", setOf("title", "company"))
+                .map { it.substringBefore(" com `signal`") },
+        )
+        val silent = guards("access_audit", "set @seen = 1")
+        assertCites(
+            "access_audit cresce e não tem `access_audit_append_only_update`",
+            LedgerTest.ledgersAreAppendOnly(setOf("access_audit"), silent, emptySet()),
+        )
+    }
+
+    /** Palavra inteira de um identificador, no singular ou no plural: `stockholder` passa, e o que está num texto também. */
+    @Test fun neutralVocabulary() {
+        val kotlin = """
+            package finance.sample
+
+            import erp.stock.Item
+
+            val sector = "corte"
+            val PLANT_IDS = 1
+            class CuttingMachine
+            val stockholder = "stock" // workbook
+            val implantation = reproduction + interpreter
+        """.trimIndent()
+        val sql = """
+            -- kanban
+            /* plant */
+            create table stock_item (
+              production_at date,
+              kind enum('machine'),
+              note varchar(9) default 'a plant'
+            );
+        """.trimIndent()
+        val style = ".stock-list { color: var(--sector); margin: 0.5rem; }\n.b::after { content: \"kanban\"; }\n"
+        val violations = VocabularyTest.neutralVocabulary(
+            listOf(file("Word.kt", kotlin), file("V1__sample_word.sql", sql), file("word.css", style)),
+        )
+        assertEquals(
+            listOf("Word.kt: erp", "Word.kt: stock", "Word.kt: sector", "Word.kt: plant", "Word.kt: machine") +
+                listOf("V1__sample_word.sql: stock", "V1__sample_word.sql: production") +
+                listOf("word.css: stock", "word.css: sector"),
+            violations.map { it.substringBefore(" em ") },
+        )
+    }
+
+    /**
+     * Na coluna, no valor e na chave, com a constante de outro nome. A multa e os juros por atraso (`late_fee`, `late_interest`) não
+     * são o estado, e a frase de um gatilho ou de um comentário não é coluna.
+     */
+    @Test fun overdueIsDerived() {
+        val sql = """
+            -- overdue
+            create table title (
+              status enum('open', 'overdue') not null,
+              is_late boolean,
+              vencido boolean,
+              contas_atrasadas int,
+              past_due boolean,
+              late_since date,
+              late_days int,
+              in_arrears boolean,
+              delinquent boolean,
+              em_atraso boolean,
+              late_fee decimal(15,2),
+              late_interest_rate decimal(9,4),
+              late_payment_fee decimal(15,2),
+              due_date date,
+              translate varchar(9),
+              latest date
+            );
+            signal sqlstate '45000' set message_text = 'Título vencido';
+        """.trimIndent()
+        assertEquals(
+            "overdue is_late vencido contas_atrasadas past_due late_since late_days in_arrears delinquent em_atraso".split(" ")
+                .map { "V1__sample_title.sql: $it" } +
+                listOf("TitleStatusFixture.OVERDUE", "TitleStatusFixture.CLOSED_LATE", "ReceiptStatusFixture.PENDING"),
+            VocabularyTest.overdueIsDerived(
+                classes(TitleStatusFixture::class.java, SettlementPartFixture::class.java, ReceiptStatusFixture::class.java),
+                listOf(file("V1__sample_title.sql", sql)),
+            ),
+        )
     }
 
     @Test fun noQueryPerRow() {

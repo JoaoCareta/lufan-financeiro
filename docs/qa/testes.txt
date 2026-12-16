@@ -24,6 +24,7 @@ architecture|finance.BoundariesTest#moneyTravelsTypedInContracts
 architecture|finance.BoundariesTest#noNotNullAssertion
 architecture|finance.BoundariesTest#noQueryInALoop
 architecture|finance.BoundariesTest#onlyTheGatePublishesAccessFacts
+architecture|finance.BoundariesTest#readsNeverWrite
 architecture|finance.BoundariesTest#refusalsAreBornInTheDomain
 architecture|finance.BoundariesTest#routesReceiveEnumKeysAsText
 architecture|finance.BoundariesTest#screenTextStaysOutOfTheBack
@@ -41,6 +42,8 @@ architecture|finance.TableOwnershipTest#everyBoundedTableExists
 architecture|finance.TableOwnershipTest#everyTableHasExactlyOneOwner
 architecture|finance.TableOwnershipTest#onlyTheOwnerQueriesItsTables
 architecture|finance.TableOwnershipTest#viewsReadOtherContextsOnlyThroughPublishedViews
+architecture|finance.VocabularyTest#neutralVocabulary
+architecture|finance.VocabularyTest#overdueIsDerived
 architecture|finance.harness.HarnessSelfTest#aRequestHoldsOneConnection
 architecture|finance.harness.HarnessSelfTest#administrationCommandsCloseThroughTheGate
 architecture|finance.harness.HarnessSelfTest#apiModulesStayPlain
@@ -70,11 +73,13 @@ architecture|finance.harness.HarnessSelfTest#everyTableHasExactlyOneOwner
 architecture|finance.harness.HarnessSelfTest#httpStaysInWebAdapters
 architecture|finance.harness.HarnessSelfTest#kernelHelpersAreReused
 architecture|finance.harness.HarnessSelfTest#layersPointInward
+architecture|finance.harness.HarnessSelfTest#ledgersAreAppendOnly
 architecture|finance.harness.HarnessSelfTest#lintIsNeverSilenced
 architecture|finance.harness.HarnessSelfTest#mappersOnlyReadColumns
 architecture|finance.harness.HarnessSelfTest#moneyIsRoundedInTheKernel
 architecture|finance.harness.HarnessSelfTest#moneyTextLivesInTheKernel
 architecture|finance.harness.HarnessSelfTest#moneyTravelsTypedInContracts
+architecture|finance.harness.HarnessSelfTest#neutralVocabulary
 architecture|finance.harness.HarnessSelfTest#noNotNullAssertion
 architecture|finance.harness.HarnessSelfTest#noQueryInALoop
 architecture|finance.harness.HarnessSelfTest#noQueryInALoopInTheRepository
@@ -82,9 +87,11 @@ architecture|finance.harness.HarnessSelfTest#noQueryPerRow
 architecture|finance.harness.HarnessSelfTest#onlyTheAppDependsOnImplementations
 architecture|finance.harness.HarnessSelfTest#onlyTheGatePublishesAccessFacts
 architecture|finance.harness.HarnessSelfTest#onlyTheOwnerQueriesItsTables
+architecture|finance.harness.HarnessSelfTest#overdueIsDerived
 architecture|finance.harness.HarnessSelfTest#platformNeverDependsOnFinance
 architecture|finance.harness.HarnessSelfTest#racesCallTheirRoutes
 architecture|finance.harness.HarnessSelfTest#racesCountOnlyOtherThreads
+architecture|finance.harness.HarnessSelfTest#readsNeverWrite
 architecture|finance.harness.HarnessSelfTest#readsUseAKey
 architecture|finance.harness.HarnessSelfTest#refusalsAreBornInTheDomain
 architecture|finance.harness.HarnessSelfTest#routesReceiveEnumKeysAsText
@@ -138,6 +145,7 @@ integration|finance.ContractTest#theTemporaryPasswordIsOnlyWritten
 integration|finance.DenialPoolTest#simultaneousDenialsNeverWaitForEachOther
 integration|finance.EnumColumnsTest#everyEnumColumnHasTheKeysOfItsEnum
 integration|finance.FactDisciplineTest#factsNeedAWriteBeforeAndNoneAfter
+integration|finance.LedgerTest#ledgersAreAppendOnly
 integration|finance.PartiesSchemaTest#aDocumentHasOneWriting
 integration|finance.PartiesSchemaTest#aRoleBelongsToAPartyOfTheSameCompany
 integration|finance.PartiesSchemaTest#oneDocumentAndOneRequestForEachCompany
@@ -163,6 +171,7 @@ integration|finance.PortContractTest#theLockedCompanyWaitsForTheCommand
 integration|finance.PortContractTest#theOperationIsRecordedInTheCompanyOfTheTarget
 integration|finance.PortContractTest#theSummariesAreOfThePartiesOfTheCompany
 integration|finance.QueryLimitsTest#everyConnectionStopsAQueryAfterThirtySeconds
+integration|finance.ReadOnlyTransactionTest#theDatabaseRefusesAWriteInsideARead
 integration|finance.RecentUpgradeTest#keepsEveryRecordOfTheRecentInstallation
 integration|finance.RecentUpgradeTest#migratesTheRecentInstallationToTheCurrentSchema
 integration|finance.RecentUpgradeTest#readsEveryCompanyAfterTheUpgrade
@@ -275,6 +284,7 @@ ui|tests/lint-rules.test.ts#lint do front > reprova arquivo, função, lista de 
 ui|tests/lint-rules.test.ts#lint do front > reprova conta de dinheiro fora de @finance/shared
 ui|tests/lint-rules.test.ts#lint do front > reprova fetch e armazenamento do navegador fora da porta de cada um
 ui|tests/lint-rules.test.ts#lint do front > reprova moeda e porcentagem formatadas fora de @finance/shared
+ui|tests/lint-rules.test.ts#lint do front > reprova nome da fábrica ou do sistema de origem, e deixa passar o texto
 ui|tests/lint-rules.test.ts#lint do front > reprova número solto e aceita 0, 1, -1 e 100
 ui|tests/lint-rules.test.ts#lint do front > reprova o ! de não nulo também em testes e em e2e
 ui|tests/lint-rules.test.ts#lint do front > reprova soma, desconto e texto de dinheiro montados fora de @finance/shared

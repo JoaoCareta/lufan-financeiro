@@ -3,6 +3,7 @@ import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 import sonarjs from "eslint-plugin-sonarjs";
 import tseslint from "typescript-eslint";
+import factoryWords from "./factory-words.json" with { type: "json" };
 
 // As fronteiras entre contextos não são regra de lint: cada pacote de packages/ exporta só o index.ts, e o
 // tests/package-graph.test.ts confere a dependência declarada contra a importada (D1 a D5).
@@ -22,6 +23,17 @@ const ARITHMETIC =
 const TO_NUMBER =
   ":matches(CallExpression[callee.name=/^(BigInt|Number|parseFloat|parseInt)$/], " +
   "CallExpression[callee.property.name=/^parse(Float|Int)$/], UnaryExpression[operator='+'])";
+
+// Palavra inteira da fábrica ou do sistema de origem num nome, no singular ou no plural: `stockId`, `overStock` e `STOCK_ID`,
+// e não `stockholder`. A lista é a mesma da regra `neutralVocabulary`, que confere o Kotlin, o SQL e o CSS.
+const anyOf = (words) => `(?:${words.join("|")})`;
+const FACTORY_NAME =
+  `/(?:(?<![A-Za-z])${anyOf(factoryWords)}|${anyOf(factoryWords.map((word) => word[0].toUpperCase() + word.slice(1)))})s?(?![a-z])` +
+  `|(?<![A-Z])${anyOf(factoryWords).toUpperCase()}S?(?![a-z]|[A-Z](?![a-z]))/`;
+const NEUTRAL_VOCABULARY = [
+  `:matches(Identifier, JSXIdentifier, PrivateIdentifier)[name=${FACTORY_NAME}]`,
+  `Literal.source[value=${FACTORY_NAME}]`,
+].map((selector) => ({ selector, message: "Nome da fábrica ou do sistema de origem." }));
 
 /** Os globais com porta própria, pelo nome solto ou por `window`, `globalThis` e `self`. */
 const DOORS = [
@@ -100,13 +112,15 @@ export default tseslint.config(
       ],
     },
   },
+  { files: ["packages/*/src/**/*.{ts,tsx}"], rules: { "no-restricted-syntax": ["error", ...NEUTRAL_VOCABULARY] } },
   {
-    // Dinheiro e percentual se formatam e se calculam só em @finance/shared.
+    // Dinheiro e percentual se formatam e se calculam só em @finance/shared. O vocabulário entra de novo: esta lista substitui a de cima.
     files: ["packages/*/src/**/*.{ts,tsx}"],
     ignores: ["packages/shared/src/**"],
     rules: {
       "no-restricted-syntax": [
         "error",
+        ...NEUTRAL_VOCABULARY,
         {
           selector:
             "NewExpression[callee.property.name='NumberFormat'] Property[key.name='style'][value.value=/^(currency|percent)$/]",
