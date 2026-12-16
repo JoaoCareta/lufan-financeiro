@@ -112,6 +112,7 @@ e2e|access.spec.ts#quem não tem concessão entra na empresa e não vê tela nen
 e2e|access.spec.ts#quem só consulta entra na empresa, sem tela nem API de administração
 e2e|history.spec.ts#o histórico guarda quem fez o quê, com a tentativa negada
 e2e|page-spacing.spec.ts#as telas de acesso separam o título do conteúdo e cabem no celular
+e2e|page-spacing.spec.ts#o estilo da tela vem depois do comum: sob o mouse, o botão principal e a pessoa escolhida mantêm a cor
 e2e|portrait.spec.ts#retrato das telas por perfil
 e2e|user-administration.spec.ts#a pessoa com perfil entra só com o que ele concede e, excluída, perde o acesso com a tela aberta
 e2e|user-administration.spec.ts#um administrador cadastra outro, que entra, deixa o papel com a tela aberta e recebe senha nova
@@ -575,7 +576,10 @@ unit|finance.harness.RepoFilesTest#packageComesFromThePackageLine
 unit|finance.harness.RepoFilesTest#resourceFindsASingleFolder
 unit|finance.harness.RepoFilesTest#resourcesFailInsteadOfReturningNothing
 unit|finance.shared.web.ReadLimitsTest#theSpringMapperIsBornWithTheReadLimits
-unit|finance.shared.web.TenantAuthenticationTest#aSilentLoginDoesNotHoldTheRequest
+unit|finance.shared.web.SecurityTest#anUnexpectedFailureIsNotTheEndOfTheSessionEither
+unit|finance.shared.web.SecurityTest#onlyAValidTokenGetsIn
+unit|finance.shared.web.SecurityTest#theErrorAddressIsNotOpen
+unit|finance.shared.web.SecurityTest#theLoginOutOfReachIsAnOutageAndNotTheEndOfTheSession
 unit|finance.shared.web.TenantAuthenticationTest#aWellSignedTokenStillNeedsTheAudienceTheIssuerAndToBeInForce
 unit|finance.shared.web.TenantAuthenticationTest#anUnknownOrSuspendedIssuerIsRefused
 unit|finance.shared.web.TenantAuthenticationTest#onlyTokensIssuedForTheFinanceApiAreAccepted

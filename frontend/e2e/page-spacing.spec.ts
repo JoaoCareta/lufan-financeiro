@@ -32,3 +32,24 @@ test("as telas de acesso separam o título do conteúdo e cabem no celular", asy
     }
   }
 });
+
+test("o estilo da tela vem depois do comum: sob o mouse, o botão principal e a pessoa escolhida mantêm a cor", async ({
+  page,
+}) => {
+  await openAdministration(page);
+  const chosen = page.locator('.ua-person-list button[aria-pressed="true"]');
+  for (const target of [page.getByRole("button", { name: "Cadastrar pessoa", exact: true }), chosen]) {
+    const look = () =>
+      target.evaluate((el) => {
+        const { color, backgroundColor, borderColor } = getComputedStyle(el);
+        return { over: el.matches(":hover"), color, backgroundColor, borderColor };
+      });
+    const { over, ...resting } = await look();
+    expect(over).toBe(false);
+    await target.hover();
+    expect(await look()).toEqual({ over: true, ...resting });
+  }
+  // Vale para a folha de qualquer contexto: a primeira regra da página é a do `base.css`, o único que abre com `:root`.
+  const first = await page.evaluate(() => document.styleSheets[0].cssRules[0].cssText);
+  expect(first).toMatch(/^:root/);
+});
