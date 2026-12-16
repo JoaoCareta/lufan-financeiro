@@ -8,6 +8,8 @@ from modules import ROOT, present
 
 WORKFLOWS = present(sorted((ROOT / ".github/workflows").glob("*.y*ml")), "workflow")
 PINNED = re.compile(r"@[0-9a-f]{40}( |$)")
+# O valor de uma chave do YAML, como uma variável de ambiente, e não um comando.
+VALUE = re.compile(r"^[\w.-]+: (?!run:)[\w-]+: ")
 
 
 def lines(pattern):
@@ -24,6 +26,13 @@ class WorkflowTest(unittest.TestCase):
     def test_only_the_scripts_of_the_package_run(self):
         # O npx baixa e executa um pacote fora do package-lock.json.
         self.assertEqual([], lines(r"\bnpx\b"))
+
+    def test_the_text_of_a_pull_request_never_becomes_a_command(self):
+        # O repositório é público: a branch, o título e o corpo de um PR são texto de qualquer pessoa, e o `${{ }}` num comando o executa.
+        self.assertEqual([], lines(r"\bpull_request_target\b"))
+        self.assertEqual([], [line for line in lines(r"\$\{\{[^}]*\bgithub\.(event\.|head_ref)") if not VALUE.search(line)])
+        for command in ("a.yml: run: echo ${{ github.head_ref }}", "a.yml: - run: echo ${{ github.head_ref }}", "a.yml: echo ${{ github.head_ref }}"):
+            self.assertIsNone(VALUE.search(command))
 
 
 class ProxyTest(unittest.TestCase):
