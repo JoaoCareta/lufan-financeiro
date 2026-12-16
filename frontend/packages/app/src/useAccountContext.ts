@@ -3,8 +3,8 @@ import { ApiError, createHttpClient, Status } from "@finance/shared/api/http";
 import type { components } from "@finance/shared/api/schema";
 import { forgetCompany, keepInTab, rememberCompany, rememberedCompany } from "./companyPreference";
 
-/** Intervalo da conferência do contexto da sessão, com a aba visível. */
-const CONTEXT_CHECK_MS = 10_000;
+/** Intervalo da conferência do contexto da sessão, com a aba visível, e o limite de cada leitura antes de a tela abrir. */
+export const CONTEXT_CHECK_MS = 10_000;
 
 export type Context = components["schemas"]["WorkContext"];
 

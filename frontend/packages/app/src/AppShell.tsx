@@ -2,7 +2,7 @@ import React, { type ReactNode } from "react";
 import type { Company } from "@finance/shared/session/CompanySession";
 import { CompanyWorkspace, AppHeader, type Leave } from "./CompanyWorkspace";
 import { useRoute } from "./navigation";
-import { Notice, type NoticeText } from "./Notice";
+import { LOADING, Notice, OFFLINE, type NoticeText } from "./Notice";
 import { useAccountContext, type Context, type Fault } from "./useAccountContext";
 
 type Picker = { context: Context; selected: string; choose: (id: string) => void };
@@ -86,7 +86,7 @@ function Controls({
 
 const ASK_ACCESS = "Fale com o administrador para solicitar acesso.";
 const faults: Record<Fault, NoticeText> = {
-  offline: { title: "Sem conexão com o servidor", hint: "A tela volta sozinha quando a rede voltar." },
+  offline: OFFLINE,
   signedOut: { title: "Sua sessão terminou", hint: "Entre novamente para continuar.", again: "Entrar novamente" },
   denied: { title: "Acesso negado", hint: "Sua conta não tem acesso ao Financeiro. " + ASK_ACCESS },
 };
@@ -94,7 +94,7 @@ const faults: Record<Fault, NoticeText> = {
 /** O que a página diz enquanto nenhuma empresa está aberta. */
 function noticeOf(fault: Fault | null, context: Context | null): NoticeText {
   if (fault) return faults[fault];
-  if (!context) return { title: "Carregando…" };
+  if (!context) return LOADING;
   return context.companies.length
     ? { title: "Escolha uma empresa" }
     : { title: "Nenhuma empresa liberada", hint: ASK_ACCESS };

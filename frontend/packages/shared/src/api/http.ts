@@ -138,8 +138,8 @@ export type Tenant = components["schemas"]["TenantLogin"];
  * Lê o cliente do endereço aberto, a única leitura antes do login: nenhum endereço de login fica fixo na tela. Devolve nulo
  * quando o endereço não é de nenhum cliente.
  */
-export async function loadTenant(get: typeof fetch = fetch): Promise<Tenant | null> {
-  const response = await get(apiUrl("tenant"), { headers: { Accept: "application/json" } });
+export async function loadTenant(signal?: AbortSignal, get: typeof fetch = fetch): Promise<Tenant | null> {
+  const response = await get(apiUrl("tenant"), { signal, headers: { Accept: "application/json" } });
   if (response.status === Status.NOT_FOUND) return null;
   if (!response.ok) throw new Error("Cliente indisponível.");
   return (await response.json()) as Tenant;

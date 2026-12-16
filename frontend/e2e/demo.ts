@@ -42,13 +42,14 @@ export async function firstSignIn(page: Page, user: string, temporary: string, p
   return (await (await context).allHeaders()).authorization;
 }
 
-export const companyPicker = (page: Page) => page.getByLabel("Empresa");
+export const companyPicker = (page: Page) => page.getByRole("combobox", { name: "Empresa", exact: true });
 
-/** Entra como administrador e abre a primeira empresa dele, que cai na tela de permissões. */
+/** Entra como administrador, abre a primeira empresa dele e, pelo menu, a tela de permissões. */
 export async function openAdministration(page: Page): Promise<string> {
   const authorization = await signIn(page, ACCOUNTS.admin);
   // A primeira opção é o convite para escolher.
   await companyPicker(page).selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Permissões", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Permissões" })).toBeVisible();
   return authorization;
 }

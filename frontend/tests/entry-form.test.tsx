@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { act, fireEvent, screen } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { ApiError } from "../packages/shared/src/api/http";
 import { EntryArea } from "../packages/shared/src/ui/EntryArea";
 import { EntryForm, type EntryField } from "../packages/shared/src/ui/EntryForm";
 import { boundsRefusal, decimalRefusal, textRefusal } from "../packages/shared/src/ui/entryValues";
+import { brokenStorage } from "./support/brokenStorage";
 import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
 
@@ -20,6 +21,8 @@ const form = (fields: EntryField[], submit: (id: string, values: object) => Prom
   });
 const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const send = (name = "Registrar") => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+
+afterEach(() => vi.restoreAllMocks());
 
 test("a nova tentativa apaga a mensagem da anterior enquanto grava: só fica a da última ação", async () => {
   let saving: (value: unknown) => void = () => undefined;
@@ -65,6 +68,28 @@ test("sem resposta, os campos ficam travados e o reenvio leva a mesma chave e os
   expect(submit.mock.calls[1]).toEqual(submit.mock.calls[0]);
   expect(submit.mock.calls[0][1]).toEqual({ amount: "1010.50", account: "a", installments: 3 });
 });
+
+test.each(brokenStorage)(
+  "com o armazenamento %s, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave",
+  async (_, breakStorage) => {
+    breakStorage();
+    const submit = vi.fn().mockRejectedValueOnce(Error("rede")).mockResolvedValueOnce({});
+    const view = form([count], submit);
+    fill("Parcelas", "2");
+    await send();
+    expect(
+      screen.getByText(
+        "Resultado pendente. Reenvie antes de sair ou recarregar a página: o navegador não guardou este envio.",
+      ),
+    ).toBeTruthy();
+    view.unmount();
+    form([count], submit);
+    expect(screen.getByLabelText<HTMLInputElement>("Parcelas").value).toBe("2");
+    await send("Reenviar registrar");
+    expect(submit.mock.calls[1]).toEqual(submit.mock.calls[0]);
+    expect(screen.getByRole("button", { name: "Registrar" })).toBeTruthy();
+  },
+);
 
 test("o rascunho guardado em outro formato não volta à tela", () => {
   const key = 'finance.command.["account","company","test.entry"]';

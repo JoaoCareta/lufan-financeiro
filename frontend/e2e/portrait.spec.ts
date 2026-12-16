@@ -6,54 +6,59 @@ import { menu } from "../packages/app/src/menu";
 import { checkNotNull } from "../tests/support/checkNotNull";
 import { ACCOUNTS, companyPicker, signIn } from "./demo";
 
-type Screen = { headings: string[]; buttons: string[]; columns: string[]; fields: string[] };
+type Screen = { headings: string[]; texts: string[]; buttons: string[]; columns: string[]; fields: string[] };
 type Portrait = Record<string, { menu: string[]; pages: Record<string, Screen> }>;
 
 const FILE = resolve("e2e/portrait/ui-portrait.json");
 
 /**
- * Onde só há dados: linhas de tabela, itens de lista, opções, datas, mensagens de estado, a lista de pessoas e o nome da
- * pessoa aberta. Nada dentro deles entra no retrato.
+ * Onde só há dados: linhas de tabela, itens de lista, opções, datas, contadores (`<data>`), mensagens de estado, a lista de
+ * pessoas e o nome da pessoa aberta. Nada dentro deles entra no retrato. Todo o resto é texto da tela e entra inteiro, com os
+ * números dele ("Use até 128 caracteres").
  */
+const VALUES = "input, select, textarea, time, data, output";
 const DATA_AREAS =
-  "tbody, li, option, time, output, [role=status], [aria-live], .ua-person-list button, .ua-detail .ua-heading h3";
-/** Números, datas, horários e contadores ("3 pessoas") ficam fora. */
-const HAS_NUMBER = /\d/;
+  "tbody, li, option, time, data, output, [role=status], [aria-live], .ua-person-list button, .ua-detail .ua-heading h3";
 
 function structure(texts: string[]): string[] {
-  const kept = texts.map((text) => text.replace(/\s+/g, " ").trim()).filter((text) => text && !HAS_NUMBER.test(text));
+  const kept = texts.map((text) => text.replace(/\s+/g, " ").trim()).filter((text) => text);
   return [...new Set(kept)].sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
 
 /** Lê a tela uma vez: textos da estrutura fora das áreas de dados, só do que está visível. */
 async function readScreen(page: Page): Promise<Screen & { loading: boolean }> {
   const root = (await page.locator("main").count()) ? page.locator("main") : page.locator("body");
-  const raw = await root.evaluate((scope, dataAreas) => {
-    const shown = (el: Element) => el.checkVisibility() && !el.closest(dataAreas);
-    const text = (el: Element) => {
-      const copy = el.cloneNode(true) as Element;
-      copy.querySelectorAll("input, select, textarea, time, output").forEach((child) => child.remove());
-      return copy.textContent ?? "";
-    };
-    const name = (el: Element) => {
-      const aria = el.getAttribute("aria-label");
-      if (aria) return aria;
-      const labels = (el as HTMLInputElement).labels;
-      if (labels?.length) return text(labels[0]);
-      return el instanceof HTMLButtonElement || el.getAttribute("role") === "button" ? text(el) : "";
-    };
-    const all = (selector: string, read: (el: Element) => string) =>
-      Array.from(scope.querySelectorAll(selector)).filter(shown).map(read);
-    return {
-      headings: all("h1, h2, h3, h4, h5, h6, [role=heading]", text),
-      buttons: all("button, [role=button]", name),
-      columns: all("thead th, [role=columnheader]", text),
-      fields: all("input:not([type=hidden]), select, textarea", name),
-      loading: /Consultando|Carregando/.test((scope as HTMLElement).innerText),
-    };
-  }, DATA_AREAS);
+  const raw = await root.evaluate(
+    (scope, [dataAreas, values]) => {
+      const shown = (el: Element) => el.checkVisibility() && !el.closest(dataAreas);
+      const text = (el: Element) => {
+        const copy = el.cloneNode(true) as Element;
+        copy.querySelectorAll(values).forEach((child) => child.remove());
+        return copy.textContent ?? "";
+      };
+      const name = (el: Element) => {
+        const aria = el.getAttribute("aria-label");
+        if (aria) return aria;
+        const labels = (el as HTMLInputElement).labels;
+        if (labels?.length) return text(labels[0]);
+        return el instanceof HTMLButtonElement || el.getAttribute("role") === "button" ? text(el) : "";
+      };
+      const all = (selector: string, read: (el: Element) => string) =>
+        Array.from(scope.querySelectorAll(selector)).filter(shown).map(read);
+      return {
+        headings: all("h1, h2, h3, h4, h5, h6, [role=heading]", text),
+        texts: all("p, a, dt, legend, summary", text),
+        buttons: all("button, [role=button]", name),
+        columns: all("thead th, [role=columnheader]", text),
+        fields: all("input:not([type=hidden]), select, textarea", name),
+        loading: /Consultando|Carregando/.test((scope as HTMLElement).innerText),
+      };
+    },
+    [DATA_AREAS, VALUES] as const,
+  );
   return {
     headings: structure(raw.headings),
+    texts: structure(raw.texts),
     buttons: structure(raw.buttons),
     columns: structure(raw.columns),
     fields: structure(raw.fields),

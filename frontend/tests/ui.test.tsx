@@ -100,7 +100,10 @@ test("um valor adulterado no navegador não escolhe empresa", async () => {
   serve(() => [matriz, filial]);
   shell();
   expect(await screen.findByRole("heading", { level: 1, name: "Escolha uma empresa" })).toBeTruthy();
-  expect([localStorage, sessionStorage].map((storage) => storage.getItem("finance.company.a"))).toEqual([null, null]);
+  // A limpeza vem logo depois de o aviso aparecer.
+  await waitFor(() =>
+    expect([localStorage, sessionStorage].map((storage) => storage.getItem("finance.company.a"))).toEqual([null, null]),
+  );
 });
 
 test("sessão encerrada e conta suspensa não mostram empresa nenhuma", async () => {

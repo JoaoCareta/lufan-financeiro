@@ -24,7 +24,7 @@
 |---|---|---|
 | 1 e 1b. Repositório e CI | feitas | os jobs que a Tarefa 12 liga |
 | 2 a 8. Kernel, acesso, harness e ambiente local | feitas | — |
-| 9. Front | telas feitas; jornadas do navegador escritas | revisar as jornadas e os retratos das telas |
+| 9. Front | telas, jornadas e retratos escritos, revistos e corrigidos | conferir a última correção |
 | 10. Parceiros | back-end escrito, revisto e junto das regras e dos documentos | conferir a correção da junção; telas, jornada e teste de operação |
 | 11. Regras novas do harness | escritas, revistas e junto do back-end de Parceiros | conferir a correção da junção |
 | 12. CI, Sonar e documentação | documentação escrita, revista e junto do código | conferir a correção da junção; ligar o que falta no CI |

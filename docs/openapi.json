@@ -118,7 +118,7 @@
         }
       },
       "post": {
-        "summary": "Cadastrar usuário na empresa",
+        "summary": "Cadastrar pessoa na empresa",
         "parameters": [{"name": "company", "in": "path", "required": true, "schema": {"type": "string"}}],
         "requestBody": {
           "required": true,
@@ -155,7 +155,7 @@
         }
       },
       "put": {
-        "summary": "Editar usuário pela revisão do cadastro",
+        "summary": "Editar pessoa pela revisão do cadastro",
         "parameters": [
           {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
           {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
@@ -178,7 +178,7 @@
         }
       },
       "delete": {
-        "summary": "Excluir usuário e preservar a autoria histórica",
+        "summary": "Excluir pessoa e preservar a autoria histórica",
         "parameters": [
           {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
           {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},

@@ -87,7 +87,8 @@
   display: grid;
   place-items: center;
   color: var(--accent);
-  background: var(--field);
+  background: var(--panel-inset);
+  border: 1px solid var(--control-edge);
   width: 2rem;
   height: 2rem;
   flex: none;
@@ -120,6 +121,12 @@
   height: 1rem;
   margin-top: 0.25em;
 }
+/* Excluir não faz parte do acesso listado em cima: uma linha e um respiro separam os dois. */
+.ua-detail > section + .ua-tools {
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--edge);
+  padding-top: 1.15rem;
+}
 .ua-cards {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
 }
@@ -148,10 +155,6 @@
   color: var(--refusal);
   border-color: #a8757a;
 }
-.ua-form {
-  max-width: 65rem;
-  width: 100%;
-}
 .ua-form fieldset {
   margin: 0;
   min-width: 0;
@@ -172,7 +175,7 @@
 }
 .ua-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
   align-items: start;
   gap: 1rem;
 }
@@ -266,6 +269,13 @@
   .ua-check {
     min-height: 44px;
   }
+}
+/* Sete colunas não cabem no celular: a tabela rola na caixa. A data fica inteira numa linha, com a hora. */
+.ua-history {
+  min-width: 64rem;
+}
+.ua-history td:first-child {
+  white-space: nowrap;
 }
 tr.ua-denied :is(td, small) {
   color: var(--refusal);

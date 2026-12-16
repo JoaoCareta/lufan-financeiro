@@ -353,7 +353,7 @@ export interface paths {
             };
         };
         put?: never;
-        /** Cadastrar usuário na empresa */
+        /** Cadastrar pessoa na empresa */
         post: {
             parameters: {
                 query?: never;
@@ -481,7 +481,7 @@ export interface paths {
                 };
             };
         };
-        /** Editar usuário pela revisão do cadastro */
+        /** Editar pessoa pela revisão do cadastro */
         put: {
             parameters: {
                 query?: never;
@@ -560,7 +560,7 @@ export interface paths {
             };
         };
         post?: never;
-        /** Excluir usuário e preservar a autoria histórica */
+        /** Excluir pessoa e preservar a autoria histórica */
         delete: {
             parameters: {
                 query: {

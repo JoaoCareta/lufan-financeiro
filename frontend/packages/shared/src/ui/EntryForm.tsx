@@ -51,6 +51,9 @@ type Props = {
   done: () => void;
 };
 
+const PENDING = "Resultado pendente. Reenvie para consultar a mesma operação.";
+const PENDING_UNSAVED =
+  "Resultado pendente. Reenvie antes de sair ou recarregar a página: o navegador não guardou este envio.";
 const REFUSED = "Operação recusada. ";
 const REFUSED_HINT = "Confira os dados e a permissão.";
 
@@ -102,7 +105,7 @@ export function EntryForm({ command, label, fields, submit, done }: Readonly<Pro
       announce(REFUSED + sentence(refusalDetail(outcome.error, REFUSED_HINT)), true);
       done();
     } else if (outcome.status === "unconfirmed") {
-      announce("Resultado pendente. Reenvie para consultar a mesma operação.");
+      announce(outcome.saved ? PENDING : PENDING_UNSAVED);
     }
   }
   return (

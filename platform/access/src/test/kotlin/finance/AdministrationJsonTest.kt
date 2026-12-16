@@ -58,7 +58,7 @@ class AdministrationJsonTest {
                 """{"key":"parties.open","label":"Consultar","requires":[]},""" +
                 """{"key":"parties.write","label":"Cadastrar e alterar","requires":["parties.open","parties.data.contacts"]}],""" +
                 """"fields":[{"key":"parties.data.contacts","label":"Documentos e contatos","requires":["parties.open"]}]},""" +
-                """{"id":"admin","name":"Permissões","actions":[{"key":"admin.open","label":"Administrar usuários","requires":[]}],""" +
+                """{"id":"admin","name":"Permissões","actions":[{"key":"admin.open","label":"Administrar pessoas","requires":[]}],""" +
                 """"fields":[]}],"profiles":[{"id":"${uuid(3)}","name":"Líder","description":"Escritório","rights":["parties.open"],""" +
                 """"revision":2,"members":5}]}""",
             json.writeValueAsString(view),

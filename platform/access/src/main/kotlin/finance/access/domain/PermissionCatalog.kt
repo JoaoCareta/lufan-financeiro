@@ -35,7 +35,7 @@ object PermissionCatalog {
             Permission.ADMIN_OPEN.module,
             "Permissões",
             // O administrador alcança tudo: pessoas, perfis e o papel de administrador não têm chave própria.
-            actions = listOf(PermissionOption(Permission.ADMIN_OPEN, "Administrar usuários")),
+            actions = listOf(PermissionOption(Permission.ADMIN_OPEN, "Administrar pessoas")),
             fields = emptyList(),
         ),
     )

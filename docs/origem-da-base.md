@@ -54,7 +54,8 @@ Também mudou o que está em volta delas:
 - toda empresa mantém um administrador: numa edição, o papel só sai pela mão do próprio titular, e nem ele o larga, nem a conta é removida, quando não sobra outro;
 - a negativa é gravada na borda da rota, depois que a transação do comando negado termina, e não numa segunda transação aberta dentro dela;
 - a criação retomada e a edição de uma pessoa mandam ao diretório o cadastro inteiro, e não só a diferença;
-- a mudança do login, do nome, do e-mail ou da senha, e a remoção da conta, entram no histórico de todas as empresas da pessoa.
+- a mudança do login, do nome, do e-mail ou da senha, e a remoção da conta, entram no histórico de todas as empresas da pessoa;
+- sem as chaves do login em até 4 s para conectar e 4 s para ler, a API responde 503, e não 401: a sessão e o formulário aberto continuam na tela. O 401 fica para o token que falta ou não vale.
 
 Dos testes da aplicação saíram:
 
@@ -66,7 +67,7 @@ Entraram:
 - o contexto de ensaio `sample`, só de teste, para as regras entre contextos terem um exemplo que reprova;
 - a regra `aRequestHoldsOneConnection`, que proíbe `REQUIRES_NEW`, `NESTED` e `NOT_SUPPORTED` no código de produção: um pedido nunca segura uma conexão enquanto pede outra;
 - a descoberta no lugar das listas fixas: o contexto vem do pacote, a pasta de migrações vem do disco (`RepoFiles.migrationModules()`) e precisa de um `SchemaModule`, e o módulo que a aplicação não junta reprova;
-- o dono de cada tabela vem da migração que a cria, e não de uma lista, e toda tabela nasce como a que cresce com o uso: só o cadastro pequeno é marcado (`bounded`). A leitura sem chave é conferida também quando a consulta dá um apelido à tabela;
+- o dono de cada tabela vem da migração que a cria, e não de uma lista, e só as migrações dele a citam (`onlyTheOwnerChangesItsTables`). Toda tabela nasce como a que cresce com o uso: só o cadastro pequeno é marcado (`bounded`). A leitura sem chave é conferida também quando a consulta dá um apelido à tabela;
 - `everyRuleHasASelfTest`: regra sem um teste de mesmo nome no `HarnessSelfTest`, ou que ele nunca chama, não passa;
 - as regras do domínio financeiro: `neutralVocabulary`, `readsNeverWrite`, `ledgersAreAppendOnly` e `overdueIsDerived`. O `ReadOnlyTransactionTest` prova no banco o que `readsNeverWrite` supõe;
 - `Demo` e `TestTenants`, com os ids da demonstração e os cadastros que cada teste cria para si, e `FakeDirectory`, o diretório de identidades dos testes;
@@ -75,7 +76,8 @@ Entraram:
 No front:
 
 - o endereço do login vem do `authUrl` do cliente, e não da página;
-- o armazenamento do navegador, bloqueado ou cheio, não derruba a tela nem trava o formulário: só a recarga deixa de lembrar a empresa e o envio pendente;
+- o armazenamento do navegador, bloqueado ou cheio, não derruba a tela nem trava o formulário. O envio sem resposta fica então na memória da página e volta com a tela; só recarregar ou fechar a página o perde, e ela avisa e pergunta antes. A empresa escolhida é esquecida na recarga;
+- sem o servidor, a página avisa e abre sozinha quando ele responde; sem o login, o proxy mostra uma página própria (`login-indisponivel.html`);
 - toda página sem tela a mostrar (sem login, sem rede, sessão encerrada, acesso negado, nada liberado) diz o que houve e o que fazer;
 - o campo recusado mostra só a mensagem da tela, sem a bolha do navegador, e toda tabela rola na própria caixa (`.table-scroll`). Um teste confere o contraste das cores do tema.
 

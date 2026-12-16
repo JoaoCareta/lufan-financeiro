@@ -6,9 +6,9 @@ import { FIELDS, historyFields } from "./historyFields";
  * ("Parceiros · Consultar").
  */
 const historyLabels: Record<string, string> = {
-  "account.create": "Cadastrou usuário",
-  "account.update": "Alterou usuário",
-  "account.remove": "Removeu usuário",
+  "account.create": "Cadastrou pessoa",
+  "account.update": "Alterou pessoa",
+  "account.remove": "Removeu pessoa",
   "account.password.reset": "Redefiniu senha",
   "admin.grant": "Tornou administrador",
   "admin.revoke": "Retirou administrador",

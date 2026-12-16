@@ -45,8 +45,8 @@ const click = async (name: string) => {
 
 async function openForm(logout = () => {}) {
   render(<AppShell token={async () => "jwt"} logout={logout} />);
-  await screen.findByRole("button", { name: "Cadastrar usuário" });
-  await click("Cadastrar usuário");
+  await screen.findByRole("button", { name: "Cadastrar pessoa" });
+  await click("Cadastrar pessoa");
 }
 
 const name = () => screen.queryByLabelText<HTMLInputElement>("Nome");
@@ -89,8 +89,8 @@ test("com um cadastro alterado e não salvo, pergunta antes de trocar de aba e s
   render(<AppShell token={async () => "jwt"} logout={() => {}} />);
   await screen.findByRole("button", { name: "Parceiros", current: "page" });
   await click("Permissões");
-  await screen.findByRole("button", { name: "Cadastrar usuário" });
-  await click("Cadastrar usuário");
+  await screen.findByRole("button", { name: "Cadastrar pessoa" });
+  await click("Cadastrar pessoa");
   type("Miguel");
   await click("Parceiros");
   expect(screen.getByRole("dialog", { name: "Sair desta tela?" })).toBeTruthy();
@@ -112,8 +112,8 @@ test("formulário confirmado ou fechado não conta como alteração pendente", a
   await click("Cancelar");
   await click("Permissões");
   expect(screen.queryByRole("dialog")).toBeNull();
-  await screen.findByRole("button", { name: "Cadastrar usuário" });
-  await click("Cadastrar usuário");
+  await screen.findByRole("button", { name: "Cadastrar pessoa" });
+  await click("Cadastrar pessoa");
   type("Miguel");
   await submitForm();
   expect(await screen.findByText("Alterações confirmadas.")).toBeTruthy();
@@ -202,7 +202,7 @@ test("a pergunta da troca de empresa não volta depois que a empresa fechou", as
   expect(screen.getByRole("heading", { level: 1, name: "Nenhuma empresa liberada" })).toBeTruthy();
   companies.push(company);
   await focus();
-  expect(await screen.findByRole("button", { name: "Cadastrar usuário" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Cadastrar pessoa" })).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
 });
 

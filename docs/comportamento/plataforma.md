@@ -23,7 +23,7 @@ A plataforma não tem tela própria. Estas são as peças que toda tela usa.
 |---|---|---|---|
 | `GET /api/ready` | pública | Diz só se a API está pronta: 200 com todas as migrações aplicadas e o diretório de pessoas configurado, 503 sem isso | `ReadinessTest#readyOnlyWithMigrationsAndDirectory()` `ReadinessTest#notReadyWithoutAppliedMigrationsOrDirectory()` `ReadinessTest#notReadyWithAFailedMigration()` `ReadinessTest#notReadyWhileAnyModuleLacksMigrations()` |
 | `GET /api/ready/detail` | quem entrou | Diz quantas migrações foram aplicadas e se o diretório está configurado; sem login, 401 | `ReadinessTest#readyOnlyWithMigrationsAndDirectory()` `ResponseContractTest#theOpenRoutesMatchTheirSchemas()` |
-| `* /error` | interna do Spring | Responde ao erro que nenhuma rota tratou | `SystemPortraitTest#systemMatchesTheRecordedPortrait()` |
+| `* /error` | interna do Spring | Responde ao erro que nenhuma rota tratou. Só o servidor chega a ela: um pedido de fora sem token recebe 401 | `SecurityTest#theErrorAddressIsNotOpen()` `SystemPortraitTest#systemMatchesTheRecordedPortrait()` |
 
 ## Regras de negócio
 
@@ -32,6 +32,7 @@ A plataforma não tem tela própria. Estas são as peças que toda tela usa.
 | Regra | Recusa | Prova |
 |---|---|---|
 | Cada tipo de recusa tem um código: dado inválido 400, não encontrado 404, conflito 409, serviço fora 503 | `{"error": "frase."}` | `WebErrorsTest#eachDomainErrorHasItsStatusAndTheDenialHasNoBody()` `ContractTest#everyErrorHasTheSameBody()` |
+| A falha que ninguém previu não encerra a sessão nem mostra o detalhe interno | 500 | `SecurityTest#anUnexpectedFailureIsNotTheEndOfTheSessionEither()` |
 | A falta de permissão não diz nada além do código | 403 sem corpo | `WebErrorsTest#eachDomainErrorHasItsStatusAndTheDenialHasNoBody()` |
 | Toda recusa é uma frase com ponto final | nenhuma | `WebErrorsTest#everyRefusalEndsWithAFullStop()` |
 | O pedido malformado não recebe de volta o detalhe do erro | 400 "Dados inválidos." | `WebErrorsTest#malformedInputGetsAFixedMessage()` |
@@ -46,6 +47,7 @@ A plataforma não tem tela própria. Estas são as peças que toda tela usa.
 | Regra | Recusa | Prova |
 |---|---|---|
 | O comando sem resposta guarda a intenção na aba e é reenviado com a mesma chave; a recusa a descarta; dois cliques enviam um pedido | "Resultado pendente. Reenvie para consultar a mesma operação." | `shared.test.tsx › comando idempotente > resposta perdida mantém a intenção; recusa a descarta; clique duplo envia uma vez` |
+| Com o armazenamento do navegador bloqueado ou cheio, a intenção fica na memória da página: volta com a tela, e recarregar ou fechar pergunta antes | "Resultado pendente. Reenvie antes de sair ou recarregar a página: o navegador não guardou este envio." | `shared.test.tsx › comando idempotente > com o armazenamento %s, o comando pendente volta com a tela, e recarregar pergunta antes até ele se resolver` `entry-form.test.tsx › com o armazenamento %s, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave` |
 | Sair apaga os comandos guardados | nenhuma | `shared.test.tsx › comando idempotente > sair apaga os comandos guardados e preserva o resto da aba` |
 
 ### Dinheiro, números e texto
@@ -91,4 +93,4 @@ A plataforma não publica fatos.
 | `FINANCE_DEMO` | `true` carrega os dados de demonstração |
 | `FINANCE_DEMO_ISSUER`, `FINANCE_DEMO_JWKS` | O login do cliente de demonstração |
 
-O servidor da página (`infra/nginx.conf`) entrega os arquivos, repassa `/api/` e `/auth/`, envia os cabeçalhos de segurança e grava o endereço da conexão no lugar do que o navegador disser. O `scripts/test_infrastructure.py` confere esse último ponto.
+O servidor da página (`infra/nginx.conf`) entrega os arquivos, repassa `/api/` e `/auth/`, envia os cabeçalhos de segurança e grava o endereço da conexão no lugar do que o navegador disser. Sem o login no ar, ele mostra uma página própria, "Login indisponível", com o mesmo código do erro. O `scripts/test_infrastructure.py` confere esses dois últimos pontos.

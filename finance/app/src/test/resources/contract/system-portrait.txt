@@ -286,6 +286,7 @@ class|finance.shared.web.ReadLimits
 class|finance.shared.web.Readiness
 class|finance.shared.web.RoutesKt
 class|finance.shared.web.Security
+class|finance.shared.web.SecurityKt
 class|finance.shared.web.ShownText
 class|finance.shared.web.SignedInRoute
 class|finance.shared.web.TenantAuthentication

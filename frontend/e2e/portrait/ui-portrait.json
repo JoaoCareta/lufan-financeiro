@@ -11,10 +11,15 @@
           "Pessoas",
           "Pessoas e acessos"
         ],
+        "texts": [
+          "Consulte o que cada pessoa pode ver e fazer.",
+          "Parceiros",
+          "Permissões"
+        ],
         "buttons": [
-          "Cadastrar usuário",
-          "Editar usuário",
-          "Excluir usuário",
+          "Cadastrar pessoa",
+          "Editar pessoa",
+          "Excluir pessoa",
           "Gerenciar perfis",
           "Histórico de acessos"
         ],
@@ -32,6 +37,9 @@
         "headings": [
           "Nenhum módulo liberado"
         ],
+        "texts": [
+          "Nenhuma tela desta empresa está disponível para você. Fale com o administrador para solicitar acesso."
+        ],
         "buttons": [],
         "columns": [],
         "fields": []
@@ -45,6 +53,9 @@
         "headings": [
           "Nenhum módulo liberado"
         ],
+        "texts": [
+          "Nenhuma tela desta empresa está disponível para você. Fale com o administrador para solicitar acesso."
+        ],
         "buttons": [],
         "columns": [],
         "fields": []
@@ -57,6 +68,9 @@
       "inicial": {
         "headings": [
           "Nenhum módulo liberado"
+        ],
+        "texts": [
+          "Nenhuma tela desta empresa está disponível para você. Fale com o administrador para solicitar acesso."
         ],
         "buttons": [],
         "columns": [],
@@ -76,10 +90,15 @@
           "Pessoas",
           "Pessoas e acessos"
         ],
+        "texts": [
+          "Consulte o que cada pessoa pode ver e fazer.",
+          "Parceiros",
+          "Permissões"
+        ],
         "buttons": [
-          "Cadastrar usuário",
-          "Editar usuário",
-          "Excluir usuário",
+          "Cadastrar pessoa",
+          "Editar pessoa",
+          "Excluir pessoa",
           "Gerenciar perfis",
           "Histórico de acessos"
         ],

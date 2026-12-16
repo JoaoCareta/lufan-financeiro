@@ -26,12 +26,15 @@ test("o histórico guarda quem fez o quê, com a tentativa negada", { tag: "@soz
   const history = await page.request.get(`/api/companies/${company}/administration/history`, {
     headers: { authorization: administrator },
   });
-  const { entries } = (await history.json()) as { entries: { result: string; ip: string | null }[] };
+  const { entries } = (await history.json()) as {
+    entries: { result: string; ip: string | null; occurrences: number }[];
+  };
   const attempt = checkNotNull(
     entries.find((entry) => entry.result === "denied"),
     "negativa no histórico",
   );
   expect(attempt.ip).toBeTruthy();
+  expect(attempt.occurrences).toBe(1);
   expect(entries.map((entry) => entry.ip)).not.toContain(FORGED);
 
   await page.reload();

@@ -6,7 +6,8 @@ import "@finance/shared/ui/base.css";
 import "@finance/shared/ui/motion.css";
 import { AppShell } from "./AppShell";
 import { AppHeader } from "./CompanyWorkspace";
-import { Notice, type NoticeText } from "./Notice";
+import { LOADING, Notice, OFFLINE, type NoticeText } from "./Notice";
+import { CONTEXT_CHECK_MS } from "./useAccountContext";
 
 /** Validade mínima, em segundos, que o token precisa ter antes de cada chamada; abaixo dela, é renovado. */
 const TOKEN_MIN_VALIDITY_S = 15;
@@ -15,23 +16,15 @@ const element = document.getElementById("root");
 if (!element) throw new Error("Elemento #root ausente");
 const root = createRoot(element);
 /** Antes do login não há sessão: só a marca e o aviso. */
-const stop = (notice: NoticeText) =>
+const show = (notice: NoticeText) =>
   root.render(
     <>
       <AppHeader />
       <main className="workspace-content">
-        <div role="alert">
-          <Notice {...notice} />
-        </div>
+        <Notice key={notice.title} {...notice} />
       </main>
     </>,
   );
-const unavailable = () =>
-  stop({
-    title: "Login indisponível",
-    hint: "O serviço de login não respondeu. Aguarde um instante.",
-    again: "Tentar novamente",
-  });
 
 /** O login fica onde o cliente informa (`authUrl`), que pode ser outro endereço que não o da página. */
 function start({ authUrl, realm, clientId }: Tenant) {
@@ -55,17 +48,31 @@ function start({ authUrl, realm, clientId }: Tenant) {
       };
       root.render(<AppShell token={token} logout={logout} />);
     })
-    .catch(unavailable);
+    .catch(() =>
+      show({
+        title: "Login indisponível",
+        hint: "O serviço de login não respondeu. Aguarde um instante.",
+        again: "Tentar novamente",
+      }),
+    );
 }
 
-try {
-  const tenant = await loadTenant();
+/** Sem o servidor não se sabe onde é o login: a página avisa e tenta de novo até ele responder. */
+async function open() {
+  const tenant = await loadTenant(AbortSignal.timeout(CONTEXT_CHECK_MS)).catch(() => undefined);
   if (tenant) start(tenant);
-  else
-    stop({
+  else if (tenant === null)
+    show({
       title: "Empresa não encontrada",
       hint: "Confira o endereço digitado ou fale com o administrador da sua empresa.",
     });
-} catch {
-  unavailable();
+  else {
+    show(OFFLINE);
+    // O código que o login devolveu no fragmento vence em um minuto: sem ele, a página pede outro quando o servidor voltar.
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    setTimeout(() => void open(), CONTEXT_CHECK_MS);
+  }
 }
+
+show(LOADING);
+void open();

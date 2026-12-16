@@ -8,21 +8,41 @@ export type IntentParser<I> = (raw: unknown) => I | null;
 export type Outcome<R> =
   | { status: "confirmed"; result: R }
   | { status: "refused"; error: ApiError }
-  | { status: "unconfirmed"; error: unknown }
+  /** [saved] diz se a intenção sobrevive a uma recarga da página. */
+  | { status: "unconfirmed"; error: unknown; saved: boolean }
   | { status: "busy" };
 
 /**
- * A intenção é gravada codificada (`encodeURIComponent`): nenhum caractere vindo da tela ou do servidor chega cru ao
- * armazenamento. O parser já aceita só campos no formato esperado; a codificação fecha o caminho para quem lê o
- * `sessionStorage` sem passar por ele.
+ * As intenções que o navegador não guardou, por estar com o armazenamento bloqueado ou cheio. Ficam na memória da página, que
+ * vale entre telas e empresas; enquanto houver uma, recarregar ou fechar pergunta antes.
  */
-function store(key: string, stored: string) {
-  tryStorage(() => sessionStorage.setItem(key, encodeURIComponent(stored)));
+const unsaved = new Map<string, string>();
+const askBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+
+function guardUnload() {
+  if (unsaved.size > 0) window.addEventListener("beforeunload", askBeforeUnload);
+  else window.removeEventListener("beforeunload", askBeforeUnload);
+}
+
+/**
+ * Guarda a intenção e devolve se ela sobrevive a uma recarga. É gravada codificada (`encodeURIComponent`): nenhum caractere
+ * vindo da tela ou do servidor chega cru ao armazenamento. O parser já aceita só campos no formato esperado; a codificação
+ * fecha o caminho para quem lê o `sessionStorage` sem passar por ele.
+ */
+function store(key: string, stored: string): boolean {
+  const saved = tryStorage(() => {
+    sessionStorage.setItem(key, encodeURIComponent(stored));
+    return true;
+  });
+  if (saved) unsaved.delete(key);
+  else unsaved.set(key, stored);
+  guardUnload();
+  return saved ?? false;
 }
 
 function read<I>(key: string, parse: IntentParser<I>): I | null {
   try {
-    return parse(JSON.parse(decodeURIComponent(sessionStorage.getItem(key) ?? "null")));
+    return parse(JSON.parse(unsaved.get(key) ?? decodeURIComponent(sessionStorage.getItem(key) ?? "null")));
   } catch {
     return null;
   }
@@ -30,6 +50,8 @@ function read<I>(key: string, parse: IntentParser<I>): I | null {
 
 /** Remove a intenção somente se ainda for a mesma: uma resposta atrasada não apaga um comando mais novo. */
 function release(key: string, intent: string) {
+  if (unsaved.get(key) === intent) unsaved.delete(key);
+  guardUnload();
   tryStorage(() => {
     if (sessionStorage.getItem(key) === encodeURIComponent(intent)) sessionStorage.removeItem(key);
   });
@@ -40,6 +62,8 @@ export const COMMAND_PREFIX = "finance.command.";
 
 /** Ao sair, nenhum rascunho fica no computador para a próxima pessoa. */
 export function forgetAllCommands() {
+  unsaved.clear();
+  guardUnload();
   tryStorage(() => {
     const keys = Array.from({ length: sessionStorage.length }, (_, i) => sessionStorage.key(i));
     for (const key of keys) if (key?.startsWith(COMMAND_PREFIX)) sessionStorage.removeItem(key);
@@ -48,9 +72,10 @@ export function forgetAllCommands() {
 
 /**
  * A única implementação de comando idempotente: a chave e a carga ficam no `sessionStorage` antes do
- * envio e sobrevivem a recarga até o servidor confirmar ou recusar. Sem o armazenamento, o comando vai do mesmo jeito, e só
- * a recarga o esquece. Uma resposta perdida mantém a intenção para reenvio com a mesma chave; uma recusa definitiva (4xx de
- * domínio, inclusive 403) a descarta. Dois acionamentos antes da resposta enviam um só pedido.
+ * envio e sobrevivem a recarga até o servidor confirmar ou recusar. Sem o armazenamento, o comando vai do mesmo jeito e fica
+ * na memória da página: só a recarga o perde, e por isso ela pergunta antes ([unsaved]). Uma resposta perdida mantém a
+ * intenção para reenvio com a mesma chave; uma recusa definitiva (4xx de domínio, inclusive 403) a descarta. Dois
+ * acionamentos antes da resposta enviam um só pedido.
  */
 export function useIdempotentCommand<I>(key: string, parse: IntentParser<I>) {
   const [pending, setPending] = useState<I | null>(() => read(key, parse));
@@ -74,7 +99,7 @@ export function useIdempotentCommand<I>(key: string, parse: IntentParser<I>) {
       const stored = JSON.stringify(accepted);
       lock.current = true;
       setBusy(true);
-      store(key, stored);
+      const saved = store(key, stored);
       setPending(accepted);
       try {
         const result = await send(intent);
@@ -85,7 +110,7 @@ export function useIdempotentCommand<I>(key: string, parse: IntentParser<I>) {
           forget(stored);
           return { status: "refused", error };
         }
-        return { status: "unconfirmed", error };
+        return { status: "unconfirmed", error, saved };
       } finally {
         lock.current = false;
         setBusy(false);

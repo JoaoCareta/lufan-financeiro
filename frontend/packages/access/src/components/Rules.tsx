@@ -30,7 +30,7 @@ export function Rules({
     <section>
       <h3>Permissões por módulo</h3>
       <p className="ua-hint">
-        Vêm marcadas as permissões do perfil escolhido. Marque ou desmarque para ajustar só este usuário.
+        Vêm marcadas as permissões do perfil escolhido. Marque ou desmarque para ajustar só esta pessoa.
       </p>
       <ModuleChecks
         modules={grantableModules(directory)}

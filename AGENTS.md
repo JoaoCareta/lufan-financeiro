@@ -116,12 +116,15 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 ### Front
 
 - `frontend/eslint.config.js`, provado por `lint-rules.test.ts`: conta e texto de dinheiro só em `@finance/shared`, rede e armazenamento do navegador só pela porta de cada um, arquivo de até 200 linhas, nenhum número solto, nenhum nome da fábrica, nenhum `!` e nenhum comentário que cale uma regra.
+- `shared.test.tsx`: a tela chama quem acessa de pessoa, e nunca de usuário; toda tabela rola na própria caixa; o campo recusado tem um estilo só, o do `base.css`; as cores do tema têm contraste.
+- `page-spacing.spec.ts`: o estilo de cada tela vem depois do `base.css` também no sistema compilado.
+- `portrait.spec.ts`: os textos, botões, colunas e campos de cada tela só mudam com o retrato revisado. Data e contagem vão em `<time>` e `<data>`: fora deles, o número do dia entra no retrato.
 - `package-graph.test.ts`: um contexto só usa outro pelo `index.ts` dele, e a dependência declarada é a importada.
 
 ### Scripts e qualidade
 
 - `scripts/test_code_rules.py`: constante com um lar só, teto de mensagem vindo do kernel, versão de dependência só no catálogo do Gradle e nenhum comentário que cale o Sonar.
-- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o texto de um PR que nunca vira comando, a verificação final à espera de todos os jobs, o Sonar com todos os módulos e os relatórios deles, o endereço da conexão no histórico e nenhuma variável deixada no terminal.
+- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o texto de um PR que nunca vira comando, a verificação final à espera de todos os jobs, o Sonar com todos os módulos e os relatórios deles, o endereço da conexão no histórico, a página própria para o login fora do ar e nenhuma variável deixada no terminal.
 - `scripts/test_repository.py`: nada privado entra no git, e todo link entre os documentos leva a um arquivo ou pasta e a um título que existem.
 - `scripts/inventory.py`: nenhum teste some nem fica pulado, o novo entra em `docs/qa/testes.txt`, e toda rota de comando tem teste de concorrência.
 - `scripts/acceptance.py`: todo contexto tem cenário de aceite, e todos passaram.
