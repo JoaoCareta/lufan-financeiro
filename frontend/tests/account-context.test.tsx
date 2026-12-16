@@ -50,6 +50,7 @@ test("a releitura do contexto que não responde expira e a seguinte volta a vale
   act(() => window.dispatchEvent(new Event("focus")));
   expect(reads).toBe(1);
   await act(async () => timeouts[0].abort(new DOMException("tempo esgotado", "TimeoutError")));
+  expect(screen.getByRole("heading", { level: 1, name: "Carregando…" })).toBeTruthy();
   await focus();
   expect(await screen.findByRole("button", { name: "Permissões" })).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
@@ -107,6 +108,64 @@ test("sem rede, a empresa continua na tela, e o primeiro acesso avisa em portugu
   expect(screen.queryByText("Failed to fetch")).toBeNull();
 });
 
+test("o servidor fora do ar na releitura mantém a empresa aberta e o que foi digitado", async () => {
+  let down = false;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string) => {
+      if (down) return new Response("", { status: 503 });
+      return path === "/api/me/context" ? context([company]) : Response.json(directory);
+    }),
+  );
+  shell();
+  await typeDraft();
+  down = true;
+  await focus();
+  expect(draft()).toBe("Miguel");
+});
+
+test("cada pedido recusado relê o contexto, e não só o primeiro", async () => {
+  let reads = 0;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string) => {
+      if (path.includes("/history")) return new Response("", { status: 403 });
+      if (path !== "/api/me/context") return Response.json(directory);
+      reads++;
+      return context([company]);
+    }),
+  );
+  shell();
+  fireEvent.click(await screen.findByRole("button", { name: "Histórico de acessos" }));
+  await vi.waitFor(() => expect(reads).toBe(2));
+  fireEvent.click(await screen.findByRole("button", { name: "Tentar novamente" }));
+  await vi.waitFor(() => expect(reads).toBe(3));
+});
+
+test("fechar a tela cancela a leitura do contexto em andamento e deixa de ouvir o navegador", async () => {
+  const heard = ["focus", "visibilitychange", "popstate"];
+  const calls = (method: "addEventListener" | "removeEventListener") => {
+    const spies = [window, document].map((target) => vi.spyOn(target as EventTarget, method));
+    return () => spies.flatMap((spy) => spy.mock.calls.filter(([type]) => heard.includes(type)));
+  };
+  const [added, removed] = [calls("addEventListener"), calls("removeEventListener")];
+  const requests: RequestInit[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((_: string, init: RequestInit) => {
+      requests.push(init);
+      return new Promise(() => undefined);
+    }),
+  );
+  const view = shell();
+  await vi.waitFor(() => expect(requests).toHaveLength(1));
+  expect([requests[0].method, requests[0].signal?.aborted]).toEqual(["GET", false]);
+  expect(added()).toHaveLength(heard.length);
+  view.unmount();
+  expect(requests[0].signal?.aborted).toBe(true);
+  for (const call of added()) expect(removed()).toContainEqual(call);
+});
+
 /** A pessoa removida com a tela aberta: o primeiro pedido recusado, de qualquer tela, relê o contexto e fecha a empresa. */
 test.each([401, 403])(
   "o %i de um pedido relê o contexto, e quem perdeu o acesso perde a tela aberta",
@@ -148,9 +207,9 @@ test("com a aba escondida a conferência espera; ao voltar, ela acontece", async
   expect(reads()).toBe(2);
   await act(async () => vi.advanceTimersByTime(10_000));
   expect(reads()).toBe(3);
+  expect(vi.getTimerCount()).toBe(1);
   view.unmount();
-  vi.advanceTimersByTime(20_000);
-  expect(reads()).toBe(3);
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 /**
@@ -191,4 +250,56 @@ test("trocar a empresa em outra aba do navegador não troca a desta nem apaga o 
   await focus();
   expect(screen.getByLabelText<HTMLSelectElement>("Trocar empresa").value).toBe("matriz");
   expect(draft()).toBe("Miguel");
+});
+
+test("recarregar a aba mantém a empresa dela, e só a aba nova abre a última escolhida no navegador", async () => {
+  let companies = [company];
+  const other = { ...company, id: "filial", name: "Filial" };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string) => (path === "/api/me/context" ? context(companies) : Response.json(directory))),
+  );
+  const opened = async () => {
+    await screen.findByRole("button", { name: "Cadastrar usuário" });
+    return screen.getByLabelText<HTMLSelectElement>("Trocar empresa").value;
+  };
+  const reload = () => {
+    cleanup();
+    shell();
+  };
+  // A única liberada abre sem escolha, e é a desta aba também quando outra passa a existir.
+  shell();
+  await screen.findByRole("button", { name: "Cadastrar usuário" });
+  companies = [company, other];
+  localStorage.setItem("finance.company.a", "filial");
+  reload();
+  expect(await opened()).toBe("matriz");
+  // A aba nova não tem empresa própria; aberta com a última escolhida, ela também a mantém.
+  sessionStorage.clear();
+  reload();
+  expect(await opened()).toBe("filial");
+  localStorage.setItem("finance.company.a", "matriz");
+  reload();
+  expect(await opened()).toBe("filial");
+  // A empresa da aba deixou de estar liberada: vale a última escolhida.
+  companies = [company, { ...other, id: "nova" }];
+  reload();
+  expect(await opened()).toBe("matriz");
+});
+
+test("a empresa escolhida nesta aba passa a ser a das abas novas", async () => {
+  const other = { ...company, id: "filial", name: "Filial" };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string) => (path === "/api/me/context" ? context([company, other]) : Response.json(directory))),
+  );
+  localStorage.setItem("finance.company.a", "matriz");
+  shell();
+  await screen.findByRole("button", { name: "Cadastrar usuário" });
+  fireEvent.change(screen.getByLabelText("Trocar empresa"), { target: { value: "filial" } });
+  expect(await screen.findByRole("button", { name: "Cadastrar usuário" })).toBeTruthy();
+  expect([localStorage, sessionStorage].map((storage) => storage.getItem("finance.company.a"))).toEqual([
+    "filial",
+    "filial",
+  ]);
 });

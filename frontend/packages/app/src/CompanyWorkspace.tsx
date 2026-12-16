@@ -5,7 +5,10 @@ import { CompanySessionContext, type CompanySession } from "@finance/shared/sess
 import { allowedRoute, menu, visibleMenu } from "./menu";
 import { toSearch } from "./navigation";
 import { screens } from "./pages";
-import { UnsavedDialog, type UnsavedEdits } from "./ReloadGuard";
+import { UnsavedDialog, useUnsavedEdits } from "./ReloadGuard";
+
+/** Faz o que tira a pessoa da tela: na hora ou, com algo não salvo, depois da confirmação. */
+export type Leave = (proceed: () => void) => void;
 
 export function AppHeader({ controls, children }: Readonly<{ controls: React.ReactNode; children?: React.ReactNode }>) {
   return (
@@ -36,21 +39,20 @@ function NothingReleased() {
 /**
  * Tela de uma empresa: menu pelas permissões e a rota atual. Cada tela lê a sessão por contexto React.
  * Clicar no item do menu da tela aberta a recarrega (remonta e relê tudo); em outro item, troca de tela. Com algo não
- * salvo, as duas perguntam antes.
+ * salvo, as duas perguntam antes, e também a troca de empresa e o Sair dos [controls]. A pergunta mora aqui para sair da
+ * tela junto com a empresa.
  */
 export function CompanyWorkspace({
   session,
   route,
   redirect,
-  edits,
   controls,
 }: Readonly<{
   session: CompanySession;
   route: Route;
   /** Troca a rota pedida pela aberta, inclusive no endereço, sem entrada nova no histórico. */
   redirect: (from: Route, to: Route) => void;
-  edits: UnsavedEdits;
-  controls: React.ReactNode;
+  controls: (leave: Leave) => React.ReactNode;
 }>) {
   const { company, api: rootApi, accountId, navigate } = session;
   const api = useMemo(() => companyClient(rootApi, company.id), [rootApi, company.id]);
@@ -66,20 +68,22 @@ export function CompanyWorkspace({
   const page = current?.page;
   const label = menu.find((entry) => entry.page === page)?.label;
   const [reloads, setReloads] = useState(0);
-  const [asking, setAsking] = useState<Page | null>(null);
+  const edits = useUnsavedEdits();
+  /** O que espera a confirmação, por haver algo não salvo: sair da tela ou só recarregá-la. */
+  const [asking, setAsking] = useState<{ leaving: boolean; proceed: () => void } | null>(null);
+  function ask(proceed: () => void, leaving = true) {
+    if (edits.pending()) setAsking({ leaving, proceed });
+    else proceed();
+  }
   /** A aba aberta remonta e relê tudo; outra aba troca de tela. As duas descartam o que não foi salvo. */
   function go(target: Page) {
     edits.forget();
     navigate({ page: target });
     if (target === page) setReloads((n) => n + 1);
   }
-  function open(target: Page) {
-    if (edits.pending()) setAsking(target);
-    else go(target);
-  }
   return (
     <CompanySessionContext.Provider value={value}>
-      <AppHeader controls={controls}>
+      <AppHeader controls={controls(ask)}>
         {entries.length > 0 && (
           <nav className="app-nav" aria-label="Menu principal">
             {entries.map((entry) => (
@@ -87,7 +91,7 @@ export function CompanyWorkspace({
                 key={entry.page}
                 type="button"
                 aria-current={entry.page === page ? "page" : undefined}
-                onClick={() => open(entry.page)}
+                onClick={() => ask(() => go(entry.page), entry.page !== page)}
               >
                 {entry.label}
               </button>
@@ -95,7 +99,7 @@ export function CompanyWorkspace({
           </nav>
         )}
       </AppHeader>
-      {asking && <UnsavedDialog leaving={asking !== page} proceed={() => go(asking)} close={() => setAsking(null)} />}
+      {asking && <UnsavedDialog {...asking} close={() => setAsking(null)} />}
       <main className="workspace-content" key={JSON.stringify(current) + "#" + reloads} {...edits.watch}>
         {page ? <h1>{label}</h1> : <NothingReleased />}
         {page && screens[page]?.()}

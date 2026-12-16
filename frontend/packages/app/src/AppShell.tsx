@@ -1,8 +1,7 @@
-import React, { type ReactNode, useState } from "react";
+import React, { type ReactNode } from "react";
 import type { Company } from "@finance/shared/session/CompanySession";
-import { CompanyWorkspace, AppHeader } from "./CompanyWorkspace";
+import { CompanyWorkspace, AppHeader, type Leave } from "./CompanyWorkspace";
 import { useRoute } from "./navigation";
-import { UnsavedDialog, useUnsavedEdits } from "./ReloadGuard";
 import { useAccountContext, type Context } from "./useAccountContext";
 
 type Picker = { context: Context; selected: string; choose: (id: string) => void };
@@ -90,50 +89,45 @@ function statusText(message: string, context: Context | null): string {
   return context.companies.length ? "Escolha uma empresa" : "Nenhuma empresa liberada";
 }
 
+/** Sem empresa aberta não há o que perder: sai sem perguntar. */
+const leaveNow: Leave = (proceed) => proceed();
+
 export function AppShell({ token, logout }: Readonly<{ token: () => Promise<string>; logout: () => void }>) {
   const { api, context, selected, choose, message } = useAccountContext(token);
   const { route, navigate, replace } = useRoute();
   const company = context?.companies.find((c) => c.id === selected);
-  const edits = useUnsavedEdits();
-  /** A empresa escolhida com algo não salvo na tela, à espera da confirmação. */
-  const [asking, setAsking] = useState("");
   function change(id: string) {
-    edits.forget();
     choose(id);
     navigate({ page: "parties" });
   }
-  const picker = context && context.companies.length > 1 && (
-    <CompanyPicker
-      context={context}
-      selected={selected}
-      choose={(id) => (edits.pending() ? setAsking(id) : change(id))}
-    />
+  const picker = (leave: Leave) =>
+    context &&
+    context.companies.length > 1 && (
+      <CompanyPicker context={context} selected={selected} choose={(id) => leave(() => change(id))} />
+    );
+  const controls = (leave: Leave) => (
+    <Controls context={context} company={company} picker={picker(leave)} logout={() => leave(logout)} />
   );
-  const controls = <Controls context={context} company={company} picker={picker} logout={logout} />;
   if (context && company) {
     return (
-      <>
-        {asking && <UnsavedDialog leaving proceed={() => change(asking)} close={() => setAsking("")} />}
-        <CompanyWorkspace
-          // Uma permissão alterada remonta a empresa: descarta dados, detalhes e rascunhos, mas mantém a rota.
-          key={context.accountId + "/" + company.id + "/" + JSON.stringify(company.actions)}
-          session={{ company, accountId: context.accountId, api, navigate }}
-          route={route}
-          redirect={replace}
-          edits={edits}
-          controls={controls}
-        />
-      </>
+      <CompanyWorkspace
+        // Uma permissão alterada remonta a empresa: descarta dados, detalhes e rascunhos, mas mantém a rota.
+        key={context.accountId + "/" + company.id + "/" + JSON.stringify(company.actions)}
+        session={{ company, accountId: context.accountId, api, navigate }}
+        route={route}
+        redirect={replace}
+        controls={controls}
+      />
     );
   }
   return (
     <>
-      <AppHeader controls={controls} />
+      <AppHeader controls={controls(leaveNow)} />
       <main className="workspace-content">
         <h1 key={message || (context ? "ready" : "loading")} className="workspace-status">
           {statusText(message, context)}
         </h1>
-        {picker}
+        {picker(leaveNow)}
         {context?.companies.length === 0 && <p>Fale com o administrador para solicitar acesso.</p>}
       </main>
     </>

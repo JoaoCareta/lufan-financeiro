@@ -43,8 +43,8 @@ const click = async (name: string) => {
   });
 };
 
-async function openForm() {
-  render(<AppShell token={async () => "jwt"} logout={() => {}} />);
+async function openForm(logout = () => {}) {
+  render(<AppShell token={async () => "jwt"} logout={logout} />);
   await screen.findByRole("button", { name: "Cadastrar usuário" });
   await click("Cadastrar usuário");
 }
@@ -185,6 +185,40 @@ test("com um cadastro alterado e não salvo, trocar de empresa pergunta antes", 
   await click("Sair e descartar");
   expect([picker().value, name()]).toEqual(["filial", null]);
   expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+/** A empresa fechada pela releitura do contexto leva a pergunta junto: reaberta, ela não pergunta por uma troca antiga. */
+test("a pergunta da troca de empresa não volta depois que a empresa fechou", async () => {
+  const companies = [company, { ...company, id: "filial", name: "Filial" }];
+  serve(undefined, companies);
+  localStorage.setItem("finance.company.a", "matriz");
+  await openForm();
+  type("Miguel");
+  fireEvent.change(screen.getByLabelText("Trocar empresa"), { target: { value: "filial" } });
+  expect(screen.getByRole("dialog", { name: "Sair desta tela?" })).toBeTruthy();
+  const focus = () => act(async () => window.dispatchEvent(new Event("focus")));
+  companies.length = 0;
+  await focus();
+  expect(screen.getByRole("heading", { level: 1, name: "Nenhuma empresa liberada" })).toBeTruthy();
+  companies.push(company);
+  await focus();
+  expect(await screen.findByRole("button", { name: "Cadastrar usuário" })).toBeTruthy();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("com um cadastro alterado e não salvo, Sair pergunta antes e só encerra na confirmação", async () => {
+  serve();
+  const logout = vi.fn();
+  await openForm(logout);
+  type("Miguel");
+  await click("Sair");
+  expect(screen.getByRole("dialog", { name: "Sair desta tela?" })).toBeTruthy();
+  await click("Continuar editando");
+  expect(name()?.value).toBe("Miguel");
+  expect(logout).not.toHaveBeenCalled();
+  await click("Sair");
+  await click("Sair e descartar");
+  expect(logout).toHaveBeenCalledOnce();
 });
 
 test("o que se digita fora de um formulário, como a busca, não conta como alteração pendente", async () => {

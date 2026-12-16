@@ -25,7 +25,7 @@ jobs:
         with: {name: pitest, path: "**/build/reports/pitest", if-no-files-found: error}
 
   frontend:
-    name: Stryker (packages/*/src/domain, piso por pacote)
+    name: Stryker (domínio dos pacotes e módulos sem tela do app, piso por pacote)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

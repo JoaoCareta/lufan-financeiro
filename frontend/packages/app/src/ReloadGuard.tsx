@@ -19,9 +19,7 @@ export function useUnsavedEdits() {
   return { watch, pending, forget };
 }
 
-export type UnsavedEdits = ReturnType<typeof useUnsavedEdits>;
-
-/** Pergunta antes de recarregar a tela ou, com [leaving], de trocar de aba quando há informações não salvas. */
+/** Pergunta antes de recarregar a tela ou, com [leaving], de sair dela quando há informações não salvas. */
 export function UnsavedDialog({
   leaving,
   proceed,

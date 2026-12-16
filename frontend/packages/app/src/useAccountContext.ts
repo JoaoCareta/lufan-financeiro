@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, createHttpClient, Status } from "@finance/shared/api/http";
 import type { components } from "@finance/shared/api/schema";
-import { forgetCompany, rememberCompany, rememberedCompany } from "./companyPreference";
+import { forgetCompany, keepInTab, rememberCompany, rememberedCompany } from "./companyPreference";
 
 /** Intervalo da conferência do contexto da sessão, com a aba visível. */
 const CONTEXT_CHECK_MS = 10_000;
@@ -48,8 +48,7 @@ export function useAccountContext(token: () => Promise<string>) {
         const last =
           next.companies.length === 1 ? next.companies[0] : rememberedCompany(next.accountId, next.companies);
         if (!last) forgetCompany(next.accountId);
-        // A empresa aberta fica: a lembrada pode ser a que outra aba do navegador escolheu.
-        setSelected((open) => (next.companies.some(({ id }) => id === open) ? open : (last?.id ?? "")));
+        setSelected(last?.id ?? "");
         setContext(next);
         setMessage("");
       } catch (error) {
@@ -76,12 +75,16 @@ export function useAccountContext(token: () => Promise<string>) {
       document.removeEventListener("visibilitychange", visible);
     };
   }, [api, generation]);
+  const accountId = context?.accountId;
+  useEffect(() => {
+    if (accountId && selected) keepInTab(accountId, selected);
+  }, [accountId, selected]);
   const choose = useCallback(
     (id: string) => {
       setSelected(id);
-      if (context) rememberCompany(context.accountId, context.companies, id);
+      if (accountId) rememberCompany(accountId, id);
     },
-    [context],
+    [accountId],
   );
   return { api, context, selected, choose, message };
 }

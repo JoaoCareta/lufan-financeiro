@@ -74,6 +74,8 @@ test("quem tem várias empresas escolhe uma, troca pelo cabeçalho, e a escolha 
     ).textContent;
   const view = shell();
   expect(await screen.findByRole("heading", { level: 1, name: "Escolha uma empresa" })).toBeTruthy();
+  // Nenhuma aparece como escolhida antes da hora.
+  expect(picker().value).toBe("");
   await choose("matriz");
   expect(groupAtSignOut()).toBe("Grupo Demonstração");
   await choose("filial");
@@ -94,11 +96,11 @@ test("quem tem várias empresas escolhe uma, troca pelo cabeçalho, e a escolha 
 });
 
 test("um valor adulterado no navegador não escolhe empresa", async () => {
-  localStorage.setItem("finance.company.a", "de-outro-grupo");
+  for (const storage of [localStorage, sessionStorage]) storage.setItem("finance.company.a", "de-outro-grupo");
   serve(() => [matriz, filial]);
   shell();
   expect(await screen.findByRole("heading", { level: 1, name: "Escolha uma empresa" })).toBeTruthy();
-  expect(localStorage.getItem("finance.company.a")).toBeNull();
+  expect([localStorage, sessionStorage].map((storage) => storage.getItem("finance.company.a"))).toEqual([null, null]);
 });
 
 test("sessão encerrada e conta suspensa não mostram empresa nenhuma", async () => {
