@@ -13,13 +13,21 @@ export type EntryField = {
   min?: string;
   max?: string;
   options?: { value: string; label: string }[];
+  /** Com `options`: caixas de marcar, no lugar da lista. O valor é um texto só, separado por vírgula, e o servidor recebe a lista. */
+  several?: boolean;
   maxLength?: number;
   defaultValue?: string;
-  /** Campo que pode ficar vazio: vazio segue como texto vazio. */
+  /** Campo que pode ficar vazio, e diz isso no nome: vazio segue como texto vazio. */
   optional?: boolean;
+  /** Vai com o envio sem aparecer: a revisão lida, que não pode mudar debaixo do que foi digitado. */
+  hidden?: boolean;
+  /** O teclado do celular. */
+  inputMode?: "email" | "tel";
+  /** Reconhece a recusa do servidor que fala deste campo, para ela aparecer junto dele. */
+  cited?: RegExp;
 };
-export type EntryValues = Record<string, string | number>;
-/** O campo recusado antes de enviar, para marcá-lo, e o motivo. */
+export type EntryValues = Record<string, string | number | string[]>;
+/** O campo recusado, para marcá-lo, e o motivo. */
 export type EntryRefusal = { name: string; text: string };
 export type Raw = Record<string, string>;
 
@@ -90,8 +98,9 @@ export function boundsRefusal(
 /** Converte os textos do formulário, já conferidos por [decimalRefusal]. */
 export function convertEntry(fields: EntryField[], raw: Raw): EntryValues {
   return Object.fromEntries(
-    fields.map(({ name, kind }) => {
+    fields.map(({ name, kind, several }) => {
       const text = raw[name];
+      if (several) return [name, text ? text.split(",") : []];
       if (text === "" || kind !== "integer") return [name, kind === "money" ? (parseDecimal(text) ?? "") : text];
       return [name, Number(text)];
     }),

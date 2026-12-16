@@ -144,13 +144,6 @@
   border-radius: 0;
   background: none;
 }
-.ua-primary,
-.ua-section button.ua-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--canvas);
-  font-weight: 700;
-}
 .ua-section button.ua-danger {
   color: var(--refusal);
   border-color: #a8757a;
@@ -230,21 +223,6 @@
   padding: 0.45rem 0;
   font-weight: 600;
 }
-.ua-feedback {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  width: fit-content;
-  max-width: min(100%, 65rem);
-  padding: 0.65rem 1rem;
-  border-inline-start: 3px solid var(--accent);
-  background: var(--panel);
-  scroll-margin-block: 5rem;
-}
-.ua-feedback[role="alert"] {
-  border-color: var(--refusal);
-}
 .ua-field-error {
   display: block;
   color: var(--refusal);
@@ -263,7 +241,6 @@
   }
 }
 @media (pointer: coarse) {
-  .ua-section button,
   .ua-form summary,
   .ua-checks label,
   .ua-check {

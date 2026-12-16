@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import type { ApiClient } from "../api/http";
+import { takeLostFocus } from "../ui/takeLostFocus";
 import { useRead } from "./useRead";
 
-/** Página de uma lista do servidor, em ordem de nome: até 100 itens; `next` pede a seguinte e é nulo na última. */
+/** Página de uma lista do servidor, na ordem dele: até 100 itens; `next` pede a seguinte e é nulo na última. */
 export type Page<T> = { items: T[]; next: string | null };
 
 function withCursor(path: string, cursor: string | undefined) {
@@ -11,56 +12,67 @@ function withCursor(path: string, cursor: string | undefined) {
   return path + separator + "after=" + encodeURIComponent(cursor);
 }
 
-/** Navegação entre páginas: a pilha de cursores volta às páginas anteriores. */
-function PageNav({
-  cursors,
-  next,
-  go,
-}: Readonly<{ cursors: string[]; next: string | null; go: (cursors: string[]) => void }>) {
+/** A última resposta, com os itens das páginas anteriores a ela. */
+type Shown<T> = { page: Page<T>; items: T[] };
+
+/** O que vem abaixo da lista: o botão que pede a página seguinte, ele de novo quando ela falha ou o fim. */
+type Rest = "more" | "failed" | "end" | null;
+
+/** O que fica na tela: nada na recusa, as páginas que já estavam nela quando a seguinte falha ou a última resposta. */
+function visible<T>(result: { failed: boolean; refusal: string | null }, before: T[], last: Shown<T> | null) {
+  const grown = before.length > 0;
+  if (result.refusal !== null) return { items: [] as T[], rest: null };
+  if (result.failed) return { items: grown ? before : ("error" as const), rest: grown ? ("failed" as const) : null };
+  if (last?.page.next) return { items: last.items, rest: "more" as const };
+  return { items: last?.items ?? null, rest: grown ? ("end" as const) : null };
+}
+
+type NavProps = { refusal: string | null; rest: Rest; loading: boolean; more: () => void };
+
+function ListNav({ refusal, rest, loading, more }: Readonly<NavProps>) {
+  const problem = rest === "failed" ? "Não foi possível mostrar mais. Tente de novo." : refusal;
   return (
-    <div className="row">
-      {cursors.length > 0 && (
-        <button type="button" onClick={() => go(cursors.slice(0, -1))}>
-          Anteriores
-        </button>
-      )}
-      {next !== null && (
-        <button type="button" onClick={() => go([...cursors, next])}>
-          Próximos
-        </button>
-      )}
-    </div>
-  );
-}
-
-const refusedPage: Page<never> = { items: [], next: null };
-
-/** Filtro recusado pelo servidor: a lista fica vazia com o motivo, e o resto da tela continua de pé. */
-function shownPage<T>(read: { value: Page<T> | "error" | null; refusal: string | null }, shown: Page<T> | null) {
-  if (read.refusal !== null) return refusedPage;
-  return read.value ?? shown;
-}
-
-const isPage = <T,>(value: Page<T> | "error" | null): value is Page<T> => value !== null && value !== "error";
-
-/** Lê uma lista paginada por cursor. A pilha de cursores permite voltar às páginas anteriores. */
-export function usePagedRead<T>(api: ApiClient, path: string | null, refreshKey = 0) {
-  const [state, setState] = useState<{ path: string | null; cursors: string[] }>({ path, cursors: [] });
-  // Outra lista (filtro novo) começa da primeira página.
-  const cursors = state.path === path ? state.cursors : [];
-  const read = useRead<Page<T>>(api, path === null ? null : withCursor(path, cursors.at(-1)), refreshKey);
-  // Filtro ou página nova mantém a última página na tela até a resposta: o campo digitado não some.
-  const [shown, setShown] = useState<Page<T> | null>(null);
-  if (isPage(read.value) && read.value !== shown) setShown(read.value);
-  const value = shownPage(read, path === null ? null : shown);
-  const page = isPage(value) ? value : null;
-  const nav = (
     <>
-      {read.refusal !== null && <p role="alert">{read.refusal}</p>}
-      <PageNav cursors={cursors} next={page?.next ?? null} go={(next) => setState({ path, cursors: next })} />
+      {problem && (
+        <p role="alert" className="field-refusal">
+          {problem}
+        </p>
+      )}
+      {(rest === "more" || rest === "failed") && (
+        // Continua no lugar durante a leitura, para não levar o foco; até a resposta, o clique não pede nada.
+        <button type="button" aria-disabled={loading} onClick={() => !loading && more()}>
+          Mostrar mais
+        </button>
+      )}
+      {rest === "end" && (
+        <p tabIndex={-1} ref={takeLostFocus}>
+          Fim da lista.
+        </p>
+      )}
     </>
   );
-  return { ...read, items: page ? page.items : (value as null | "error"), nav };
+}
+
+/**
+ * Lê uma lista paginada por cursor, que cresce por "Mostrar mais". Filtro novo, ou um comando confirmado ([refreshKey]),
+ * começa da primeira página. Enquanto uma resposta não chega ([loading]), a lista anterior continua na tela: o campo digitado
+ * não some. O filtro que o servidor recusa deixa a lista vazia, com o motivo ([refusal]) no [nav].
+ */
+export function usePagedRead<T>(api: ApiClient, path: string | null, refreshKey = 0) {
+  const list = path + "#" + refreshKey;
+  const first = { list, before: [] as T[], cursor: undefined as string | undefined };
+  const [asked, setAsked] = useState(first);
+  const { before, cursor } = asked.list === list ? asked : first;
+  const { value, refusal, reload } = useRead<Page<T>>(api, path && withCursor(path, cursor), refreshKey);
+  const [last, setLast] = useState<Shown<T> | null>(null);
+
+  const failed = value === "error";
+  if (!failed && value && value !== last?.page) setLast({ page: value, items: [...before, ...value.items] });
+  const loading = path !== null && value === null;
+  const { items, rest } = visible({ failed, refusal }, before, path === null ? null : last);
+  const follow = () => last && setAsked({ list, before: last.items, cursor: last.page.next ?? undefined });
+  const nav = <ListNav refusal={refusal} rest={rest} loading={loading} more={failed ? reload : follow} />;
+  return { items, loading, refusal, reload, nav };
 }
 
 /** O valor só muda depois de [ms] sem novas mudanças: a busca digitada não consulta a cada tecla. */

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { loaded } from "@finance/shared/reads/useRead";
 import { useDebounced, usePagedRead } from "@finance/shared/reads/usePagedRead";
 import { useApi } from "@finance/shared/session/CompanySession";
 import { administrationPaths } from "../api";
@@ -21,6 +20,6 @@ export function usePeopleSearch(refreshKey: number) {
   const tooLong = [search, query].some((text) => text.trim().length > SEARCH_MAX);
   const list = usePagedRead<PersonEntry>(useApi(), tooLong ? null : administrationPaths.people(query), refreshKey);
   const refused = tooLong ? { items: [], refusal: TOO_LONG, nav: <p role="alert">{TOO_LONG}</p> } : {};
-  const nobody = !query.trim() && loaded(list.value)?.items.length === 0;
+  const nobody = !query.trim() && !list.loading && list.items?.length === 0;
   return { search, setSearch, nobody, list: { ...list, ...refused } };
 }

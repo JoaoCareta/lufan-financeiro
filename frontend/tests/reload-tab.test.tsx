@@ -146,7 +146,7 @@ test("o lançamento que fica na tela depois de confirmado deixa de ser pendente;
           label="Registrar"
           fields={[{ name: "note", label: "Nota" }]}
           submit={submit}
-          done={vi.fn()}
+          confirmed={vi.fn()}
         />
         <button type="button" onClick={() => setPending(String(edits.pending()))}>
           Conferir

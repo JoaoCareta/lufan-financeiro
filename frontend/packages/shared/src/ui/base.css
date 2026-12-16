@@ -72,13 +72,16 @@ p:has(> output:empty) {
 a {
   color: var(--link);
 }
+a:hover {
+  color: var(--text);
+}
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
-/* O foco no aviso só diz ao leitor de tela onde a página está: não há o que acionar nele. */
-.notice:focus {
+/* O foco no aviso, no título ou num texto só diz ao leitor de tela onde a página está: não há o que acionar nele. */
+:is(.notice, h1, p):focus {
   outline: 0;
 }
 
@@ -223,10 +226,49 @@ legend + * {
 }
 /* O formulário de lançamento é o cartão: o botão e o retorno ficam dentro dele, abaixo dos campos. */
 .entry-form > fieldset {
-  margin: 0 0 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  margin: 0 0 1.25rem;
   padding: 0;
   border: 0;
   background: transparent;
+}
+.entry-form > fieldset > :is(legend, :has(> .checks)) {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.entry-form > fieldset > legend {
+  font-size: 1.4rem;
+}
+.entry-form label {
+  display: grid;
+  margin: 0;
+}
+.entry-form label > :is(input, select):not([type="checkbox"]) {
+  width: 100%;
+}
+/* As escolhas de um campo, lado a lado, com o nome dele em cima como o dos outros. */
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.checks legend {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+.entry-form .checks label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
 }
 .entry-form > p:has(> output) {
   margin: 0.75rem 0 0;
@@ -277,12 +319,13 @@ fieldset:disabled button {
   cursor: default;
   opacity: 0.62;
 }
-button[type="submit"] {
+/* A ação principal da tela. Os outros botões ficam neutros. */
+button.primary {
   color: #171c21;
   background: var(--accent);
   border-color: var(--accent);
 }
-button[type="submit"]:hover:enabled {
+button.primary:hover:enabled {
   background: #ffda4d;
   border-color: #ffda4d;
 }
@@ -376,6 +419,22 @@ th {
   color: var(--muted);
   font-size: 0.85rem;
 }
+/* O resultado do último comando. */
+.feedback {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: min(100%, 65rem);
+  padding: 0.65rem 1rem;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--panel);
+  scroll-margin-block: 5rem;
+}
+.feedback[role="alert"] {
+  border-color: var(--refusal);
+}
 
 @media (max-width: 42rem) {
   .app-identity {
@@ -401,8 +460,10 @@ th {
   }
 }
 @media (pointer: coarse) {
-  .app-controls :is(button, select),
-  .app-nav button {
+  button,
+  select,
+  input:not([type="checkbox"]),
+  .checks label {
     min-height: 44px;
   }
 }
@@ -424,7 +485,7 @@ th {
 .read-error {
   border-inline-start: 3px solid var(--refusal);
 }
-.read-error button {
+:is(.empty, .read-error) button {
   margin-top: 0.8rem;
 }
 /* O campo que a tela recusa (aria-invalid="true") tem a borda de erro em qualquer tela; o válido, nunca. */

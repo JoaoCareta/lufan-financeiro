@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useRead } from "@finance/shared/reads/useRead";
 import { useApi } from "@finance/shared/session/CompanySession";
+import { Feedback } from "@finance/shared/ui/Feedback";
 import { ReadError } from "@finance/shared/ui/ReadError";
 import { StatusLine } from "@finance/shared/ui/StatusLine";
 import { administrationPaths } from "../api";
@@ -15,10 +16,6 @@ import "../administration.css";
 
 type ScreenProps = { directory: Directory; admin: Administration };
 type Versioned = ScreenProps & { version: number };
-
-function focusFeedback(notice: HTMLDivElement | null) {
-  notice?.focus();
-}
 
 function personScreen({ directory, admin }: ScreenProps) {
   const { screen, busy, open, submit } = admin;
@@ -83,7 +80,7 @@ export function UserAdministration() {
   });
   const { message, fault, reloadable, busy, screen, open } = admin;
   const feedback = message && (
-    <div className="ua-feedback" role={fault ? "alert" : "status"} tabIndex={-1} ref={focusFeedback}>
+    <Feedback fault={fault}>
       {message}
       {reloadable && (
         <button
@@ -97,7 +94,7 @@ export function UserAdministration() {
           Recarregar cadastros
         </button>
       )}
-    </div>
+    </Feedback>
   );
   if (value === "error")
     return (

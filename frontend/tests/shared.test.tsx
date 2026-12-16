@@ -316,24 +316,73 @@ describe("leituras", () => {
     await waitFor(() => expect(failed.result.current.items).toBe("error"));
   });
 
-  test("o filtro novo volta à primeira página e mantém a última na tela até a resposta", async () => {
+  /** Uma lista de duas páginas por filtro; [held] guarda o que ainda não respondeu. */
+  function pages() {
     const asked: string[] = [];
-    let release = () => {};
+    const held: Record<string, { answer: () => void; fail: () => void }> = {};
+    const hold = new Set<string>();
     const api = ((path: string) => {
       asked.push(path);
-      const page = { items: [path], next: "c&1" };
-      return path === "list?q=b" ? new Promise((done) => (release = () => done(page))) : Promise.resolve(page);
+      const page = { items: [path], next: path.includes("after=") ? null : "c&1" };
+      if (!hold.delete(path)) return Promise.resolve(page);
+      return new Promise((done, fail) => (held[path] = { answer: () => done(page), fail: () => fail(Error("rede")) }));
     }) as unknown as ApiClient;
-    const view = renderHook(({ path }) => usePagedRead<string>(api, path), { initialProps: { path: "list?q=a" } });
-    await waitFor(() => expect(view.result.current.items).toEqual(["list?q=a"]));
-    const nav = render(<>{view.result.current.nav}</>);
-    act(() => nav.getByRole("button", { name: "Próximos" }).click());
-    await waitFor(() => expect(view.result.current.items).toEqual(["list?q=a&after=c%261"]));
-    view.rerender({ path: "list?q=b" });
-    expect(view.result.current.items).toEqual(["list?q=a&after=c%261"]);
-    await act(async () => release());
-    expect(view.result.current.items).toEqual(["list?q=b"]);
-    expect(asked).toEqual(["list?q=a", "list?q=a&after=c%261", "list?q=b"]);
+    const view = renderHook(({ path, version }) => usePagedRead<string>(api, path, version), {
+      initialProps: { path: "list?q=a", version: 0 },
+    });
+    const press = (name: string) => {
+      const nav = render(<>{view.result.current.nav}</>);
+      act(() => nav.getByRole("button", { name }).click());
+      nav.unmount();
+    };
+    return { asked, held, hold, view, press, list: () => view.result.current };
+  }
+
+  test("Mostrar mais junta a página seguinte à lista, e some na última", async () => {
+    const { asked, view, press, list } = pages();
+    await waitFor(() => expect(list().items).toEqual(["list?q=a"]));
+    press("Mostrar mais");
+    expect([list().items, list().loading]).toEqual([["list?q=a"], true]);
+    await waitFor(() => expect(list().items).toEqual(["list?q=a", "list?q=a&after=c%261"]));
+    // O botão saiu da tela com o foco: ele vai para o fim da lista, e não para o começo da página.
+    const end = render(<>{list().nav}</>);
+    expect(end.queryByRole("button")).toBeNull();
+    expect(document.activeElement).toBe(end.getByText("Fim da lista."));
+    end.unmount();
+    expect(asked).toEqual(["list?q=a", "list?q=a&after=c%261"]);
+    // Um comando confirmado relê a lista do começo.
+    view.rerender({ path: "list?q=a", version: 1 });
+    await waitFor(() => expect(list().items).toEqual(["list?q=a"]));
+    expect(render(<>{list().nav}</>).queryByText("Fim da lista.")).toBeNull();
+  });
+
+  test("o filtro novo volta à primeira página e mantém a lista na tela até a resposta", async () => {
+    const { asked, held, hold, view, press, list } = pages();
+    await waitFor(() => expect(list().loading).toBe(false));
+    press("Mostrar mais");
+    await waitFor(() => expect(list().items).toHaveLength(2));
+    hold.add("list?q=b");
+    view.rerender({ path: "list?q=b", version: 0 });
+    expect([list().items, list().loading]).toEqual([["list?q=a", "list?q=a&after=c%261"], true]);
+    await act(async () => held["list?q=b"].answer());
+    expect([list().items, list().loading]).toEqual([["list?q=b"], false]);
+    expect(asked.slice(2)).toEqual(["list?q=b"]);
+  });
+
+  test("a página seguinte que falha não tira a lista da tela, e a nova tentativa lê só ela", async () => {
+    const { asked, held, hold, press, list } = pages();
+    await waitFor(() => expect(list().loading).toBe(false));
+    const next = "list?q=a&after=c%261";
+    hold.add(next);
+    press("Mostrar mais");
+    await act(async () => held[next].fail());
+    expect(list().items).toEqual(["list?q=a"]);
+    const failed = render(<>{list().nav}</>);
+    expect(failed.getByRole("alert").textContent).toContain("Não foi possível mostrar mais.");
+    failed.unmount();
+    press("Mostrar mais");
+    await waitFor(() => expect(list().items).toEqual(["list?q=a", next]));
+    expect(asked).toEqual(["list?q=a", next, next]);
   });
 });
 

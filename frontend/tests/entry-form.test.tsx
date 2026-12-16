@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { act, fireEvent, screen } from "@testing-library/react";
+import React, { useState } from "react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ApiError } from "../packages/shared/src/api/http";
 import { EntryArea } from "../packages/shared/src/ui/EntryArea";
@@ -14,24 +14,38 @@ const count: EntryField = { name: "installments", label: "Parcelas", kind: "inte
 const amount: EntryField = { name: "amount", label: "Valor", kind: "money", min: "0.01" };
 const note: EntryField = { name: "note", label: "Observação", maxLength: 5, optional: true };
 const choice: EntryField = { name: "account", label: "Conta", options: [{ value: "a", label: "Caixa" }] };
+const days: EntryField = {
+  name: "days",
+  label: "Dias",
+  several: true,
+  options: [
+    { value: "mon", label: "Segunda" },
+    { value: "tue", label: "Terça" },
+  ],
+  cited: /dia/i,
+};
+const revision: EntryField = { name: "revision", label: "Revisão", kind: "integer", hidden: true, defaultValue: "3" };
 
-const form = (fields: EntryField[], submit: (id: string, values: object) => Promise<unknown>, done = vi.fn()) =>
-  renderWithCompany(<EntryForm command="test.entry" label="Registrar" fields={fields} submit={submit} done={done} />, {
-    api: vi.fn(),
-  });
-const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+type Form = React.ComponentProps<typeof EntryForm>;
+const form = (fields: EntryField[], submit: Form["submit"], more: Partial<Form> = {}) =>
+  renderWithCompany(
+    <EntryForm command="test.entry" label="Registrar" fields={fields} submit={submit} confirmed={vi.fn()} {...more} />,
+    { api: vi.fn() },
+  );
+const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label, { exact: false });
+const fill = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
 const send = (name = "Registrar") => act(async () => fireEvent.click(screen.getByRole("button", { name })));
 
 afterEach(() => vi.restoreAllMocks());
 
 test("a nova tentativa apaga a mensagem da anterior enquanto grava: só fica a da última ação", async () => {
   let saving: (value: unknown) => void = () => undefined;
-  const done = vi.fn();
+  const confirmed = vi.fn();
   const submit = vi
     .fn()
     .mockRejectedValueOnce(new ApiError(409, "Entrada recusada: a conta já foi encerrada"))
     .mockReturnValueOnce(new Promise((resolve) => (saving = resolve)));
-  form([count], submit, done);
+  form([count], submit, { confirmed });
   fill("Parcelas", "2");
   await send();
   expect(screen.getByText("Operação recusada. Entrada recusada: a conta já foi encerrada.")).toBeTruthy();
@@ -39,9 +53,10 @@ test("a nova tentativa apaga a mensagem da anterior enquanto grava: só fica a d
   await send();
   expect(submit).toHaveBeenCalledTimes(2);
   expect(screen.queryByText(/Entrada recusada/)).toBeNull();
-  await act(async () => saving({}));
+  expect(confirmed).not.toHaveBeenCalled();
+  await act(async () => saving({ id: "r1" }));
   expect(screen.getByText("Registro confirmado.")).toBeTruthy();
-  expect(done).toHaveBeenCalledTimes(2);
+  expect(confirmed.mock.calls).toEqual([[{ id: "r1" }]]);
 });
 
 test("a recusa sem texto do servidor orienta a conferir os dados e a permissão", async () => {
@@ -60,11 +75,12 @@ test("sem resposta, os campos ficam travados e o reenvio leva a mesma chave e os
   expect(screen.getByText("Resultado pendente. Reenvie para consultar a mesma operação.")).toBeTruthy();
   view.unmount();
   form([amount, { ...choice, options: [] }, count], submit);
+  expect(screen.getByText("Resultado pendente. Reenvie para consultar a mesma operação.")).toBeTruthy();
   expect(screen.getByRole<HTMLFieldSetElement>("group", { name: "Registrar" }).disabled).toBe(true);
   expect(screen.getByLabelText<HTMLInputElement>("Valor").value).toBe("1.010,50");
   // A conta saiu das opções entre um envio e outro: o valor enviado continua visível.
   expect(screen.getByLabelText<HTMLSelectElement>("Conta").value).toBe("a");
-  await send("Reenviar registrar");
+  await send("Reenviar");
   expect(submit.mock.calls[1]).toEqual(submit.mock.calls[0]);
   expect(submit.mock.calls[0][1]).toEqual({ amount: "1010.50", account: "a", installments: 3 });
 });
@@ -77,15 +93,15 @@ test.each(brokenStorage)(
     const view = form([count], submit);
     fill("Parcelas", "2");
     await send();
-    expect(
-      screen.getByText(
-        "Resultado pendente. Reenvie antes de sair ou recarregar a página: o navegador não guardou este envio.",
-      ),
-    ).toBeTruthy();
+    const warning =
+      "Resultado pendente. Reenvie antes de sair ou recarregar a página: o navegador não guardou este envio.";
+    expect(screen.getByText(warning)).toBeTruthy();
     view.unmount();
     form([count], submit);
+    // O envio volta da memória da página com o mesmo aviso: recarregar ainda o perderia.
+    expect(screen.getByText(warning)).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>("Parcelas").value).toBe("2");
-    await send("Reenviar registrar");
+    await send("Reenviar");
     expect(submit.mock.calls[1]).toEqual(submit.mock.calls[0]);
     expect(screen.getByRole("button", { name: "Registrar" })).toBeTruthy();
   },
@@ -102,7 +118,7 @@ test("o rascunho guardado em outro formato não volta à tela", () => {
   }
   sessionStorage.setItem(key, encodeURIComponent(JSON.stringify({ id, values: { amount: "1.00" } })));
   form([amount], vi.fn());
-  expect(screen.getByRole("button", { name: "Reenviar registrar" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Reenviar" })).toBeTruthy();
 });
 
 test("o campo barrado pelo navegador sai como frase da tela, marcado e com o foco, até mudar", async () => {
@@ -147,7 +163,7 @@ test("a área guarda a confirmação quando a última ação tira o formulário 
             label="Registrar o último"
             fields={[]}
             submit={async () => undefined}
-            done={() => setLeft(0)}
+            confirmed={() => setLeft(0)}
           />
         </EntryArea>
       </>
@@ -208,9 +224,156 @@ test("o texto longo demais é recusado pela tela, sem ser cortado nem enviado", 
   fill("Observação", "123456");
   await send();
   expect(screen.getByText("Observação: até 5 caracteres; o texto tem 6.")).toBeTruthy();
-  expect(screen.getByLabelText<HTMLInputElement>("Observação").value).toBe("123456");
+  expect(field("Observação").value).toBe("123456");
   expect(submit).not.toHaveBeenCalled();
   fill("Observação", "");
   await send();
   expect(checkNotNull(submit.mock.lastCall as unknown[] | undefined, "envio")[1]).toEqual({ note: "" });
+});
+
+test("a recusa que cita um campo aparece junto dele, marcado e com o foco, até ele mudar; o que foi digitado fica", async () => {
+  const submit = vi
+    .fn()
+    .mockRejectedValueOnce(new ApiError(400, "Escolha ao menos um dia."))
+    .mockRejectedValueOnce(new ApiError(409, "Nota repetida."));
+  form([days, { ...note, cited: /nota/i }], submit);
+  fill("Observação", "abc");
+  await send();
+  const refusal = screen.getByText("Escolha ao menos um dia.");
+  const monday = screen.getByRole<HTMLInputElement>("checkbox", { name: "Segunda" });
+  expect(document.activeElement).toBe(monday);
+  expect(monday.getAttribute("aria-invalid")).toBe("true");
+  expect(monday.getAttribute("aria-describedby")).toBe(refusal.id);
+  fireEvent.click(monday);
+  expect(screen.queryByText("Escolha ao menos um dia.")).toBeNull();
+  await send();
+  expect(document.activeElement).toBe(field("Observação"));
+  expect(field("Observação").getAttribute("aria-describedby")).toBe(screen.getByText("Nota repetida.").id);
+  expect([field("Observação").value, monday.checked]).toEqual(["abc", true]);
+});
+
+test("a escolha múltipla vai como lista, e o campo opcional diz que é", async () => {
+  const submit = vi.fn().mockResolvedValue({});
+  form([{ ...days, defaultValue: "mon,tue" }, note, count], submit, { title: "Agenda" });
+  expect(screen.getByRole("group", { name: "Agenda" })).toBeTruthy();
+  expect(screen.getByLabelText("Observação (opcional)")).toBeTruthy();
+  expect(screen.queryByLabelText("Parcelas (opcional)")).toBeNull();
+  fill("Parcelas", "1");
+  fireEvent.click(screen.getByRole("checkbox", { name: "Segunda" }));
+  await send();
+  expect(submit.mock.lastCall?.[1]).toEqual({ days: ["tue"], note: "", installments: 1 });
+  fill("Parcelas", "1");
+  for (const name of ["Segunda", "Terça"]) fireEvent.click(screen.getByRole("checkbox", { name }));
+  await send();
+  expect(submit.mock.lastCall?.[1]).toMatchObject({ days: [] });
+});
+
+test("a chave é uma só até o servidor confirmar, também depois de uma recusa, e o formulário seguinte leva outra", async () => {
+  const submit = vi.fn().mockResolvedValue({}).mockRejectedValueOnce(new ApiError(400, "Confira."));
+  form([count], submit);
+  for (const value of ["1", "2", "3"]) {
+    fill("Parcelas", value);
+    await send();
+  }
+  const [refused, accepted, next] = submit.mock.calls.map(([id]) => id);
+  expect(accepted).toBe(refused);
+  expect(next).not.toBe(accepted);
+});
+
+/** O envio pendente volta com a tela depois de uma recarga, e a resposta dele pode ser uma recusa. */
+test("o envio que voltou com a tela e foi recusado mantém o que foi digitado; o confirmado limpa", async () => {
+  const submit = vi.fn().mockRejectedValue(Error("rede"));
+  const reopen = async () => {
+    const view = form([note, choice, days], submit);
+    fill("Observação", "abc");
+    fireEvent.change(field("Conta"), { target: { value: "a" } });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Terça" }));
+    await send();
+    view.unmount();
+    return form([note, choice, days], submit);
+  };
+  const typed = () => [
+    field("Observação").value,
+    field("Conta").value,
+    screen.getByRole<HTMLInputElement>("checkbox", { name: "Terça" }).checked,
+  ];
+  const view = await reopen();
+  submit.mockRejectedValueOnce(new ApiError(409, "Nota repetida."));
+  await send("Reenviar");
+  expect(typed()).toEqual(["abc", "a", true]);
+  expect(new Set(submit.mock.calls.map(([id]) => id)).size).toBe(1);
+  view.unmount();
+  await reopen();
+  submit.mockResolvedValueOnce({});
+  await send("Reenviar");
+  expect(typed()).toEqual(["", "", false]);
+});
+
+test("a revisão lida vai com o envio pendente: a leitura mais nova não a troca debaixo do que foi digitado", async () => {
+  const submit = vi.fn().mockRejectedValueOnce(Error("rede")).mockResolvedValueOnce({});
+  const view = form([note, revision], submit);
+  expect(screen.queryByText("Revisão")).toBeNull();
+  await send();
+  view.unmount();
+  form([note, { ...revision, defaultValue: "4" }], submit);
+  await send("Reenviar");
+  expect(submit.mock.calls.map(([, values]) => values)).toEqual([
+    { note: "", revision: 3 },
+    { note: "", revision: 3 },
+  ]);
+});
+
+test("o comando com pergunta só vai depois da confirmação, e o reenvio não pergunta de novo", async () => {
+  const submit = vi.fn().mockRejectedValueOnce(Error("rede")).mockResolvedValueOnce({});
+  form([revision], submit, { label: "Encerrar", ask: { title: "Encerrar a conta?", text: "Ela sai das listas." } });
+  await send("Encerrar");
+  expect(screen.getByRole("dialog", { name: "Encerrar a conta?" }).textContent).toContain("Ela sai das listas.");
+  await send("Cancelar");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(submit).not.toHaveBeenCalled();
+  await send("Encerrar");
+  await act(async () => {
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Encerrar" }));
+  });
+  expect(submit).toHaveBeenCalledTimes(1);
+  await send("Reenviar");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(submit).toHaveBeenCalledTimes(2);
+});
+
+describe("o cadastro que outra pessoa mudou", () => {
+  const stale = () => vi.fn().mockRejectedValue(new ApiError(409, "Este cadastro mudou; recarregue antes de salvar."));
+
+  test("oferece recarregar, e só troca o que foi digitado depois de perguntar", async () => {
+    const reload = vi.fn();
+    form([note], stale(), { reload });
+    fill("Observação", "abc");
+    await send();
+    expect(screen.getByText(/Este cadastro mudou; recarregue antes de salvar\./)).toBeTruthy();
+    await send("Recarregar cadastro");
+    expect(screen.getByRole("dialog", { name: "Recarregar o cadastro?" })).toBeTruthy();
+    await send("Continuar editando");
+    expect([field("Observação").value, reload.mock.calls.length]).toEqual(["abc", 0]);
+    await send("Recarregar cadastro");
+    await send("Recarregar e descartar");
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  test("o comando sem campos recarrega na hora; outra recusa, ou quem não sabe recarregar, não oferece", async () => {
+    const reload = vi.fn();
+    const view = form([revision], stale(), { reload });
+    await send();
+    await send("Recarregar cadastro");
+    expect(reload).toHaveBeenCalledTimes(1);
+    view.unmount();
+    const cited = form([{ ...note, cited: /nota/i }], vi.fn().mockRejectedValue(new ApiError(409, "Nota repetida.")), {
+      reload,
+    });
+    await send();
+    expect(screen.queryByRole("button", { name: "Recarregar cadastro" })).toBeNull();
+    cited.unmount();
+    form([note], stale());
+    await send();
+    expect(screen.queryByRole("button", { name: "Recarregar cadastro" })).toBeNull();
+  });
 });

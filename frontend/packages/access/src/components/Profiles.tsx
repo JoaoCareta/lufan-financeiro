@@ -55,7 +55,7 @@ export function ProfilesOverview({ directory, admin }: Readonly<ScreenProps>) {
           <button type="button" onClick={() => admin.open("people")}>
             Voltar às pessoas
           </button>
-          <button type="button" className="ua-primary" onClick={() => admin.open("newProfile")}>
+          <button type="button" className="primary" onClick={() => admin.open("newProfile")}>
             Criar perfil
           </button>
         </div>

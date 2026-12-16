@@ -31,7 +31,9 @@ export function ConfirmDialog({ title, children, confirm, cancel, onConfirm, clo
       >
         <h3 id={titleId}>{title}</h3>
         <p>{children}</p>
-        <button type="submit">{confirm}</button>
+        <button type="submit" className="primary">
+          {confirm}
+        </button>
         <button type="button" onClick={() => ref.current?.close()}>
           {cancel}
         </button>

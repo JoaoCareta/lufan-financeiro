@@ -48,8 +48,3 @@ export function useRead<T>(api: ApiClient, path: string | null, refreshKey = 0) 
   const refresh = useCallback(() => setGeneration((n) => n + 1), []);
   return { value, reload, refresh, refusal: current?.refusal ?? null };
 }
-
-/** Valor carregado ou `null` enquanto carrega ou após falha. */
-export function loaded<T>(value: Value<T>): T | null {
-  return value === "error" ? null : value;
-}

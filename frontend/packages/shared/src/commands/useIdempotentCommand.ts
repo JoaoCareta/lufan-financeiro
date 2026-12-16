@@ -119,5 +119,7 @@ export function useIdempotentCommand<I>(key: string, parse: IntentParser<I>) {
     [key, parse, forget],
   );
 
-  return { pending, busy, submit };
+  /** `false` enquanto a intenção pendente só existe na memória da página. */
+  const saved = !unsaved.has(key);
+  return { pending, saved, busy, submit };
 }

@@ -476,18 +476,17 @@ test("a busca acima do limite é recusada pela tela, com o campo marcado, sem ir
   expect(api.mock.calls.filter(([path]) => path.includes("?q="))).toEqual([]);
 });
 
-test("a lista de pessoas pagina por Próximos e Anteriores", async () => {
+test("a lista de pessoas cresce por Mostrar mais", async () => {
   const api = server({ people: [maria, joao] }, (path) => {
     if (path === "administration/people") return { items: [maria], next: "c 1" };
     if (path === "administration/people?after=c%201") return { items: [joao], next: null };
     return undefined;
   });
   open(api);
-  await clickWhenReady("Próximos");
+  await clickWhenReady("Mostrar mais");
   expect(await screen.findByRole("button", { name: /João/ })).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Próximos" })).toBeNull();
-  click("Anteriores");
-  expect(await screen.findByRole("button", { name: "Próximos" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: /Maria/ })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Mostrar mais" })).toBeNull();
 });
 
 test("o perfil escolhido já marca o que concede, e a pessoa grava só a diferença para ele", async () => {

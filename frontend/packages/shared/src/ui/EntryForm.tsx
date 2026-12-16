@@ -1,9 +1,10 @@
-import React, { useState } from "react";
-import { refusalDetail } from "../api/http";
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
+import { refusalDetail, Status, type ApiError } from "../api/http";
 import { useIdempotentCommand } from "../commands/useIdempotentCommand";
 import { useCommandKey } from "../session/CompanySession";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { useAreaReport } from "./EntryArea";
-import { EntryInput } from "./EntryInput";
+import { EntryFields, type InvalidHandler } from "./EntryInput";
 import {
   boundsRefusal,
   convertEntry,
@@ -11,11 +12,10 @@ import {
   sentence,
   textRefusal,
   type EntryField,
-  type EntryRefusal,
   type EntryValues,
   type Raw,
 } from "./entryValues";
-import { firstInvalid, formText } from "./forms";
+import { firstInvalid } from "./forms";
 import { StatusLine } from "./StatusLine";
 
 export type { EntryField, EntryValues } from "./entryValues";
@@ -37,47 +37,100 @@ function parser(fields: EntryField[]) {
 
 const attr = (control: Element, name: string) => control.getAttribute(name) ?? undefined;
 
+/** O texto de cada campo; o de várias escolhas junta as marcadas por vírgula. */
 function read(form: HTMLFormElement, fields: EntryField[]): Raw {
   const data = new FormData(form);
-  return Object.fromEntries(fields.map((f) => [f.name, formText(data, f.name)]));
+  return Object.fromEntries(fields.map((f) => [f.name, data.getAll(f.name).join()]));
 }
 
-type Props = {
+type Props<R> = {
   /** Nome do comando na empresa, único entre as telas. A chave inclui a pessoa e a empresa. */
   command: string;
+  /** O nome do formulário; sem ele, vale o do botão. */
+  title?: string;
+  /** O botão que envia. */
   label: string;
   fields: EntryField[];
-  submit: (id: string, values: EntryValues) => Promise<unknown>;
-  done: () => void;
+  /** Envia com a chave do pedido, a mesma até o servidor confirmar. */
+  submit: (id: string, values: EntryValues) => Promise<R>;
+  /** O que o servidor confirmou. */
+  confirmed: (result: R) => void;
+  /** A pergunta antes de enviar, com o efeito do comando. */
+  ask?: { title: string; text: string };
+  /** Lê de novo o cadastro que outra pessoa mudou. */
+  reload?: () => void;
+  /** Outros botões, ao lado do que envia. */
+  children?: ReactNode;
 };
 
-const PENDING = "Resultado pendente. Reenvie para consultar a mesma operação.";
-const PENDING_UNSAVED =
-  "Resultado pendente. Reenvie antes de sair ou recarregar a página: o navegador não guardou este envio.";
+/** A mensagem da última ação: a de um campo ([name]) sai junto dele, e a de um cadastro mudado ([stale]) oferece recarregar. */
+type Message = { text: string; refusal?: boolean; name?: string; stale?: boolean };
+
+/** Sem [saved], o navegador não guardou o envio, e só a página aberta o tem. */
+const pendingText = (saved: boolean) =>
+  saved
+    ? "Resultado pendente. Reenvie para consultar a mesma operação."
+    : "Resultado pendente. Reenvie antes de sair ou recarregar a página: o navegador não guardou este envio.";
 const REFUSED = "Operação recusada. ";
 const REFUSED_HINT = "Confira os dados e a permissão.";
 
+/** A recusa do servidor, no campo de que ela fala ou no formulário. */
+function refusalMessage(fields: EntryField[], error: ApiError): Message {
+  const text = sentence(refusalDetail(error, REFUSED_HINT));
+  const name = fields.find((f) => f.cited?.test(text))?.name;
+  if (name) return { name, text };
+  return { text: REFUSED + text, refusal: true, stale: error.status === Status.CONFLICT };
+}
+
+/** A mensagem do formulário inteiro; a de um campo já saiu junto dele. */
+function EntryMessage({ message, reload }: Readonly<{ message: Message; reload?: () => void }>) {
+  if (message.name) return null;
+  return (
+    <>
+      {message.text && <StatusLine refusal={message.refusal}>{message.text}</StatusLine>}
+      {message.stale && reload && (
+        <button type="button" onClick={reload}>
+          Recarregar cadastro
+        </button>
+      )}
+    </>
+  );
+}
+
 /** Mantém os campos enviados e a identidade do comando entre recargas até o servidor confirmar. */
-export function EntryForm({ command, label, fields, submit, done }: Readonly<Props>) {
-  const { pending, busy, ...sender } = useIdempotentCommand<Intent>(useCommandKey(command), parser(fields));
-  const [message, setMessage] = useState({ text: "", refusal: false });
-  /** O campo recusado antes de enviar, marcado até a próxima mudança. */
-  const [invalid, setInvalid] = useState("");
+export function EntryForm<R>({
+  command,
+  title,
+  label,
+  fields,
+  submit,
+  confirmed,
+  ask,
+  reload,
+  children,
+}: Readonly<Props<R>>) {
+  const { pending, saved, busy, ...sender } = useIdempotentCommand<Intent>(useCommandKey(command), parser(fields));
+  /** Com o que o formulário começa, o envio pendente ou nada. A chave só muda depois de o servidor confirmar. */
+  const [start, setStart] = useState<{ id: string; values?: Raw }>(() => pending ?? { id: crypto.randomUUID() });
+  const [message, setMessage] = useState<Message>({ text: pending ? pendingText(saved) : "" });
+  const [asking, setAsking] = useState<"send" | "reload" | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const report = useAreaReport();
+  const typed = fields.some((f) => !f.hidden);
   /** A mensagem também vai para a área em volta, que a mantém quando a última ação tira o formulário da tela. */
-  const announce = (text: string, refusal = false) => {
-    setMessage({ text, refusal });
-    report(text);
+  const announce = (next: Message) => {
+    setMessage(next);
+    report(next.text);
   };
-  const refuse = ({ name, text }: EntryRefusal) => {
-    setInvalid(name);
-    announce(text, true);
-  };
+  // O campo recusado recebe o foco depois de liberado: durante o envio, todos ficam travados.
+  useEffect(() => {
+    if (message.name) formRef.current?.querySelector<HTMLElement>(`[name="${message.name}"]`)?.focus();
+  }, [message]);
   /**
    * O navegador barra o envio (campo vazio, `min`, `max`, formato) antes do `onSubmit`, só com a bolha do primeiro campo
    * inválido. Quando a tela sabe a recusa desse campo, ela sai no lugar da bolha, com o porquê, o campo marcado e o foco.
    */
-  const explain = (e: React.FormEvent<HTMLInputElement | HTMLSelectElement>) => {
+  const explain: InvalidHandler = (e) => {
     const { form } = e.currentTarget;
     const lead = form && firstInvalid(form);
     const field = fields.find((f) => f.name === lead?.name);
@@ -87,59 +140,80 @@ export function EntryForm({ command, label, fields, submit, done }: Readonly<Pro
       decimalRefusal([field], read(form, fields));
     if (!refusal) return;
     e.preventDefault();
-    refuse(refusal);
-    lead.focus();
+    announce(refusal);
   };
-  async function send(form: HTMLFormElement) {
-    const intent = pending ?? { id: crypto.randomUUID(), values: read(form, fields) };
+  async function send() {
+    const form = formRef.current;
+    if (!form) return;
+    const intent = pending ?? { id: start.id, values: read(form, fields) };
     const refusal = decimalRefusal(fields, intent.values) ?? textRefusal(fields, intent.values);
-    if (refusal) return refuse(refusal);
+    if (refusal) return announce(refusal);
     // Só a mensagem da última ação: a recusa anterior some enquanto a nova tentativa grava.
-    announce("");
+    announce({ text: "" });
     const outcome = await sender.submit(intent, ({ id, values }) => submit(id, convertEntry(fields, values)));
     if (outcome.status === "confirmed") {
       form.reset();
-      done();
-      announce("Registro confirmado.");
+      setStart({ id: crypto.randomUUID() });
+      confirmed(outcome.result);
+      announce({ text: "Registro confirmado." });
     } else if (outcome.status === "refused") {
-      announce(REFUSED + sentence(refusalDetail(outcome.error, REFUSED_HINT)), true);
-      done();
+      announce(refusalMessage(fields, outcome.error));
     } else if (outcome.status === "unconfirmed") {
-      announce(outcome.saved ? PENDING : PENDING_UNSAVED);
+      announce({ text: pendingText(outcome.saved) });
     }
   }
   return (
-    <form
-      // Só formulários com campos viram cartão; um comando de botão único fica solto na seção.
-      className={fields.length > 0 ? "entry-form" : undefined}
-      onChange={() => {
-        setInvalid("");
+    <>
+      <form
+        ref={formRef}
+        // Só formulários com campos viram cartão; um comando de botão único fica solto na seção.
+        className={typed ? "entry-form" : undefined}
         // Mudar um campo começa outra ação, e a recusa anterior não fica ao lado dele.
-        announce("");
-      }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        void send(e.currentTarget);
-      }}
-    >
-      {fields.length > 0 && (
-        <fieldset disabled={!!pending || busy}>
-          <legend>{label}</legend>
-          {fields.map((f) => (
-            <EntryInput
-              key={f.name}
-              field={f}
-              stored={pending?.values[f.name]}
-              invalid={invalid === f.name}
-              onInvalid={explain}
-            />
-          ))}
-        </fieldset>
+        onChange={() => announce({ text: "" })}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (ask && !pending) setAsking("send");
+          else void send();
+        }}
+      >
+        <EntryFields
+          title={title ?? label}
+          fields={fields}
+          start={start}
+          disabled={!!pending || busy}
+          refusal={message}
+          onInvalid={explain}
+        />
+        <div className="row">
+          <button type="submit" className={typed ? "primary" : undefined} disabled={busy}>
+            {pending ? "Reenviar" : label}
+          </button>
+          {children}
+        </div>
+        <EntryMessage message={message} reload={reload && (() => (typed ? setAsking("reload") : reload()))} />
+      </form>
+      {asking === "send" && ask && (
+        <ConfirmDialog
+          title={ask.title}
+          confirm={label}
+          cancel="Cancelar"
+          onConfirm={() => void send()}
+          close={() => setAsking(null)}
+        >
+          {ask.text}
+        </ConfirmDialog>
       )}
-      <button type="submit" disabled={busy}>
-        {pending ? "Reenviar " + label.toLowerCase() : label}
-      </button>
-      {message.text && <StatusLine refusal={message.refusal}>{message.text}</StatusLine>}
-    </form>
+      {asking === "reload" && reload && (
+        <ConfirmDialog
+          title="Recarregar o cadastro?"
+          confirm="Recarregar e descartar"
+          cancel="Continuar editando"
+          onConfirm={reload}
+          close={() => setAsking(null)}
+        >
+          O que você digitou será trocado pelo que está gravado agora.
+        </ConfirmDialog>
+      )}
+    </>
   );
 }

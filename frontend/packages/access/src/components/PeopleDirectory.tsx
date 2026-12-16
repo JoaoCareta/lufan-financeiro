@@ -149,7 +149,7 @@ export function PeopleOverview({ directory, admin, version }: Readonly<Props>) {
           <button type="button" onClick={() => admin.open("profiles")}>
             Gerenciar perfis
           </button>
-          <button type="button" className="ua-primary" onClick={() => admin.open("newPerson")}>
+          <button type="button" className="primary" onClick={() => admin.open("newPerson")}>
             Cadastrar pessoa
           </button>
         </div>

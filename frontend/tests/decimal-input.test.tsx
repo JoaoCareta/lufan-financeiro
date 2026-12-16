@@ -15,7 +15,7 @@ const send = () => fireEvent.click(screen.getByRole("button", { name: "Registrar
 function open(field = amount) {
   const submit = vi.fn(async () => undefined);
   renderWithCompany(
-    <EntryForm command="test.money" label="Registrar" fields={[field]} submit={submit} done={vi.fn()} />,
+    <EntryForm command="test.money" label="Registrar" fields={[field]} submit={submit} confirmed={vi.fn()} />,
     { api: vi.fn() },
   );
   return submit;
