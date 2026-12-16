@@ -49,13 +49,15 @@ class TableOwnershipTest {
             """(?:--(?=\s|$)|#).*|/\*(?!M?!)[\s\S]*?\*/|`[^`]*`|"(?:[^"\\]++|\\[\s\S])*"|'(?:[^'\\]++|\\[\s\S])*'""",
         )
         private val word = Regex("""\w+""")
-        private val creation = Regex(
-            """(?:create\s+(?:or\s+replace\s+)?(?:definer\s*=\s*\S+\s+)?(?:table|view|trigger)\s+(?:if\s+not\s+exists\s+)?|""" +
-                """rename\s+(?:table\s+\w+\s+)?to\s+)(\w+)""",
-        )
+
+        /** O começo de todo `create`, o mesmo para [creation] e [view]: o que só uma das duas lesse ficaria sem dono. */
+        private const val CREATE = """\bcreate\s+(?:or\s+replace\s+)?(?:algorithm\s*=\s*\w+\s+)?(?:definer\s*=\s*\S+\s+)?""" +
+            """(?:sql\s+security\s+\w+\s+)?"""
+        private const val NEW = """\s+(?:if\s+not\s+exists\s+)?"""
+        private val creation = Regex("""(?:$CREATE(?:table|view|trigger)$NEW|rename\s+(?:table\s+\w+\s+)?to\s+)(\w+)""")
         private val insertion = Regex("""insert\s+into\s+\w+""")
         private val reference = Regex("""references\s+(\w+)""")
-        private val view = Regex("""view\s+((\w+)[^;]*?)\sas\b([^;]*)""")
+        private val view = Regex("""${CREATE}view$NEW((\w+)[^;]*?)\sas\b([^;]*)""")
 
         /**
          * O SQL em minúsculas, só com os comandos e os nomes: sem comentário (menos o aberto com `!`, que o banco executa), sem texto e

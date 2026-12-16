@@ -789,6 +789,7 @@ class HarnessSelfTest {
             "drop index ix_name on party",
             "insert into title select id from party",
             "create table title like party",
+            "create table title (review text) as select * from party",
             "create view title_view (party) as select 1",
             "create table title (id int references finance.party (id))",
             "/*!50000 alter table party add title int */",
@@ -829,6 +830,12 @@ class HarnessSelfTest {
         val migrations = listOf(
             file("platform/V1__platform_tables.sql", owned),
             file("platform/V2__platform_views.sql", "drop view account_display;\ncreate view account_label as select id from account;\n"),
+            // O cabeçalho completo da visão: a dona é a mesma com qualquer um deles.
+            file("platform/V3__platform_merge.sql", "create algorithm=merge view account_merge as select id from account;\n"),
+            file(
+                "platform/V4__platform_secure.sql",
+                "create or replace definer=a@b sql security definer view if not exists account_secure as select id from account;\n",
+            ),
             file("finance/V1__parties_author.sql", "create view party_author (id) as select id from account_display"),
             file(
                 "finance/V2__parties_view.sql",
