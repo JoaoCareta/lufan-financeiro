@@ -97,16 +97,21 @@ class AccessMvc(access: AccessFixture, vararg controllers: Class<*>) {
     }
 }
 
-/** Transações sem banco, que contam as conexões: cada uma aberta segura a sua até terminar. [most] é o maior número visto. */
+/**
+ * Transações sem banco, que contam as conexões: cada uma aberta segura a sua até terminar. [most] é o maior número visto, e
+ * [openings] diz como termina cada próxima abertura: a falha que ela lança, ou nulo quando abre.
+ */
 class HeldConnections : AbstractPlatformTransactionManager() {
     private var held = 0
     var most = 0
+    val openings = ArrayDeque<RuntimeException?>()
 
     override fun doGetTransaction() = Any()
 
     override fun isExistingTransaction(transaction: Any) = held > 0
 
     override fun doBegin(transaction: Any, definition: TransactionDefinition) {
+        openings.removeFirstOrNull()?.let { throw it }
         held++
         most = maxOf(most, held)
     }

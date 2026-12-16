@@ -1,8 +1,5 @@
 package finance
 
-import ch.qos.logback.classic.Logger
-import ch.qos.logback.classic.spi.ILoggingEvent
-import ch.qos.logback.core.read.ListAppender
 import finance.shared.kernel.Actor
 import finance.shared.kernel.DomainError
 import org.junit.jupiter.api.AfterEach
@@ -12,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.slf4j.LoggerFactory
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 
@@ -173,25 +169,20 @@ class DirectoryIdentityTest {
 
     /** Quem opera a instalação descobre o motivo no log, com o realm e o status, sem o segredo nem o que o diretório devolveu. */
     @Test fun aFailureIsLoggedWithoutTheSecretNorTheReply() {
-        val logger = LoggerFactory.getLogger("finance.directory") as Logger
-        val lines = ListAppender<ILoggingEvent>().also {
-            it.start()
-            logger.addAppender(it)
+        val logged = logged("finance.directory") {
+            fixture.users = { Triple(403, "corpo-do-diretorio", null) }
+            unavailable { directory.update(maria, fixture.change(login = "paulo")) }
+            fixture.token = 401 to "corpo-do-diretorio"
+            unavailable { provision() }
+            unavailable { directory.disable(Actor("https://login.example/realms/sem-segredo", "x")) }
+            fixture.token = 200 to ""
+            fixture.stop()
+            unavailable { directory.disable(maria) }
         }
-        fixture.users = { Triple(403, "corpo-do-diretorio", null) }
-        unavailable { directory.update(maria, fixture.change(login = "paulo")) }
-        fixture.token = 401 to "corpo-do-diretorio"
-        unavailable { provision() }
-        unavailable { directory.disable(Actor("https://login.example/realms/sem-segredo", "x")) }
-        fixture.token = 200 to ""
-        fixture.stop()
-        unavailable { directory.disable(maria) }
-        logger.detachAppender(lines)
-        val logged = lines.list.map { it.formattedMessage }
         val reasons = listOf("status=403", "token status=401", "no secret", "ConnectException")
         assertEquals(
             reasons.zip(listOf("grupo", "grupo", "sem-segredo", "grupo")) { reason, realm ->
-                "directory realm=$realm $reason"
+                "WARN directory realm=$realm $reason"
             },
             logged,
         )

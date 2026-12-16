@@ -11,8 +11,11 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
+import org.springframework.dao.QueryTimeoutException
+import org.springframework.transaction.CannotCreateTransactionException
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
+import java.sql.SQLTransientConnectionException
 import java.time.Duration
 import java.util.UUID
 
@@ -63,5 +66,19 @@ class DenialConnectionsTest {
         access.person(ana, "ana", listOf(access.matriz, access.filial))
         assertDenied(manager, "admin.open filial", "PUT", "$people/$ana", """{"name":"Bia","revision":1}""")
         assertDenied(manager, "admin.open filial", "DELETE", "$people/$ana?revision=1")
+    }
+
+    /** A negativa que o histórico não conseguiu guardar continua negativa; quem opera a instalação a vê no log, sem dado do pedido. */
+    @Test fun aDenialThatCannotBeRecordedIsStillADenial() {
+        val exhausted = CannotCreateTransactionException("pool de leitor", SQLTransientConnectionException("pool de leitor"))
+        val failures = listOf(exhausted to "SQLTransientConnectionException", QueryTimeoutException("leitor") to "QueryTimeoutException")
+        mvc.signIn(reader)
+        for ((failure, cause) in failures) {
+            // A primeira transação é a da rota, que nega; a segunda é a do histórico.
+            mvc.transactions.openings += listOf(null, failure)
+            val lines = logged("finance.audit") { assertEquals(403 to "", mvc.call("GET", people)) }
+            assertEquals(listOf("ERROR audit action=admin.open result=denied unrecorded=$cause"), lines)
+        }
+        assertEquals(emptyList<String>(), access.trail)
     }
 }
