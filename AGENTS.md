@@ -9,7 +9,7 @@ Comece pelo [plano mestre](docs/plano-mestre.md) e pelo [plano da fundação](do
 - O teste vem antes do código. Uma regra nova traz, no `HarnessSelfTest`, o exemplo que ela reprova, e uma linha neste arquivo.
 - Use o PowerShell 7. `./scripts/setup.ps1` prepara a cópia. `./scripts/up.ps1` sobe o sistema com a demonstração em `http://localhost:18090`, e `./scripts/down.ps1` o desliga; com `-Volumes`, apaga também os dados.
 - `./scripts/verify.ps1` confere tudo o que o CI confere, menos o Sonar. Um estágio só: `-Stage Fast` (sem Docker; roda antes de cada push), `Integration`, `Portraits`, `E2E` ou `Operations`.
-- O [grafo do projeto](graphify-out/GRAPH_REPORT.md) mostra quem chama o quê: `python -m graphify query "<pergunta>"`. Depois de mudar código, `python -m graphify update .` o refaz, e ele entra no mesmo commit. Nenhum teste cobra isso: na dúvida, vale o código.
+- O [grafo do projeto](graphify-out/GRAPH_REPORT.md) mostra quem chama o quê: `python -m graphify query "<pergunta>"`. Ele é refeito uma vez por PR, com `python -m graphify update .`, na branch de integração e antes de pedir revisão, e não a cada commit. Nenhum teste cobra isso: na dúvida, vale o código.
 - Uma suíte só: `./gradlew test -PtestSuite=architecture` (ou `unit`). Mutação do domínio: `./gradlew pitest -PmutationThreshold=90` e, em `frontend/`, `npm run mutation`.
 
 ## Onde mora cada coisa
