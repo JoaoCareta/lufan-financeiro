@@ -47,15 +47,22 @@ export function refusalDetail(error: ApiError, fallback: string): string {
   return error.serverMessage ?? fallback;
 }
 
+type ErrorBody = components["schemas"]["ErrorBody"];
+
 /**
  * Só o corpo do contrato (`{"error": "..."}`) traz mensagem do domínio. O corpo padrão do servidor
  * (`{"status":403,"error":"Forbidden","path":...}`) traz apenas a frase do status e é ignorado.
  */
+const isErrorBody = (body: unknown): body is ErrorBody =>
+  typeof body === "object" &&
+  body !== null &&
+  Object.keys(body).join() === "error" &&
+  typeof (body as ErrorBody).error === "string";
+
 async function serverMessage(response: Response): Promise<string | undefined> {
   try {
-    const body = (await response.json()) as Record<string, unknown> | null;
-    const contract = body !== null && typeof body === "object" && Object.keys(body).join() === "error";
-    return contract && typeof body.error === "string" ? body.error : undefined;
+    const body: unknown = await response.json();
+    return isErrorBody(body) ? body.error : undefined;
   } catch {
     return undefined;
   }

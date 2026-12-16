@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { createProfile, fillLogin, firstSignIn, openAdministration } from "./demo";
 
-test("um administrador cadastra outro, que entra, e revoga o acesso dele com a tela aberta", async ({
+test("um administrador cadastra outro, que entra, deixa o papel com a tela aberta e recebe senha nova", async ({
   page,
   browser,
 }) => {
@@ -14,9 +14,11 @@ test("um administrador cadastra outro, que entra, e revoga o acesso dele com a t
   const renamed = "edicao." + login.slice(-8);
   const detail = page.locator(".ua-detail");
   const button = (label: string) => page.getByRole("button", { name: label, exact: true });
+  const choosePerson = (from: Page) =>
+    from.getByRole("navigation", { name: "Pessoas" }).getByRole("button").filter({ hasText: renamed }).click();
   async function reopenRenamedPerson() {
     await page.reload();
-    await page.getByRole("navigation", { name: "Pessoas" }).getByRole("button").filter({ hasText: renamed }).click();
+    await choosePerson(page);
     await expect(detail.getByRole("heading", { name: renamed, exact: true })).toBeVisible();
   }
   await openAdministration(page);
@@ -34,7 +36,9 @@ test("um administrador cadastra outro, que entra, e revoga o acesso dele com a t
   await button("Salvar alterações").click();
   await expect(page.getByText("Informe o nome do usuário. Use até 128 caracteres.", { exact: true })).toBeInViewport();
   await editName.fill(renamed);
-  await page.getByLabel("Tipo de acesso").selectOption("custom");
+  // O servidor recusa mudar a conta ou o papel de outro administrador, e a tela não oferece.
+  await expect(page.getByLabel("Tipo de acesso")).toBeDisabled();
+  await expect(page.getByLabel("Login", { exact: true })).not.toBeEditable();
   await page.route("**/administration/people/*", (route) => route.fulfill({ status: 503 }), { times: 1 });
   await button("Salvar alterações").click();
   const error = page.getByRole("alert");
@@ -42,7 +46,6 @@ test("um administrador cadastra outro, que entra, e revoga o acesso dele com a t
   await expect(error).toBeFocused();
   await expect(error).toBeInViewport();
   await expect(editName).toHaveValue(renamed);
-  await page.getByLabel("Tipo de acesso").selectOption("admin");
   await button("Salvar alterações").click();
   await expect(page.getByText("Alterações confirmadas.", { exact: true })).toBeInViewport();
   await reopenRenamedPerson();
@@ -54,12 +57,12 @@ test("um administrador cadastra outro, que entra, e revoga o acesso dele com a t
     await other.getByLabel("Trocar empresa").selectOption({ index: 1 });
     await expect(other.getByRole("button", { name: "Cadastrar usuário", exact: true })).toBeVisible();
     const session = await other.evaluate(() => performance.timeOrigin);
-    await button("Editar usuário").click();
-    await page.getByLabel("Tipo de acesso").selectOption("custom");
-    await button("Salvar alterações").click();
-    await expect(button("Editar usuário")).toBeVisible();
-    // Sem recarregar a página, a conferência seguinte do contexto tira a tela de quem perdeu o acesso.
-    await other.bringToFront();
+    await choosePerson(other);
+    await expect(other.locator(".ua-detail").getByRole("heading", { name: renamed, exact: true })).toBeVisible();
+    await other.getByRole("button", { name: "Editar usuário", exact: true }).click();
+    await other.getByLabel("Tipo de acesso").selectOption("custom");
+    await other.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+    // Sem recarregar a página, a tela sai de quem deixou de administrar.
     await expect(other.getByRole("heading", { name: /^Nenhum(a empresa liberada| módulo liberado)$/ })).toBeVisible({
       timeout: 20_000,
     });

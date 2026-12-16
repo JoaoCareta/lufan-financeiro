@@ -32,11 +32,11 @@ function EffectiveAccess({ person, directory }: Readonly<{ person: Person; direc
   if (!person.effective.length) return <p>Nenhuma permissão concedida.</p>;
   return (
     <dl className="ua-effective">
-      {person.effective.map(({ moduleId, access }) => (
+      {person.effective.map(({ moduleId, access, granted }) => (
         <div key={moduleId}>
           <dt>{directory.modules.find((module) => module.id === moduleId)?.name ?? moduleId}</dt>
           <dd>
-            <AccessIcon denied={access === "Sem acesso"} />
+            <AccessIcon denied={!granted} />
             <span>{access}</span>
           </dd>
         </div>

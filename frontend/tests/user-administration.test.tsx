@@ -66,7 +66,8 @@ const refuse = (verb: string, status: number, message?: string): Answer => {
     if (method === verb) throw new ApiError(status, message);
   };
 };
-const open = (api: Server) => renderWithCompany(<UserAdministration />, { api });
+/** Abre a administração pela conta [accountId]; a de costume não é de nenhuma das pessoas cadastradas. */
+const open = (api: Server, accountId?: string) => renderWithCompany(<UserAdministration />, { api, accountId });
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const clickWhenReady = async (name: string) => fireEvent.click(await screen.findByRole("button", { name }));
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label, { exact: true });
@@ -189,21 +190,20 @@ test("o administrador não tem perfil nem regra pessoal na tela, e o tipo de ace
   expect(sent(api, "PUT")[2]).toMatchObject({ administrator: true, profileId: null, revision: 1 });
 });
 
-test("o acesso efetivo mostra o que o servidor calculou em cada módulo", async () => {
+test("o acesso efetivo mostra o que o servidor calculou em cada módulo, e o cadeado segue o que ele concedeu", async () => {
+  // O texto não decide o ícone: "Sem acesso" concedido e outro texto negado.
   const effective = [
-    { moduleId: "parties", access: "Consultar" },
-    { moduleId: "admin", access: "Sem acesso" },
-    { moduleId: "novo", access: "Consultar" },
+    { moduleId: "parties", access: "Consultar", granted: true },
+    { moduleId: "admin", access: "Nada liberado", granted: false },
+    { moduleId: "novo", access: "Sem acesso", granted: true },
   ];
   open(server({ people: [{ ...maria, effective }] }));
   const heading = await screen.findByRole("heading", { name: "Acesso efetivo" });
   const summary = checkNotNull(heading.parentElement, "resumo");
   expect([...summary.querySelectorAll("dt")].map((dt) => dt.textContent)).toEqual(["Parceiros", "Permissões", "novo"]);
-  expect([...summary.querySelectorAll("dd")].map((dd) => dd.textContent)).toEqual([
-    "Consultar",
-    "Sem acesso",
-    "Consultar",
-  ]);
+  const access = [...summary.querySelectorAll("dd")];
+  expect(access.map((dd) => dd.textContent)).toEqual(["Consultar", "Nada liberado", "Sem acesso"]);
+  expect(access.map((dd) => dd.querySelector("svg rect") !== null)).toEqual([false, true, false]);
 });
 
 test("a lista diz o papel de cada um, e a pessoa escolhida aparece no detalhe", async () => {
@@ -331,12 +331,72 @@ test("a senha temporária digitada vai como foi escrita e some ao reabrir", asyn
   expect(field("Senha temporária").value).toBe("");
 });
 
-test("o e-mail de recuperação se edita, e a tela avisa que a senha de um administrador é só dele", async () => {
+test("de outro administrador a tela só muda o nome: login, e-mail, senha e papel são dele", async () => {
   const api = server({ people: [joao] });
   open(api);
   await clickWhenReady("Editar usuário");
+  const own = (name: string, description: RegExp) =>
+    screen.getByRole<HTMLInputElement>("textbox", { name, description }).readOnly;
+  expect(own("Login", /Só o próprio administrador altera o login e a senha dele/)).toBe(true);
+  expect(own("E-mail", /Só o próprio administrador altera o e-mail dele/)).toBe(true);
+  expect(screen.queryByLabelText("Senha temporária")).toBeNull();
+  const role = screen.getByRole<HTMLSelectElement>("combobox", {
+    name: "Tipo de acesso",
+    description: "Só o próprio administrador deixa este papel.",
+  });
+  expect([role.value, role.disabled]).toEqual(["admin", true]);
+  fill("Nome", "João atualizado");
+  click("Salvar alterações");
+  await screen.findByText("Alterações confirmadas.");
+  expect(sent(api, "PUT")[2]).toEqual({
+    name: "João atualizado",
+    login: "joao",
+    email: "maria@exemplo.test",
+    administrator: true,
+    profileId: null,
+    rules: [],
+    revision: 1,
+  });
+});
+
+test("o administrador muda o próprio login, a senha e o papel", async () => {
+  const api = server({ people: [joao] });
+  open(api, joao.id);
+  await clickWhenReady("Editar usuário");
+  fill("Login", "joao.silva");
+  fill("Senha temporária", "Senha-de-teste-01");
+  fill("Tipo de acesso", "custom");
+  click("Salvar alterações");
+  await screen.findByText("Alterações confirmadas.");
+  expect(sent(api, "PUT")[2]).toMatchObject({
+    login: "joao.silva",
+    temporaryPassword: "Senha-de-teste-01",
+    administrator: false,
+  });
+});
+
+const LAST = "A empresa precisa de ao menos um administrador.";
+
+test.each([
+  ["PUT", "Um administrador não tira o papel de outro administrador.", "Editar usuário", "Salvar alterações"],
+  ["PUT", LAST, "Editar usuário", "Salvar alterações"],
+  ["DELETE", LAST, "Excluir usuário", "Confirmar exclusão"],
+])(
+  "a recusa do papel de administrador aparece como o servidor a mandou (%s: %s)",
+  async (verb, refusal, start, confirm) => {
+    open(server({ people: [joao] }, refuse(verb, 409, refusal)), joao.id);
+    await clickWhenReady(start);
+    click(confirm);
+    expect((await screen.findByRole("alert")).textContent).toContain(refusal);
+    expect(screen.getByRole("button", { name: confirm })).toBeTruthy();
+  },
+);
+
+test("o e-mail de recuperação se edita", async () => {
+  const api = server();
+  open(api);
+  await clickWhenReady("Editar usuário");
   expect([field("E-mail").type, field("E-mail").value]).toEqual(["email", "maria@exemplo.test"]);
-  expect(screen.getByText(/só pode ser trocada por ele mesmo/)).toBeTruthy();
   fill("E-mail", "  nova@exemplo.test ");
   click("Salvar alterações");
   await screen.findByText("Alterações confirmadas.");

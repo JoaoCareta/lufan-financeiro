@@ -172,6 +172,10 @@
   max-width: 100%;
   margin: 0;
 }
+.ua-form :is(input[readonly], select:disabled) {
+  color: var(--muted);
+  background: var(--panel-inset);
+}
 .ua-form input[type="checkbox"] {
   accent-color: var(--accent);
   width: 1.1rem;

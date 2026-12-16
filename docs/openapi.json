@@ -19,7 +19,7 @@
             "description": "Cliente do endereço",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TenantLogin"}}}
           },
-          "404": {"description": "Cliente não encontrado"}
+          "404": {"description": "Cliente não encontrado", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
         },
         "security": []
       }
@@ -112,7 +112,7 @@
             "description": "Página de pessoas",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PersonEntryPage"}}}
           },
-          "400": {"description": "Busca ou página inválida"},
+          "400": {"description": "Busca ou página inválida", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
           "401": {"description": "Credencial inválida"},
           "403": {"description": "Exige administrador da empresa"}
         }
@@ -129,11 +129,11 @@
             "description": "Operação confirmada",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DirectoryPerson"}}}
           },
-          "400": {"description": "Dados inválidos"},
+          "400": {"description": "Dados inválidos", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
           "401": {"description": "Credencial inválida"},
           "403": {"description": "Exige administrador da empresa"},
-          "409": {"description": "Revisão desatualizada ou cadastro conflitante"},
-          "503": {"description": "Diretório de identidade indisponível"}
+          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "503": {"description": "Diretório de identidade indisponível", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
         }
       }
     },
@@ -151,7 +151,7 @@
           },
           "401": {"description": "Credencial inválida"},
           "403": {"description": "Exige administrador da empresa"},
-          "404": {"description": "Cadastro não encontrado na empresa"}
+          "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
         }
       },
       "put": {
@@ -169,12 +169,12 @@
             "description": "Operação confirmada",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DirectoryPerson"}}}
           },
-          "400": {"description": "Dados inválidos"},
+          "400": {"description": "Dados inválidos", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
           "401": {"description": "Credencial inválida"},
           "403": {"description": "Exige administrador da empresa. Alterar nome, login ou senha exige administração em todas as empresas da conta."},
-          "404": {"description": "Cadastro não encontrado na empresa"},
-          "409": {"description": "Revisão desatualizada ou cadastro conflitante"},
-          "503": {"description": "Diretório de identidade indisponível"}
+          "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "409": {"description": "Revisão desatualizada, cadastro conflitante, conta ou papel de outro administrador, ou a empresa ficaria sem administrador", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "503": {"description": "Diretório de identidade indisponível", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
         }
       },
       "delete": {
@@ -186,12 +186,12 @@
         ],
         "responses": {
           "204": {"description": "Exclusão confirmada"},
-          "400": {"description": "Dados inválidos"},
+          "400": {"description": "Dados inválidos", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
           "401": {"description": "Credencial inválida"},
           "403": {"description": "Exige administrador da empresa"},
-          "404": {"description": "Cadastro não encontrado na empresa"},
-          "409": {"description": "Revisão desatualizada ou cadastro conflitante"},
-          "503": {"description": "Diretório de identidade indisponível"}
+          "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "409": {"description": "Revisão desatualizada, ou uma empresa ficaria sem administrador", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "503": {"description": "Diretório de identidade indisponível", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
         }
       }
     },
@@ -208,10 +208,10 @@
             "description": "Operação confirmada",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DirectoryProfile"}}}
           },
-          "400": {"description": "Dados inválidos"},
+          "400": {"description": "Dados inválidos", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
           "401": {"description": "Credencial inválida"},
           "403": {"description": "Exige administrador da empresa"},
-          "409": {"description": "Revisão desatualizada ou cadastro conflitante"}
+          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
         }
       }
     },
@@ -231,11 +231,11 @@
             "description": "Operação confirmada",
             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/DirectoryProfile"}}}
           },
-          "400": {"description": "Dados inválidos"},
+          "400": {"description": "Dados inválidos", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
           "401": {"description": "Credencial inválida"},
           "403": {"description": "Exige administrador da empresa"},
-          "404": {"description": "Cadastro não encontrado na empresa"},
-          "409": {"description": "Revisão desatualizada ou cadastro conflitante"}
+          "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
         }
       },
       "delete": {
@@ -247,11 +247,11 @@
         ],
         "responses": {
           "204": {"description": "Exclusão confirmada"},
-          "400": {"description": "Dados inválidos"},
+          "400": {"description": "Dados inválidos", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
           "401": {"description": "Credencial inválida"},
           "403": {"description": "Exige administrador da empresa"},
-          "404": {"description": "Cadastro não encontrado na empresa"},
-          "409": {"description": "Revisão desatualizada ou cadastro conflitante"}
+          "404": {"description": "Cadastro não encontrado na empresa", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}},
+          "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
         }
       }
     }
@@ -265,6 +265,12 @@
       }
     },
     "schemas": {
+      "ErrorBody": {
+        "type": "object",
+        "description": "Motivo da recusa, escrito pelo servidor para a pessoa ler. O 401 e o 403 não têm corpo.",
+        "required": ["error"],
+        "properties": {"error": {"type": "string"}}
+      },
       "TenantLogin": {
         "type": "object",
         "required": ["name", "realm", "authUrl", "clientId"],
@@ -411,10 +417,11 @@
       },
       "EffectiveModule": {
         "type": "object",
-        "required": ["moduleId", "access"],
+        "required": ["moduleId", "access", "granted"],
         "properties": {
           "moduleId": {"type": "string"},
-          "access": {"type": "string"}
+          "access": {"type": "string", "description": "Texto para a tela: os rótulos das ações que valem."},
+          "granted": {"type": "boolean", "description": "Se a pessoa alcança alguma ação do módulo."}
         }
       },
       "DirectoryRule": {

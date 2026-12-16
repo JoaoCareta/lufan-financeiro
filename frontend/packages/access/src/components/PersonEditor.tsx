@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useCompanySession } from "@finance/shared/session/CompanySession";
 import { formText } from "@finance/shared/ui/forms";
 import type { Directory, Person, PersonInput } from "../domain/administration";
 import { Credentials } from "./Credentials";
@@ -34,17 +35,19 @@ function ProfileSelect({
   );
 }
 
-/** "Tipo de acesso" é o único controle de administrador. */
+/** "Tipo de acesso" é o único controle de administrador. [locked]: o papel é de outro administrador, e só ele o deixa. */
 function AccessType({
   administrator,
+  locked,
   change,
-}: Readonly<{ administrator: boolean; change: (administrator: boolean) => void }>) {
+}: Readonly<{ administrator: boolean; locked: boolean; change: (administrator: boolean) => void }>) {
   return (
     <div>
       <label>
         Tipo de acesso
         <select
           value={administrator ? "admin" : "custom"}
+          disabled={locked}
           aria-describedby={administrator ? "ua-admin-help" : undefined}
           onChange={(e) => change(e.target.value === "admin")}
         >
@@ -54,7 +57,9 @@ function AccessType({
       </label>
       {administrator && (
         <small id="ua-admin-help" className="ua-hint">
-          Concede acesso total ao Financeiro e permite nomear outros administradores.
+          {locked
+            ? "Só o próprio administrador deixa este papel."
+            : "Concede acesso total ao Financeiro e permite nomear outros administradores."}
         </small>
       )}
     </div>
@@ -76,6 +81,9 @@ export function PersonEditor({
   onCancel,
 }: Readonly<EditorProps<PersonInput> & { person?: Person; refusal: FieldRefusal }>) {
   const opened = person ?? blank;
+  const { accountId } = useCompanySession();
+  // O servidor sempre recusa mudar a conta ou o papel de outro administrador: a tela nem oferece.
+  const locked = opened.administrator && person?.id !== accountId;
   const [administrator, setAdministrator] = useState(opened.administrator);
   const [rules, setRules] = useState(opened.rules);
   const [profileId, setProfileId] = useState(opened.profileId);
@@ -98,9 +106,9 @@ export function PersonEditor({
     <form className="ua-form" onSubmit={submit}>
       <fieldset disabled={busy}>
         <legend>{person ? "Editar usuário" : "Cadastrar usuário"}</legend>
-        <Credentials person={person} refusal={refusal} />
+        <Credentials person={person} locked={locked} refusal={refusal} />
         <section className="ua-block">
-          <AccessType administrator={administrator} change={setAdministrator} />
+          <AccessType administrator={administrator} locked={locked} change={setAdministrator} />
           {!administrator && <ProfileSelect directory={directory} profileId={profileId} change={setProfileId} />}
         </section>
         {!administrator && <Rules directory={directory} rules={rules} profileId={profileId} change={setRules} />}
