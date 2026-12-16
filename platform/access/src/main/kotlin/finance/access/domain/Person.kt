@@ -1,13 +1,14 @@
 package finance.access.domain
 
+import finance.shared.kernel.Email
 import finance.shared.kernel.GroupId
 import finance.shared.kernel.Login
 import finance.shared.kernel.Text
 import finance.shared.kernel.ensure
 import java.util.UUID
 
-private const val EMAIL_MAX = 254
-private val EMAIL = Regex("""[^\s@]+@[^\s@]+\.[^\s@]+""")
+/** Nome de uma pessoa ou de um perfil. */
+internal const val RECORD_NAME_MAX = 128
 private const val PASSWORD_MIN = 12
 private const val PASSWORD_MAX = 128
 
@@ -47,8 +48,7 @@ class PersonInput(
         ensure(trimmedLogin.isEmpty() || Login.valid(trimmedLogin)) {
             "Use no login de ${Login.MIN} a ${Login.MAX} letras minúsculas sem acento, números, ponto, hífen ou sublinhado"
         }
-        val email = trimmedEmail
-        ensure(email.isNullOrEmpty() || (email.length <= EMAIL_MAX && EMAIL.matches(email))) { "E-mail inválido" }
+        trimmedEmail?.ifEmpty { null }?.let(Email::of)
         validateRules(rules)
     }
 

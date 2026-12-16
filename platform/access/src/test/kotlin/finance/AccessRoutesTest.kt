@@ -77,7 +77,7 @@ class AccessRoutesTest {
         val page = ok("GET", "$administration/people?q=Ana")
         assertEquals(setOf("items", "next"), page.fields())
         assertEquals(setOf("id", "name", "login", "administrator", "profileId"), page["items"][0].fields())
-        assertEquals(409 to """{"error":"O cadastro foi alterado. Atualize a página."}""", call("DELETE", "$path?revision=1"))
+        assertEquals(409 to """{"error":"Este cadastro mudou; recarregue antes de salvar."}""", call("DELETE", "$path?revision=1"))
         assertEquals(204 to "", call("DELETE", "$path?revision=2"))
         assertEquals(404 to """{"error":"Pessoa não encontrada."}""", call("GET", path))
     }

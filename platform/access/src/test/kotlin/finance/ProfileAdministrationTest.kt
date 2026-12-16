@@ -20,7 +20,7 @@ class ProfileAdministrationTest {
     private val input = ProfileInput("Consulta", "Escritório", setOf("parties.open"), id = UUID(0, 5))
     private val lock = "trava o grupo de matriz"
     private val published = "publica AdministrationChanged(company=matriz)"
-    private val stale = "O cadastro foi alterado. Atualize a página."
+    private val stale = "Este cadastro mudou; recarregue antes de salvar"
     private val taken = "Já existe um perfil com esse nome"
 
     private fun conflict(block: () -> Unit) = assertThrows<DomainError.Conflict>(block).message

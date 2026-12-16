@@ -3,6 +3,7 @@ package finance
 import finance.shared.kernel.BusinessDate
 import finance.shared.kernel.Caps
 import finance.shared.kernel.DomainError
+import finance.shared.kernel.Email
 import finance.shared.kernel.Login
 import finance.shared.kernel.Money
 import finance.shared.kernel.Page
@@ -120,6 +121,15 @@ class KernelInputsTest {
             "",
         )) {
             assertFalse(Login.valid(bad), bad)
+        }
+    }
+
+    @Test fun anEmailLooksLikeAnAddress() {
+        assertEquals("ana@empresa.example", Email.of(" ana@\u200Bempresa.example "))
+        assertEquals("a@b.co", Email.of("a@b.co"))
+        Email.of("a".repeat(242) + "@empresa.com")
+        for (bad in listOf("", "ana", "ana@", "@empresa.example", "ana@empresa", "ana a@b.co", "a".repeat(243) + "@empresa.com")) {
+            assertEquals("E-mail inválido", assertThrows<DomainError.Invalid> { Email.of(bad) }.message, bad)
         }
     }
 

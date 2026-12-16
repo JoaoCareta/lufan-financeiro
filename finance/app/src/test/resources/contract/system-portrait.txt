@@ -174,7 +174,6 @@ class|finance.access.domain.PersonRule
 class|finance.access.domain.PersonRulesKt
 class|finance.access.domain.ProfileInput
 class|finance.access.domain.ProfileKt
-class|finance.access.domain.RecordsKt
 class|finance.access.domain.SignedAccount
 class|finance.access.domain.TenantAddress
 class|finance.access.domain.TenantLogin
@@ -183,6 +182,7 @@ class|finance.access.domain.TenantsKt
 class|finance.access.domain.WorkCompany
 class|finance.access.domain.WorkContext
 class|finance.shared.adapters.persistence.FilteredQuery
+class|finance.shared.adapters.persistence.FilteredQueryKt
 class|finance.shared.adapters.persistence.JdbcKt
 class|finance.shared.adapters.persistence.Migrations
 class|finance.shared.adapters.persistence.Migrations$special$$inlined$sortedBy$1
@@ -202,6 +202,7 @@ class|finance.shared.kernel.DomainError$NotFound
 class|finance.shared.kernel.DomainError$Unavailable
 class|finance.shared.kernel.DomainErrorKt
 class|finance.shared.kernel.DueDate
+class|finance.shared.kernel.Email
 class|finance.shared.kernel.GroupId
 class|finance.shared.kernel.InputsKt
 class|finance.shared.kernel.Keyed
@@ -215,6 +216,7 @@ class|finance.shared.kernel.Page$Companion
 class|finance.shared.kernel.PagingKt
 class|finance.shared.kernel.Reason
 class|finance.shared.kernel.Reason$Companion
+class|finance.shared.kernel.RevisionKt
 class|finance.shared.kernel.Search
 class|finance.shared.kernel.Shown
 class|finance.shared.kernel.Shown$Account

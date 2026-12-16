@@ -79,6 +79,18 @@ object Login {
     fun valid(login: String) = pattern.matches(login)
 }
 
+/** Endereço de e-mail digitado por uma pessoa. */
+object Email {
+    private const val MAX = 254
+    private val pattern = Regex("""[^\s@]+@[^\s@]+\.[^\s@]+""")
+
+    fun of(raw: String): String {
+        val text = Text.clean(raw)
+        ensure(text.length <= MAX && pattern.matches(text)) { "E-mail inválido" }
+        return text
+    }
+}
+
 /** O texto é um valor em reais com até duas casas, de zero até [max]: a única forma de dinheiro digitado no sistema. */
 fun isMoneyText(text: String, max: BigDecimal) = MONEY.matches(text) && text.toBigDecimal() <= max
 

@@ -5,11 +5,11 @@ import finance.access.domain.AdminProfile
 import finance.access.domain.AuditAction
 import finance.access.domain.ProfileInput
 import finance.access.domain.profileHistory
-import finance.access.domain.replayedCreation
-import finance.access.domain.requireRevision
 import finance.shared.kernel.Actor
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.notFound
+import finance.shared.kernel.replayedCreation
+import finance.shared.kernel.requireRevision
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional

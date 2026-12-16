@@ -11,15 +11,11 @@ import finance.access.domain.PersonRule
 import finance.access.domain.ProfileInput
 import finance.access.domain.grants
 import finance.access.domain.personId
-import finance.access.domain.replayedCreation
-import finance.access.domain.requireRevision
-import finance.access.domain.staleRecord
 import finance.shared.kernel.DomainError
 import finance.shared.kernel.GroupId
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -196,22 +192,5 @@ class AdministrationRulesTest {
             record.withAccess(access),
         )
         assertTrue(record.withAccess(access.copy(administrator = true)).administrator)
-    }
-
-    @Test fun staleRevisionsAreConflicts() {
-        val message = "O cadastro foi alterado. Atualize a página."
-        requireRevision(3, 3)
-        assertEquals(message, conflict { requireRevision(3, 2) })
-        assertEquals(message, conflict { requireRevision(3, null) })
-        assertEquals(message, conflict { staleRecord() })
-    }
-
-    /** A criação repetida devolve o cadastro gravado; o id em uso com outro conteúdo, onde for, recusa. */
-    @Test fun aCreationReplaysTheSavedRecordAndRefusesAnIdTakenElsewhere() {
-        val message = "O cadastro foi alterado. Atualize a página."
-        assertEquals("gravada", replayedCreation("gravada", taken = true) { it == "gravada" })
-        assertNull(replayedCreation<String>(null, taken = false) { true })
-        assertEquals(message, conflict { replayedCreation("gravada", taken = true) { false } })
-        assertEquals(message, conflict { replayedCreation<String>(null, taken = true) { true } })
     }
 }

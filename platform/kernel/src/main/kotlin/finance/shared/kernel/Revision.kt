@@ -1,0 +1,18 @@
+package finance.shared.kernel
+
+/** Toda edição de cadastro informa a revisão que a pessoa leu; uma revisão diferente indica edição concorrente. */
+fun requireRevision(actual: Int, expected: Int?) {
+    if (actual != expected) staleRecord()
+}
+
+fun staleRecord(): Nothing = conflict { "Este cadastro mudou; recarregue antes de salvar" }
+
+/**
+ * Criação com a chave escolhida pelo cliente: a repetição dos mesmos dados devolve o gravado ([existing], desta empresa). A
+ * chave em uso com outro conteúdo ([taken], que pode valer além desta empresa) recusa como cadastro alterado, sem dizer onde.
+ */
+fun <T : Any> replayedCreation(existing: T?, taken: Boolean, replays: (T) -> Boolean): T? {
+    if (existing != null && replays(existing)) return existing
+    if (taken) staleRecord()
+    return null
+}

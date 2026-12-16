@@ -30,7 +30,7 @@ class PersonAdministrationTest {
     private val lock = "trava o grupo de matriz"
     private val published = "publica AdministrationChanged(company=matriz)"
     private val publishedInBoth = listOf(published, "publica AdministrationChanged(company=filial)")
-    private val stale = "O cadastro foi alterado. Atualize a página."
+    private val stale = "Este cadastro mudou; recarregue antes de salvar"
 
     private fun conflict(block: () -> Unit) = assertThrows<DomainError.Conflict>(block).message
 

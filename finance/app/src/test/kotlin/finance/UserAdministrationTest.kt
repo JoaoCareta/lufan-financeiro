@@ -35,7 +35,7 @@ import tools.jackson.databind.ObjectMapper
 import java.util.UUID
 
 private const val PASSWORD = "temporaria-local-1234"
-private const val STALE = "O cadastro foi alterado. Atualize a página."
+private const val STALE = "Este cadastro mudou; recarregue antes de salvar."
 
 /** A administração de pessoas e perfis pela rota. Cada teste abre um grupo com uma empresa, administrada por [admin]. */
 @SpringBootTest

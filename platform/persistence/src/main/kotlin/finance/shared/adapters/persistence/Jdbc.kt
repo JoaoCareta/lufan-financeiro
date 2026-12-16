@@ -1,5 +1,6 @@
 package finance.shared.adapters.persistence
 
+import finance.shared.kernel.DomainError
 import org.springframework.jdbc.core.JdbcOperations
 import org.springframework.jdbc.core.RowMapper
 
@@ -12,6 +13,16 @@ fun <T : Any> JdbcOperations.one(sql: String, type: Class<T>, vararg args: Any?)
 
 /** Linha que sempre existe (recém-gravada ou travada); nenhuma ou mais de uma é invariante quebrada. */
 fun <T : Any> JdbcOperations.one(sql: String, mapper: RowMapper<T>, vararg args: Any?): T = query(sql, mapper, *args).single()
+
+/**
+ * Monta um registro gravado pelas fábricas do domínio. A recusa de uma delas aqui é dado gravado fora da regra, e não entrada
+ * inválida: falha no servidor em vez de virar uma resposta 400 na leitura. A regra que aperta vem com a migração dos dados.
+ */
+inline fun <T> rehydrated(read: () -> T): T = try {
+    read()
+} catch (refusal: DomainError) {
+    throw IllegalStateException("Registro gravado fora da regra", refusal)
+}
 
 /** Ids por consulta num `in (...)` com parâmetros; não tem relação com o tamanho da página. */
 const val IN_CHUNK = 500

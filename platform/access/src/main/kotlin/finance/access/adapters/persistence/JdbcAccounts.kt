@@ -5,9 +5,9 @@ import finance.access.domain.IdentityChange
 import finance.access.domain.PersonEntry
 import finance.access.domain.PersonInput
 import finance.access.domain.PersonRecord
-import finance.shared.adapters.persistence.ALPHABETICAL
 import finance.shared.adapters.persistence.FilteredQuery
 import finance.shared.adapters.persistence.IN_CHUNK
+import finance.shared.adapters.persistence.nameCursor
 import finance.shared.adapters.persistence.one
 import finance.shared.adapters.persistence.placeholders
 import finance.shared.kernel.Actor
@@ -15,25 +15,20 @@ import finance.shared.kernel.CompanyId
 import finance.shared.kernel.GroupId
 import finance.shared.kernel.Page
 import finance.shared.kernel.Shown
-import finance.shared.kernel.pageCursor
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
-import java.util.Base64
 import java.util.UUID
 
 @Repository
 class JdbcAccounts(private val db: JdbcTemplate) : AccountRepository {
     override fun page(company: CompanyId, search: String?, cursor: String?): Page<PersonEntry> {
-        // O nome vai no cursor em Base64: ele pode conter o separador `~`.
-        val after = pageCursor(cursor, 2) { listOf(String(Base64.getUrlDecoder().decode(it[0])), UUID.fromString(it[1])) }
         val (sql, args) = FilteredQuery(
             """select a.id,a.name,a.directory_login,p.administrator,p.profile_id from user_policy p
                 join account a on a.id=p.account_id where p.company_id=?""",
             company.value,
         )
             .containing("concat_ws(' ',a.name,a.directory_login)", search)
-            .andAll("(a.name $ALPHABETICAL,a.id)>(?,?)", after)
-            .page("a.name $ALPHABETICAL,a.id", Page.SIZE + 1)
+            .pageByName("a.name", "a.id", cursor)
         val rows = db.query(
             sql,
             { row, _ ->
@@ -47,7 +42,7 @@ class JdbcAccounts(private val db: JdbcTemplate) : AccountRepository {
             },
             *args,
         )
-        return Page.of(rows) { listOf(Base64.getUrlEncoder().withoutPadding().encodeToString(it.name.toByteArray()), it.id) }
+        return Page.of(rows) { nameCursor(it.name, it.id) }
     }
 
     override fun person(company: CompanyId, account: UUID): PersonRecord? = db.query(
