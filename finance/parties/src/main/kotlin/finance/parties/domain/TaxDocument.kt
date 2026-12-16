@@ -14,6 +14,9 @@ value class TaxDocument private constructor(val text: String) {
         private val CPF = Regex("""\d{11}""")
         private val CNPJ = Regex("""[0-9A-Z]{12}\d{2}""")
 
+        /** A pontuação do documento, com qualquer traço: um PDF e uma planilha trocam o hífen por outro. */
+        private val PUNCTUATION = Regex("""[./\s\p{Pd}\u2212]""")
+
         /** Pesos de cada conta, do 2 em diante a partir da direita; no CNPJ eles recomeçam depois do 9. */
         private const val CPF_WEIGHTS = 10
         private const val CNPJ_WEIGHTS = 8
@@ -28,10 +31,10 @@ value class TaxDocument private constructor(val text: String) {
         }
 
         /** O documento é opcional no cadastro: em branco é a falta dele. */
-        fun optional(raw: String?): TaxDocument? = raw?.let(Text::clean)?.ifEmpty { null }?.let(::of)
+        fun optional(raw: String?): TaxDocument? = Text.optional(raw)?.let(::of)
 
         /** O texto como um documento é gravado, sem conferir se é um. */
-        internal fun unpunctuated(raw: String) = Text.clean(raw).replace(Regex("""[./\-\s]"""), "").uppercase(Locale.ROOT)
+        internal fun unpunctuated(raw: String) = Text.clean(raw).replace(PUNCTUATION, "").uppercase(Locale.ROOT)
 
         private fun closes(text: String, weights: Int): Boolean {
             val first = text.dropLast(2).let { it + checkDigit(it, weights) }

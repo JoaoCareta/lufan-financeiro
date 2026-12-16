@@ -24,7 +24,11 @@ data class PartySummary(val id: PartyId, val name: String, val roles: Set<PartyR
 
 /** Os parceiros para os outros contextos. Não confere permissão: quem pergunta já autorizou o próprio comando. */
 fun interface Parties {
-    /** Os parceiros da empresa entre os [ids], inclusive os inativos; o que não existe nela fica fora do mapa. */
+    /**
+     * Os parceiros da empresa entre os [ids], inclusive os inativos; o que não existe nela fica fora do mapa. Quem decide pela
+     * situação ([PartySummary.active]) trava a empresa antes de perguntar: sem a trava, o parceiro pode ser inativado entre a
+     * resposta e a gravação.
+     */
     fun summaries(company: CompanyId, ids: Set<PartyId>): Map<PartyId, PartySummary>
 }
 

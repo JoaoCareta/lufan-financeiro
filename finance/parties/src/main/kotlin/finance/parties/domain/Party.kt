@@ -9,17 +9,14 @@ import finance.shared.kernel.requireRevision
  * devolve o parceiro que ele passa a ser, e a [revision] conta as edições.
  */
 class Party private constructor(val id: PartyId, val details: PartyDetails, val active: Boolean, val revision: Int) {
-    /** Recusa a edição de quem leu outra revisão: ela desfaria o que a outra pessoa gravou. */
+    /**
+     * Recusa a edição de quem leu outra revisão: ela desfaria o que a outra pessoa gravou. O inativo continua no cadastro e nos
+     * registros que já o citam, e só deixa de ser oferecido aos novos.
+     */
     fun change(edit: PartyEdit): Party {
         requireRevision(revision, edit.revision)
-        val changed = Party(id, edit.details, active, revision + 1)
-        return if (edit.active) changed.reactivate() else changed.deactivate()
+        return Party(id, edit.details, edit.active, revision + 1)
     }
-
-    /** O inativo continua no cadastro e nos registros que já o citam, e só deixa de ser oferecido aos novos. */
-    private fun deactivate() = Party(id, details, active = false, revision)
-
-    private fun reactivate() = Party(id, details, active = true, revision)
 
     /** Este parceiro estava ativo e, na edição que deu o [next], deixou de estar. */
     fun deactivatedBy(next: Party) = active && !next.active

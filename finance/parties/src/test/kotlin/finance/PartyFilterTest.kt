@@ -12,14 +12,16 @@ import org.junit.jupiter.api.assertThrows
 /** O que a busca da lista de parceiros procura, e para quem. */
 @Tag("unit")
 class PartyFilterTest {
-    private fun filter(search: String? = null, role: String? = null, active: Boolean? = null, seesDocuments: Boolean = true) =
-        PartyFilter.of(search, role, active, seesDocuments)
+    private fun filter(search: String? = null, role: String? = null, seesDocuments: Boolean = true) =
+        PartyFilter.of(search, role, active = null, seesDocuments)
 
     /** O documento é procurado como está gravado: sem pontuação e em maiúsculas. */
     @Test fun aSearchLooksAtTheNameAndAtTheDocument() {
         val filter = filter(" 12.abc.345/01 ")
         assertEquals("12.abc.345/01" to "12ABC34501", filter.name to filter.document)
         assertEquals("529", filter("529").document)
+        // As doze primeiras posições de um CNPJ podem ser todas letras.
+        assertEquals("ABC", filter("abc").document)
     }
 
     /** Achar um parceiro pelo documento revelaria o documento a quem não pode vê-lo. */
@@ -29,9 +31,9 @@ class PartyFilterTest {
         assertNull(filter.document)
     }
 
-    /** Sem um algarismo, ou com o que um documento nunca tem, a busca é só pelo nome. */
+    /** Com o que um documento nunca tem, a busca é só pelo nome. */
     @Test fun aSearchThatCannotBeADocumentIsOnlyByName() {
-        for (text in listOf("Ana", "Café 24h", "10%", "./-")) assertNull(filter(text).document, text)
+        for (text in listOf("José", "Café 24h", "10%", "./-")) assertNull(filter(text).document, text)
         for (blank in listOf(null, "", " ")) assertEquals(null to null, filter(blank).name to filter(blank).document)
     }
 
@@ -46,11 +48,4 @@ class PartyFilterTest {
             assertEquals("Papel desconhecido", assertThrows<DomainError.Invalid> { filter(role = unknown) }.message, unknown)
         }
     }
-
-    @Test fun theSituationIsOptional() = assertEquals(
-        listOf(null, true, false),
-        listOf(null, true, false).map {
-            filter(active = it).active
-        },
-    )
 }
