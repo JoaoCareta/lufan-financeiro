@@ -46,7 +46,7 @@ class IdentityChangeTest {
         val reset = IdentityChange(prior, PersonInput("Ana", temporaryPassword = password))
         assertFalse(reset.renamed)
         assertFalse(reset.none)
-        assertEquals("Informe o login do usuário", refusal { IdentityChange(prior, PersonInput("Ana", " ")) })
+        assertEquals("Informe o login da pessoa", refusal { IdentityChange(prior, PersonInput("Ana", " ")) })
     }
 
     /** A senha, o login e o e-mail levam à conta: com a recuperação de senha, quem troca o e-mail entra como o dono. */

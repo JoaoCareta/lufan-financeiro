@@ -103,14 +103,14 @@ export function UserAdministration() {
     return (
       <div className="ua-section">
         {feedback}
-        <ReadError message="Administração de usuários indisponível." retry={reload} />
+        <ReadError message="Administração de pessoas indisponível." retry={reload} />
       </div>
     );
   if (!value)
     return (
       <div className="ua-section">
         {feedback}
-        <StatusLine>Consultando usuários e perfis…</StatusLine>
+        <StatusLine>Consultando pessoas e perfis…</StatusLine>
       </div>
     );
   return (

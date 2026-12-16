@@ -9,7 +9,7 @@ class IdentityChange(prior: AdminPerson, input: PersonInput) {
     val login = if (input.login == null) prior.login else input.trimmedLogin
 
     init {
-        ensure(login.isNotEmpty()) { "Informe o login do usuário" }
+        ensure(login.isNotEmpty()) { "Informe o login da pessoa" }
         requirePasswordApartFrom(login, input.temporaryPassword)
     }
 

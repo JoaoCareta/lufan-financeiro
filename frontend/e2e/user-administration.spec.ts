@@ -22,19 +22,19 @@ test("um administrador cadastra outro, que entra, deixa o papel com a tela abert
     await expect(detail.getByRole("heading", { name: renamed, exact: true })).toBeVisible();
   }
   await openAdministration(page);
-  await button("Cadastrar usuário").click();
+  await button("Cadastrar pessoa").click();
   await page.getByLabel("Nome", { exact: true }).fill(name);
   await page.getByLabel("Login", { exact: true }).fill(login);
   await page.getByLabel(/^E-mail/).fill(login + "@demonstracao.test");
   await page.getByLabel(/^Senha temporária/).fill(initial);
   await page.getByLabel("Tipo de acesso").selectOption("admin");
-  await button("Salvar usuário").click();
+  await button("Salvar pessoa").click();
   await expect(detail.getByRole("heading", { name, exact: true })).toBeVisible();
-  await button("Editar usuário").click();
+  await button("Editar pessoa").click();
   const editName = page.getByLabel("Nome", { exact: true });
   await editName.fill("   ");
   await button("Salvar alterações").click();
-  await expect(page.getByText("Informe o nome do usuário. Use até 128 caracteres.", { exact: true })).toBeInViewport();
+  await expect(page.getByText("Informe o nome da pessoa. Use até 128 caracteres.", { exact: true })).toBeInViewport();
   await editName.fill(renamed);
   // O servidor recusa mudar a conta ou o papel de outro administrador, e a tela não oferece.
   await expect(page.getByLabel("Tipo de acesso")).toBeDisabled();
@@ -55,18 +55,18 @@ test("um administrador cadastra outro, que entra, deixa o papel com a tela abert
   try {
     await firstSignIn(other, login, initial, personal);
     // Com uma empresa só, a tela abre direto nela.
-    await expect(other.getByRole("button", { name: "Cadastrar usuário", exact: true })).toBeVisible();
+    await expect(other.getByRole("button", { name: "Cadastrar pessoa", exact: true })).toBeVisible();
     const session = await other.evaluate(() => performance.timeOrigin);
     await choosePerson(other);
     await expect(other.locator(".ua-detail").getByRole("heading", { name: renamed, exact: true })).toBeVisible();
-    await other.getByRole("button", { name: "Editar usuário", exact: true }).click();
+    await other.getByRole("button", { name: "Editar pessoa", exact: true }).click();
     await other.getByLabel("Tipo de acesso").selectOption("custom");
     await other.getByRole("button", { name: "Salvar alterações", exact: true }).click();
     // Sem recarregar a página, a tela sai de quem deixou de administrar.
     await expect(other.getByRole("heading", { name: /^Nenhum(a empresa liberada| módulo liberado)$/ })).toBeVisible({
       timeout: 20_000,
     });
-    await expect(other.getByRole("button", { name: "Cadastrar usuário", exact: true })).toHaveCount(0);
+    await expect(other.getByRole("button", { name: "Cadastrar pessoa", exact: true })).toHaveCount(0);
     expect(await other.evaluate(() => performance.timeOrigin)).toBe(session);
     await reopenRenamedPerson();
     await expect(detail.getByText(login + " · Sem perfil", { exact: true })).toBeVisible();
@@ -74,10 +74,10 @@ test("um administrador cadastra outro, que entra, deixa o papel com a tela abert
     await other.getByRole("button", { name: "Sair", exact: true }).click();
     await expect(other.locator("#username")).toBeVisible();
     const replacement = "Temporaria-" + randomUUID();
-    await button("Editar usuário").click();
+    await button("Editar pessoa").click();
     await page.getByLabel(/^Senha temporária/).fill(replacement);
     await button("Salvar alterações").click();
-    await expect(button("Editar usuário")).toBeVisible();
+    await expect(button("Editar pessoa")).toBeVisible();
     await fillLogin(other, login, personal);
     await expect(other.locator('[id^="input-error"]').first()).toBeVisible();
     await fillLogin(other, login, replacement);
@@ -101,12 +101,12 @@ test("a pessoa com perfil entra só com o que ele concede e, excluída, perde o 
   const login = "perfil-" + randomUUID();
   const password = "Temporaria-" + randomUUID();
   await page.getByRole("button", { name: "Voltar às pessoas" }).click();
-  await page.getByRole("button", { name: "Cadastrar usuário" }).click();
+  await page.getByRole("button", { name: "Cadastrar pessoa" }).click();
   await page.getByLabel("Nome", { exact: true }).fill("Pessoa " + login.slice(-8));
   await page.getByLabel("Login", { exact: true }).fill(login);
   await page.getByLabel(/^Senha temporária/).fill(password);
   await page.getByRole("combobox", { name: "Perfil", exact: true }).selectOption({ label: name });
-  await page.getByRole("button", { name: "Salvar usuário" }).click();
+  await page.getByRole("button", { name: "Salvar pessoa" }).click();
   await expect(page.locator(".ua-detail").getByText(`${login} · ${name}`, { exact: true })).toBeVisible();
 
   const person = await browser.newPage({ baseURL: test.info().project.use.baseURL });
@@ -117,7 +117,7 @@ test("a pessoa com perfil entra só com o que ele concede e, excluída, perde o 
     await expect(person.getByRole("heading", { name: "Nenhum módulo liberado" })).toBeVisible();
     expect(await status("me/context")).toBe(200);
     expect(await status(`companies/${company}/administration`)).toBe(403);
-    await page.getByRole("button", { name: "Excluir usuário" }).click();
+    await page.getByRole("button", { name: "Excluir pessoa" }).click();
     await page.getByRole("button", { name: "Confirmar exclusão" }).click();
     await expect(page.getByRole("navigation", { name: "Pessoas" })).toBeVisible();
     // O mesmo token deixa de valer na hora, e a tela aberta fecha na conferência seguinte do contexto.

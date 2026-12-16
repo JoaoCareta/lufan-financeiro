@@ -53,7 +53,7 @@ function HistoryTable({ page, names }: Readonly<{ page: AuditPage; names: Histor
     return <p className="empty">Nenhum registro ainda. As mudanças de acesso e as tentativas negadas aparecem aqui.</p>;
   return (
     <div className="table-scroll" role="region" aria-label="Histórico de acessos" tabIndex={0}>
-      <table>
+      <table className="ua-history">
         <thead>
           <tr>
             <th>Quando</th>
@@ -74,9 +74,7 @@ function HistoryTable({ page, names }: Readonly<{ page: AuditPage; names: Histor
               </td>
               <td>{entry.actorName ?? "Conta desconhecida"}</td>
               <td>{historyLabel(entry.action, names.modules)}</td>
-              <td>
-                <small>{historyTarget(entry.target, names)}</small>
-              </td>
+              <td>{historyTarget(entry.target, names)}</td>
               <td>{historyResult(entry.result, entry.occurrences)}</td>
               <td>{historyReason(entry.reason, names)}</td>
               <td>{entry.ip ?? "—"}</td>

@@ -63,7 +63,7 @@ function PersonDetails({ directory, admin, version }: Readonly<Props>) {
           <small>{[person.login, accessRole(directory, person)].filter(Boolean).join(" · ")}</small>
         </div>
         <button type="button" onClick={() => open("editPerson", { person })}>
-          Editar usuário
+          Editar pessoa
         </button>
       </div>
       <section>
@@ -72,7 +72,7 @@ function PersonDetails({ directory, admin, version }: Readonly<Props>) {
       </section>
       <div className="ua-tools">
         <button type="button" className="ua-danger" onClick={() => open("deletePerson", { person })}>
-          Excluir usuário
+          Excluir pessoa
         </button>
       </div>
     </section>
@@ -150,12 +150,12 @@ export function PeopleOverview({ directory, admin, version }: Readonly<Props>) {
             Gerenciar perfis
           </button>
           <button type="button" className="ua-primary" onClick={() => admin.open("newPerson")}>
-            Cadastrar usuário
+            Cadastrar pessoa
           </button>
         </div>
       </div>
       {nobody ? (
-        <p className="empty">Nenhum usuário cadastrado.</p>
+        <p className="empty">Nenhuma pessoa cadastrada.</p>
       ) : (
         <PeopleDirectory
           people={list.items}

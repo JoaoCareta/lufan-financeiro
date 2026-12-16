@@ -73,7 +73,8 @@ Entraram:
 No front:
 
 - o endereço do login vem do `authUrl` do cliente, e não da página;
-- o armazenamento do navegador, bloqueado ou cheio, não derruba a tela nem trava o formulário: só a recarga deixa de lembrar a empresa e o envio pendente;
+- o armazenamento do navegador, bloqueado ou cheio, não derruba a tela nem trava o formulário. O envio sem resposta fica então na memória da página e volta com a tela; só recarregar ou fechar a página o perde, e ela avisa e pergunta antes. A empresa escolhida é esquecida na recarga;
+- sem o servidor, a página avisa e abre sozinha quando ele responde; sem o login, o proxy mostra uma página própria (`login-indisponivel.html`);
 - toda página sem tela a mostrar (sem login, sem rede, sessão encerrada, acesso negado, nada liberado) diz o que houve e o que fazer;
 - o campo recusado mostra só a mensagem da tela, sem a bolha do navegador, e toda tabela rola na própria caixa (`.table-scroll`). Um teste confere o contraste das cores do tema.
 

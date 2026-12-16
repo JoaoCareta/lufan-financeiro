@@ -3,7 +3,7 @@ UNKNOWN|GET /api/companies/matriz/administration|403|e3b0c44298fc1c149afbf4c8996
 UNGRANTED|GET /api/companies/matriz/administration|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6
 READER|GET /api/companies/matriz/administration|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6
 RESTRICTED|GET /api/companies/matriz/administration|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6
-ADMINISTRATOR|GET /api/companies/matriz/administration|200|53c0a319c122d5e744223088726b69e215a83c7a0b264a12e42b94e372f71eaa|q=10
+ADMINISTRATOR|GET /api/companies/matriz/administration|200|483001827bd9491ee1d050efc751a5fe5739820ee4b53f34b087019a239cb80d|q=10
 OTHER_ADMINISTRATOR|GET /api/companies/matriz/administration|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6
 ANONYMOUS|GET /api/companies/outra/administration|401|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=0
 UNKNOWN|GET /api/companies/outra/administration|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=3
@@ -11,7 +11,7 @@ UNGRANTED|GET /api/companies/outra/administration|403|e3b0c44298fc1c149afbf4c899
 READER|GET /api/companies/outra/administration|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6
 RESTRICTED|GET /api/companies/outra/administration|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6
 ADMINISTRATOR|GET /api/companies/outra/administration|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6
-OTHER_ADMINISTRATOR|GET /api/companies/outra/administration|200|b212947f80daf88316fc45b29419786bb32d67d0771da58daa336947d97dbff6|q=10
+OTHER_ADMINISTRATOR|GET /api/companies/outra/administration|200|abcb7f19ccf4bd14f45d972542fc707cd49c6c0f84d255c88676dc15aaaaff85|q=10
 ANONYMOUS|GET /api/companies/matriz/administration/history|401|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=0
 UNKNOWN|GET /api/companies/matriz/administration/history|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=3
 UNGRANTED|GET /api/companies/matriz/administration/history|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6

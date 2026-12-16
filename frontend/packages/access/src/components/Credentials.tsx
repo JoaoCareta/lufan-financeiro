@@ -21,7 +21,7 @@ export function Credentials({
         required
         pattern="\s*\S(.{0,126}\S)?\s*"
         defaultValue={person?.name}
-        error="Informe o nome do usuário. Use até 128 caracteres."
+        error="Informe o nome da pessoa. Use até 128 caracteres."
       />
       <PersonField
         refusal={refusal}
@@ -68,7 +68,7 @@ export function Credentials({
           maxLength={128}
           help={
             (person ? "Deixe em branco para manter a senha atual. " : "") +
-            "Use de 12 a 128 caracteres. O usuário deverá trocar a senha temporária no próximo acesso."
+            "Use de 12 a 128 caracteres. A pessoa deverá trocar a senha temporária no próximo acesso."
           }
           error="Informe uma senha temporária de 12 a 128 caracteres."
         />

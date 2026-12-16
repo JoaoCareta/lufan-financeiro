@@ -105,7 +105,7 @@ export function PersonEditor({
   return (
     <form className="ua-form" onSubmit={submit}>
       <fieldset disabled={busy}>
-        <legend>{person ? "Editar usuário" : "Cadastrar usuário"}</legend>
+        <legend>{person ? "Editar pessoa" : "Cadastrar pessoa"}</legend>
         <Credentials person={person} locked={locked} refusal={refusal} />
         <section>
           <AccessType administrator={administrator} locked={locked} change={setAdministrator} />
@@ -113,7 +113,7 @@ export function PersonEditor({
         </section>
         {!administrator && <Rules directory={directory} rules={rules} profileId={profileId} change={setRules} />}
       </fieldset>
-      <EditorActions busy={busy} onCancel={onCancel} label={person ? "Salvar alterações" : "Salvar usuário"} />
+      <EditorActions busy={busy} onCancel={onCancel} label={person ? "Salvar alterações" : "Salvar pessoa"} />
     </form>
   );
 }

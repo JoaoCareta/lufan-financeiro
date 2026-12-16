@@ -191,6 +191,8 @@ portrait|finance.portrait.PersonasTest#applicationRunsOnThePortraitClock
 portrait|finance.portrait.PersonasTest#everyPersonaReadsAStableContext
 portrait|finance.portrait.SystemPortraitTest#systemMatchesTheRecordedPortrait
 ui|tests/access-layout.test.ts#a lista Pessoas tem coluna larga: palavra curta nunca parte
+ui|tests/access-layout.test.ts#no histórico, a data não quebra da hora e as sete colunas não se espremem
+ui|tests/access-layout.test.ts#o formulário tem a largura das outras telas
 ui|tests/access-layout.test.ts#o nome longo sem espaço quebra dentro do cartão e do formulário, sem esticar a página
 ui|tests/account-context.test.tsx#a empresa escolhida nesta aba passa a ser a das abas novas
 ui|tests/account-context.test.tsx#a releitura do contexto que não responde expira e a seguinte volta a valer
@@ -253,6 +255,8 @@ ui|tests/domain-access.test.ts#regra pessoal > troca só a regra da própria per
 ui|tests/entry-form.test.tsx#a nova tentativa apaga a mensagem da anterior enquanto grava: só fica a da última ação
 ui|tests/entry-form.test.tsx#a recusa sem texto do servidor orienta a conferir os dados e a permissão
 ui|tests/entry-form.test.tsx#a área guarda a confirmação quando a última ação tira o formulário da tela
+ui|tests/entry-form.test.tsx#com o armazenamento bloqueado, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
+ui|tests/entry-form.test.tsx#com o armazenamento cheio, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
 ui|tests/entry-form.test.tsx#o campo barrado pelo navegador sai como frase da tela, marcado e com o foco, até mudar
 ui|tests/entry-form.test.tsx#o rascunho guardado em outro formato não volta à tela
 ui|tests/entry-form.test.tsx#o texto longo demais é recusado pela tela, sem ser cortado nem enviado
@@ -298,8 +302,14 @@ ui|tests/shared.test.tsx#a palavra acompanha o número
 ui|tests/shared.test.tsx#a permissão é a que a empresa anuncia, inclusive o campo protegido
 ui|tests/shared.test.tsx#a tela fora de uma empresa é erro de montagem, e o arquivo no lugar do texto vira vazio
 ui|tests/shared.test.tsx#comando idempotente > a intenção fica codificada no armazenamento, e o que não se lê é ignorado
+ui|tests/shared.test.tsx#comando idempotente > com espaço de novo, o reenvio guarda o comando no navegador, e recarregar já não pergunta
+ui|tests/shared.test.tsx#comando idempotente > com o armazenamento bloqueado, a resposta atrasada de um comando não apaga o mais novo
+ui|tests/shared.test.tsx#comando idempotente > com o armazenamento bloqueado, o comando pendente volta com a tela, e recarregar pergunta antes até ele se resolver
 ui|tests/shared.test.tsx#comando idempotente > com o armazenamento bloqueado, o comando vai uma vez, fica pendente na tela e o formulário não trava
+ui|tests/shared.test.tsx#comando idempotente > com o armazenamento cheio, a resposta atrasada de um comando não apaga o mais novo
+ui|tests/shared.test.tsx#comando idempotente > com o armazenamento cheio, o comando pendente volta com a tela, e recarregar pergunta antes até ele se resolver
 ui|tests/shared.test.tsx#comando idempotente > com o armazenamento cheio, o comando vai uma vez, fica pendente na tela e o formulário não trava
+ui|tests/shared.test.tsx#comando idempotente > com o armazenamento normal, a resposta atrasada de um comando não apaga o mais novo
 ui|tests/shared.test.tsx#comando idempotente > intenção fora do formato não chega ao armazenamento nem ao servidor
 ui|tests/shared.test.tsx#comando idempotente > resposta perdida mantém a intenção; recusa a descarta; clique duplo envia uma vez
 ui|tests/shared.test.tsx#comando idempotente > sair apaga os comandos guardados e preserva o resto da aba
@@ -310,6 +320,7 @@ ui|tests/shared.test.tsx#decimal > o número bem formado com mais de 2 casas rec
 ui|tests/shared.test.tsx#decimal > recusa o ambíguo e o malformado, sem adivinhar
 ui|tests/shared.test.tsx#dinheiro > o valor do servidor, com ponto nos centavos, vira o texto que o campo aceita de volta
 ui|tests/shared.test.tsx#dinheiro > preserva centavos além do inteiro seguro
+ui|tests/shared.test.tsx#estilo > a tela chama quem acessa de pessoa, e nunca de usuário
 ui|tests/shared.test.tsx#estilo > o campo recusado tem a borda de erro do base.css, sem regra repetida nos contextos
 ui|tests/shared.test.tsx#estilo > toda tabela rola na própria caixa e a célula não parte palavra
 ui|tests/shared.test.tsx#estilo > todo seletor de classe tem quem o use
@@ -336,8 +347,9 @@ ui|tests/tenant.test.ts#endereço sem cliente não inicia login, e falha da API 
 ui|tests/tenant.test.ts#o endereço leva ao cliente e ao login dele
 ui|tests/tenant.test.ts#o endereço sem cliente avisa e não abre login nenhum
 ui|tests/tenant.test.ts#o login abre no endereço que o cliente informa, e não no da página
-ui|tests/tenant.test.ts#quando a API não responde, a página avisa que o login está indisponível
-ui|tests/tenant.test.ts#quando o Keycloak não responde, a página avisa que o login está indisponível
+ui|tests/tenant.test.ts#quando o login não abre, a página avisa que ele está indisponível
+ui|tests/tenant.test.ts#quando o servidor não responde em 10 s, a página avisa e abre sozinha quando ele volta
+ui|tests/tenant.test.ts#quando o servidor responde com erro, a página avisa e abre sozinha quando ele volta
 ui|tests/tenant.test.ts#sair esquece os comandos guardados e volta ao endereço da página
 ui|tests/ui.test.tsx#a tela proibida aberta pelo endereço troca o endereço pelo da tela que abriu
 ui|tests/ui.test.tsx#menu pelas permissões > a rota sem permissão vira a primeira liberada, ou nenhuma
@@ -370,7 +382,7 @@ ui|tests/user-administration.test.tsx#a recusa do papel de administrador aparece
 ui|tests/user-administration.test.tsx#a recusa do papel de administrador aparece como o servidor a mandou (PUT: Um administrador não tira o papel de outro administrador.)
 ui|tests/user-administration.test.tsx#a regra que ficou sem o que exige é recusada com o texto do servidor
 ui|tests/user-administration.test.tsx#a senha temporária digitada vai como foi escrita e some ao reabrir
-ui|tests/user-administration.test.tsx#administrar usuários não é permissão de perfil nem de pessoa
+ui|tests/user-administration.test.tsx#administrar pessoas não é permissão de perfil nem de pessoa
 ui|tests/user-administration.test.tsx#cria um perfil com descrição e acessos
 ui|tests/user-administration.test.tsx#de outro administrador a tela só muda o nome: login, e-mail, senha e papel são dele
 ui|tests/user-administration.test.tsx#dois cliques em Salvar enviam um pedido só, e a tela espera a resposta
@@ -563,6 +575,7 @@ unit|finance.harness.RepoFilesTest#packageComesFromThePackageLine
 unit|finance.harness.RepoFilesTest#resourceFindsASingleFolder
 unit|finance.harness.RepoFilesTest#resourcesFailInsteadOfReturningNothing
 unit|finance.shared.web.ReadLimitsTest#theSpringMapperIsBornWithTheReadLimits
+unit|finance.shared.web.TenantAuthenticationTest#aSilentLoginDoesNotHoldTheRequest
 unit|finance.shared.web.TenantAuthenticationTest#aWellSignedTokenStillNeedsTheAudienceTheIssuerAndToBeInForce
 unit|finance.shared.web.TenantAuthenticationTest#anUnknownOrSuspendedIssuerIsRefused
 unit|finance.shared.web.TenantAuthenticationTest#onlyTokensIssuedForTheFinanceApiAreAccepted

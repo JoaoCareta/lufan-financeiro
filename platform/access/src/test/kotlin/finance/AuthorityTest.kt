@@ -123,7 +123,7 @@ class AuthorityTest {
             contactless.summary(),
         )
         assertEquals(
-            listOf(listOf("Consultar", "Cadastrar e alterar"), listOf("Administrar usuários")),
+            listOf(listOf("Consultar", "Cadastrar e alterar"), listOf("Administrar pessoas")),
             administrator.summary().map { it.access.actions },
         )
         assertEquals(listOf(true, false), contactless.summary().map { it.granted })

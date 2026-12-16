@@ -6,6 +6,24 @@ import { ACCOUNTS, companyPicker, fillLogin, openAdministration, signIn } from "
 const status = async (page: Page, path: string, authorization: string) =>
   (await page.request.get("/api/" + path, { headers: { authorization } })).status();
 
+/** O grupo e a empresa seguem um desenho só: lado a lado, com rótulos e valores na mesma linha, ou um sob o outro, na mesma coluna. */
+async function checkContext(page: Page) {
+  const context = page.getByRole("banner").locator(".app-context");
+  const [group, name, company, select] = (
+    await Promise.all(
+      [context.locator("dl > div"), context.locator("dd"), context.locator(".company-picker"), companyPicker(page)].map(
+        (part) => part.boundingBox(),
+      ),
+    )
+  ).map((box) => checkNotNull(box, "caixa do grupo ou da empresa"));
+  const stacked = company.y > group.y + group.height / 2;
+  const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+  const gaps = stacked
+    ? [group.x - company.x, name.x - select.x]
+    : [group.y - company.y, middle(name) - middle(select)];
+  for (const gap of gaps) expect(Math.abs(gap)).toBeLessThanOrEqual(1);
+}
+
 /** O grupo, o Sair e o menu cabem na largura, sem um cobrir o outro nem rolar a página para o lado. */
 async function checkHeader(page: Page) {
   const labels = menu.map((entry) => entry.label);
@@ -28,6 +46,7 @@ async function checkHeader(page: Page) {
     expect(logout.x + logout.width).toBeGreaterThan(width * 0.9);
     expect(navigation.y).toBeGreaterThanOrEqual(Math.max(context.y + context.height, logout.y + logout.height));
     expect(navigation.y + navigation.height).toBeLessThanOrEqual(content.y);
+    await checkContext(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
 }
@@ -51,6 +70,8 @@ test("o endereço antigo abre o sistema, com a política de segurança da págin
 test("o cabeçalho cabe do celular ao monitor largo", async ({ page }) => {
   await openAdministration(page);
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  // A barra de rolagem está sempre lá: o cabeçalho não anda entre telas, nem sobra uma faixa vazia no lugar dela.
+  await expect(page.locator("html")).toHaveCSS("overflow-y", "scroll");
   await checkHeader(page);
 });
 

@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
-  /* Reserva o espaço da barra de rolagem para o cabeçalho não mudar de posição entre telas. */
-  scrollbar-gutter: stable;
+  /* A barra de rolagem fica sempre à mostra, para o cabeçalho não mudar de posição entre telas. */
+  overflow-y: scroll;
   --canvas: #0b1927;
   --bar: #102437;
   --panel: #132c40;
@@ -77,6 +77,11 @@ a {
   outline-offset: 3px;
 }
 
+/* O foco no aviso só diz ao leitor de tela onde a página está: não há o que acionar nele. */
+.notice:focus {
+  outline: 0;
+}
+
 .app-header {
   background: var(--bar);
   border-bottom: 1px solid var(--edge);
@@ -135,24 +140,28 @@ a {
   gap: 0.5rem clamp(0.875rem, 1.75vw, 1.75rem);
   margin: 0;
 }
-.app-context dl > div {
+/* O grupo e a empresa têm um desenho só, com ou sem a lista de empresas: o rótulo em cima e o valor embaixo. */
+.app-context :is(dl > div, .company-picker) {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
   max-width: 100%;
-}
-.app-context dt,
-.app-context .company-picker {
+  margin: 0;
   color: var(--muted);
   font-size: 0.78rem;
 }
 .app-context dd {
+  display: flex;
+  align-items: center;
   margin: 0;
   overflow-x: auto;
+  color: var(--text);
   font-size: 0.9rem;
   font-weight: 600;
 }
-.app-context .company-picker {
-  min-width: 0;
-  margin: 0;
-  gap: 0.15rem;
+/* Ao lado da lista, o nome do grupo ocupa a altura dela: os dois valores ficam na mesma linha. */
+.app-context:has(select) dd {
+  min-height: 2.65rem;
 }
 .app-context select {
   min-width: 0;
@@ -349,7 +358,6 @@ select {
 }
 table {
   width: 100%;
-  min-width: 64rem;
   border-collapse: collapse;
 }
 tbody tr:last-child td {
@@ -384,10 +392,12 @@ th {
     align-items: flex-start;
     gap: 0.3rem;
   }
-  .app-context dl > div {
-    display: flex;
-    align-items: baseline;
-    gap: 0.4rem;
+  .app-context :is(dl > div, .company-picker) {
+    grid-template-columns: 3.75rem minmax(0, 1fr);
+    align-items: center;
+  }
+  .app-context:has(select) dd {
+    min-height: 0;
   }
 }
 @media (pointer: coarse) {

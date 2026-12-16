@@ -38,7 +38,7 @@ const modules = [
   {
     id: "admin",
     name: "Permissões",
-    actions: [{ key: "admin.open", label: "Administrar usuários", requires: [] }],
+    actions: [{ key: "admin.open", label: "Administrar pessoas", requires: [] }],
     fields: [],
   },
 ];
@@ -86,8 +86,8 @@ test("nada aparece quando a leitura falha, e a nova tentativa lê de novo", asyn
     throw Error();
   });
   open(api);
-  await screen.findByText("Administração de usuários indisponível.");
-  expect(screen.queryByRole("button", { name: "Cadastrar usuário" })).toBeNull();
+  await screen.findByText("Administração de pessoas indisponível.");
+  expect(screen.queryByRole("button", { name: "Cadastrar pessoa" })).toBeNull();
   click("Tentar novamente");
   await waitFor(() => expect(api).toHaveBeenCalledTimes(2));
 });
@@ -95,7 +95,7 @@ test("nada aparece quando a leitura falha, e a nova tentativa lê de novo", asyn
 test("incluir uma pessoa pede nome, login, e-mail e senha temporária", async () => {
   const api = server();
   open(api);
-  await clickWhenReady("Cadastrar usuário");
+  await clickWhenReady("Cadastrar pessoa");
   const credentials = ["Nome", "Login", "E-mail", "Senha temporária"];
   expect(credentials.map((label) => [label, field(label).required])).toEqual([
     ["Nome", true],
@@ -115,7 +115,7 @@ test("incluir uma pessoa pede nome, login, e-mail e senha temporária", async ()
   fill("Login", "miguel");
   fill("E-mail", " miguel@exemplo.test ");
   fill("Senha temporária", "Senha-de-teste-01");
-  click("Salvar usuário");
+  click("Salvar pessoa");
   await screen.findByText("Alterações confirmadas.");
   const [path, , body] = sent(api, "POST");
   expect(path).toBe("administration/people");
@@ -139,14 +139,14 @@ test("o cadastro sem resposta é reenviado com a mesma chave", async () => {
     if (method === "POST" && !online) throw Error("sem rede");
   });
   open(api);
-  await clickWhenReady("Cadastrar usuário");
+  await clickWhenReady("Cadastrar pessoa");
   fill("Nome", "Miguel");
   fill("Login", "miguel");
   fill("Senha temporária", "Senha-de-teste-01");
-  click("Salvar usuário");
+  click("Salvar pessoa");
   expect((await screen.findByRole("alert")).textContent).toContain("O servidor não confirmou a operação.");
   online = true;
-  click("Salvar usuário");
+  click("Salvar pessoa");
   await screen.findByText("Alterações confirmadas.");
   const keys = api.mock.calls
     .filter(([, method]) => method === "POST")
@@ -161,7 +161,7 @@ test("dois cliques em Salvar enviam um pedido só, e a tela espera a resposta", 
     method === "PUT" ? new Promise<object>((resolve) => (confirm = resolve)) : undefined,
   );
   open(api);
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   const form = checkNotNull(field("Nome").form, "formulário");
   fireEvent.submit(form);
   fireEvent.submit(form);
@@ -174,7 +174,7 @@ test("dois cliques em Salvar enviam um pedido só, e a tela espera a resposta", 
 test("o administrador não tem perfil nem regra pessoal na tela, e o tipo de acesso é o único controle", async () => {
   const api = server();
   open(api);
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   fireEvent.change(screen.getByLabelText("Perfil"), { target: { value: "pr1" } });
   fireEvent.change(screen.getByLabelText("Tipo de acesso"), { target: { value: "admin" } });
   expect(screen.queryByLabelText("Perfil")).toBeNull();
@@ -238,7 +238,7 @@ test.each([
   [400, "Use uma senha temporária diferente do login", ["Senha temporária"]],
 ])("a recusa %i %s marca o campo dela, sem Recarregar cadastros, até o campo mudar", async (status, refusal, cited) => {
   open(server({}, refuse("PUT", status, refusal)));
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   click("Salvar alterações");
   expect((await screen.findByRole("alert")).textContent).toBe(refusal);
   expect(invalid()).toEqual(cited);
@@ -254,7 +254,7 @@ test.each([
 test("o nome acima de 128 caracteres fica inteiro no campo, marcado, e não é enviado", async () => {
   const api = server();
   open(api);
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   fill("Nome", "n".repeat(129));
   click("Salvar alterações");
   expect(field("Nome").value).toHaveLength(129);
@@ -265,11 +265,11 @@ test("o nome acima de 128 caracteres fica inteiro no campo, marcado, e não é e
 
 test("o campo inválido diz o que falta, e a edição recusada deixa o foco no aviso e o que foi digitado", async () => {
   open(server({}, refuse("PUT", 503)));
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   const save = screen.getByRole("button", { name: "Salvar alterações" });
   fill("Nome", "   ");
   fireEvent.click(save);
-  expect(screen.getByRole("alert").textContent).toContain("Informe o nome do usuário.");
+  expect(screen.getByRole("alert").textContent).toContain("Informe o nome da pessoa.");
   fireEvent.input(field("Nome"), { target: { value: "Nome revisado" } });
   expect(screen.queryByRole("alert")).toBeNull();
   fireEvent.click(save);
@@ -289,7 +289,7 @@ test.each([
 ])("o conflito de revisão %s mantém o formulário e oferece recarregar", async (_, refusal) => {
   const api = server({}, refuse("PUT", 409, refusal));
   open(api);
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   fill("Nome", "Maria atualizada");
   click("Salvar alterações");
   const alert = await screen.findByRole("alert");
@@ -308,7 +308,7 @@ test.each([
 test("quem tem o login em branco mantém login e senha ao mudar o nome", async () => {
   const api = server({ people: [{ ...maria, login: "" }] });
   open(api);
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   const login = screen.getByRole<HTMLInputElement>("textbox", { name: "Login", description: /manter o login atual/i });
   expect(login.checkValidity()).toBe(true);
   expect(field("Senha temporária").required).toBe(false);
@@ -323,10 +323,10 @@ test("quem tem o login em branco mantém login e senha ao mudar o nome", async (
 test("a senha temporária digitada vai como foi escrita e some ao reabrir", async () => {
   const api = server();
   open(api);
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   fill("Senha temporária", " Senha de teste ");
   click("Salvar alterações");
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   expect(sent(api, "PUT")[2]).toMatchObject({ temporaryPassword: " Senha de teste " });
   expect(field("Senha temporária").value).toBe("");
 });
@@ -334,7 +334,7 @@ test("a senha temporária digitada vai como foi escrita e some ao reabrir", asyn
 test("de outro administrador a tela só muda o nome: login, e-mail, senha e papel são dele", async () => {
   const api = server({ people: [joao] });
   open(api);
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   const own = (name: string, description: RegExp) =>
     screen.getByRole<HTMLInputElement>("textbox", { name, description }).readOnly;
   expect(own("Login", /Só o próprio administrador altera o login e a senha dele/)).toBe(true);
@@ -362,7 +362,7 @@ test("de outro administrador a tela só muda o nome: login, e-mail, senha e pape
 test("o administrador muda o próprio login, a senha e o papel", async () => {
   const api = server({ people: [joao] });
   open(api, joao.id);
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   fill("Login", "joao.silva");
   fill("Senha temporária", "Senha-de-teste-01");
   fill("Tipo de acesso", "custom");
@@ -378,9 +378,9 @@ test("o administrador muda o próprio login, a senha e o papel", async () => {
 const LAST = "A empresa precisa de ao menos um administrador.";
 
 test.each([
-  ["PUT", "Um administrador não tira o papel de outro administrador.", "Editar usuário", "Salvar alterações"],
-  ["PUT", LAST, "Editar usuário", "Salvar alterações"],
-  ["DELETE", LAST, "Excluir usuário", "Confirmar exclusão"],
+  ["PUT", "Um administrador não tira o papel de outro administrador.", "Editar pessoa", "Salvar alterações"],
+  ["PUT", LAST, "Editar pessoa", "Salvar alterações"],
+  ["DELETE", LAST, "Excluir pessoa", "Confirmar exclusão"],
 ])(
   "a recusa do papel de administrador aparece como o servidor a mandou (%s: %s)",
   async (verb, refusal, start, confirm) => {
@@ -395,7 +395,7 @@ test.each([
 test("o e-mail de recuperação se edita", async () => {
   const api = server();
   open(api);
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   expect([field("E-mail").type, field("E-mail").value]).toEqual(["email", "maria@exemplo.test"]);
   fill("E-mail", "  nova@exemplo.test ");
   click("Salvar alterações");
@@ -406,11 +406,11 @@ test("o e-mail de recuperação se edita", async () => {
 test("a exclusão diz o nome que fica nos registros e só grava depois de confirmar, com a revisão", async () => {
   const api = server();
   open(api);
-  await clickWhenReady("Excluir usuário");
+  await clickWhenReady("Excluir pessoa");
   expect(screen.getByText("Maria (Removido)")).toBeTruthy();
   click("Cancelar");
   expect(api.mock.calls.some(([, method]) => method === "DELETE")).toBe(false);
-  await clickWhenReady("Excluir usuário");
+  await clickWhenReady("Excluir pessoa");
   click("Confirmar exclusão");
   await screen.findByText("Exclusão confirmada.");
   expect(sent(api, "DELETE")).toEqual(["administration/people/p1?revision=1", "DELETE"]);
@@ -418,12 +418,12 @@ test("a exclusão diz o nome que fica nos registros e só grava depois de confir
 
 test("o campo recusado ao enviar mostra a mensagem da tela, sem a bolha do navegador, e o primeiro recebe o foco", async () => {
   open(server());
-  await clickWhenReady("Cadastrar usuário");
-  click("Salvar usuário");
+  await clickWhenReady("Cadastrar pessoa");
+  click("Salvar pessoa");
   expect(document.activeElement).toBe(field("Nome"));
   expect(screen.getAllByRole("alert")).toHaveLength(3);
   fireEvent.input(field("Nome"), { target: { value: "Bia" } });
-  click("Salvar usuário");
+  click("Salvar pessoa");
   expect(document.activeElement).toBe(field("Login"));
   // Barrar o evento é o que tira a bolha, que cobriria a mensagem.
   expect(fireEvent.invalid(field("Login"))).toBe(false);
@@ -431,8 +431,8 @@ test("o campo recusado ao enviar mostra a mensagem da tela, sem a bolha do naveg
 
 test("sem ninguém cadastrado, a tela diz isso e oferece cadastrar", async () => {
   open(server({ people: [] }));
-  expect(await screen.findByText("Nenhum usuário cadastrado.")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Cadastrar usuário" })).toBeTruthy();
+  expect(await screen.findByText("Nenhuma pessoa cadastrada.")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Cadastrar pessoa" })).toBeTruthy();
 });
 
 test("a busca vai ao servidor depois da pausa na digitação e diz quando ninguém foi encontrado", async () => {
@@ -487,7 +487,7 @@ test("a lista de pessoas pagina por Próximos e Anteriores", async () => {
 test("o perfil escolhido já marca o que concede, e a pessoa grava só a diferença para ele", async () => {
   const api = server();
   open(api);
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   expect(marked()).toEqual([]);
   fireEvent.change(screen.getByLabelText("Perfil"), { target: { value: "pr1" } });
   expect(screen.getByText("Vê os parceiros sem alterar.")).toBeTruthy();
@@ -508,7 +508,7 @@ test("o perfil escolhido já marca o que concede, e a pessoa grava só a diferen
 test("na pessoa, a caixa marca o que ela exige, a tela explica por quê, e desmarcar tira o que depende dela", async () => {
   const api = server();
   open(api);
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   expect(
     screen.getByText(
       "“Cadastrar e alterar” pede “Consultar” e “Documentos e contatos”: marcar uma caixa marca também o que ela pede, e desmarcar tira o que depende dela.",
@@ -526,20 +526,20 @@ test("na pessoa, a caixa marca o que ela exige, a tela explica por quê, e desma
 test("a regra que ficou sem o que exige é recusada com o texto do servidor", async () => {
   const refusal = "Marque Consultar e Documentos e contatos em Parceiros para Cadastrar e alterar";
   open(server({}, refuse("PUT", 400, refusal)));
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   click("Salvar alterações");
   expect((await screen.findByRole("alert")).textContent).toBe(refusal);
   expect(invalid()).toEqual([]);
 });
 
-test("administrar usuários não é permissão de perfil nem de pessoa", async () => {
+test("administrar pessoas não é permissão de perfil nem de pessoa", async () => {
   open(server());
-  await clickWhenReady("Editar usuário");
-  expect(screen.queryByLabelText("Permissões · Administrar usuários")).toBeNull();
+  await clickWhenReady("Editar pessoa");
+  expect(screen.queryByLabelText("Permissões · Administrar pessoas")).toBeNull();
   click("Cancelar");
   click("Gerenciar perfis");
   click("Criar perfil");
-  expect(screen.queryByLabelText("Permissões · Administrar usuários")).toBeNull();
+  expect(screen.queryByLabelText("Permissões · Administrar pessoas")).toBeNull();
 });
 
 test("cria um perfil com descrição e acessos", async () => {
@@ -721,6 +721,10 @@ test("o histórico mostra quem fez o quê, soma negativas, troca ids por nomes e
     "",
     "—",
   ]);
+  // O alvo é um dado como os outros da linha: só o fim da negativa repetida é letra menor.
+  expect([...table.querySelectorAll("td small")].map((small) => small.textContent?.trim())).toEqual([
+    "até 03/12/2026, 09:00:40",
+  ]);
   expect(rows[2][2]).toBe("Tentou entrar no Financeiro");
   expect(rows[3].slice(2, 6)).toEqual(["Trocou o perfil", "Bia", "Permitido", "sem perfil → Consulta"]);
   click("Mais antigos");
@@ -770,13 +774,13 @@ test("a pessoa recém-salva só volta a ser editável com os valores e a revisã
     else if (saved && path === "administration/people/p1") return reread.answer;
   });
   open(api);
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   fireEvent.click(box("Consultar"));
   click("Salvar alterações");
   await screen.findByText("Alterações confirmadas.");
-  expect(screen.queryByRole("button", { name: /^(Editar|Excluir) usuário$/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^(Editar|Excluir) pessoa$/ })).toBeNull();
   await act(async () => reread.release({ ...granted, name: "Maria Lima", rules: [], revision: 2 }));
-  click("Editar usuário");
+  click("Editar pessoa");
   expect([field("Nome").value, marked()]).toEqual(["Maria Lima", []]);
   click("Salvar alterações");
   await waitFor(() => expect(puts(api)).toHaveLength(2));
@@ -837,7 +841,7 @@ test("o cadastro que não pôde ser lido avisa e oferece nova tentativa, sem par
   expect(screen.queryByText("Consultando a pessoa…")).toBeNull();
   down = false;
   click("Tentar novamente");
-  expect(await screen.findByRole("button", { name: "Editar usuário" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Editar pessoa" })).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
@@ -851,7 +855,7 @@ test("a lista que não pôde ser lida oferece nova tentativa, e nenhuma pessoa p
   expect(screen.queryByText("Consultando a pessoa…")).toBeNull();
   down = false;
   click("Tentar novamente");
-  expect(await screen.findByRole("button", { name: "Editar usuário" })).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "Editar pessoa" })).toBeTruthy();
 });
 
 test("limpar a busca que não achou ninguém mantém o campo e o foco até a lista voltar", async () => {
@@ -871,9 +875,9 @@ test("limpar a busca que não achou ninguém mantém o campo e o foco até a lis
   await screen.findByText("Nenhuma pessoa encontrada.");
   fireEvent.change(search, { target: { value: "" } });
   const whole = () => api.mock.calls.filter(([path]) => path === "administration/people").length;
-  expect(screen.queryByText("Nenhum usuário cadastrado.")).toBeNull();
+  expect(screen.queryByText("Nenhuma pessoa cadastrada.")).toBeNull();
   await waitFor(() => expect(whole()).toBe(2));
-  expect(screen.queryByText("Nenhum usuário cadastrado.")).toBeNull();
+  expect(screen.queryByText("Nenhuma pessoa cadastrada.")).toBeNull();
   expect(document.activeElement).toBe(search);
   await act(async () => unfiltered.release({ items: [maria], next: null }));
   expect(screen.getByRole("button", { name: /Maria/, pressed: true })).toBeTruthy();
@@ -883,7 +887,7 @@ test("limpar a busca que não achou ninguém mantém o campo e o foco até a lis
 test("quem passa a administrador não leva as regras pessoais que a tela deixou de mostrar", async () => {
   const api = server({ people: [{ ...maria, rules: [{ key: "parties.open", decision: "allow" }] }] });
   open(api);
-  await clickWhenReady("Editar usuário");
+  await clickWhenReady("Editar pessoa");
   fill("Tipo de acesso", "admin");
   click("Salvar alterações");
   await screen.findByText("Alterações confirmadas.");

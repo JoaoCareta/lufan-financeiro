@@ -141,10 +141,13 @@ describe("rotas na URL", () => {
 
 describe("comando idempotente", () => {
   const parse = (raw: unknown) => (typeof raw === "string" ? raw : null);
+  /** Se recarregar ou fechar a página agora faria o navegador perguntar antes. */
+  const reloadAsks = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
   test("resposta perdida mantém a intenção; recusa a descarta; clique duplo envia uma vez", async () => {
     const { result } = renderHook(() => useIdempotentCommand("key", parse));
     let outcome = await act(() => result.current.submit("a", () => Promise.reject(Error("rede"))));
-    expect(outcome.status).toBe("unconfirmed");
+    expect(outcome).toMatchObject({ status: "unconfirmed", saved: true });
+    expect(reloadAsks()).toBe(false);
     expect(result.current.pending).toBe("a");
     expect(renderHook(() => useIdempotentCommand("key", parse)).result.current.pending).toBe("a");
     outcome = await act(() =>
@@ -179,6 +182,57 @@ describe("comando idempotente", () => {
       expect(outcome).toEqual({ status: "confirmed", result: "ok" });
       expect(result.current.pending).toBeNull();
       expect(() => forgetAllCommands()).not.toThrow();
+    },
+  );
+  test.each(brokenStorage)(
+    "com o armazenamento %s, o comando pendente volta com a tela, e recarregar pergunta antes até ele se resolver",
+    async (_, breakStorage) => {
+      breakStorage();
+      const lost = () => Promise.reject(Error("rede"));
+      const screen = renderHook(() => useIdempotentCommand("key", parse));
+      expect(await act(() => screen.result.current.submit("a", lost))).toMatchObject({ saved: false });
+      // A tela, a empresa ou a permissão mudou: o formulário saiu, e o comando não.
+      screen.unmount();
+      expect(reloadAsks()).toBe(true);
+      const { result } = renderHook(() => useIdempotentCommand("key", parse));
+      expect(result.current.pending).toBe("a");
+      await act(() => result.current.submit("a", () => Promise.resolve("ok")));
+      expect([result.current.pending, reloadAsks()]).toEqual([null, false]);
+      // Quem sai da conta não deixa comando para a próxima pessoa.
+      await act(() => result.current.submit("b", lost));
+      act(() => forgetAllCommands());
+      expect(reloadAsks()).toBe(false);
+      expect(renderHook(() => useIdempotentCommand("key", parse)).result.current.pending).toBeNull();
+    },
+  );
+
+  test("com espaço de novo, o reenvio guarda o comando no navegador, e recarregar já não pergunta", async () => {
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Sem espaço", "QuotaExceededError");
+    });
+    const lost = () => Promise.reject(Error("rede"));
+    const { result } = renderHook(() => useIdempotentCommand("key", parse));
+    expect(await act(() => result.current.submit("a", lost))).toMatchObject({ saved: false });
+    full.mockRestore();
+    expect(await act(() => result.current.submit("a", lost))).toMatchObject({ saved: true });
+    expect(reloadAsks()).toBe(false);
+  });
+  test.each([["normal", () => {}], ...brokenStorage] as typeof brokenStorage)(
+    "com o armazenamento %s, a resposta atrasada de um comando não apaga o mais novo",
+    async (_, prepare) => {
+      prepare();
+      let answer: (value: string) => void = () => {};
+      const old = renderHook(() => useIdempotentCommand("key", parse));
+      let late: Promise<unknown> = Promise.resolve();
+      act(() => void (late = old.result.current.submit("a", () => new Promise((done) => (answer = done)))));
+      const newer = renderHook(() => useIdempotentCommand("key", parse));
+      await act(() => newer.result.current.submit("b", () => Promise.reject(Error("rede"))));
+      await act(async () => {
+        answer("ok");
+        await late;
+      });
+      expect(renderHook(() => useIdempotentCommand("key", parse)).result.current.pending).toBe("b");
+      forgetAllCommands();
     },
   );
 
@@ -357,6 +411,11 @@ describe("estilo", () => {
     expect(files(".css").filter((file) => !/base\.css$/.test(file) && read(file).includes("aria-invalid"))).toEqual([]);
   });
 
+  test("a tela chama quem acessa de pessoa, e nunca de usuário", () => {
+    const sources = [...files(".tsx"), ...files(".ts")];
+    expect(sources.filter((file) => /usu[áa]ri[oa]/i.test(read(file)))).toEqual([]);
+  });
+
   test("toda tabela rola na própria caixa e a célula não parte palavra", () => {
     expect(flat("shared/src/ui/base.css")).toContain(
       "td, th { text-align: left; vertical-align: top; padding: 0.65rem 0.85rem; border-bottom: 1px solid var(--edge); overflow-wrap: normal; }",
@@ -365,6 +424,8 @@ describe("estilo", () => {
     expect(tables.length).toBeGreaterThan(0);
     expect(tables.filter((file) => !/className="table-scroll"[^>]*>\s*<table/.test(read(file)))).toEqual([]);
     expect(flat("shared/src/ui/base.css")).toContain(".table-scroll { overflow-x: auto;");
+    // A largura mínima é de cada tabela: a estreita não rola no celular à toa.
+    expect(flat("shared/src/ui/base.css")).toContain("table { width: 100%; border-collapse: collapse; }");
   });
 
   /** A razão de contraste da WCAG entre duas cores `#rrggbb`. */

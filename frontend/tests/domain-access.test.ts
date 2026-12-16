@@ -35,7 +35,7 @@ const parties: AccessModule = {
 const admin: AccessModule = {
   id: "admin",
   name: "Permissões",
-  actions: [{ key: "admin.open", label: "Administrar usuários", requires: [] }],
+  actions: [{ key: "admin.open", label: "Administrar pessoas", requires: [] }],
   fields: [],
 };
 const directory: Directory = {
