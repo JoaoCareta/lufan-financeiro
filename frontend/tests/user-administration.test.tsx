@@ -416,6 +416,19 @@ test("a exclusão diz o nome que fica nos registros e só grava depois de confir
   expect(sent(api, "DELETE")).toEqual(["administration/people/p1?revision=1", "DELETE"]);
 });
 
+test("o campo recusado ao enviar mostra a mensagem da tela, sem a bolha do navegador, e o primeiro recebe o foco", async () => {
+  open(server());
+  await clickWhenReady("Cadastrar usuário");
+  click("Salvar usuário");
+  expect(document.activeElement).toBe(field("Nome"));
+  expect(screen.getAllByRole("alert")).toHaveLength(3);
+  fireEvent.input(field("Nome"), { target: { value: "Bia" } });
+  click("Salvar usuário");
+  expect(document.activeElement).toBe(field("Login"));
+  // Barrar o evento é o que tira a bolha, que cobriria a mensagem.
+  expect(fireEvent.invalid(field("Login"))).toBe(false);
+});
+
 test("sem ninguém cadastrado, a tela diz isso e oferece cadastrar", async () => {
   open(server({ people: [] }));
   expect(await screen.findByText("Nenhum usuário cadastrado.")).toBeTruthy();
@@ -631,7 +644,7 @@ test.each([
 test("sem perfil nenhum, a tela diz isso", async () => {
   open(server({ profiles: [] }));
   await clickWhenReady("Gerenciar perfis");
-  expect(screen.getByText("Nenhum perfil cadastrado.")).toBeTruthy();
+  expect(screen.getByText(/^Nenhum perfil cadastrado\./)).toBeTruthy();
 });
 
 test.each([
@@ -715,7 +728,7 @@ test("o histórico mostra quem fez o quê, soma negativas, troca ids por nomes e
   expect(screen.queryByRole("button", { name: "Mais antigos" })).toBeNull();
   click("Mais recentes");
   expect(await screen.findByText("Tornou administrador")).toBeTruthy();
-  click("Voltar");
+  click("Voltar às pessoas");
   expect(await screen.findByText("Pessoas e acessos")).toBeTruthy();
 });
 
@@ -731,7 +744,7 @@ test("o histórico indisponível oferece nova tentativa", async () => {
   expect(await screen.findByText(/Histórico indisponível/)).toBeTruthy();
   fail = false;
   click("Tentar novamente");
-  expect(await screen.findByText("Nenhum registro.")).toBeTruthy();
+  expect(await screen.findByText(/^Nenhum registro ainda\./)).toBeTruthy();
 });
 
 const puts = (api: Server) => api.mock.calls.filter(([, method]) => method === "PUT");

@@ -1,4 +1,5 @@
 import React, { useId, useState } from "react";
+import { firstInvalid } from "@finance/shared/ui/forms";
 import type { Directory } from "../domain/administration";
 
 export type EditorProps<T> = {
@@ -51,7 +52,13 @@ export function PersonField({
           {...input}
           aria-invalid={invalid || refusal.fields.includes(input.name) || undefined}
           aria-describedby={description}
-          onInvalid={() => setInvalid(true)}
+          onInvalid={(e) => {
+            // Sem a bolha do navegador, que cobriria a mensagem da tela; o foco, que viria com ela, vai ao primeiro recusado.
+            e.preventDefault();
+            setInvalid(true);
+            const { form } = e.currentTarget;
+            if (form && firstInvalid(form) === e.currentTarget) e.currentTarget.focus();
+          }}
           onInput={(e) => {
             setInvalid(!e.currentTarget.validity.valid && invalid);
             refusal.edited(input.name);

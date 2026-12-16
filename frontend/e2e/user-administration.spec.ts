@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { createProfile, fillLogin, firstSignIn, openAdministration } from "./demo";
+import { companyPicker, createProfile, fillLogin, firstSignIn, openAdministration } from "./demo";
 
 test("um administrador cadastra outro, que entra, deixa o papel com a tela aberta e recebe senha nova", async ({
   page,
@@ -93,7 +93,7 @@ test("a pessoa com perfil entra só com o que ele concede e, excluída, perde o 
 }) => {
   test.slow(); // Dois logins no mesmo teste.
   await openAdministration(page);
-  const company = await page.getByLabel("Trocar empresa").inputValue();
+  const company = await companyPicker(page).inputValue();
   const name = "Perfil de teste " + randomUUID().slice(0, 8);
   // "Cadastrar e alterar" exige as outras duas: sem a tela marcar junto, o servidor recusaria o perfil.
   await createProfile(page, name, "Cadastrar e alterar");

@@ -15,7 +15,7 @@ import {
   type EntryValues,
   type Raw,
 } from "./entryValues";
-import { formText } from "./forms";
+import { firstInvalid, formText } from "./forms";
 import { StatusLine } from "./StatusLine";
 
 export type { EntryField, EntryValues } from "./entryValues";
@@ -36,13 +36,6 @@ function parser(fields: EntryField[]) {
 }
 
 const attr = (control: Element, name: string) => control.getAttribute(name) ?? undefined;
-
-/** O primeiro campo que o navegador barra; lê `validity`, porque `:invalid` e `checkValidity` disparam outro `invalid`. */
-const firstInvalid = (form: HTMLFormElement) =>
-  Array.from(form.elements).find(
-    (el): el is HTMLInputElement | HTMLSelectElement =>
-      (el instanceof HTMLInputElement || el instanceof HTMLSelectElement) && !el.validity.valid,
-  );
 
 function read(form: HTMLFormElement, fields: EntryField[]): Raw {
   const data = new FormData(form);

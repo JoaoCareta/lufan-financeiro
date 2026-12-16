@@ -42,7 +42,7 @@ export async function firstSignIn(page: Page, user: string, temporary: string, p
   return (await (await context).allHeaders()).authorization;
 }
 
-export const companyPicker = (page: Page) => page.getByLabel("Trocar empresa");
+export const companyPicker = (page: Page) => page.getByLabel("Empresa");
 
 /** Entra como administrador e abre a primeira empresa dele, que cai na tela de permissões. */
 export async function openAdministration(page: Page): Promise<string> {

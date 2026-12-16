@@ -175,7 +175,7 @@ test("com um cadastro alterado e não salvo, trocar de empresa pergunta antes", 
   localStorage.setItem("finance.company.a", "matriz");
   await openForm();
   type("Miguel");
-  const picker = () => screen.getByLabelText<HTMLSelectElement>("Trocar empresa");
+  const picker = () => screen.getByLabelText<HTMLSelectElement>("Empresa");
   const choose = () => act(async () => void fireEvent.change(picker(), { target: { value: "filial" } }));
   await choose();
   expect(screen.getByRole("dialog", { name: "Sair desta tela?" })).toBeTruthy();
@@ -194,7 +194,7 @@ test("a pergunta da troca de empresa não volta depois que a empresa fechou", as
   localStorage.setItem("finance.company.a", "matriz");
   await openForm();
   type("Miguel");
-  fireEvent.change(screen.getByLabelText("Trocar empresa"), { target: { value: "filial" } });
+  fireEvent.change(screen.getByLabelText("Empresa"), { target: { value: "filial" } });
   expect(screen.getByRole("dialog", { name: "Sair desta tela?" })).toBeTruthy();
   const focus = () => act(async () => window.dispatchEvent(new Event("focus")));
   companies.length = 0;

@@ -8,11 +8,12 @@
   --panel-inset: #102335;
   --field: #162f44;
   --edge: #304d62;
-  --control-edge: #59758a;
+  --control-edge: #648299;
   --text: #edf4fa;
   --muted: #b0c4d4;
   --link: #9fcaff;
   --accent: #ffc400;
+  --refusal: #ffb7af;
   --page-gutter: clamp(1rem, 3.4vw, 3.5rem);
   --section-gap: clamp(1.5rem, 2.5vw, 2.5rem);
   font:
@@ -67,6 +68,9 @@ p:has(> output) {
 }
 p:has(> output:empty) {
   display: none;
+}
+a {
+  color: var(--link);
 }
 :focus-visible {
   outline: 3px solid var(--accent);
@@ -172,6 +176,10 @@ p:has(> output:empty) {
 .app-nav button:hover,
 .app-nav button[aria-current] {
   color: var(--text);
+}
+/* O item do menu não é uma caixa: passar por cima só acende o texto. */
+.app-nav button:hover:enabled {
+  background: transparent;
 }
 .app-nav button[aria-current]::after {
   content: "";
@@ -326,18 +334,33 @@ select {
   flex-basis: 100%;
   margin: 0;
 }
+/*
+ * A tabela rola dentro da própria caixa, sem esticar a página nem espremer as colunas. No celular, a sombra na borda direita
+ * diz que há mais colunas e some no fim da rolagem.
+ */
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--edge);
+  border-radius: 0.65rem;
+  background:
+    linear-gradient(to left, var(--panel) 30%, transparent) right / 3rem 100% no-repeat local,
+    linear-gradient(to left, rgb(0 0 0 / 55%), transparent) right / 1.25rem 100% no-repeat scroll,
+    var(--panel);
+}
 table {
   width: 100%;
+  min-width: 64rem;
   border-collapse: collapse;
 }
-/*
- * A célula nunca parte palavra: a coluna fica com a largura da maior palavra, e a tabela larga rola dentro da própria
- * caixa (.ua-history), sem esticar a página.
- */
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+/* A célula nunca parte palavra: a coluna fica com a largura da maior palavra. */
 td,
 th {
   text-align: left;
-  padding: 0.65rem;
+  vertical-align: top;
+  padding: 0.65rem 0.85rem;
   border-bottom: 1px solid var(--edge);
   overflow-wrap: normal;
 }
@@ -348,8 +371,10 @@ th {
 
 @media (max-width: 42rem) {
   .app-identity {
-    align-items: stretch;
-    flex-direction: column;
+    flex-wrap: wrap;
+  }
+  .app-controls {
+    flex-grow: 1;
   }
 }
 @media (max-width: 26rem) {
@@ -377,12 +402,24 @@ th {
   }
 }
 
+/* O lugar do que não há para mostrar: a lista vazia diz o que aparece ali, e a leitura que falhou, como tentar de novo. */
+.empty,
+.read-error {
+  min-width: 0;
+  padding: clamp(0.85rem, 2vw, 1.4rem);
+  border: 1px solid var(--edge);
+  border-radius: 0.65rem;
+  background: var(--panel);
+}
+.read-error {
+  border-inline-start: 3px solid var(--refusal);
+}
 .read-error button {
   margin-top: 0.8rem;
 }
 /* O campo que a tela recusa (aria-invalid="true") tem a borda de erro em qualquer tela; o válido, nunca. */
 :is(input, select, textarea)[aria-invalid="true"] {
-  border-color: #ffb7af;
+  border-color: var(--refusal);
 }
 /* A recusa do formulário de lançamento (StatusLine `refusal`), numa linha só. */
 .field-refusal {
@@ -390,6 +427,6 @@ th {
   flex-basis: 100%;
   margin-block: 0.35rem;
   padding-inline-start: 0.6rem;
-  border-inline-start: 3px solid #ffb7af;
-  color: #ffc2b7;
+  border-inline-start: 3px solid var(--refusal);
+  color: var(--refusal);
 }

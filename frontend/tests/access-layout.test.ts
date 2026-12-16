@@ -8,7 +8,6 @@ test("o nome longo sem espaço quebra dentro do cartão e do formulário, sem es
   expect(css).toContain(".ua-card, .ua-form { min-width: 0; overflow-wrap: anywhere;");
 });
 
-test("o Histórico rola dentro da caixa e a lista Pessoas tem coluna larga: palavra curta nunca parte", () => {
-  expect(css).toContain(".ua-history { display: block; overflow-x: auto;");
+test("a lista Pessoas tem coluna larga: palavra curta nunca parte", () => {
   expect(css).toContain(".ua-person-list { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }");
 });

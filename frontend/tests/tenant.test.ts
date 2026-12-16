@@ -1,6 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { loadTenant } from "../packages/shared/src/api/http";
+import { brokenStorage } from "./support/brokenStorage";
 
 const tenant = {
   name: "Cliente Demonstração",
@@ -44,6 +45,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.doUnmock("keycloak-js");
+  vi.restoreAllMocks();
   document.body.innerHTML = "";
 });
 
@@ -87,15 +89,28 @@ test("sair esquece os comandos guardados e volta ao endereço da página", async
   expect(sessionStorage.getItem("finance.command.x")).toBeNull();
 });
 
+test.each(brokenStorage)(
+  "com o armazenamento do navegador %s, sair ainda encerra a sessão",
+  async (_, breakStorage) => {
+    breakStorage();
+    await openPage(vi.fn(async (path) => opened(path)) as unknown as typeof fetch);
+    (await screen.findByRole("button", { name: "Sair" })).click();
+    expect(identity.logout).toHaveBeenCalledTimes(1);
+  },
+);
+
 test("a sessão sem token pede para entrar de novo, sem mostrar empresa nenhuma", async () => {
   identity.token = undefined;
   await openPage(vi.fn(async (path) => opened(path)) as unknown as typeof fetch);
-  expect(await screen.findByRole("heading", { name: "Entre novamente." })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Sua sessão terminou" })).toBeTruthy();
 });
 
 test("o endereço sem cliente avisa e não abre login nenhum", async () => {
   await openPage(reply(404));
-  expect((await screen.findByRole("alert")).textContent).toBe("Empresa não encontrada.");
+  expect((await screen.findByRole("alert")).textContent).toContain("Confira o endereço digitado");
+  expect(screen.getByRole("heading", { level: 1, name: "Empresa não encontrada" })).toBeTruthy();
+  expect(screen.getByRole("banner").textContent).toBe("Lufan Financeiro");
+  expect(screen.queryByRole("link")).toBeNull();
   expect(identity.created).not.toHaveBeenCalled();
 });
 
@@ -109,14 +124,19 @@ test.each([
     },
   ],
 ])("quando %s, a página avisa que o login está indisponível", async (_, open) => {
+  window.history.replaceState(null, "", "/?page=access#state=x");
   await open();
-  expect((await screen.findByRole("alert")).textContent).toBe("Login indisponível. Recarregue para tentar novamente.");
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1, name: "Login indisponível" })).toBeTruthy();
+  expect(screen.getByRole("banner").textContent).toBe("Lufan Financeiro");
+  // Sem o fragmento, que é do retorno do login: com ele, o navegador só rolaria a página em vez de carregá-la de novo.
+  expect(screen.getByRole("link", { name: "Tentar novamente" }).getAttribute("href")).toBe("/?page=access");
 });
 
 /** O Keycloak apaga o token quando o login recusa a renovação; na falha de rede, o token continua lá. */
 test.each([
-  ["sem rede, a tela avisa que volta sozinha", "jwt", /^Sem conexão com o servidor/],
-  ["sessão encerrada, a tela pede para entrar de novo", undefined, /^Entre novamente/],
+  ["sem rede, a tela avisa que volta sozinha", "jwt", "Sem conexão com o servidor"],
+  ["sessão encerrada, a tela pede para entrar de novo", undefined, "Sua sessão terminou"],
 ])("a renovação falhou: %s", async (_, left, heading) => {
   identity.updateToken.mockImplementationOnce(() => {
     identity.token = left;

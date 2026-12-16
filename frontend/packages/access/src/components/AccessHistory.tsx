@@ -24,7 +24,7 @@ export function AccessHistory({ back, directory }: Readonly<{ back: () => void; 
         </div>
         <div className="ua-tools">
           <button type="button" onClick={back}>
-            Voltar
+            Voltar às pessoas
           </button>
         </div>
       </div>
@@ -49,38 +49,41 @@ export function AccessHistory({ back, directory }: Readonly<{ back: () => void; 
 
 function HistoryTable({ page, names }: Readonly<{ page: AuditPage; names: HistoryNames }>) {
   const zone = useTimeZone();
-  if (page.entries.length === 0) return <p>Nenhum registro.</p>;
+  if (page.entries.length === 0)
+    return <p className="empty">Nenhum registro ainda. As mudanças de acesso e as tentativas negadas aparecem aqui.</p>;
   return (
-    <table className="ua-history">
-      <thead>
-        <tr>
-          <th>Quando</th>
-          <th>Quem</th>
-          <th>O quê</th>
-          <th>Alvo</th>
-          <th>Resultado</th>
-          <th>Motivo</th>
-          <th>IP</th>
-        </tr>
-      </thead>
-      <tbody>
-        {page.entries.map((entry) => (
-          <tr key={entry.id} className={entry.result === "denied" ? "ua-denied" : undefined}>
-            <td>
-              {formatDateTime(entry.at, zone, true)}
-              {entry.lastAt && <small> até {formatDateTime(entry.lastAt, zone, true)}</small>}
-            </td>
-            <td>{entry.actorName ?? "Conta desconhecida"}</td>
-            <td>{historyLabel(entry.action, names.modules)}</td>
-            <td>
-              <small>{historyTarget(entry.target, names)}</small>
-            </td>
-            <td>{historyResult(entry.result, entry.occurrences)}</td>
-            <td>{historyReason(entry.reason, names)}</td>
-            <td>{entry.ip ?? "—"}</td>
+    <div className="table-scroll" role="region" aria-label="Histórico de acessos" tabIndex={0}>
+      <table>
+        <thead>
+          <tr>
+            <th>Quando</th>
+            <th>Quem</th>
+            <th>O quê</th>
+            <th>Alvo</th>
+            <th>Resultado</th>
+            <th>Motivo</th>
+            <th>IP</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {page.entries.map((entry) => (
+            <tr key={entry.id} className={entry.result === "denied" ? "ua-denied" : undefined}>
+              <td>
+                {formatDateTime(entry.at, zone, true)}
+                {entry.lastAt && <small> até {formatDateTime(entry.lastAt, zone, true)}</small>}
+              </td>
+              <td>{entry.actorName ?? "Conta desconhecida"}</td>
+              <td>{historyLabel(entry.action, names.modules)}</td>
+              <td>
+                <small>{historyTarget(entry.target, names)}</small>
+              </td>
+              <td>{historyResult(entry.result, entry.occurrences)}</td>
+              <td>{historyReason(entry.reason, names)}</td>
+              <td>{entry.ip ?? "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

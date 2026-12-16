@@ -80,7 +80,9 @@ export function ProfilesOverview({ directory, admin }: Readonly<ScreenProps>) {
             </div>
           </section>
         ))}
-        {!directory.profiles.length && <p>Nenhum perfil cadastrado.</p>}
+        {!directory.profiles.length && (
+          <p className="empty">Nenhum perfil cadastrado. Crie um para dar os mesmos acessos a várias pessoas.</p>
+        )}
       </div>
     </>
   );

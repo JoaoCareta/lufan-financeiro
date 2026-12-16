@@ -8,12 +8,23 @@ const CONTEXT_CHECK_MS = 10_000;
 
 export type Context = components["schemas"]["WorkContext"];
 
-/** O primeiro acesso sem rede (ou com o servidor fora do ar); a conferência seguinte tenta de novo sozinha. */
-const OFFLINE = "Sem conexão com o servidor. A tela volta sozinha quando a rede voltar.";
+/**
+ * Por que o contexto não veio. `offline` é falha de rede, ou do servidor fora do ar: passageira, não diz nada sobre o acesso
+ * da pessoa, e a conferência seguinte tenta de novo sozinha. Só o 401 e o 403 dizem.
+ */
+export type Fault = "offline" | "signedOut" | "denied";
 
-/** Falha de rede, ou do servidor fora do ar: passageira, não diz nada sobre o acesso da pessoa (só 401 e 403 dizem). */
-const transient = (error: unknown) =>
-  !(error instanceof ApiError) || (error.status !== Status.UNAUTHORIZED && error.status !== Status.FORBIDDEN);
+function faultOf(error: unknown): Fault {
+  const status = error instanceof ApiError ? error.status : undefined;
+  if (status === Status.UNAUTHORIZED) return "signedOut";
+  return status === Status.FORBIDDEN ? "denied" : "offline";
+}
+
+/** A única liberada, a que já está aberta ([current]) ou a lembrada no navegador; sem nenhuma, a pessoa escolhe. */
+function companyToOpen({ accountId, companies }: Context, current: string) {
+  if (companies.length === 1) return companies[0];
+  return companies.find(({ id }) => id === current) ?? rememberedCompany(accountId, companies);
+}
 
 /**
  * Contexto da pessoa: empresas, permissões e empresa escolhida. 401 e 403 fazem o contexto ser relido, e a
@@ -23,7 +34,7 @@ export function useAccountContext(token: () => Promise<string>) {
   const [context, setContext] = useState<Context | null>(null);
   const [selected, setSelected] = useState("");
   const [generation, setGeneration] = useState(0);
-  const [message, setMessage] = useState("");
+  const [fault, setFault] = useState<Fault | null>(null);
   const api = useMemo(
     () =>
       createHttpClient({
@@ -41,22 +52,20 @@ export function useAccountContext(token: () => Promise<string>) {
     async function refresh() {
       if (pending) return;
       pending = true;
-      // Uma resposta retida no caminho não trava as releituras seguintes: cada uma expira no intervalo da conferência.
+      // Uma resposta retida no caminho não trava as releituras seguintes: cada uma expira no intervalo da conferência, como falta
+      // de rede.
       const request = AbortSignal.any([signal, AbortSignal.timeout(CONTEXT_CHECK_MS)]);
       try {
         const next = await api<Context>("me/context", "GET", undefined, request);
-        const last =
-          next.companies.length === 1 ? next.companies[0] : rememberedCompany(next.accountId, next.companies);
-        if (!last) forgetCompany(next.accountId);
-        setSelected(last?.id ?? "");
+        setSelected((current) => companyToOpen(next, current)?.id ?? "");
         setContext(next);
-        setMessage("");
+        setFault(null);
       } catch (error) {
-        if (request.aborted) return;
+        if (signal.aborted) return;
         // Sem rede, a empresa já aberta continua na tela, com o que a pessoa escolheu ou digitou.
-        const passing = transient(error);
-        setContext((current) => (passing ? current : null));
-        setMessage(passing ? OFFLINE : (error as Error).message);
+        const reason = faultOf(error);
+        if (reason !== "offline") setContext(null);
+        setFault(reason);
       } finally {
         pending = false;
       }
@@ -77,7 +86,9 @@ export function useAccountContext(token: () => Promise<string>) {
   }, [api, generation]);
   const accountId = context?.accountId;
   useEffect(() => {
-    if (accountId && selected) keepInTab(accountId, selected);
+    if (!accountId) return;
+    if (selected) keepInTab(accountId, selected);
+    else forgetCompany(accountId);
   }, [accountId, selected]);
   const choose = useCallback(
     (id: string) => {
@@ -86,5 +97,5 @@ export function useAccountContext(token: () => Promise<string>) {
     },
     [accountId],
   );
-  return { api, context, selected, choose, message };
+  return { api, context, selected, choose, fault };
 }

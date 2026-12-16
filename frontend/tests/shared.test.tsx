@@ -21,6 +21,7 @@ import { usePagedRead } from "../packages/shared/src/reads/usePagedRead";
 import { useRead } from "../packages/shared/src/reads/useRead";
 import { useCompanySession, usePermission } from "../packages/shared/src/session/CompanySession";
 import { formText } from "../packages/shared/src/ui/forms";
+import { brokenStorage } from "./support/brokenStorage";
 import { renderWithCompany } from "./support/renderWithCompany";
 
 afterEach(() => vi.restoreAllMocks());
@@ -165,6 +166,22 @@ describe("comando idempotente", () => {
     forgetAllCommands();
     expect(Object.keys(sessionStorage)).toEqual(["outra"]);
   });
+  test.each(brokenStorage)(
+    "com o armazenamento %s, o comando vai uma vez, fica pendente na tela e o formulário não trava",
+    async (_, breakStorage) => {
+      breakStorage();
+      const { result } = renderHook(() => useIdempotentCommand("key", parse));
+      const lost = vi.fn(() => Promise.reject(Error("rede")));
+      expect((await act(() => result.current.submit("a", lost))).status).toBe("unconfirmed");
+      expect(lost).toHaveBeenCalledTimes(1);
+      expect([result.current.pending, result.current.busy]).toEqual(["a", false]);
+      const outcome = await act(() => result.current.submit("a", () => Promise.resolve("ok")));
+      expect(outcome).toEqual({ status: "confirmed", result: "ok" });
+      expect(result.current.pending).toBeNull();
+      expect(() => forgetAllCommands()).not.toThrow();
+    },
+  );
+
   test("a intenção fica codificada no armazenamento, e o que não se lê é ignorado", async () => {
     const { result } = renderHook(() => useIdempotentCommand("coded", parse));
     await act(() => result.current.submit('<a "b">', () => Promise.reject(Error("rede"))));
@@ -334,7 +351,7 @@ describe("estilo", () => {
 
   test("o campo recusado tem a borda de erro do base.css, sem regra repetida nos contextos", () => {
     expect(flat("shared/src/ui/base.css")).toContain(
-      ':is(input, select, textarea)[aria-invalid="true"] { border-color: #ffb7af; }',
+      ':is(input, select, textarea)[aria-invalid="true"] { border-color: var(--refusal); }',
     );
     expect(flat("shared/src/ui/base.css")).toContain(".field-refusal {");
     expect(files(".css").filter((file) => !/base\.css$/.test(file) && read(file).includes("aria-invalid"))).toEqual([]);
@@ -342,11 +359,46 @@ describe("estilo", () => {
 
   test("toda tabela rola na própria caixa e a célula não parte palavra", () => {
     expect(flat("shared/src/ui/base.css")).toContain(
-      "td, th { text-align: left; padding: 0.65rem; border-bottom: 1px solid var(--edge); overflow-wrap: normal; }",
+      "td, th { text-align: left; vertical-align: top; padding: 0.65rem 0.85rem; border-bottom: 1px solid var(--edge); overflow-wrap: normal; }",
     );
     const tables = files(".tsx").filter((file) => read(file).includes("<table"));
     expect(tables.length).toBeGreaterThan(0);
-    expect(tables.filter((file) => !read(file).includes('className="ua-history"'))).toEqual([]);
+    expect(tables.filter((file) => !/className="table-scroll"[^>]*>\s*<table/.test(read(file)))).toEqual([]);
+    expect(flat("shared/src/ui/base.css")).toContain(".table-scroll { overflow-x: auto;");
+  });
+
+  /** A razão de contraste da WCAG entre duas cores `#rrggbb`. */
+  function contrast(...colors: [string, string]) {
+    const [light, dark] = colors
+      .map((color) => {
+        const [r, g, b] = [1, 3, 5].map((at) => {
+          const channel = parseInt(color.slice(at, at + 2), 16) / 255;
+          return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      })
+      .sort((a, b) => b - a);
+    return (light + 0.05) / (dark + 0.05);
+  }
+
+  test("todo texto se lê sobre todo fundo, e a borda do campo se vê no cartão", () => {
+    const tokens = Object.fromEntries(
+      [...read("shared/src/ui/base.css").matchAll(/--([a-z-]+): (#[0-9a-f]{6});/g)].map(([, name, color]) => [
+        name,
+        color,
+      ]),
+    );
+    const low = (names: string[], grounds: string[], least: number) =>
+      names.flatMap((name) =>
+        grounds.filter((ground) => contrast(tokens[name], tokens[ground]) < least).map((ground) => `${name}/${ground}`),
+      );
+    const grounds = ["canvas", "bar", "panel", "panel-inset", "field"];
+    expect(low(["text", "muted", "link", "accent", "refusal"], grounds, 4.5)).toEqual([]);
+    expect(low(["control-edge"], ["canvas", "bar", "panel", "panel-inset"], 3)).toEqual([]);
+    // O campo só para leitura usa as cores testadas aqui; o Chrome apagaria o seletor desabilitado em 30%.
+    expect(flat("access/src/administration.css")).toContain(
+      ".ua-form :is(input[readonly], select:disabled) { color: var(--muted); background: var(--panel-inset); opacity: 1; }",
+    );
   });
 
   test("todo seletor de classe tem quem o use", () => {

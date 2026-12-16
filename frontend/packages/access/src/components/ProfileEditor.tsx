@@ -95,7 +95,7 @@ export function ProfileEditor({
             <input name="description" maxLength={255} defaultValue={profile?.description} />
           </label>
         </div>
-        <section className="ua-block">
+        <section>
           <h3>Acessos do perfil</h3>
           {users > 0 && (
             <p className="ua-hint">
