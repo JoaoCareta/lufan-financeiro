@@ -16,5 +16,11 @@ fun <T : Any> JdbcOperations.one(sql: String, mapper: RowMapper<T>, vararg args:
 /** Ids por consulta num `in (...)` com parâmetros; não tem relação com o tamanho da página. */
 const val IN_CHUNK = 500
 
+/**
+ * Comparação de texto sem diferenciar caixa nem acento, para buscar e para ordenar nomes. As colunas são binárias: sem isto,
+ * "Ângela" viria depois de "Zuleide". A paginação por chave usa a mesma na ordem e na comparação com o cursor.
+ */
+const val ALPHABETICAL = "collate utf8mb4_unicode_ci"
+
 /** Os `?` de um `in (...)`, um por valor. */
 fun placeholders(values: Collection<*>): String = values.joinToString(",") { "?" }

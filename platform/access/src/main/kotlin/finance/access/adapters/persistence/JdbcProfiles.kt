@@ -3,6 +3,7 @@ package finance.access.adapters.persistence
 import finance.access.application.ProfileRepository
 import finance.access.domain.AdminProfile
 import finance.access.domain.ProfileInput
+import finance.shared.adapters.persistence.ALPHABETICAL
 import finance.shared.adapters.persistence.one
 import finance.shared.kernel.CompanyId
 import org.springframework.jdbc.core.JdbcTemplate
@@ -72,7 +73,7 @@ private fun JdbcTemplate.profiles(condition: String, vararg keys: Any): List<Adm
     return query(
         """select f.id,f.name,f.description,f.revision,
             (select count(*) from user_policy p where p.company_id=f.company_id and p.profile_id=f.id)
-            from access_profile f where $condition order by f.name,f.id""",
+            from access_profile f where $condition order by f.name $ALPHABETICAL,f.id""",
         { row, _ ->
             val id = row.getObject(1, UUID::class.java)
             AdminProfile(id, row.getString(2), row.getString(3), rights[id].orEmpty().toSet(), row.getInt(4), row.getInt(5))

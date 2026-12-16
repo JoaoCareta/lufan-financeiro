@@ -19,11 +19,11 @@ class FilteredQuery(select: String, vararg first: Any) {
     }
 
     /**
-     * ` and [column]` contém o [text], quando há texto, sem diferenciar caixa nem acento ("sao jorge" acha "São Jorge"). As
-     * colunas são binárias: sem o `collate`, a comparação seria exata. O `%`, o `_` e o `\` digitados são texto.
+     * ` and [column]` contém o [text], quando há texto, pela comparação [ALPHABETICAL] ("sao jorge" acha "São Jorge"). O `%`, o
+     * `_` e o `\` digitados são texto.
      */
     fun containing(column: String, text: String?): FilteredQuery = and(
-        "$column collate utf8mb4_unicode_ci like ?",
+        "$column $ALPHABETICAL like ?",
         text?.let { "%" + it.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%" },
     )
 

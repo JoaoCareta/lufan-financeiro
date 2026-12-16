@@ -5,6 +5,7 @@ import finance.access.domain.IdentityChange
 import finance.access.domain.PersonEntry
 import finance.access.domain.PersonInput
 import finance.access.domain.PersonRecord
+import finance.shared.adapters.persistence.ALPHABETICAL
 import finance.shared.adapters.persistence.FilteredQuery
 import finance.shared.adapters.persistence.IN_CHUNK
 import finance.shared.adapters.persistence.one
@@ -31,8 +32,8 @@ class JdbcAccounts(private val db: JdbcTemplate) : AccountRepository {
             company.value,
         )
             .containing("concat_ws(' ',a.name,a.directory_login)", search)
-            .andAll("(a.name,a.id)>(?,?)", after)
-            .page("a.name,a.id", Page.SIZE + 1)
+            .andAll("(a.name $ALPHABETICAL,a.id)>(?,?)", after)
+            .page("a.name $ALPHABETICAL,a.id", Page.SIZE + 1)
         val rows = db.query(
             sql,
             { row, _ ->

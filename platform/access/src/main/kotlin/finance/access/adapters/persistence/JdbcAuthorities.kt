@@ -6,6 +6,7 @@ import finance.access.domain.CompanyEntry
 import finance.access.domain.Decision
 import finance.access.domain.PersonRule
 import finance.access.domain.SignedAccount
+import finance.shared.adapters.persistence.ALPHABETICAL
 import finance.shared.adapters.persistence.placeholders
 import finance.shared.kernel.Actor
 import finance.shared.kernel.CompanyId
@@ -31,7 +32,7 @@ class JdbcAuthorities(private val db: JdbcTemplate) : AuthorityRepository {
     override fun companies(account: UUID): List<CompanyEntry> = db.query(
         """select c.id,c.name,g.name,c.time_zone from user_policy p
             join company c on c.id=p.company_id join business_group g on g.id=c.group_id
-            where p.account_id=? order by c.name,c.id""",
+            where p.account_id=? order by c.name $ALPHABETICAL,c.id""",
         { row, _ -> CompanyEntry(CompanyId(row.getString(1)), row.getString(2), row.getString(3), row.getString(4)) },
         account,
     )
@@ -40,7 +41,8 @@ class JdbcAuthorities(private val db: JdbcTemplate) : AuthorityRepository {
     override fun authorities(account: UUID, companies: Collection<CompanyId>): Map<CompanyId, Authority> {
         if (companies.isEmpty()) return emptyMap()
         val rules = db.byCompany(
-            "select company_id,permission_key,decision from person_rule where account_id=? and company_id in (:companies) order by permission_key",
+            """select company_id,permission_key,decision from person_rule
+                where account_id=? and company_id in (:companies) order by permission_key""",
             account,
             companies,
         ) { PersonRule(it.getString(2), stored<Decision>(it.getString(3))) }
