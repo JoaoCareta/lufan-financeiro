@@ -1,25 +1,34 @@
 package finance
 
+import com.tngtech.archunit.core.importer.ClassFileImporter
+import com.tngtech.archunit.core.importer.ImportOption
 import finance.access.api.AuditedOperation
+import finance.access.api.Authorizer
 import finance.access.api.CompanyDirectory
 import finance.access.api.CompanyLock
 import finance.access.api.OperationAudit
+import finance.access.api.Permission
 import finance.shared.adapters.persistence.one
 import finance.shared.kernel.CompanyId
+import finance.shared.kernel.DomainError
+import finance.shared.kernel.GroupId
 import finance.shared.web.TrustedIssuers
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.ApplicationContext
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.IllegalTransactionStateException
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.time.ZoneId
 import java.util.UUID
+import kotlin.reflect.full.primaryConstructor
 
 /**
  * Contrato das portas que um contexto usa do outro, exercido contra o provedor real: o consumidor conta com estas respostas e
@@ -28,6 +37,7 @@ import java.util.UUID
 @SpringBootTest
 @Transactional
 class PortContractTest @Autowired constructor(
+    private val authorizer: Authorizer,
     private val audit: OperationAudit,
     private val locks: CompanyLock,
     private val companies: CompanyDirectory,
@@ -35,6 +45,31 @@ class PortContractTest @Autowired constructor(
     private val db: JdbcTemplate,
 ) {
     private val company = CompanyId("contrato-${UUID.randomUUID()}")
+
+    /** Toda interface dos pacotes `api` com um bean que a atende entra no construtor deste teste, para ser exercida aqui. */
+    @Test fun everyPublishedPortIsExercisedHere(@Autowired context: ApplicationContext) {
+        val published = ClassFileImporter().withImportOption(ImportOption.DoNotIncludeTests()).importPackages("finance")
+            .filter { it.packageName.endsWith(".api") && it.isInterface && !it.isAnnotation }.map { it.reflect() }
+            .filter { context.getBeanNamesForType(it).isNotEmpty() }.map { it.name }
+        assertTrue(published.isNotEmpty())
+        val exercised = checkNotNull(PortContractTest::class.primaryConstructor).parameters.map { it.type.toString() }
+        assertEquals(emptyList<String>(), published - exercised.toSet(), "porta sem contrato conferido")
+    }
+
+    /** Quem não tem a ação é negado pela [Authorizer.scope] e recebe um escopo sem concessão da [Authorizer.availableScope]. */
+    @Test fun theAuthorizerAnswersWithTheGrantOrRefuses() {
+        db.createCompany(company.value)
+        val granted = db.createAccount(name = "Ana").also { db.join(company.value, it, Permission.PARTIES_OPEN) }
+        val access = authorizer.require(Demo.actor(granted), Permission.PARTIES_OPEN, company)
+        assertEquals(listOf(company, GroupId(Demo.GROUP), "Ana"), listOf(access.company, access.group, access.actorName))
+        assertTrue(authorizer.scope(Demo.actor(granted), Permission.PARTIES_OPEN, company).granted)
+        val member = Demo.actor(db.createAccount().also { db.join(company.value, it) })
+        assertFalse(authorizer.availableScope(member, Permission.PARTIES_OPEN, company).granted)
+        assertThrows<DomainError.Forbidden> { authorizer.require(member, Permission.PARTIES_OPEN, company) }
+        assertThrows<DomainError.Forbidden> { authorizer.scope(member, Permission.PARTIES_OPEN, company) }
+        val outsider = Demo.actor(db.createAccount())
+        assertThrows<DomainError.Forbidden> { authorizer.availableScope(outsider, Permission.PARTIES_OPEN, company) }
+    }
 
     private fun record() = audit.record(Demo.actor(Demo.reader), AuditedOperation.PARTY_DEACTIVATE, company, UUID.randomUUID(), "Ensaio")
 
@@ -53,6 +88,15 @@ class PortContractTest @Autowired constructor(
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun recordingAnOperationOutsideATransactionIsRefused() {
         assertThrows<IllegalTransactionStateException> { record() }
+    }
+
+    /** Até o fim do comando, nenhum outro trava a empresa. */
+    @Test fun theLockedCompanyWaitsForTheCommand() {
+        val elsewhere = schemaOwner()
+        fun free() = elsewhere.queryForList("select id from company where id=? for update skip locked", String::class.java, Demo.COMPANY)
+        assertEquals(listOf(Demo.COMPANY), free())
+        locks.lock(CompanyId(Demo.COMPANY))
+        assertEquals(emptyList<String>(), free())
     }
 
     /** Fora da transação do comando, a trava seria solta antes de ele gravar. */

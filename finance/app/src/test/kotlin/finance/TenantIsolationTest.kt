@@ -1,9 +1,14 @@
 package finance
 
+import finance.portrait.Route
+import finance.portrait.RouteSamples
+import finance.portrait.routes
 import finance.shared.adapters.persistence.one
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.http.HttpMethod
@@ -14,6 +19,7 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.request
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
 import java.util.Base64
 import java.util.UUID
 
@@ -21,7 +27,11 @@ import java.util.UUID
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-class TenantIsolationTest @Autowired constructor(private val mvc: MockMvc, private val db: JdbcTemplate) {
+class TenantIsolationTest @Autowired constructor(
+    private val mvc: MockMvc,
+    private val db: JdbcTemplate,
+    @param:Qualifier("requestMappingHandlerMapping") private val mapping: RequestMappingHandlerMapping,
+) {
     private fun status(method: HttpMethod, path: String, by: UUID): Int = mvc.request(method, path) {
         with(Demo.token(by))
         if (method in listOf(HttpMethod.POST, HttpMethod.PUT)) {
@@ -31,32 +41,25 @@ class TenantIsolationTest @Autowired constructor(private val mvc: MockMvc, priva
         }
     }.andReturn().response.status
 
-    /** Cada rota da administração de [company], com a conta [person] nas que pedem um id. */
-    private fun administration(company: String, person: UUID): List<Pair<HttpMethod, String>> {
-        val path = "/api/companies/$company/administration"
-        return listOf("", "/history", "/people", "/people/$person").map { HttpMethod.GET to path + it } +
-            listOf("people", "profiles").flatMap {
-                listOf(
-                    HttpMethod.POST to "$path/$it",
-                    HttpMethod.PUT to "$path/$it/$person",
-                    HttpMethod.DELETE to "$path/$it/$person?revision=1",
-                )
-            }
-    }
+    /** Todas as rotas de empresa da aplicação, para a rota nova entrar sozinha na conferência. */
+    private fun companyRoutes() = mapping.routes().filter { "{company}" in it.path }.also { assertTrue(it.isNotEmpty()) }
+
+    private fun status(route: Route, company: String, by: UUID) =
+        status(HttpMethod.valueOf(route.method), RouteSamples.fill(route.path, company) + "?revision=1", by)
 
     @Test fun anAdministratorOfOneClientReachesNothingOfTheOther() {
-        for ((company, owner, stranger) in listOf(
-            Triple(Demo.OTHER_COMPANY, Demo.otherAdministrator, Demo.administrator),
-            Triple(Demo.COMPANY, Demo.administrator, Demo.otherAdministrator),
+        for ((company, stranger) in mapOf(
+            Demo.OTHER_COMPANY to Demo.administrator,
+            Demo.COMPANY to Demo.otherAdministrator,
         )) {
-            for ((method, path) in administration(company, owner)) assertEquals(403, status(method, path, stranger), "$method $path")
+            for (route in companyRoutes()) assertEquals(403, status(route, company, stranger), "${route.key} em $company")
         }
     }
 
+    /** As amostras são registros do primeiro grupo: pela empresa do outro, nem a administradora dela os acha. */
     @Test fun idsOfTheOtherClientAreNotFoundThroughTheOwnCompany() {
-        val person = "/api/companies/${Demo.COMPANY}/administration/people/${Demo.otherAdministrator}"
-        for ((method, path) in listOf(HttpMethod.GET to person, HttpMethod.PUT to person, HttpMethod.DELETE to "$person?revision=1")) {
-            assertEquals(404, status(method, path, Demo.administrator), "$method $path")
+        for (route in companyRoutes().filter { RouteSamples.pointsToARecord(it.path) }) {
+            assertEquals(404, status(route, Demo.OTHER_COMPANY, Demo.otherAdministrator), route.key)
         }
     }
 

@@ -171,6 +171,24 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         get("$path/people/${UUID.randomUUID()}").answers(404, "Pessoa não encontrada.")
     }
 
+    /** A ordem ignora acento e caixa, como numa lista de nomes, e continua de uma página para a outra sem pular nem repetir ninguém. */
+    @Test fun peopleAreAlphabeticalAcrossPagesWhateverTheAccent() {
+        // Três a três, os nomes só diferem no acento ou na caixa: as duas viradas de página caem no meio de um trio, e o id desempata.
+        val spellings = listOf("Érica", "erica", "ERICA", "èrica")
+        val people = (0..<204).associate { index ->
+            val id = db.createAccount(company, "Zz ${spellings[index % spellings.size]} %03d".format(index / 3)).also {
+                db.join(company, it)
+            }
+            id.toString() to index / 3
+        }
+        val pages = generateSequence(get("$path/people?q=zz").body()) { page ->
+            page["next"].takeUnless { it.isNull }?.let { get("$path/people?q=zz&after=${it.stringValue()}").body() }
+        }.map { page -> page["items"].values().map { it["id"].stringValue() } }.toList()
+        assertEquals(listOf(100, 100, 4), pages.map { it.size })
+        assertEquals(people.keys, pages.flatten().toSet())
+        assertEquals(people.values.toList(), pages.flatten().map(people::getValue))
+    }
+
     /** O token continua válido depois da promoção, da renúncia e da remoção: o que vale é o cadastro lido a cada pedido. */
     @Test fun promotionRenunciationAndRemovalTakeEffectOnTheNextRequest() {
         val maria = createPerson("maria", "rules" to listOf(rule(Permission.PARTIES_OPEN)))
@@ -230,7 +248,7 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         assertEquals(listOf("parties.open", "parties.data.contacts"), actions(maria))
 
         // A revisão vai no endereço, e sem ela nada é excluído.
-        delete("$path/profiles/$profile").answers(400)
+        delete("$path/profiles/$profile").answers(400, "Dados inválidos.")
         delete("$path/profiles/$profile?revision=2").answers(204)
         assertEquals(emptyList<String>(), actions(maria))
         get("$path/history").andExpect { jsonPath("$.names['$profile']") { value("Consulta") } }
@@ -378,6 +396,10 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         drop().answers(409, alone)
         delete("$path/people/$admin?revision=1").answers(409, alone)
         get(path).answers(200)
+        // A conta removida não administra nada, mesmo que a linha dela na empresa tenha ficado.
+        val removed = createPerson("removida", "administrator" to true)
+        db.update("update account set removed_at=utc_timestamp(6),directory_login=null where id=?", removed)
+        drop().answers(409, alone)
         createPerson("outra", "administrator" to true)
         drop().answers(200)
         get(path).answers(403)
