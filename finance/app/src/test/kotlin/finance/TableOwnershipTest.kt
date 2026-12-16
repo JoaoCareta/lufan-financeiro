@@ -59,8 +59,7 @@ class TableOwnershipTest {
                 .findAll(it.readText()).map { match -> match.groupValues[1].lowercase() }
         }.toSet()
 
-        fun everyTableHasExactlyOneOwner(files: List<File>): List<String> {
-            val owned = owners.values.flatten()
+        fun everyTableHasExactlyOneOwner(files: List<File>, owned: List<String> = owners.values.flatten()): List<String> {
             val tables = schema(files)
             return owned.groupingBy { it }.eachCount().filterValues { it > 1 }.keys.map { "$it tem mais de um dono" } +
                 (tables - owned.toSet()).map { "$it sem dono" } + (owned.toSet() - tables).map { "$it tem dono e não existe" }
@@ -124,11 +123,11 @@ class TableOwnershipTest {
         )
 
         /** Toda tabela diz se cresce com o uso ou se é cadastro; tabela nova sem marcação reprova. */
-        fun everyTableDeclaresItsGrowth(files: List<File>): List<String> {
+        fun everyTableDeclaresItsGrowth(files: List<File>, growing: Set<String> = grows, registers: Set<String> = bounded): List<String> {
             val tables = schema(files)
-            return (tables - grows - bounded).map { "$it sem GROWS nem BOUNDED" } +
-                (grows intersect bounded).map { "$it em GROWS e BOUNDED" } +
-                (grows + bounded - tables).map { "$it marcada e não existe" }
+            return (tables - growing - registers).map { "$it sem GROWS nem BOUNDED" } +
+                (growing intersect registers).map { "$it em GROWS e BOUNDED" } +
+                (growing + registers - tables).map { "$it marcada e não existe" }
         }
     }
 }

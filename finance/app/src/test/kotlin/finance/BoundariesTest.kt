@@ -1,10 +1,13 @@
 package finance
 
+import com.tngtech.archunit.base.DescribedPredicate.describe
 import com.tngtech.archunit.core.domain.Dependency
 import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.domain.JavaClasses
 import com.tngtech.archunit.core.domain.JavaCodeUnit
 import com.tngtech.archunit.core.domain.JavaMethod
+import com.tngtech.archunit.core.domain.JavaModifier
+import com.tngtech.archunit.core.domain.properties.HasAnnotations
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.lang.ArchCondition
@@ -22,6 +25,7 @@ import finance.access.api.RequiresAction
 import finance.access.api.ScopedProjection
 import finance.access.application.AdministrationGate
 import finance.access.application.AuthorizationService
+import finance.access.application.DenialAudit
 import finance.access.domain.PermissionCatalog
 import finance.harness.KotlinText
 import finance.harness.LoopCalls
@@ -36,6 +40,7 @@ import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.core.annotation.AnnotatedElementUtils
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -165,24 +170,25 @@ class BoundariesTest {
 
     @Test fun balancesAreCountedInTheDomain() = assertEquals(emptyList<String>(), balancesAreCountedInTheDomain(RepoFiles.kotlinMain()))
 
-    companion object {
-        /** Os contextos conhecidos: um contexto novo entra aqui, ou as fronteiras dele ficam sem conferência. */
-        val contexts = setOf("access")
+    @Test fun everyRuleHasASelfTest() = assertEquals(emptyList<String>(), everyRuleHasASelfTest(RepoFiles.kotlinTest()))
 
-        private fun JavaClass.context(known: Set<String>) = packageName.split('.').getOrNull(1)?.takeIf { it in known }
+    companion object {
+        /** Todo pacote abaixo de `finance`, menos o `shared`, é um contexto: um novo é conferido sem entrar em lista nenhuma. */
+        private val contextPackage = Regex("""finance\.(?!shared\b)(\w+).*""")
+
+        private fun JavaClass.context() = contextPackage.matchEntire(packageName)?.groupValues?.get(1)
 
         private fun JavaClass.layer() = packageName.split('.').getOrNull(2)
 
         private fun ArchRule.violations(classes: JavaClasses): List<String> = evaluate(classes).failureReport.details
 
-        /** [known] existe para o teste da própria regra somar o contexto de exemplo. */
-        fun contextsSeeEachOtherOnlyThroughTheirApi(classes: JavaClasses, known: Set<String> = contexts): List<String> =
+        fun contextsSeeEachOtherOnlyThroughTheirApi(classes: JavaClasses): List<String> =
             classes().should(object : ArchCondition<JavaClass>("depender de outro contexto somente pela api") {
                 override fun check(item: JavaClass, events: ConditionEvents) {
-                    val origin = item.context(known) ?: return
+                    val origin = item.context() ?: return
                     item.directDependenciesFromSelf.forEach { dependency: Dependency ->
                         val target = dependency.targetClass
-                        val other = target.context(known)
+                        val other = target.context()
                         if (other != null && other != origin && target.layer() != "api") {
                             events.add(SimpleConditionEvent.violated(dependency, dependency.description))
                         }
@@ -193,7 +199,10 @@ class BoundariesTest {
         fun contextsHaveNoCycles(classes: JavaClasses): List<String> =
             slices().matching("finance.(*)..").should().beFreeOfCycles().violations(classes)
 
+        /** Toda classe de um contexto mora numa das quatro camadas: fora delas, as regras de cada camada não a veriam. */
         fun layersPointInward(classes: JavaClasses): List<String> = listOf(
+            classes().that(describe("são de um contexto") { it: JavaClass -> it.context() != null }).should()
+                .resideInAnyPackage("finance.*.api..", "finance.*.domain..", "finance.*.application..", "finance.*.adapters.."),
             noClasses().that().resideInAPackage("finance.*.domain..").should().dependOnClassesThat()
                 .resideInAnyPackage(
                     "org.springframework..",
@@ -221,10 +230,8 @@ class BoundariesTest {
          * uma segunda. `NESTED` fica na mesma conexão, mas desfaz só um pedaço, e um comando grava tudo ou nada. O que precisa
          * sobreviver ao comando desfeito é gravado depois que ele termina, como a negativa em `DeniedRoutes`.
          */
-        fun aRequestHoldsOneConnection(files: List<File>): List<String> = files.flatMap { file ->
-            KotlinText.code(file.readText()).lines().filter(secondConnection::containsMatchIn)
-                .map { "${file.name}: ${it.trim()}: um pedido nunca segura uma conexão enquanto pede outra" }
-        }
+        fun aRequestHoldsOneConnection(files: List<File>): List<String> =
+            codeCases(files, secondConnection).map { "$it: um pedido nunca segura uma conexão enquanto pede outra" }
 
         private val secondConnection = Regex("""\b(?:PROPAGATION_)?(?:REQUIRES_NEW|NESTED|NOT_SUPPORTED)\b""")
 
@@ -253,20 +260,26 @@ class BoundariesTest {
 
         /**
          * Todo comando da administração termina em `AdministrationGate.done`, que audita a ação e publica o fato juntos:
-         * esquecer o fato num comando novo exigiria esquecer também a auditoria, e este teste falha antes.
+         * esquecer o fato num comando novo exigiria esquecer também a auditoria, e este teste falha antes. Comando é a
+         * transação de `access.application` que grava, em qualquer classe. A negativa ([DenialAudit]) é a exceção: é só
+         * histórico, sem fato.
          */
         fun administrationCommandsCloseThroughTheGate(classes: JavaClasses): List<String> {
-            val services = classes.filter {
-                it.packageName == "finance.access.application" &&
-                    it.simpleName.endsWith("AdministrationService")
-            }
-            val commands = services.flatMap { service ->
-                service.methods.filter { method ->
-                    method.isAnnotatedWith(Transactional::class.java) && !method.getAnnotationOfType(Transactional::class.java).readOnly
-                }
-            }
-            val few = if (commands.size < services.size) listOf("${services.size} serviços e só ${commands.size} comandos") else emptyList()
-            return few + commands.filterNot { reachesDone(it) }.map { it.fullName }
+            val commands = classes.filter { it.packageName.startsWith("finance.access.application") }
+                .filterNot { it.isEquivalentTo(DenialAudit::class.java) }.flatMap { it.methods }.filter(::isCommand)
+            if (commands.isEmpty()) return listOf("Nenhum comando em finance.access.application")
+            return commands.filterNot { reachesDone(it) }.map { it.fullName }
+        }
+
+        /**
+         * A transação que grava, anotada no método ou na classe (que vale para os métodos públicos). A de `MANDATORY` fica de
+         * fora: só entra na transação de um comando que já começou.
+         */
+        private fun isCommand(method: JavaMethod): Boolean {
+            val byClass = JavaModifier.PUBLIC in method.modifiers && JavaModifier.SYNTHETIC !in method.modifiers
+            val transaction = listOfNotNull<HasAnnotations<*>>(method, method.owner.takeIf { byClass })
+                .firstNotNullOfOrNull { it.tryGetAnnotationOfType(Transactional::class.java).orElse(null) }
+            return transaction != null && !transaction.readOnly && transaction.propagation != Propagation.MANDATORY
         }
 
         private fun reachesDone(method: JavaMethod, seen: MutableSet<JavaMethod> = mutableSetOf()): Boolean = seen.add(method) &&
@@ -309,17 +322,19 @@ class BoundariesTest {
 
         /**
          * Rota de empresa sem `@ScopedProjection` fica num controller que declara o módulo com `@CompanyRoutes`: é por ele que o
-         * `CompanyProjectionGuard` exige o módulo inteiro. O módulo existe no catálogo de permissões.
+         * `CompanyProjectionGuard` exige o módulo inteiro. O módulo existe no catálogo de permissões ([catalog]).
          */
-        fun companyRoutesDeclareTheirModule(classes: JavaClasses): List<String> {
+        fun companyRoutesDeclareTheirModule(
+            classes: JavaClasses,
+            catalog: List<String> = PermissionCatalog.modules.map { it.id },
+        ): List<String> {
             val unmarked = classes.filter {
                 it.isAnnotatedWith(RestController::class.java) && !it.isAnnotatedWith(CompanyRoutes::class.java)
             }
                 .flatMap { it.methods }
                 .filter { method -> !method.isAnnotatedWith(ScopedProjection::class.java) && path(method).startsWith("/api/companies/") }
                 .map { it.fullName }
-            val modules = PermissionCatalog.modules.map { it.id }.toSet()
-            return unmarked + CompanyModule.entries.filter { it != CompanyModule.ADMINISTRATION && it.key !in modules }.map { "módulo $it" }
+            return unmarked + CompanyModule.entries.filter { it != CompanyModule.ADMINISTRATION && it.key !in catalog }.map { "módulo $it" }
         }
 
         private fun path(method: JavaMethod): String {
@@ -354,13 +369,14 @@ class BoundariesTest {
 
         /**
          * A empresa trafega como `CompanyId`: o texto só existe no `@PathVariable` do adaptador web e no parâmetro do SQL. O
-         * mesmo vale para o id dos tipos que representam uma empresa (`CompanyEntry`, `WorkCompany`) e para quem age: o
-         * `Actor` chega inteiro, nunca desmontado num parâmetro `actor: String`.
+         * mesmo vale para o `id` de todo tipo com `Company` no nome (`CompanyEntry`, `WorkCompany`) e para quem age: o `Actor`
+         * chega inteiro, nunca desmontado num parâmetro `actor: String`.
          */
         fun companyTravelsAsCompanyId(files: List<File>): List<String> = lines(files, Regex("""(?<!@PathVariable )\bcompany: String\b""")) +
             files.flatMap { file ->
-                val text = file.readText()
-                companyTypes.findAll(text).map { "${file.name}: ${it.groupValues[1]}.id é String" } +
+                val code = KotlinText.code(file.readText())
+                companyType.findAll(code).filter { textId.containsMatchIn(KotlinText.declaration(code, it.range.first)) }
+                    .map { "${file.name}: ${it.groupValues[1]}.id é String" } +
                     cases(listOf(file), Regex("""(?<!val |var )\bactor: String\b"""))
             }
 
@@ -384,7 +400,8 @@ class BoundariesTest {
         private val contextCore = Regex("""finance\.\w+\.(domain|application)""")
         private val screenText = Regex("""R\$|[\d}]%|\(Removido\)""")
 
-        private val companyTypes = Regex("""class (CompanyEntry|WorkCompany)\(\s*val id: String\b""")
+        private val companyType = Regex("""\b(?:class|interface) (\w*Company\w*)""")
+        private val textId = Regex("""\bva[lr] id: String\b""")
 
         /**
          * Nos contratos (`-api`), dinheiro trafega como `Money`, e taxa, com um tipo próprio: um campo ou parâmetro (`total`,
@@ -418,7 +435,10 @@ class BoundariesTest {
                 """cost|amount|value|fee|balance|interest|fine|discount|principal)\s*:\s*String\b""",
         )
 
-        private fun contractsIn(files: List<File>) = files.filter { "-api" in it.invariantSeparatorsPath.substringBefore("/src/") }
+        /** Sem nenhum contrato, as regras deles passariam caladas. */
+        private fun contractsIn(files: List<File>) = files
+            .filter { it.invariantSeparatorsPath.substringBeforeLast("/src/").endsWith("-api") }
+            .also { check(it.isNotEmpty()) { "Nenhum arquivo de módulo -api" } }
 
         /**
          * Nos contratos (`-api`), decimal viaja tipado: `BigDecimal` não aparece em posição nenhuma (campo, parâmetro,
@@ -450,14 +470,10 @@ class BoundariesTest {
         }
 
         /**
-         * Nenhuma anotação cala o detekt ou o ktlint (o id de uma regra, como `CyclomaticComplexMethod`, `ktlint:` ou o `all`
-         * que cala todas num `Suppress`): a regra que atrapalha muda por ADR, e o código que ela reprova muda de forma. O
-         * aviso do compilador (`NOTHING_TO_INLINE`) não é regra do harness e pode ser calado.
+         * Nenhum `@Suppress` cala o detekt, o ktlint ou o compilador: a regra que atrapalha muda por ADR, e o código que ela
+         * reprova muda de forma.
          */
-        fun lintIsNeverSilenced(files: List<File>): List<String> = cases(files, silencedLint)
-
-        private val silencedLint =
-            Regex("""@(?:file:)?Suppress(?:Warnings)?\([^)]*["](?:detekt[.:]\w+|ktlint\b[^"]*|[A-Z][a-z]\w*|all|ALL)["]""")
+        fun lintIsNeverSilenced(files: List<File>): List<String> = codeCases(files, Regex("""\bSuppress(?:Warnings)?\("""))
 
         /**
          * O comentário de documentação descreve a declaração logo abaixo dele. Seguido de linha em branco ou de outro
@@ -494,14 +510,37 @@ class BoundariesTest {
             file.readLines().filter { pattern.containsMatchIn(it) }.map { "${file.name}: ${it.trim()}" }
         }
 
+        /** Como [cases], só no código: o que está num comentário ou entre aspas não conta, e as aspas saem vazias. */
+        private fun codeCases(files: List<File>, pattern: Regex) = files.flatMap { file ->
+            KotlinText.code(file.readText()).lines().filter(pattern::containsMatchIn).map { "${file.name}: ${it.trim()}" }
+        }
+
+        /**
+         * Toda regra (cada `@Test` de uma classe com a tag `architecture`) tem no `HarnessSelfTest` um teste de mesmo nome, com
+         * o exemplo que ela reprova, e é chamada nele (`Classe.regra(`). O teste de uma peça do harness, como o `RepoFilesTest`,
+         * leva a tag `unit`.
+         */
+        fun everyRuleHasASelfTest(files: List<File>): List<String> {
+            val (proofs, rules) = files.filter { "@Tag(\"architecture\")" in it.readText() }.partition { it.name == "HarnessSelfTest.kt" }
+            val proven = proofs.flatMap(::testNames).toSet()
+            val calls = proofs.joinToString("\n") { KotlinText.code(it.readText()) }
+            return rules.flatMap { file ->
+                testNames(file).filter { it !in proven || "${file.nameWithoutExtension}.$it(" !in calls }.map { "${file.name}: $it" }
+            }
+        }
+
+        private fun testNames(file: File) = testName.findAll(KotlinText.code(file.readText())).map { it.groupValues[1] }.toList()
+
+        private val testName = Regex("""@Test\b[\s\S]*?\bfun (\w+)""")
+
         private fun outside(owner: String, files: List<File>) = files.filter { RepoFiles.packageOf(it) != owner }
 
         /**
-         * O kernel já tem o atalho: `notFound`, `conflict` e `forbidden` lançam o erro do domínio. Fora dele, o `throw` escrito
-         * à mão é um segundo jeito de fazer o mesmo.
+         * O kernel já tem o atalho: `notFound` e `conflict` lançam o erro do domínio. Fora dele, o `throw` escrito à mão é um
+         * segundo jeito de fazer o mesmo.
          */
         fun kernelHelpersAreReused(files: List<File>): List<String> =
-            cases(outside("finance.shared.kernel", files), Regex("""throw DomainError\.(?:NotFound|Conflict|Forbidden)\b"""))
+            cases(outside("finance.shared.kernel", files), Regex("""throw DomainError\.(?:NotFound|Conflict)\b"""))
 
         /** Lote de ids num `in (...)` usa o `IN_CHUNK` da persistência: um tamanho à mão, ou outra constante, diverge dele. */
         fun batchesUseInChunk(files: List<File>): List<String> = cases(
@@ -529,7 +568,7 @@ class BoundariesTest {
          * nasce no domínio: em `application`, o serviço só carrega, chama a regra e grava; o contrato `api` só descreve o
          * que o contexto publica; e o adaptador (`adapters`) só traduz HTTP, SQL ou a resposta do diretório e chama a regra
          * com nome. A forma da entrada JSON (tipo, campos aceitos) mora nos conversores de `platform/web` (`finance.shared.web`),
-         * fora destes pacotes. `notFound` e `forbidden` ficam: são o resultado da carga e da autorização, não uma regra.
+         * fora destes pacotes. `notFound` e a negativa ficam: são o resultado da carga e da autorização, não uma regra.
          */
         fun refusalsAreBornInTheDomain(files: List<File>): List<String> = cases(
             files.filter { RepoFiles.packageOf(it).let { name -> listOf(useCases, contracts, adapters).any { it.matches(name) } } },
@@ -554,7 +593,7 @@ class BoundariesTest {
             RegexOption.IGNORE_CASE,
         )
 
-        private val refusal = Regex("""\bensure(NoConflict|NotNull)?\s*\(|throw DomainError\.(Invalid|Conflict)\b|\bconflict\(""")
+        private val refusal = Regex("""\bensure(NoConflict|NotNull)?\s*\(|throw DomainError\.(Invalid|Conflict)\b|\bconflict\s*[({]""")
 
         /**
          * Número dentro do SQL é número mágico que o detekt não vê: um tamanho, um teto ou uma janela de tempo vai como

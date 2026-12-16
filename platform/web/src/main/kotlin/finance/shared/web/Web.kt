@@ -3,7 +3,6 @@ package finance.shared.web
 import finance.shared.kernel.Actor
 import finance.shared.kernel.DomainError
 import finance.shared.kernel.Text
-import finance.shared.kernel.forbidden
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -62,6 +61,6 @@ class ErrorHandler {
 
 /** Conta autenticada da requisição corrente; sem conta ou sem o assunto no token, a negativa. */
 fun currentActor(): Actor {
-    val jwt = SecurityContextHolder.getContext().authentication?.principal as? Jwt ?: forbidden()
-    return Actor(jwt.issuer.toString(), jwt.subject ?: forbidden())
+    val jwt = SecurityContextHolder.getContext().authentication?.principal as? Jwt ?: throw DomainError.Forbidden()
+    return Actor(jwt.issuer.toString(), jwt.subject ?: throw DomainError.Forbidden())
 }

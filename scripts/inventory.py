@@ -72,12 +72,17 @@ def check(root):
     return problems + sorted(f"novo: {line}" for line, outcome in found.items() if outcome == PASSED and line not in expected)
 
 
+def owner_of(line):
+    """A classe ou a spec da linha, sem a suíte: quem troca de suíte não deixa as linhas antigas para trás."""
+    return line.split("|", 1)[1].split("#", 1)[0]
+
+
 def updated(root):
     """O inventário com a execução atual: entra o teste aprovado agora e sai o que a classe ou a spec, rodando, não tem mais.
     A classe que não rodou fica como estava."""
     found = results(root)
-    ran = {line.split("#", 1)[0] for line in found}
-    kept = {line for line in recorded(root) if line in found or line.split("#", 1)[0] not in ran}
+    ran = {owner_of(line) for line in found}
+    kept = {line for line in recorded(root) if line in found or owner_of(line) not in ran}
     return sorted(kept | {line for line, outcome in found.items() if outcome == PASSED})
 
 

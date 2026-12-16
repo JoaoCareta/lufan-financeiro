@@ -10,7 +10,7 @@ fun requireRevision(actual: Int, expected: Int?) {
     if (actual != expected) staleRecord()
 }
 
-fun staleRecord(): Nothing = conflict("O cadastro foi alterado. Atualize a página.")
+fun staleRecord(): Nothing = conflict { "O cadastro foi alterado. Atualize a página." }
 
 /**
  * Criação com id escolhido pelo cliente: a repetição dos mesmos dados devolve o gravado ([existing], desta empresa). O id em

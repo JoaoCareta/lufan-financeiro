@@ -69,8 +69,4 @@ class ContractTest @Autowired constructor(
         assertFalse(schemas["UpdateDirectoryPerson"]["required"].any { it.stringValue() == "temporaryPassword" })
         assertNull(schemas["DirectoryPerson"]["properties"]["temporaryPassword"])
     }
-
-    @Test fun theFrontKnowsEveryPermissionTheBackSends() {
-        assertEquals(emptyList<String>(), PermissionKeysTest.theFrontTypesListEveryKeyTheBackSends(RepoFiles.doc("openapi.json")))
-    }
 }

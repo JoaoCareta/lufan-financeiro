@@ -52,5 +52,5 @@ class ProfileAdministrationService(private val gate: AdministrationGate, private
         gate.done(actor, id, mapOf(company to listOf(AccessChange(AuditAction.PROFILE_REMOVE))))
     }
 
-    private fun profile(company: CompanyId, id: UUID): AdminProfile = profiles.profile(company, id) ?: notFound(PROFILE_MISSING)
+    private fun profile(company: CompanyId, id: UUID): AdminProfile = profiles.profile(company, id) ?: notFound { PROFILE_MISSING }
 }

@@ -4,7 +4,7 @@ import finance.access.api.CompanyRoutes
 import finance.access.api.ScopedProjection
 import finance.access.application.AuthorizationService
 import finance.shared.kernel.CompanyId
-import finance.shared.kernel.forbidden
+import finance.shared.kernel.DomainError
 import finance.shared.web.currentActor
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
@@ -31,5 +31,5 @@ class CompanyProjectionGuard(private val authorization: AuthorizationService) : 
 /** A empresa do caminho `{company}`; uma rota sem ela falha fechada. */
 internal fun HttpServletRequest.company(): CompanyId {
     val variables = getAttribute(HandlerMapping.URI_TEMPLATE_VARIABLES_ATTRIBUTE) as? Map<*, *>
-    return CompanyId(variables?.get("company") as? String ?: forbidden())
+    return CompanyId(variables?.get("company") as? String ?: throw DomainError.Forbidden())
 }

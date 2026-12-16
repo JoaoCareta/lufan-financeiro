@@ -30,7 +30,7 @@ class AdministrationGate(
         return authorization.requireAdmin(actor, company)
     }
 
-    fun person(company: CompanyId, id: UUID): AdminPerson = find(company, id) ?: notFound("Pessoa não encontrada")
+    fun person(company: CompanyId, id: UUID): AdminPerson = find(company, id) ?: notFound { "Pessoa não encontrada" }
 
     /** A pessoa na empresa, ou nula quando ela não participa dela. */
     fun find(company: CompanyId, id: UUID): AdminPerson? =
