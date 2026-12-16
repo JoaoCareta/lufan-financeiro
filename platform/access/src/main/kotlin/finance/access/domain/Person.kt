@@ -116,25 +116,43 @@ fun personHistory(prior: AdminPerson?, input: PersonInput): List<AccessChange> =
         if (prior == null) {
             AccessChange(AuditAction.ACCOUNT_CREATE)
         } else {
-            AccessChange(AuditAction.ACCOUNT_UPDATE, recordChanges(prior, input))
+            AccessChange(AuditAction.ACCOUNT_UPDATE, changed(accountFields(prior, input) + policyFields(prior, input)))
         },
     )
 }
 
+/**
+ * O que a mesma edição deixa no histórico das outras empresas da pessoa: só o que é da conta (nome, login, e-mail e senha), que
+ * vale em todas. Vazio quando a edição só mexeu no acesso desta empresa.
+ */
+fun identityHistory(prior: AdminPerson, input: PersonInput): List<AccessChange> = listOfNotNull(
+    input.temporaryPassword?.let { AccessChange(AuditAction.ACCOUNT_PASSWORD_RESET) },
+    changed(accountFields(prior, input)).ifEmpty { null }?.let { AccessChange(AuditAction.ACCOUNT_UPDATE, it) },
+)
+
 private fun shown(profile: UUID?) = profile?.toString() ?: "-"
 
+/** Um dado do cadastro no histórico: a chave, o valor de antes e o de depois. */
+private typealias Field = Triple<String, String, String>
+
+/** Login em branco e e-mail nulo mantêm os atuais. */
+private fun accountFields(prior: AdminPerson, input: PersonInput) = listOf(
+    Field("name", prior.name, input.trimmedName),
+    Field("login", prior.login, input.trimmedLogin.ifEmpty { prior.login }),
+    Field("email", prior.email, input.trimmedEmail ?: prior.email),
+)
+
+/** O perfil vai pelo id (`-` sem perfil), e a tela põe o nome. */
+private fun policyFields(prior: AdminPerson, input: PersonInput) = listOf(
+    Field("profile", shown(prior.profileId), shown(input.profileId)),
+    Field("administrator", prior.administrator.toString(), input.administrator.toString()),
+)
+
 /**
- * O que a edição muda no cadastro, para o histórico: `chave=antes → depois;...`, só o que mudou, na ordem nome, login, e-mail,
- * perfil e administrador. O `%` e o `;` do texto vêm codificados; o perfil vai pelo id (`-` sem perfil), e a tela põe o nome.
- * Login em branco e e-mail nulo mantêm os atuais. Vazio quando o cadastro não mudou (só as regras, que têm linhas próprias).
+ * `chave=antes → depois;...` dos [fields] que mudaram, com o `%` e o `;` do texto codificados. Vazio quando nenhum mudou: as
+ * regras têm linhas próprias.
  */
-private fun recordChanges(prior: AdminPerson, input: PersonInput): String = listOf(
-    Triple("name", prior.name, input.trimmedName),
-    Triple("login", prior.login, input.trimmedLogin.ifEmpty { prior.login }),
-    Triple("email", prior.email, input.trimmedEmail ?: prior.email),
-    Triple("profile", shown(prior.profileId), shown(input.profileId)),
-    Triple("administrator", prior.administrator.toString(), input.administrator.toString()),
-).filter { (_, before, after) -> before != after }
+private fun changed(fields: List<Field>): String = fields.filter { (_, before, after) -> before != after }
     .joinToString(";") { (key, before, after) -> "$key=${encoded(before)} → ${encoded(after)}" }
 
 private fun encoded(text: String) = text.replace("%", "%25").replace(";", "%3B")

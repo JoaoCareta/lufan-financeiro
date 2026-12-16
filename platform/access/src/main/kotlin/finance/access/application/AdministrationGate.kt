@@ -37,11 +37,15 @@ class AdministrationGate(
         accounts.person(company, id)?.withAccess(authorities.authorities(id, listOf(company)).getValue(company))
 
     /**
-     * Fecha o comando: grava cada linha de [changes] no histórico e publica o fato. Fica por último, depois de toda gravação.
-     * Uma repetição idempotente devolve antes e não chega aqui: sem mudança, não há histórico nem fato.
+     * Fecha o comando: grava no histórico de cada empresa as [changes] dela e publica o fato em todas. Fica por último, depois
+     * de toda gravação. Uma repetição idempotente devolve antes e não chega aqui: sem mudança, não há histórico nem fato.
      */
-    fun done(actor: Actor, company: CompanyId, id: UUID, changes: List<AccessChange>) {
-        for (change in changes) audit.record(actor, change.action, change.target(company, id), AUDIT_ALLOWED, change.reason)
-        events.publishEvent(AdministrationChanged(company))
+    fun done(actor: Actor, id: UUID, changes: Map<CompanyId, List<AccessChange>>) {
+        for ((company, lines) in changes) record(actor, company, id, lines)
+        for (company in changes.keys) events.publishEvent(AdministrationChanged(company))
+    }
+
+    private fun record(actor: Actor, company: CompanyId, id: UUID, lines: List<AccessChange>) {
+        for (line in lines) audit.record(actor, line.action, line.target(company, id), AUDIT_ALLOWED, line.reason)
     }
 }

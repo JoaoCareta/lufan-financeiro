@@ -30,15 +30,19 @@ class PersonIdentity(
         accounts.create(id, group, Actor(actor.issuer, subject), input)
     }
 
-    /** Grava na conta o nome, o login e o e-mail novos, que valem em todas as empresas da pessoa. */
-    fun save(actor: Actor, company: CompanyId, prior: AdminPerson, change: IdentityChange) {
-        if (change.none) return
+    /**
+     * Grava na conta o nome, o login e o e-mail novos, que valem em todas as empresas da pessoa, e devolve as outras além da
+     * [company] que a mudança alcança; nenhuma, quando a conta não mudou.
+     */
+    fun save(actor: Actor, company: CompanyId, prior: AdminPerson, change: IdentityChange): List<CompanyId> {
+        if (change.none) return emptyList()
         val id = prior.id
-        requireAdminEverywhere(actor, id)
+        val companies = administered(actor, id)
         change.requireOwner({ owns(actor, id) }) { policies.administratorAnywhere(id) }
         requireFreeLogin(accounts.loginTaken(accounts.identity(id).issuer, change.login, id))
         accounts.rename(id, change)
         policies.advanceOthers(company, id)
+        return companies - company
     }
 
     fun send(id: UUID, change: IdentityChange) {
@@ -48,13 +52,16 @@ class PersonIdentity(
     /** Se a conta de quem chama é a da própria pessoa. */
     fun owns(actor: Actor, id: UUID) = authorities.account(actor)?.id == id
 
-    fun remove(actor: Actor, id: UUID) {
-        requireAdminEverywhere(actor, id)
-        requireAnotherAdministrator(id, policies.administrators(policies.companiesOf(id)))
+    /** Devolve as empresas de que a pessoa saiu. */
+    fun remove(actor: Actor, id: UUID): List<CompanyId> {
+        val companies = administered(actor, id)
+        requireAnotherAdministrator(id, policies.administrators(companies))
         accounts.remove(id)
+        return companies
     }
 
     fun disable(id: UUID) = directory.disable(accounts.identity(id))
 
-    private fun requireAdminEverywhere(actor: Actor, id: UUID) = authorization.requireAdmin(actor, policies.companiesOf(id))
+    /** As empresas da pessoa, quando quem chama administra todas; senão, a negativa. */
+    private fun administered(actor: Actor, id: UUID) = policies.companiesOf(id).also { authorization.requireAdmin(actor, it) }
 }

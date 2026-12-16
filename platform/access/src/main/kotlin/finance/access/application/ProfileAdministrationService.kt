@@ -28,7 +28,7 @@ class ProfileAdministrationService(private val gate: AdministrationGate, private
         replayedCreation(profiles.profile(company, id), profiles.exists(id)) { it.replays(input) }?.let { return it }
         input.requireFreeName(id, profiles.profiles(company))
         profiles.create(company, id, input)
-        gate.done(actor, company, id, profileHistory(null, input))
+        gate.done(actor, id, mapOf(company to profileHistory(null, input)))
         return profile(company, id)
     }
 
@@ -40,7 +40,7 @@ class ProfileAdministrationService(private val gate: AdministrationGate, private
         requireRevision(prior.revision, input.revision)
         input.requireFreeName(id, profiles.profiles(company))
         profiles.update(company, id, input)
-        gate.done(actor, company, id, profileHistory(prior, input))
+        gate.done(actor, id, mapOf(company to profileHistory(prior, input)))
         return profile(company, id)
     }
 
@@ -49,7 +49,7 @@ class ProfileAdministrationService(private val gate: AdministrationGate, private
         gate.lockedGroup(actor, company)
         requireRevision(profile(company, id).revision, revision)
         profiles.remove(company, id)
-        gate.done(actor, company, id, listOf(AccessChange(AuditAction.PROFILE_REMOVE)))
+        gate.done(actor, id, mapOf(company to listOf(AccessChange(AuditAction.PROFILE_REMOVE))))
     }
 
     private fun profile(company: CompanyId, id: UUID): AdminProfile = profiles.profile(company, id) ?: notFound(PROFILE_MISSING)

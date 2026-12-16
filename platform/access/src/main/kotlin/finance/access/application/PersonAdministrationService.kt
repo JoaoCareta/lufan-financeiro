@@ -6,6 +6,7 @@ import finance.access.domain.AuditAction
 import finance.access.domain.IdentityChange
 import finance.access.domain.PersonInput
 import finance.access.domain.grants
+import finance.access.domain.identityHistory
 import finance.access.domain.personHistory
 import finance.access.domain.personId
 import finance.access.domain.replayedCreation
@@ -41,7 +42,7 @@ class PersonAdministrationService(
         input.validateRequirements(rights(company, input.profileId))
         identity.create(actor, group, id, input)
         policies.create(company, id, input)
-        gate.done(actor, company, id, personHistory(null, input))
+        gate.done(actor, id, mapOf(company to personHistory(null, input)))
         return gate.person(company, id)
     }
 
@@ -54,9 +55,9 @@ class PersonAdministrationService(
         prior.requireRoleKept(input, { identity.owns(actor, id) }) { policies.administrators(listOf(company)) }
         input.validateRequirements(rights(company, input.profileId), grants(prior.rules, rights(company, prior.profileId)))
         val change = IdentityChange(prior, input)
-        identity.save(actor, company, prior, change)
+        val others = identity.save(actor, company, prior, change)
         policies.update(company, id, input)
-        gate.done(actor, company, id, personHistory(prior, input))
+        gate.done(actor, id, mapOf(company to personHistory(prior, input)) + others.associateWith { identityHistory(prior, input) })
         return gate.person(company, id).also { identity.send(id, change) }
     }
 
@@ -65,8 +66,8 @@ class PersonAdministrationService(
     fun deletePerson(actor: Actor, company: CompanyId, id: UUID, revision: Int) {
         gate.lockedGroup(actor, company)
         requireRevision(gate.person(company, id).revision, revision)
-        identity.remove(actor, id)
-        gate.done(actor, company, id, listOf(AccessChange(AuditAction.ACCOUNT_REMOVE)))
+        val left = identity.remove(actor, id)
+        gate.done(actor, id, left.associateWith { listOf(AccessChange(AuditAction.ACCOUNT_REMOVE)) })
         identity.disable(id)
     }
 

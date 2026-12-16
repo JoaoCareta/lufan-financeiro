@@ -29,6 +29,7 @@ class PersonAdministrationTest {
     private val contacts = PersonRule("parties.data.contacts", Decision.ALLOW)
     private val lock = "trava o grupo de matriz"
     private val published = "publica AdministrationChanged(company=matriz)"
+    private val publishedInBoth = listOf(published, "publica AdministrationChanged(company=filial)")
     private val stale = "O cadastro foi alterado. Atualize a página."
 
     private fun conflict(block: () -> Unit) = assertThrows<DomainError.Conflict>(block).message
@@ -88,14 +89,16 @@ class PersonAdministrationTest {
         assertEquals(setOf(lock), access.journal.toSet())
     }
 
-    /** O nome vale em todas as empresas da pessoa: a revisão avança nelas, e o diretório muda por último. */
+    /** O nome vale em todas as empresas da pessoa: todas avançam a revisão, gravam e publicam, e o diretório muda por último. */
     @Test fun anEditAdvancesTheRevisionAndTheDirectoryComesLast() {
         access.person(anaId, "ana", listOf(matriz, filial))
         val edited = update(anaId, PersonInput("Ana Maria", revision = 1))
         assertEquals("Ana Maria" to 2, edited.name to edited.revision)
         assertEquals(2, access.held.getValue(filial to anaId).revision)
-        val writes = listOf("grava a conta", "grava a pessoa", "audita account.update")
-        assertEquals(listOf(lock) + writes + published + "muda o login de assunto-ana", access.journal)
+        val writes = listOf("grava a conta", "grava a pessoa", "audita account.update", "audita account.update")
+        assertEquals(listOf(lock) + writes + publishedInBoth + "muda o login de assunto-ana", access.journal)
+        val line = { company: String -> "account.update $company/$anaId allowed name=Ana → Ana Maria" }
+        assertEquals(listOf(line("matriz"), line("filial")), access.trail)
         assertEquals(stale, conflict { update(anaId, PersonInput("Ana", revision = 1)) })
         assertEquals("Login já cadastrado", conflict { update(anaId, PersonInput("Ana", "chefe", revision = 2)) })
         val missing = assertThrows<DomainError.NotFound> { update(UUID(0, 8), PersonInput("Ana", revision = 1)) }
@@ -172,7 +175,9 @@ class PersonAdministrationTest {
         access.journal.clear()
         access.people.deletePerson(boss, matriz, anaId, 1)
         assertEquals(setOf(matriz to bossId, filial to bossId), access.held.keys)
-        val writes = listOf(lock, "remove a conta", "audita account.remove", published)
-        assertEquals(writes + "desativa o login de assunto-ana", access.journal)
+        val writes = listOf(lock, "remove a conta", "audita account.remove", "audita account.remove")
+        assertEquals(writes + publishedInBoth + "desativa o login de assunto-ana", access.journal)
+        val line = { company: String -> "account.remove $company/$anaId allowed Administração de acessos" }
+        assertEquals(listOf(line("matriz"), line("filial")), access.trail)
     }
 }

@@ -10,6 +10,7 @@ import finance.access.domain.Decision
 import finance.access.domain.PersonInput
 import finance.access.domain.PersonRule
 import finance.access.domain.ProfileInput
+import finance.access.domain.identityHistory
 import finance.access.domain.personHistory
 import finance.access.domain.profileHistory
 import finance.shared.kernel.CompanyId
@@ -86,6 +87,17 @@ class AccessHistoryTest {
         assertEquals("profile=${uuid(4)} → -", edit(prior.copy(profileId = uuid(4)), PersonInput("Júlia")))
         // Login em branco e e-mail nulo mantêm os atuais: o cadastro não mudou.
         assertEquals("", edit(prior.copy(email = "j@x.example"), PersonInput("Júlia", "")))
+    }
+
+    /** As outras empresas da pessoa gravam só o que é da conta: o perfil, as regras e o papel são de uma empresa. */
+    @Test fun theOtherCompaniesRecordOnlyWhatBelongsToTheAccount() {
+        val access = PersonInput("Júlia", administrator = true, profileId = uuid(4), rules = listOf(open))
+        assertEquals(emptyList<AccessChange>(), identityHistory(person(), access))
+        val reset = AccessChange(AuditAction.ACCOUNT_PASSWORD_RESET)
+        assertEquals(listOf(reset), identityHistory(person(), PersonInput("Júlia", temporaryPassword = "x".repeat(12))))
+        val renamed = AccessChange(AuditAction.ACCOUNT_UPDATE, "name=Júlia → Ana;login=julia → ana;email= → ana@x.example")
+        val everything = PersonInput("Ana", "ana", true, profileId = uuid(4), temporaryPassword = "x".repeat(12), email = "ana@x.example")
+        assertEquals(listOf(reset, renamed), identityHistory(person(), everything))
     }
 
     @Test fun aProfileRecordsEachRightThatChanges() {
