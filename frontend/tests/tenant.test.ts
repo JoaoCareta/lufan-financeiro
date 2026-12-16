@@ -51,13 +51,14 @@ afterEach(() => {
 
 test("o endereço leva ao cliente e ao login dele", async () => {
   const get = reply(200, tenant);
-  await expect(loadTenant(get)).resolves.toEqual(tenant);
-  expect(get).toHaveBeenCalledWith("/api/tenant", { headers: { Accept: "application/json" } });
+  const { signal } = new AbortController();
+  await expect(loadTenant(signal, get)).resolves.toEqual(tenant);
+  expect(get).toHaveBeenCalledWith("/api/tenant", { signal, headers: { Accept: "application/json" } });
 });
 
 test("endereço sem cliente não inicia login, e falha da API não vira cliente", async () => {
-  await expect(loadTenant(reply(404))).resolves.toBeNull();
-  await expect(loadTenant(reply(503))).rejects.toThrow("Cliente indisponível.");
+  await expect(loadTenant(undefined, reply(404))).resolves.toBeNull();
+  await expect(loadTenant(undefined, reply(503))).rejects.toThrow("Cliente indisponível.");
 });
 
 test("o login abre no endereço que o cliente informa, e não no da página", async () => {
@@ -114,18 +115,42 @@ test("o endereço sem cliente avisa e não abre login nenhum", async () => {
   expect(identity.created).not.toHaveBeenCalled();
 });
 
+/** A API retida: só termina quando a leitura desiste dela. */
+const held = (_: unknown, init?: RequestInit) =>
+  new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
+
 test.each([
-  ["a API não responde", () => openPage(reply(503))],
-  [
-    "o Keycloak não responde",
-    () => {
-      identity.init.mockRejectedValueOnce(Error("sem rede"));
-      return openPage(reply(200, tenant));
-    },
-  ],
-])("quando %s, a página avisa que o login está indisponível", async (_, open) => {
+  ["responde com erro", () => Promise.resolve(new Response(null, { status: 503 })), 0],
+  ["não responde em 10 s", held, 10_000],
+])("quando o servidor %s, a página avisa e abre sozinha quando ele volta", async (_, failing, limit) => {
+  vi.useFakeTimers();
+  // O relógio do teste não move o `AbortSignal.timeout` do navegador.
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+    const expiring = new AbortController();
+    setTimeout(() => expiring.abort(new DOMException("tempo esgotado", "TimeoutError")), ms);
+    return expiring.signal;
+  });
+  const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  let answer: (path: unknown, init?: RequestInit) => Promise<Response> = failing;
+  await openPage(vi.fn((path, init) => answer(path, init)) as unknown as typeof fetch);
+  if (limit > 0) {
+    expect(screen.getByRole("heading", { level: 1, name: "Carregando…" })).toBeTruthy();
+    expect(screen.getByRole("banner").textContent).toBe("Lufan Financeiro");
+    await wait(limit);
+  }
+  expect(screen.getByRole("alert").textContent).toContain("A tela volta sozinha quando ele responder.");
+  expect(screen.getByRole("heading", { level: 1, name: "Sem conexão com o servidor" })).toBeTruthy();
+  expect(identity.created).not.toHaveBeenCalled();
+  answer = async (path) => opened(path);
+  await wait(10_000);
+  expect(identity.created).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("heading", { level: 1, name: "Nenhuma empresa liberada" })).toBeTruthy();
+});
+
+test("quando o login não abre, a página avisa que ele está indisponível", async () => {
   window.history.replaceState(null, "", "/?page=access#state=x");
-  await open();
+  identity.init.mockRejectedValueOnce(Error("sem rede"));
+  await openPage(reply(200, tenant));
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(screen.getByRole("heading", { level: 1, name: "Login indisponível" })).toBeTruthy();
   expect(screen.getByRole("banner").textContent).toBe("Lufan Financeiro");

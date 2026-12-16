@@ -41,6 +41,15 @@ class ProxyTest(unittest.TestCase):
         for block in blocks:
             self.assertIn("proxy_set_header X-Forwarded-For $remote_addr;", block)
 
+    def test_the_login_out_of_reach_has_a_page_of_its_own(self):
+        conf = (ROOT / "infra/nginx.conf").read_text(encoding="utf-8")
+        login = next(block for block in re.findall(r"location [^{]*\{([^}]*)\}", conf) if "http://identity:" in block)
+        page = re.search(r"error_page 502 503 504 /([\w-]+\.html);", login)
+        self.assertIsNotNone(page, "o login fora do ar mostraria o erro do nginx")
+        # O Vite só leva ao dist a página que o vite.config.ts cita.
+        self.assertIn(f'"{page[1]}"', (ROOT / "frontend/vite.config.ts").read_text(encoding="utf-8"))
+        self.assertIn("Login indisponível", (ROOT / "frontend" / page[1]).read_text(encoding="utf-8"))
+
 
 class EnvironmentTest(unittest.TestCase):
     def test_a_script_leaves_the_environment_as_it_was(self):
