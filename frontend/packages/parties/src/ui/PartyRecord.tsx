@@ -96,7 +96,7 @@ function SituationCommand({ party, saved, reload }: Readonly<{ party: Party; sav
     : ["Reativar parceiro", "volta a aparecer entre os parceiros ativos."];
   return (
     <EntryForm
-      command={"parties.situation." + id}
+      command={"party-situation/" + id}
       label={label}
       fields={[
         { name: "active", label: "Situação", hidden: true, defaultValue: String(!party.active) },

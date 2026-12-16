@@ -89,7 +89,7 @@ export function PartyForm({ party, saved, cancel, reload }: Readonly<Props>) {
   const api = useApi();
   return (
     <EntryForm
-      command={party ? "parties.edit." + party.id : "parties.register"}
+      command={party ? "edit-party/" + party.id : "register-party"}
       title={party ? "Editar parceiro" : "Novo parceiro"}
       label={party ? "Salvar alterações" : "Salvar parceiro"}
       fields={partyFields(party)}
