@@ -11,7 +11,7 @@ Cada tarefa da fundação acrescenta aqui a parte que traz.
 | `gradle/`, `gradlew*`, `detekt*.yml`, `ruff.toml` | tudo | o apelido `jackson-annotations` do catálogo de versões, que só os contratos da fábrica usavam |
 | `build-logic/`, `tools/mutation-filter/` | tudo | só os nomes |
 | `platform/kernel/` | erros, paginação, `Keyed`, textos, datas, dinheiro, `Shown` | abaixo |
-| `platform/persistence/` | tudo | recebeu do kernel o que é SQL: `FilteredQuery`, com a busca por texto (`containing`), e `IN_CHUNK` |
+| `platform/persistence/` | tudo | recebeu do kernel o que é SQL: `FilteredQuery`, com a busca por texto (`containing`), e `IN_CHUNK`; a página em ordem alfabética (`pageByName`) veio do Acesso, e `rehydrated` é nova: monta um registro gravado pelas fábricas do domínio |
 | `platform/web/` | segurança, erros, rotas, prontidão, endereço do cliente, valores do kernel no JSON e limites de leitura | a API aceita só a audiência `financeiro-api`; abaixo |
 | `platform/access-api/` | permissões, marcas das rotas, `Authorizer`, escopo do registro, auditoria de operação, trava e calendário da empresa | abaixo |
 | `platform/access/` | autoridade, catálogo, regras pessoais, pessoas, perfis, histórico, login por cliente, diretório de identidades, rotas e repositórios | as tabelas foram reescritas em três migrações, sem o histórico do ERP; abaixo |
@@ -26,7 +26,7 @@ Do kernel saíram:
 - o que descreve a fábrica: `Route.kt`, `CatalogChanged`, `OrderLabel`, `Quantity`, `UnitCost`, `BasisPoints`, os tetos de kits, unidades e preço unitário, os limites de etapa, canal de venda, ficha e estoque, e em `Shown`, `Finished`, `ContractUnit`, `Reach`, `Label`, `Reais` e `Percent`;
 - o que só os contextos da fábrica usavam: `browserOffset`, `Text.ALPHABETICAL`, `Limits.NOTE`, `Caps.text`, `DecimalText.parsePositive`, `BigDecimal.plain` e as contas soltas sobre `BigDecimal` e `Long` (`fitsTyped`, `requireTyped`, `roundedTyped`, `roundedToCents`, `dividedToCents`, `dividedToNearest`).
 
-Entraram `Money.minus`, `Money.split` e `DueDate`. `conflict` e `notFound` recebem a mensagem numa lambda, como o `ensure`, e `forbidden()` saiu: assim nenhum `@Suppress` é preciso, e a regra os proíbe todos.
+Entraram `Money.minus`, `Money.split` e `DueDate`. A revisão do cadastro e a criação repetida (`Revision.kt`) e o e-mail digitado (`Email`) vieram do Acesso, porque todo cadastro os usa, e a recusa da edição concorrente tem um texto só: "Este cadastro mudou; recarregue antes de salvar". `conflict` e `notFound` recebem a mensagem numa lambda, como o `ensure`, e `forbidden()` saiu: assim nenhum `@Suppress` é preciso, e a regra os proíbe todos.
 
 Do web saíram os leitores de campo do corpo JSON (`integerAtLeast`, `allow`, `optionalText`, `decimalText`, `positiveDecimal`, `listOrSingle`, `materialItem` e os demais) e os leitores de etapa e de quantidade do `ValueJson`: só os controladores da fábrica os usavam, e boa parte servia a `PATCH`, que aqui não existe. A primeira rota que receber dinheiro traz o `decimalText` de volta: ele recusa o número do JSON e só aceita o texto, que `moneyText` confere.
 
@@ -65,6 +65,7 @@ Entraram:
 - o contexto de ensaio `sample`, só de teste, para as regras entre contextos terem um exemplo que reprova enquanto existe um contexto só;
 - a regra `aRequestHoldsOneConnection`, que proíbe `REQUIRES_NEW`, `NESTED` e `NOT_SUPPORTED` no código de produção: um pedido nunca segura uma conexão enquanto pede outra;
 - a descoberta no lugar das listas fixas: o contexto vem do pacote, a pasta de migrações vem do disco (`RepoFiles.migrationModules()`) e precisa de um `SchemaModule`, e o módulo que a aplicação não junta reprova;
+- o dono de cada tabela vem da migração que a cria, e não de uma lista, e toda tabela nasce como a que cresce com o uso: só o cadastro pequeno é marcado (`bounded`). A leitura sem chave é conferida também quando a consulta dá um apelido à tabela;
 - `everyRuleHasASelfTest`: regra sem um teste de mesmo nome no `HarnessSelfTest`, ou que ele nunca chama, não passa;
 - `Demo` e `TestTenants`, com os ids da demonstração e os cadastros que cada teste cria para si, e `FakeDirectory`, o diretório de identidades dos testes;
 - em `ResponseContractTest`, a recusa do campo que a API devolve e o `docs/openapi.json` não declara.
@@ -77,7 +78,7 @@ No ambiente e na verificação:
 - o proxy sobrescreve o `X-Forwarded-For`: o endereço que entra no histórico é o da conexão, e não o que o pedido diz;
 - todo script roda com as variáveis de ambiente isoladas (`Invoke-Isolated`) e diz qual arquivo do Compose usa;
 - o ensaio de atualização parte sempre da `master`. Enquanto ela não tem banco, ele parte da própria revisão e percorre os mesmos passos;
-- nenhum script tem lista de módulos ou de contextos: a cobertura mede cada projeto do `settings.gradle.kts` e cada pacote do front, com o piso de 90% em cada um. O mapa de comportamento dá um arquivo a cada contexto e reprova o contexto sem arquivo;
+- nenhum script tem lista de módulos ou de contextos: a cobertura mede cada projeto do `settings.gradle.kts` e cada pacote do front, com o piso de 90% em cada um. O mapa de comportamento acha o arquivo de cada contexto pela linha `Contexto:` dele e reprova o contexto sem arquivo;
 - `check_test_results.py` reprova também o teste que falhou e o que foi pulado, a não ser que o ensaio de atualização o tenha aprovado. `advisories.py` reprova todo aviso que não seja sabidamente baixo ou médio, e a resposta cortada, e ganhou teste. `inventory.py` reprova também o teste novo que ainda não entrou no inventário, e `acceptance.py`, o contexto sem cenário;
 - `junit.py` lê os relatórios para todos os scripts, com uma regra só para o teste que rodou mais de uma vez.
 

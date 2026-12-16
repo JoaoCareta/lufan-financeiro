@@ -1,0 +1,53 @@
+# Como criar uma feature
+
+O molde é Parceiros: `finance/parties-api`, `finance/parties` e os testes `Part*Test`. Copie a forma dele; nada aqui pede um arquivo que ele não tenha. Escreva primeiro o teste que reprova, e depois o código.
+
+A maior parte dos esquecimentos reprova sozinha, com uma mensagem que diz o que falta. Onde nada reprova, está dito.
+
+## Operação nova num contexto
+
+Um campo, uma rota ou uma regra num contexto que já existe, de dentro para fora:
+
+1. **Regra, no `domain`**, com teste `@Tag("unit")`. Cada valor digitado é um tipo com construtor privado e uma fábrica `of`, que limpa, confere e recusa (`PartyName`, `TaxDocument`). O agregado não tem setter: cada comportamento devolve o estado seguinte (`Party.change`). As recusas e as mensagens nascem aqui, com `ensure`, `conflict` e `notFound` do kernel; em outra camada, `refusalsAreBornInTheDomain` reprova. Antes de criar um tipo, veja os do kernel: `Text`, `Email`, `Money`, `BusinessDate`, `DueDate`, `Search`, `Page`.
+2. **Caso de uso, na `application`**, que só coordena:
+   - o comando recebe a concessão (`CompanyAccess`), trava a empresa (`CompanyLock`), lê, chama a regra, grava, audita o que é sensível (`OperationAudit`, sem dado pessoal no detalhe) e, por último, publica o fato;
+   - a consulta fica noutra classe, com `@Transactional(readOnly = true)`, e devolve um tipo próprio da tela (`PartyView`), nunca o agregado;
+   - a criação recebe um `requestId` e começa por `replayedCreation`; a edição recebe a revisão lida e começa por `requireRevision`.
+3. **Banco**, se a tabela muda: uma migração nova em `finance/app/src/main/resources/db/finance`, `V<n>__<contexto>_<o_que_muda>.sql`. O contexto no nome é o dono da tabela. Nunca edite uma migração que já está na `master`. Toda chave leva `company_id`, e todo comando SQL o compara. O registro volta pelas fábricas do domínio dentro de `rehydrated`: a regra que aperta leva na mesma migração a correção dos dados gravados.
+4. **Rota, em `adapters/web`**, que só converte. Quem escreve leva `@RequiresAction`; quem lê e esconde campo leva `@ScopedProjection` e pergunta ao `Authorizer` na consulta. Um enum chega na rota como texto e vira tipo no domínio (`PartyFilter`).
+5. **Contrato**: a rota e os esquemas em `docs/openapi.json`, e `npm run api:types` em `frontend/`. Sem a rota, `ContractTest` reprova; sem os tipos, o estágio `Fast`.
+6. **Testes de banco**, em `finance/app/src/test/kotlin/finance`: o fluxo e as recusas pela rota, a mesma coisa por outra empresa, e cada comando correndo contra uma repetição ou um rival (`@Tag("concurrency")` com `@Races`). Faltando:
+   - a corrida, `python scripts/test_inventory.py` diz qual rota;
+   - a resposta de cada rota no `ResponseContractTest`, a própria classe diz qual;
+   - a amostra do `{id}` em `RouteSamples`, com um registro do `seed/demo`, o `HttpPortraitTest` diz qual.
+7. **Mapa**: as linhas da rota, da regra e do fato em `docs/comportamento/<contexto>.md`, cada uma com o teste que a prova. `python scripts/behavior_map.py` diz o que falta.
+8. **Retratos**: `./scripts/verify.ps1 -Stage Portraits -Update` grava o que o sistema responde agora. Leia a diferença no git: ela é o que mudou para quem usa a API, e só o esperado pode estar ali. Um tipo novo do `domain` muda também `domain-json.txt`: apague-o e rode o `DomainJsonContractTest` duas vezes.
+9. **Tudo**: faça o commit e rode `./scripts/verify.ps1 -Stage All`. O teste novo ainda não está no inventário e reprova no fim; com o resto verde, `python scripts/inventory.py --update` o põe lá.
+
+Permissão nova: a constante em `Permission`, o nome e o que ela exige em `PermissionCatalog`, e a chave no tipo `PermissionKey` do `openapi.json`. Operação sensível nova: a constante em `AuditedOperation` e o nome dela em `frontend/packages/access/src/domain/history.ts`.
+
+## Contexto novo
+
+Além do que está acima:
+
+| Passo | Se faltar |
+|---|---|
+| `finance/<contexto>-api` com o `build.gradle.kts` (`finance.kotlin`) e só o que outro contexto usa: o id, um resumo, a porta e o fato | nada reprova até alguém precisar; nasça pequeno |
+| `finance/<contexto>` com o `build.gradle.kts` (`finance.spring`) e os pacotes `domain`, `application`, `adapters/persistence` e `adapters/web` | `BoundariesTest` reprova outra camada |
+| `include` dos dois em `settings.gradle.kts` | o Gradle não acha o projeto que `finance/app` declara |
+| os dois em `finance/app/build.gradle.kts` | `ModuleGraphTest` diz "não junta" |
+| os locks: `./gradlew :finance:<contexto>-api:dependencies :finance:<contexto>:dependencies :finance:app:dependencies --write-locks` | o módulo não compila |
+| `@CompanyRoutes` no controller, com o módulo em `CompanyModule` e as permissões no catálogo | a rota nega todos, e `BoundariesTest` reprova |
+| a porta da `api` no construtor do `PortContractTest`, com o contrato dela conferido | `everyPublishedPortIsExercisedHere` reprova |
+| registros de exemplo numa migração nova em `seed/demo`, inventados e em mais de uma empresa | nada reprova se a rota não tem `{id}` |
+| os cenários de aceite em `scripts/acceptance.py` | o próprio script reprova o contexto sem cenário |
+| `docs/comportamento/<contexto>.md`, com a linha ``Contexto: `<pacote>`.`` | `python scripts/behavior_map.py` reprova |
+| os termos em `docs/glossario.md` | **nada reprova**: é com quem revisa |
+
+O que não tem passo, porque é descoberto: a pasta `db/finance` já é um módulo do banco, o dono da tabela vem do nome da migração, a tabela nova já entra na conferência de leitura sem chave, e a cobertura, a mutação, as regras de arquitetura e o isolamento entre empresas valem para o módulo e para a rota assim que existem.
+
+## Rodar só o que mudou
+
+- Regra: `./gradlew :finance:<contexto>:test -PtestSuite=unit` e `./gradlew :finance:<contexto>:pitest` (90% das mutações do `domain`).
+- Estilo e arquitetura: `./gradlew ktlintFormat`, e depois `./gradlew ktlintCheck detekt test -PtestSuite=architecture`.
+- Banco: `./scripts/verify.ps1 -Stage Integration`, que confere os retratos antes dos testes e sobe e apaga o próprio banco. `-DatabasePort` troca a porta quando outra execução a usa.
