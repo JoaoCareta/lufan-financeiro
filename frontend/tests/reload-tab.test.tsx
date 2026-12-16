@@ -2,7 +2,6 @@ import { StrictMode, useState } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { AppShell } from "../packages/app/src/AppShell";
-import { menu } from "../packages/app/src/menu";
 import { useUnsavedEdits } from "../packages/app/src/ReloadGuard";
 import { ApiError } from "../packages/shared/src/api/http";
 import { ConfirmDialog } from "../packages/shared/src/ui/ConfirmDialog";
@@ -20,7 +19,7 @@ const company = {
 
 const person = { id: "p1", name: "Maria", login: "maria", administrator: true, profileId: null, effective: [] };
 
-/** Responde à administração e conta as leituras do diretório: cada recarga da tela o relê. [answer] responde antes. */
+/** Responde às telas e conta as leituras do diretório: cada recarga da administração o relê. [answer] responde antes. */
 function serve(answer: (method?: string) => Response | undefined = () => undefined, companies = [company]) {
   const reads = vi.fn();
   vi.stubGlobal(
@@ -31,6 +30,7 @@ function serve(answer: (method?: string) => Response | undefined = () => undefin
       if (path === "/api/me/context") return Response.json({ accountId: "a", companies });
       if (path.endsWith("/administration")) reads();
       if (path.endsWith("/people/p1")) return Response.json(person);
+      if (path.endsWith("/parties")) return Response.json({ items: [], next: null });
       return Response.json({ modules: [], profiles: [], items: [person], next: null });
     }),
   );
@@ -44,6 +44,7 @@ const click = async (name: string) => {
 };
 
 async function openForm(logout = () => {}) {
+  window.history.replaceState(null, "", "/?page=access");
   render(<AppShell token={async () => "jwt"} logout={logout} />);
   await screen.findByRole("button", { name: "Cadastrar pessoa" });
   await click("Cadastrar pessoa");
@@ -54,8 +55,10 @@ const name = () => screen.queryByLabelText<HTMLInputElement>("Nome");
 const submitForm = () => act(async () => void fireEvent.submit(checkNotNull(name()?.form, "formulário")));
 const type = (value: string) => fireEvent.change(screen.getByLabelText("Nome"), { target: { value } });
 
-const entries = menu.length;
-afterEach(() => menu.splice(entries));
+/** O navegador pergunta antes de recarregar, de fechar a aba ou de voltar para fora do sistema. */
+const browserAsks = () => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+
+afterEach(() => vi.restoreAllMocks());
 
 test("clicar de novo na aba aberta recarrega a tela sem perguntar quando nada foi alterado", async () => {
   const reads = serve();
@@ -83,14 +86,8 @@ test("com um cadastro alterado e não salvo, pergunta antes de recarregar e desc
 });
 
 test("com um cadastro alterado e não salvo, pergunta antes de trocar de aba e só sai na confirmação", async () => {
-  // Outra tela do menu, para haver para onde sair.
-  menu.push({ page: "parties", label: "Parceiros", action: "parties.open" });
   serve();
-  render(<AppShell token={async () => "jwt"} logout={() => {}} />);
-  await screen.findByRole("button", { name: "Parceiros", current: "page" });
-  await click("Permissões");
-  await screen.findByRole("button", { name: "Cadastrar pessoa" });
-  await click("Cadastrar pessoa");
+  await openForm();
   type("Miguel");
   await click("Parceiros");
   expect(screen.getByRole("dialog", { name: "Sair desta tela?" })).toBeTruthy();
@@ -137,10 +134,11 @@ test("o cadastro recusado pelo servidor continua pendente: sair dele pergunta", 
 test("o lançamento que fica na tela depois de confirmado deixa de ser pendente; o recusado continua", async () => {
   const submit = vi.fn().mockRejectedValueOnce(new ApiError(409, "Conta encerrada.")).mockResolvedValueOnce({});
   function Screen() {
-    const edits = useUnsavedEdits();
-    const [pending, setPending] = useState("");
+    const edits = useUnsavedEdits("?page=parties");
+    const [left, setLeft] = useState(false);
     return (
       <main {...edits.watch}>
+        {edits.dialog}
         <EntryForm
           command="test"
           label="Registrar"
@@ -148,26 +146,57 @@ test("o lançamento que fica na tela depois de confirmado deixa de ser pendente;
           submit={submit}
           confirmed={vi.fn()}
         />
-        <button type="button" onClick={() => setPending(String(edits.pending()))}>
-          Conferir
+        <button type="button" onClick={() => edits.ask(() => setLeft(true))}>
+          Sair
         </button>
-        <span data-testid="pending">{pending}</span>
+        {left && "Saiu"}
       </main>
     );
   }
   renderWithCompany(<Screen />, { api: vi.fn() });
-  const check = async () => {
-    await click("Conferir");
-    return screen.getByTestId("pending").textContent;
+  const leaveAsks = async () => {
+    await click("Sair");
+    if (!screen.queryByRole("dialog")) return false;
+    await click("Continuar editando");
+    return true;
   };
   fireEvent.change(screen.getByLabelText("Nota"), { target: { value: "Aluguel" } });
-  expect(await check()).toBe("true");
+  expect([await leaveAsks(), browserAsks()]).toEqual([true, true]);
   await click("Registrar");
   expect(screen.getByText("Operação recusada. Conta encerrada.")).toBeTruthy();
-  expect(await check()).toBe("true");
+  expect([await leaveAsks(), browserAsks()]).toEqual([true, true]);
   await click("Registrar");
   expect(screen.getByText("Registro confirmado.")).toBeTruthy();
-  expect(await check()).toBe("false");
+  expect(screen.queryByText("Saiu")).toBeNull();
+  expect([await leaveAsks(), browserAsks()]).toEqual([false, false]);
+  expect(screen.getByText(/Saiu/)).toBeTruthy();
+});
+
+test("com um cadastro alterado e não salvo, o Voltar do navegador pergunta antes e só sai na confirmação", async () => {
+  serve();
+  window.history.replaceState(null, "", "/?page=parties");
+  render(<AppShell token={async () => "jwt"} logout={() => {}} />);
+  const open = (page: string) => screen.findByRole("button", { name: page, current: "page" });
+  await open("Parceiros");
+  await click("Permissões");
+  await screen.findByRole("button", { name: "Cadastrar pessoa" });
+  await click("Cadastrar pessoa");
+  // Sem nada digitado, o Voltar vale na hora.
+  act(() => window.history.back());
+  await open("Parceiros");
+  await click("Permissões");
+  await screen.findByRole("button", { name: "Cadastrar pessoa" });
+  await click("Cadastrar pessoa");
+  type("Miguel");
+  for (const answer of ["Continuar editando", "Sair e descartar"]) {
+    act(() => window.history.back());
+    expect(await screen.findByRole("dialog", { name: "Sair desta tela?" })).toBeTruthy();
+    expect([window.location.search, name()?.value]).toEqual(["?page=access", "Miguel"]);
+    await click(answer);
+  }
+  expect(await open("Parceiros")).toBeTruthy();
+  expect(window.location.search).toBe("?page=parties");
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
 test("com um cadastro alterado e não salvo, trocar de empresa pergunta antes", async () => {
@@ -217,12 +246,16 @@ test("com um cadastro alterado e não salvo, Sair pergunta antes e só encerra n
   expect(name()?.value).toBe("Miguel");
   expect(logout).not.toHaveBeenCalled();
   await click("Sair");
+  expect(browserAsks()).toBe(true);
+  // Confirmada a saída, a página vai ao login sem o navegador perguntar de novo.
+  logout.mockImplementation(() => expect(browserAsks()).toBe(false));
   await click("Sair e descartar");
   expect(logout).toHaveBeenCalledOnce();
 });
 
 test("o que se digita fora de um formulário, como a busca, não conta como alteração pendente", async () => {
   serve();
+  window.history.replaceState(null, "", "/?page=access");
   render(<AppShell token={async () => "jwt"} logout={() => {}} />);
   fireEvent.change(await screen.findByLabelText("Buscar pessoa"), { target: { value: "ma" } });
   await click("Permissões");

@@ -1,8 +1,9 @@
 import React, { type ReactNode } from "react";
 import type { Company } from "@finance/shared/session/CompanySession";
-import { CompanyWorkspace, AppHeader, type Leave } from "./CompanyWorkspace";
+import { CompanyWorkspace, AppHeader } from "./CompanyWorkspace";
 import { useRoute } from "./navigation";
 import { LOADING, Notice, OFFLINE, type NoticeText } from "./Notice";
+import type { Ask } from "./ReloadGuard";
 import { useAccountContext, type Context, type Fault } from "./useAccountContext";
 
 type Picker = { context: Context; selected: string; choose: (id: string) => void };
@@ -101,7 +102,7 @@ function noticeOf(fault: Fault | null, context: Context | null): NoticeText {
 }
 
 /** Sem empresa aberta não há o que perder: sai sem perguntar. */
-const leaveNow: Leave = (proceed) => proceed();
+const leaveNow: Ask = (proceed) => proceed();
 
 export function AppShell({ token, logout }: Readonly<{ token: () => Promise<string>; logout: () => void }>) {
   const { api, context, selected, choose, fault } = useAccountContext(token);
@@ -111,13 +112,13 @@ export function AppShell({ token, logout }: Readonly<{ token: () => Promise<stri
     choose(id);
     navigate({ page: "parties" });
   }
-  const picker = (leave: Leave) =>
+  const picker = (ask: Ask) =>
     context &&
     context.companies.length > 1 && (
-      <CompanyPicker context={context} selected={selected} choose={(id) => leave(() => change(id))} />
+      <CompanyPicker context={context} selected={selected} choose={(id) => ask(() => change(id))} />
     );
-  const controls = (leave: Leave) => (
-    <Controls context={context} company={company} picker={picker(leave)} logout={() => leave(logout)} />
+  const controls = (ask: Ask) => (
+    <Controls context={context} company={company} picker={picker(ask)} logout={() => ask(logout)} />
   );
   if (context && company) {
     return (

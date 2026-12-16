@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { describe, expect, test, vi } from "vitest";
 import { AppShell } from "../packages/app/src/AppShell";
 import { allowedRoute, visibleMenu } from "../packages/app/src/menu";
-import { screens } from "../packages/app/src/pages";
 import { ApiError } from "../packages/shared/src/api/http";
 import type { Company } from "../packages/shared/src/session/CompanySession";
 import { checkNotNull } from "./support/checkNotNull";
@@ -123,15 +122,19 @@ test("sessão encerrada e conta suspensa não mostram empresa nenhuma", async ()
 describe("menu pelas permissões", () => {
   const having = (actions: Company["actions"]) => ({ ...matriz, actions });
 
-  test("cada item aparece só com a permissão que o abre, e todo item tem tela", () => {
-    expect(visibleMenu(having(["admin.open"])).map((entry) => entry.page)).toEqual(["access"]);
-    expect(visibleMenu(having(["parties.open", "parties.write"]))).toEqual([]);
-    expect(visibleMenu(having(["admin.open", "parties.open"])).filter((entry) => !screens[entry.page])).toEqual([]);
+  test("cada item aparece só com a permissão que o abre, e Permissões fica por último", () => {
+    const pages = (actions: Company["actions"]) => visibleMenu(having(actions)).map((entry) => entry.page);
+    expect(pages(["admin.open"])).toEqual(["access"]);
+    expect(pages(["parties.open", "parties.write"])).toEqual(["parties"]);
+    expect(pages(["admin.open", "parties.open"])).toEqual(["parties", "access"]);
+    expect(pages(["parties.write"])).toEqual([]);
   });
 
   test("a rota sem permissão vira a primeira liberada, ou nenhuma", () => {
     expect(allowedRoute({ page: "access" }, having(["admin.open"]))).toEqual({ page: "access" });
     expect(allowedRoute({ page: "parties", partyId: "p1" }, having(["admin.open"]))).toEqual({ page: "access" });
-    expect(allowedRoute({ page: "access" }, having(["parties.open"]))).toBeNull();
+    expect(allowedRoute({ page: "access" }, having(["admin.open", "parties.open"]))).toEqual({ page: "access" });
+    expect(allowedRoute({ page: "access" }, having(["parties.open"]))).toEqual({ page: "parties" });
+    expect(allowedRoute({ page: "access" }, having(["parties.write"]))).toBeNull();
   });
 });

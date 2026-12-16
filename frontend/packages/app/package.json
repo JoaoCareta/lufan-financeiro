@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@finance/access": "*",
+    "@finance/parties": "*",
     "@finance/shared": "*"
   }
 }

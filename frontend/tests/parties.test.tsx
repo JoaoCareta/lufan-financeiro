@@ -1,0 +1,420 @@
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
+import { AppShell } from "../packages/app/src/AppShell";
+import { checkNotNull } from "./support/checkNotNull";
+
+const papelaria = {
+  id: "p1",
+  name: "Papelaria Modelo",
+  roles: ["supplier"],
+  document: "11222333000181" as string | null,
+  email: "contato@papelaria.example" as string | null,
+  phone: "(11) 5555-0101" as string | null,
+  address: "Rua de Exemplo, 100" as string | null,
+  active: true,
+  revision: 3,
+};
+const angela = {
+  ...papelaria,
+  id: "p2",
+  name: "Ângela Exemplo",
+  roles: ["customer", "employee"],
+  document: null,
+  email: null,
+  phone: null,
+  address: null,
+  active: false,
+};
+const READS = ["parties.open"];
+const WRITES = ["parties.open", "parties.write", "parties.data.contacts"];
+
+type Call = { path: string; method: string; body?: Record<string, unknown> };
+type Answer = (call: Call) => unknown;
+
+const refuse = (status: number, error?: string) =>
+  error === undefined ? new Response(null, { status }) : Response.json({ error }, { status });
+
+/**
+ * O sistema aberto em [address] para quem pode [actions], com a papelaria e a Ângela no cadastro. [answer] responde antes; o
+ * que ele não responde, o servidor grava e devolve.
+ */
+async function open(address = "/", answer: Answer = () => undefined, actions = WRITES) {
+  window.history.replaceState(null, "", address);
+  const calls: Call[] = [];
+  const stored = new Map([papelaria, angela].map((party) => [party.id, party]));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const company = { id: "matriz", name: "Matriz", groupName: "Grupo", timeZone: "America/Sao_Paulo", actions };
+      if (url === "/api/me/context") return Response.json({ accountId: "a", companies: [company] });
+      const path = url.replace("/api/companies/matriz/", "");
+      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
+      const call = { path, method: init?.method ?? "GET", body };
+      calls.push(call);
+      const answered = await answer(call);
+      if (answered instanceof Response) return answered;
+      if (answered !== undefined) return Response.json(answered);
+      if (call.method === "GET" && !path.startsWith("parties/"))
+        return Response.json({ items: [...stored.values()], next: null });
+      const id = call.method === "POST" ? "novo" : path.slice("parties/".length);
+      const old = stored.get(id);
+      if (body) stored.set(id, { ...papelaria, ...old, ...body, id, revision: old ? old.revision + 1 : 1 });
+      return Response.json(stored.get(id));
+    }),
+  );
+  render(<AppShell token={async () => "jwt"} logout={() => undefined} />);
+  await screen.findByRole("heading", { level: 1, name: "Parceiros" });
+  const sent = (method: string) => calls.filter((call) => call.method === method);
+  return { calls, sent };
+}
+
+/** Espera fora do `act`: dentro dele, a resposta que põe o botão na tela só seria desenhada depois da espera. */
+const click = async (name: string, role = "button") => {
+  const target = await screen.findByRole(role, { name });
+  await act(async () => void fireEvent.click(target));
+};
+const field = (label: string) => screen.findByLabelText<HTMLInputElement>(label, { exact: false });
+const type = async (label: string, value: string) => fireEvent.change(await field(label), { target: { value } });
+const check = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name }));
+const rows = () =>
+  screen
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) =>
+      within(row)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    );
+/** Os dados da ficha, pelo nome de cada um. */
+const details = () =>
+  Object.fromEntries(
+    screen
+      .getAllByRole("term")
+      .filter((dt) => dt.closest("main"))
+      .map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]),
+  );
+const query = (call: Call) => Object.fromEntries(new URLSearchParams(call.path.split("?")[1]));
+
+describe("lista", () => {
+  test("mostra cada parceiro na ordem do servidor, com o documento pontuado, e abre a ficha pelo nome", async () => {
+    await open();
+    expect(await screen.findByRole("link", { name: "Papelaria Modelo" })).toBeTruthy();
+    expect(rows()).toEqual([
+      ["Papelaria Modelo", "Fornecedor", "11.222.333/0001-81", "Ativo"],
+      ["Ângela Exemplo", "Cliente, Colaborador", "Não informado", "Inativo"],
+    ]);
+    const link = screen.getByRole("link", { name: "Papelaria Modelo" });
+    link.focus();
+    await click("Papelaria Modelo", "link");
+    expect(await screen.findByRole("heading", { level: 2, name: "Papelaria Modelo" })).toBeTruthy();
+    expect(window.location.search).toBe("?page=parties&partyId=p1");
+    // O link saiu da tela com o foco: ele volta ao título, e não ao começo da página.
+    expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+  });
+
+  test("a busca e os filtros vão ao servidor, e continuam quando se volta da ficha", async () => {
+    const { sent } = await open();
+    await type("Buscar por nome ou documento", "pap");
+    await type("Papel", "supplier");
+    await type("Situação", "true");
+    const asked = { search: "pap", role: "supplier", active: "true" };
+    await waitFor(() => expect(query(checkNotNull(sent("GET").at(-1), "leitura"))).toEqual(asked));
+    await click("Papelaria Modelo", "link");
+    await screen.findByRole("heading", { level: 2 });
+    act(() => window.history.back());
+    expect((await field("Buscar por nome ou documento")).value).toBe("pap");
+    expect((await field("Papel")).value).toBe("supplier");
+    await waitFor(() => expect(query(checkNotNull(sent("GET").at(-1), "leitura"))).toEqual(asked));
+  });
+
+  test("a página seguinte entra por Mostrar mais", async () => {
+    await open("/", ({ path }) => {
+      if (path === "parties") return { items: [angela], next: "c 1" };
+      return path === "parties?after=c%201" ? { items: [papelaria], next: null } : undefined;
+    });
+    await click("Mostrar mais");
+    await screen.findByRole("link", { name: "Papelaria Modelo" });
+    expect(rows().map(([name]) => name)).toEqual(["Ângela Exemplo", "Papelaria Modelo"]);
+  });
+
+  test("sem nenhum cadastro, convida a fazer o primeiro; sem resultado, oferece limpar os filtros", async () => {
+    await open("/", ({ path }) => ({ items: path.includes("?") ? [] : [papelaria], next: null }));
+    await screen.findByRole("link", { name: "Papelaria Modelo" });
+    await type("Papel", "employee");
+    expect(await screen.findByText("Nenhum parceiro encontrado com estes filtros.")).toBeTruthy();
+    expect(screen.queryByText(/Nenhum parceiro cadastrado/)).toBeNull();
+    await click("Limpar filtros");
+    expect(document.activeElement).toBe(await field("Buscar por nome ou documento"));
+    expect(await screen.findByRole("link", { name: "Papelaria Modelo" })).toBeTruthy();
+    expect((await field("Papel")).value).toBe("");
+  });
+
+  test.each([
+    [WRITES, "Nenhum parceiro cadastrado. Use “Cadastrar parceiro” para incluir o primeiro."],
+    [READS, "Nenhum parceiro cadastrado."],
+  ])("o cadastro vazio, para quem pode %o", async (actions, text) => {
+    await open("/", () => ({ items: [], next: null }), actions);
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  test("a busca que o servidor recusa mostra o motivo, sem dizer que nada foi encontrado", async () => {
+    await open("/", ({ path }) =>
+      path.includes("search=") ? refuse(400, "Busque com até 100 caracteres.") : undefined,
+    );
+    await type("Buscar por nome ou documento", "m".repeat(101));
+    expect((await screen.findByRole("alert")).textContent).toBe("Busque com até 100 caracteres.");
+    expect((await field("Buscar por nome ou documento")).getAttribute("aria-invalid")).toBe("true");
+    expect(screen.queryByText(/Nenhum parceiro/)).toBeNull();
+  });
+
+  test("a leitura que falha avisa e tenta de novo", async () => {
+    let up = false;
+    await open("/", () => (up ? undefined : refuse(500)));
+    expect((await screen.findByRole("alert")).textContent).toContain("Lista de parceiros indisponível.");
+    up = true;
+    await click("Tentar novamente");
+    expect(await screen.findByRole("link", { name: "Papelaria Modelo" })).toBeTruthy();
+  });
+});
+
+describe("permissões", () => {
+  const NO_CONTACTS = "Sem permissão para ver documento e contatos.";
+  const unseen = { ...papelaria, document: null, email: null, phone: null, address: null };
+
+  test("quem só consulta não vê botão de gravar, nem abre o formulário pelo endereço", async () => {
+    const reader = ["parties.open", "parties.data.contacts"];
+    await open("/?page=parties&partyId=p1&editing=true", undefined, reader);
+    expect(await screen.findByRole("heading", { level: 2, name: "Papelaria Modelo" })).toBeTruthy();
+    const buttons = () => within(screen.getByRole("main")).queryAllByRole("button");
+    expect(buttons()).toEqual([]);
+    expect(details()["CPF ou CNPJ"]).toBe("11.222.333/0001-81");
+    await click("Voltar à lista", "link");
+    await screen.findByRole("link", { name: "Papelaria Modelo" });
+    expect(buttons()).toEqual([]);
+  });
+
+  test("quem não vê os contatos lê que falta a permissão, e não um campo vazio", async () => {
+    await open("/", ({ path }) => (path === "parties" ? { items: [unseen], next: null } : unseen), READS);
+    await screen.findByRole("link", { name: "Papelaria Modelo" });
+    expect(screen.getByText(NO_CONTACTS)).toBeTruthy();
+    expect(rows()).toEqual([["Papelaria Modelo", "Fornecedor", "Ativo"]]);
+    expect(await field("Buscar por nome")).toBeTruthy();
+    await click("Papelaria Modelo", "link");
+    expect(await screen.findByText(NO_CONTACTS)).toBeTruthy();
+    expect(details()).toEqual({ Papéis: "Fornecedor", Situação: "Ativo" });
+  });
+
+  test("para quem vê os contatos, o campo sem valor diz que não foi informado", async () => {
+    await open("/?page=parties&partyId=p2");
+    await screen.findByRole("heading", { level: 2, name: "Ângela Exemplo" });
+    expect(screen.queryByText(NO_CONTACTS)).toBeNull();
+    const missing = "Não informado";
+    expect(details()).toEqual({
+      Papéis: "Cliente, Colaborador",
+      Situação: "Inativo",
+      "CPF ou CNPJ": missing,
+      "E-mail": missing,
+      Telefone: missing,
+      Endereço: missing,
+    });
+  });
+});
+
+describe("cadastro", () => {
+  test("cadastra com uma chave só em dois cliques, abre a ficha e avisa; o Voltar vai à lista", async () => {
+    let save: () => void = () => undefined;
+    const { sent } = await open("/", ({ method }) =>
+      method === "POST" ? new Promise((done) => (save = () => done(undefined))) : undefined,
+    );
+    await click("Cadastrar parceiro");
+    expect(window.location.search).toBe("?page=parties&editing=true");
+    await type("Nome", "Cliente Novo");
+    await type("CPF ou CNPJ", "529.982.247-25");
+    check("Cliente");
+    const button = await screen.findByRole("button", { name: "Salvar parceiro" });
+    await act(async () => {
+      fireEvent.click(button);
+      fireEvent.click(button);
+    });
+    await act(async () => save());
+    expect(await screen.findByRole("heading", { level: 2, name: "Cliente Novo" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByText("Parceiro cadastrado."));
+    expect(sent("POST").map((call) => call.body)).toEqual([
+      {
+        requestId: expect.stringMatching(/^[a-f0-9-]{36}$/),
+        name: "Cliente Novo",
+        roles: ["customer"],
+        document: "529.982.247-25",
+        email: null,
+        phone: null,
+        address: null,
+      },
+    ]);
+    expect(window.location.search).toBe("?page=parties&partyId=novo");
+    act(() => window.history.back());
+    expect(await screen.findByRole("button", { name: "Cadastrar parceiro" })).toBeTruthy();
+    expect(screen.queryByText("Parceiro cadastrado.")).toBeNull();
+  });
+
+  test.each([
+    ["Informe um nome de até 160 caracteres.", "Nome"],
+    ["CPF ou CNPJ inválido.", "CPF ou CNPJ"],
+    ["Já existe um parceiro com este documento.", "CPF ou CNPJ"],
+    ["E-mail inválido.", "E-mail"],
+    ["Informe um telefone de até 40 caracteres.", "Telefone"],
+    ["Informe um endereço de até 255 caracteres.", "Endereço"],
+  ])('a recusa "%s" aparece no campo %s, e o que foi digitado fica', async (message, label) => {
+    await open("/?page=parties&editing=true", ({ method }) => (method === "POST" ? refuse(400, message) : undefined));
+    await type("Nome", "Cliente Novo");
+    await click("Salvar parceiro");
+    const refused = await field(label);
+    expect(document.activeElement).toBe(refused);
+    expect(refused.getAttribute("aria-describedby")).toBe(screen.getByText(message).id);
+    expect((await field("Nome")).value).toBe("Cliente Novo");
+  });
+
+  test("a falta do papel aparece nos papéis", async () => {
+    await open("/?page=parties&editing=true", ({ method }) =>
+      method === "POST" ? refuse(400, "Escolha ao menos um papel.") : undefined,
+    );
+    await type("Nome", "Cliente Novo");
+    await click("Salvar parceiro");
+    expect(await screen.findByText("Escolha ao menos um papel.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Cliente" }));
+  });
+
+  test("com o login fora do ar, o que foi digitado fica, e o reenvio leva a mesma chave", async () => {
+    let up = false;
+    const { sent } = await open("/?page=parties&editing=true", ({ method }) =>
+      method === "POST" && !up ? refuse(503, "O login não respondeu. Tente de novo em instantes.") : undefined,
+    );
+    await type("Nome", "Cliente Novo");
+    await click("Salvar parceiro");
+    expect(await screen.findByText(/Resultado pendente/)).toBeTruthy();
+    expect((await field("Nome")).value).toBe("Cliente Novo");
+    up = true;
+    await click("Reenviar");
+    expect(await screen.findByText("Parceiro cadastrado.")).toBeTruthy();
+    const [first, second] = sent("POST").map((call) => call.body);
+    expect(second).toEqual(first);
+  });
+
+  test("Cancelar volta à lista sem gravar nem perguntar", async () => {
+    const { sent } = await open("/?page=parties&editing=true");
+    await type("Nome", "Cliente Novo");
+    await click("Cancelar");
+    expect(await screen.findByRole("button", { name: "Cadastrar parceiro" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(sent("POST")).toEqual([]);
+  });
+});
+
+describe("edição", () => {
+  test("manda o cadastro inteiro, o campo apagado como nulo, com a situação e a revisão lidas", async () => {
+    const { sent } = await open("/?page=parties&partyId=p1");
+    await click("Editar parceiro");
+    expect((await field("CPF ou CNPJ")).value).toBe("11.222.333/0001-81");
+    expect(screen.getByRole<HTMLInputElement>("checkbox", { name: "Fornecedor" }).checked).toBe(true);
+    await type("Nome", "Papelaria Nova");
+    await type("Telefone", " ");
+    check("Cliente");
+    await click("Salvar alterações");
+    expect(await screen.findByRole("heading", { level: 2, name: "Papelaria Nova" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByText("Alterações salvas."));
+    expect(sent("PUT")).toEqual([
+      {
+        path: "parties/p1",
+        method: "PUT",
+        body: {
+          name: "Papelaria Nova",
+          roles: ["customer", "supplier"],
+          document: "11.222.333/0001-81",
+          email: "contato@papelaria.example",
+          phone: null,
+          address: "Rua de Exemplo, 100",
+          active: true,
+          revision: 3,
+        },
+      },
+    ]);
+    await click("Editar parceiro");
+    expect((await field("Nome")).value).toBe("Papelaria Nova");
+    expect(screen.queryByText("Alterações salvas.")).toBeNull();
+    await click("Cancelar");
+    expect(await screen.findByRole("heading", { level: 2, name: "Papelaria Nova" })).toBeTruthy();
+    expect(screen.queryByText("Alterações salvas.")).toBeNull();
+  });
+
+  test("o cadastro que outra pessoa mudou se recarrega, depois de perguntar pelo que foi digitado", async () => {
+    let current = papelaria;
+    await open("/?page=parties&partyId=p1&editing=true", ({ method }) =>
+      method === "PUT" ? refuse(409, "Este cadastro mudou; recarregue antes de salvar.") : current,
+    );
+    await type("Nome", "Papelaria Nova");
+    await click("Salvar alterações");
+    expect(await screen.findByText("Operação recusada. Este cadastro mudou; recarregue antes de salvar.")).toBeTruthy();
+    expect((await field("Nome")).value).toBe("Papelaria Nova");
+    current = { ...papelaria, name: "Papelaria da Outra Pessoa", revision: 4 };
+    await click("Recarregar cadastro");
+    await click("Recarregar e descartar");
+    await waitFor(async () => expect((await field("Nome")).value).toBe("Papelaria da Outra Pessoa"));
+  });
+
+  test("a ficha que não existe diz isso, e a que falhou tenta de novo", async () => {
+    let missing = true;
+    await open("/?page=parties&partyId=p1", () => (missing ? refuse(404, "Parceiro não encontrado.") : undefined));
+    expect((await screen.findByRole("alert")).textContent).toContain("Parceiro não encontrado.");
+    expect(screen.getByRole("link", { name: "Voltar à lista" })).toBeTruthy();
+    missing = false;
+    await click("Tentar novamente");
+    expect(await screen.findByRole("heading", { level: 2, name: "Papelaria Modelo" })).toBeTruthy();
+  });
+
+  test("a ficha que não carrega avisa", async () => {
+    await open("/?page=parties&partyId=p1", () => refuse(500));
+    expect((await screen.findByRole("alert")).textContent).toContain("Cadastro do parceiro indisponível.");
+  });
+});
+
+describe("situação", () => {
+  test("inativar e reativar dizem o efeito, pedem confirmação e gravam só a situação", async () => {
+    const { sent } = await open("/?page=parties&partyId=p1");
+    await click("Inativar parceiro");
+    const dialog = () => screen.getByRole("dialog");
+    expect(dialog().textContent).toContain("Papelaria Modelo continua nos registros que já o citam");
+    await click("Cancelar");
+    expect(sent("PUT")).toEqual([]);
+    const confirm = async (name: string) => {
+      await click(name);
+      await act(async () => void fireEvent.click(within(dialog()).getByRole("button", { name })));
+    };
+    await confirm("Inativar parceiro");
+    expect(document.activeElement).toBe(await screen.findByText("Parceiro inativado."));
+    expect(details()["Situação"]).toBe("Inativo");
+    await confirm("Reativar parceiro");
+    expect(document.activeElement).toBe(await screen.findByText("Parceiro reativado."));
+    expect(details()["Situação"]).toBe("Ativo");
+    const { name, roles, document: cnpj, email, phone, address } = papelaria;
+    const edited = { name, roles, document: cnpj, email, phone, address };
+    expect(sent("PUT").map((call) => call.body)).toEqual([
+      { ...edited, active: false, revision: 3 },
+      { ...edited, active: true, revision: 4 },
+    ]);
+  });
+
+  test("a ficha que outra pessoa mudou se recarrega na hora, porque nada foi digitado", async () => {
+    let current = papelaria;
+    await open("/?page=parties&partyId=p1", ({ method }) =>
+      method === "PUT" ? refuse(409, "Este cadastro mudou; recarregue antes de salvar.") : current,
+    );
+    await click("Inativar parceiro");
+    await act(
+      async () =>
+        void fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Inativar parceiro" })),
+    );
+    current = { ...papelaria, name: "Papelaria da Outra Pessoa", revision: 4 };
+    await click("Recarregar cadastro");
+    expect(await screen.findByRole("heading", { level: 2, name: "Papelaria da Outra Pessoa" })).toBeTruthy();
+  });
+});

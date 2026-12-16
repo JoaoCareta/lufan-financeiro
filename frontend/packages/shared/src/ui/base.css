@@ -419,6 +419,64 @@ th {
   color: var(--muted);
   font-size: 0.85rem;
 }
+/* O documento ou a data numa linha só. */
+td.nowrap {
+  white-space: nowrap;
+}
+/* O nome que abre o registro: a célula inteira responde ao toque, e o nome longo quebra em vez de esticar a tabela. */
+td > a {
+  display: block;
+  min-width: 12rem;
+  overflow-wrap: anywhere;
+}
+
+/* Os blocos de uma tela, um embaixo do outro: o espaço entre eles é um só. */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1.25rem;
+}
+.stack > * {
+  margin: 0;
+}
+.stack > :is(section, form, .table-scroll, .filters, .empty, .read-error) {
+  width: 100%;
+}
+/* A busca e os filtros de uma lista. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+}
+.filters label {
+  display: grid;
+  flex: 1 1 9rem;
+  max-width: 14rem;
+  margin: 0;
+}
+.filters label:has(input) {
+  flex-basis: 20rem;
+  max-width: 32rem;
+}
+/* Os dados de um registro: o nome em cima e o valor embaixo. */
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem 1.5rem;
+  margin: 1rem 0 0;
+}
+.details + * {
+  margin-top: 1.25rem;
+}
+.details dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
 /* O resultado do último comando. */
 .feedback {
   display: flex;
@@ -465,6 +523,9 @@ th {
   input:not([type="checkbox"]),
   .checks label {
     min-height: 44px;
+  }
+  td > a {
+    padding-block: 0.65rem;
   }
 }
 @media (max-width: 38rem) {

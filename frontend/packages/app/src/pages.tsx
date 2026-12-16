@@ -1,8 +1,14 @@
-import type { ReactNode } from "react";
+import type { JSX } from "react";
 import { UserAdministration } from "@finance/access";
-import type { Page } from "@finance/shared/navigation/routes";
+import { PartiesScreen } from "@finance/parties";
+import type { Route } from "@finance/shared/navigation/routes";
 
-/** Uma rota, uma tela. Só entra aqui a tela que o menu oferece. */
-export const screens: Partial<Record<Page, () => ReactNode>> = {
-  access: () => <UserAdministration />,
-};
+/** Uma rota, uma tela: a página nova não compila até ter a dela. */
+export function Screen({ route }: Readonly<{ route: Route }>): JSX.Element {
+  switch (route.page) {
+    case "parties":
+      return <PartiesScreen partyId={route.partyId} editing={route.editing} />;
+    case "access":
+      return <UserAdministration />;
+  }
+}

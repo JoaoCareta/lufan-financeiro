@@ -11,6 +11,7 @@
     "./domain/plural": "./src/domain/plural.ts",
     "./format/dates": "./src/format/dates.ts",
     "./format/money": "./src/format/money.ts",
+    "./navigation/RouteLink": "./src/navigation/RouteLink.tsx",
     "./navigation/routes": "./src/navigation/routes.ts",
     "./reads/usePagedRead": "./src/reads/usePagedRead.tsx",
     "./reads/useRead": "./src/reads/useRead.ts",

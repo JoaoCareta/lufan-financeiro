@@ -4,7 +4,10 @@ import type { Action, Company } from "@finance/shared/session/CompanySession";
 /** Entrada do menu: o rótulo da tela e a permissão que a abre. A ordem é a do menu. */
 type Entry = { page: Page; label: string; action: Action };
 
-export const menu: Entry[] = [{ page: "access", label: "Permissões", action: "admin.open" }];
+export const menu: Entry[] = [
+  { page: "parties", label: "Parceiros", action: "parties.open" },
+  { page: "access", label: "Permissões", action: "admin.open" },
+];
 
 export function visibleMenu(company: Company): Entry[] {
   return menu.filter((entry) => company.actions.includes(entry.action));

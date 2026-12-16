@@ -10,5 +10,10 @@
     "noEmit": true
   },
   "files": [],
-  "references": [{ "path": "packages/access" }, { "path": "packages/app" }, { "path": "packages/shared" }]
+  "references": [
+    { "path": "packages/access" },
+    { "path": "packages/app" },
+    { "path": "packages/parties" },
+    { "path": "packages/shared" }
+  ]
 }

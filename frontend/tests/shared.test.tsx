@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act, render, renderHook, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { fromSearch, toSearch, useRoute } from "../packages/app/src/navigation";
+import { fromSearch, useRoute } from "../packages/app/src/navigation";
 import {
   ApiError,
   apiUrl,
@@ -16,7 +16,8 @@ import { hasExtraPlaces, parseDecimal, TYPED_DECIMALS_REFUSAL } from "../package
 import { counted, pluralOf } from "../packages/shared/src/domain/plural";
 import { formatDate, formatDateTime, todayIn } from "../packages/shared/src/format/dates";
 import { amountText, minorUnits, money } from "../packages/shared/src/format/money";
-import type { Route } from "../packages/shared/src/navigation/routes";
+import { RouteLink } from "../packages/shared/src/navigation/RouteLink";
+import { toSearch, type Route } from "../packages/shared/src/navigation/routes";
 import { usePagedRead } from "../packages/shared/src/reads/usePagedRead";
 import { useRead } from "../packages/shared/src/reads/useRead";
 import { useCompanySession, usePermission } from "../packages/shared/src/session/CompanySession";
@@ -119,12 +120,18 @@ test("o redirecionamento atrasado não desfaz a tela que o menu abriu", () => {
 });
 
 describe("rotas na URL", () => {
-  const samples: Route[] = [{ page: "access" }, { page: "parties" }, { page: "parties", partyId: "p/1" }];
+  const samples: Route[] = [
+    { page: "access" },
+    { page: "parties" },
+    { page: "parties", partyId: "p/1" },
+    { page: "parties", partyId: "p/1", editing: true },
+    { page: "parties", editing: true },
+  ];
   test.each(samples)("ida e volta de %o", (route) => {
     expect(fromSearch(toSearch(route))).toMatchObject(route);
   });
   test("página ausente ou desconhecida pede Parceiros", () => {
-    for (const search of ["", "?page=toString", "?page=lancamentos", "?page=parties&partyId="])
+    for (const search of ["", "?page=toString", "?page=lancamentos", "?page=parties&partyId=&editing=1"])
       expect(fromSearch(search)).toEqual({ page: "parties" });
   });
   test("a mesma rota não repete a entrada no histórico, e o Voltar restaura a anterior", async () => {
@@ -136,6 +143,35 @@ describe("rotas na URL", () => {
     act(() => view.result.current.navigate({ page: "parties", partyId: "p1" }));
     act(() => window.history.back());
     await waitFor(() => expect(view.result.current.route).toEqual({ page: "access" }));
+  });
+  test("a tela que fecha um formulário fica no lugar dele no histórico: o Voltar não o reabre", async () => {
+    const view = renderHook(() => useRoute());
+    act(() => view.result.current.navigate({ page: "parties" }));
+    act(() => view.result.current.navigate({ page: "parties", editing: true }));
+    const entries = window.history.length;
+    act(() => view.result.current.navigate({ page: "parties", partyId: "p1" }, true));
+    expect([window.location.search, window.history.length]).toEqual(["?page=parties&partyId=p1", entries]);
+    act(() => window.history.back());
+    await waitFor(() => expect(view.result.current.route).toEqual({ page: "parties" }));
+  });
+  test("o link troca de tela sem recarregar, e com uma tecla de outra aba fica por conta do navegador", () => {
+    const to: Route = { page: "parties", partyId: "p1" };
+    const view = renderWithCompany(<RouteLink to={to}>Papelaria</RouteLink>, { api: vi.fn() });
+    const link = view.getByRole("link", { name: "Papelaria" });
+    expect(link.getAttribute("href")).toBe("?page=parties&partyId=p1");
+    // O jsdom não navega: anota se o link segurou o clique e o segura depois.
+    const held = vi.fn();
+    const passed = (e: Event) => {
+      held(e.defaultPrevented);
+      e.preventDefault();
+    };
+    window.addEventListener("click", passed);
+    for (const key of ["ctrlKey", "metaKey", "shiftKey"]) fireEvent.click(link, { [key]: true });
+    window.removeEventListener("click", passed);
+    expect(held.mock.calls).toEqual([[false], [false], [false]]);
+    expect(view.navigate).not.toHaveBeenCalled();
+    fireEvent.click(link);
+    expect(view.navigate.mock.calls).toEqual([[to]]);
   });
 });
 

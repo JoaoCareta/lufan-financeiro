@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Page, Route } from "@finance/shared/navigation/routes";
+import { toSearch, type Navigate, type Page, type Route } from "@finance/shared/navigation/routes";
 
 /**
  * Rotas na query string (`/?page=parties&partyId=...`). O caminho é sempre `/`, então recarregar a tela não depende de
@@ -10,15 +10,9 @@ type Read = (key: string) => string | undefined;
 
 /** Cada página lê só os seus parâmetros; os demais são ignorados. */
 const parsers: Record<Page, (text: Read) => Route> = {
-  parties: (text) => ({ page: "parties", partyId: text("partyId") }),
+  parties: (text) => ({ page: "parties", partyId: text("partyId"), editing: text("editing") === "true" || undefined }),
   access: () => ({ page: "access" }),
 };
-
-export function toSearch(route: Route): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(route)) if (value !== undefined) params.set(key, value);
-  return "?" + params.toString();
-}
 
 /** Lê a rota da URL. Uma página ausente ou desconhecida pede Parceiros, e o menu a troca pela primeira liberada. */
 export function fromSearch(search: string): Route {
@@ -28,19 +22,35 @@ export function fromSearch(search: string): Route {
   return parse((key) => params.get(key) || undefined);
 }
 
+let held: (() => boolean) | null = null;
+
+/**
+ * [hold] responde ao Voltar do navegador antes de a tela trocar, e com verdadeiro ela fica. Devolve como soltá-lo. O histórico é
+ * um só na página, e quem o segura também.
+ */
+export function holdBack(hold: () => boolean) {
+  held = hold;
+  return () => {
+    held = null;
+  };
+}
+
 /** Estado da rota sincronizado com o histórico do navegador, inclusive o botão Voltar. */
 export function useRoute() {
   const [route, setRoute] = useState<Route>(() => fromSearch(window.location.search));
   useEffect(() => {
     const { pathname, search } = window.location;
     if (pathname !== "/") window.history.replaceState(null, "", "/" + search);
-    const restore = () => setRoute(fromSearch(window.location.search));
+    const restore = () => {
+      if (!held?.()) setRoute(fromSearch(window.location.search));
+    };
     window.addEventListener("popstate", restore);
     return () => window.removeEventListener("popstate", restore);
   }, []);
-  const navigate = useCallback((next: Route) => {
+  const navigate: Navigate = useCallback((next, replace = false) => {
     const search = toSearch(next);
-    if (search !== window.location.search) window.history.pushState(null, "", search);
+    if (replace) window.history.replaceState(null, "", search);
+    else if (search !== window.location.search) window.history.pushState(null, "", search);
     setRoute(next);
   }, []);
   /**
