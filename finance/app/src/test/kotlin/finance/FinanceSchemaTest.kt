@@ -28,9 +28,10 @@ class FinanceSchemaTest {
         started(*properties) { context -> context.getBeansOfType(SchemaModule::class.java).values.sortedBy { it.order } }
 
     @Test fun demoOnlyWhenEnabled() {
-        assertEquals(emptyList<SchemaModule>(), registered())
-        assertEquals(emptyList<SchemaModule>(), registered("FINANCE_DEMO=false"))
-        assertEquals(listOf(SchemaModule("demo", "seed/demo", 30, baseline = true)), registered("FINANCE_DEMO=true", *login))
+        val finance = SchemaModule("finance", "db/finance", 20, baseline = true)
+        assertEquals(listOf(finance), registered())
+        assertEquals(listOf(finance), registered("FINANCE_DEMO=false"))
+        assertEquals(listOf(finance, SchemaModule("demo", "seed/demo", 30, baseline = true)), registered("FINANCE_DEMO=true", *login))
     }
 
     @Test fun demoWithoutItsLoginDoesNotStart() {

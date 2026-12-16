@@ -28,9 +28,21 @@ SCENARIOS = {
             "cada pedido recusado relê o contexto, e não só o primeiro",
             "a renovação do token que falha pela rede mantém a empresa e o que foi digitado; a sessão encerrada fecha"]),
     },
+    "parties": {
+        "cadastro-de-parceiros": ("finance.PartiesTest", [
+            "aPartyIsRegisteredReadAndEdited", "aRepeatedRequestReturnsTheFirstResult", "aDocumentBelongsToOnePartyOfTheCompany",
+            "onlyTheDeactivationEntersTheHistory"]),
+        "isolamento-de-parceiros": ("finance.PartiesTest", [
+            "aPartyOfAnotherCompanyDoesNotExist", "theSameIdInAnotherCompanyIsAnotherParty"]),
+        "campos-protegidos-do-parceiro": ("finance.CompanyFieldProjectionTest", [
+            "contactsLeaveOnlyForWhoMaySeeThem", "whoDoesNotSeeTheDocumentDoesNotFindAPartyByIt", "writingTakesTheWholeRecord"]),
+        "parceiros-em-corrida": ("finance.PartyRacesTest", [
+            "oneRequestSentTwiceLeavesOneParty", "twoPartiesWithOneDocumentLeaveOne", "twoEditsOfOneRevisionLeaveOne"]),
+    },
     # O que vale para a aplicação inteira.
     "shared": {
-        "contrato-da-api": ("finance.ResponseContractTest", ["theOpenRoutesMatchTheirSchemas", "theAdministrationMatchesItsSchemas"]),
+        "contrato-da-api": ("finance.ResponseContractTest", [
+            "theOpenRoutesMatchTheirSchemas", "theAdministrationMatchesItsSchemas", "thePartiesMatchTheirSchemas"]),
         "atualizacao-do-banco": ("finance.RecentUpgradeTest", [
             "migratesTheRecentInstallationToTheCurrentSchema", "keepsEveryRecordOfTheRecentInstallation",
             "readsEveryCompanyAfterTheUpgrade"]),

@@ -7,12 +7,16 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
 /**
- * Os módulos de esquema que sobem depois da plataforma. Por ora há só a demonstração (`seed/demo`), com `FINANCE_DEMO=true`:
- * ela encontra as tabelas da plataforma e começa o histórico numa linha de base V0. Os grupos dela só entram com o emissor e as
- * chaves do login: sem eles, a aplicação não sobe.
+ * Os módulos de esquema que sobem depois da plataforma: as tabelas dos contextos do produto (`db/finance`) e, com
+ * `FINANCE_DEMO=true`, a demonstração (`seed/demo`), que grava nas duas. Cada um encontra as tabelas do anterior e começa o
+ * histórico numa linha de base V0. Os grupos da demonstração só entram com o emissor e as chaves do login: sem eles, a
+ * aplicação não sobe.
  */
 @Configuration
 class FinanceSchema {
+    @Bean
+    fun financeSchemaModule() = SchemaModule("finance", "db/finance", order = 20, baseline = true)
+
     @Bean
     @ConditionalOnBooleanProperty("FINANCE_DEMO")
     fun demoSchemaModule(@Value("\${FINANCE_DEMO_ISSUER:}") issuer: String, @Value("\${FINANCE_DEMO_JWKS:}") jwks: String): SchemaModule {

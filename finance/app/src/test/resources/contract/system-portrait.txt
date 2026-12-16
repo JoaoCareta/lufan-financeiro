@@ -6,14 +6,18 @@ route|GET /api/companies/{company}/administration/history|finance.access.adapter
 route|GET /api/companies/{company}/administration/people/{id}|finance.access.adapters.web.AdministrationController#person|auth=Authorizer|module=administration
 route|GET /api/companies/{company}/administration/people|finance.access.adapters.web.AdministrationController#people|auth=Authorizer|module=administration
 route|GET /api/companies/{company}/administration|finance.access.adapters.web.AdministrationController#view|auth=Authorizer|module=administration
+route|GET /api/companies/{company}/parties/{id}|finance.parties.adapters.web.PartyController#party|auth=Authorizer|module=parties
+route|GET /api/companies/{company}/parties|finance.parties.adapters.web.PartyController#page|auth=Authorizer|module=parties
 route|GET /api/me/context|finance.access.adapters.web.WorkContextController#context|auth=SignedInRoute|module=-
 route|GET /api/ready/detail|finance.shared.web.Readiness#detail|auth=SignedInRoute|module=-
 route|GET /api/ready|finance.shared.web.Readiness#ready|auth=PublicRoute|module=-
 route|GET /api/tenant|finance.access.adapters.web.TenantController#tenant|auth=PublicRoute|module=-
 route|POST /api/companies/{company}/administration/people|finance.access.adapters.web.AdministrationController#createPerson|auth=Authorizer|module=administration
 route|POST /api/companies/{company}/administration/profiles|finance.access.adapters.web.AdministrationController#createProfile|auth=Authorizer|module=administration
+route|POST /api/companies/{company}/parties|finance.parties.adapters.web.PartyController#register|auth=RequiresAction:parties.write|module=parties
 route|PUT /api/companies/{company}/administration/people/{id}|finance.access.adapters.web.AdministrationController#updatePerson|auth=Authorizer|module=administration
 route|PUT /api/companies/{company}/administration/profiles/{id}|finance.access.adapters.web.AdministrationController#updateProfile|auth=Authorizer|module=administration
+route|PUT /api/companies/{company}/parties/{id}|finance.parties.adapters.web.PartyController#edit|auth=RequiresAction:parties.write|module=parties
 bean|accessWeb|finance.access.adapters.web.AccessWeb
 bean|administrationController|finance.access.adapters.web.AdministrationController
 bean|administrationGate|finance.access.application.AdministrationGate
@@ -29,23 +33,29 @@ bean|deniedRoutes|finance.access.adapters.web.DeniedRoutes
 bean|directorySettings|finance.access.adapters.directory.DirectorySettings
 bean|errorHandler|finance.shared.web.ErrorHandler
 bean|filterChain|org.springframework.security.web.SecurityFilterChain
+bean|financeSchemaModule|finance.shared.adapters.persistence.SchemaModule
 bean|financeSchema|finance.FinanceSchema
 bean|flyway|org.flywaydb.core.Flyway
 bean|jdbcAccounts|finance.access.adapters.persistence.JdbcAccounts
 bean|jdbcAuditLog|finance.access.adapters.persistence.JdbcAuditLog
 bean|jdbcAuthorities|finance.access.adapters.persistence.JdbcAuthorities
 bean|jdbcCompanies|finance.access.adapters.persistence.JdbcCompanies
+bean|jdbcParties|finance.parties.adapters.persistence.JdbcParties
 bean|jdbcPersonPolicies|finance.access.adapters.persistence.JdbcPersonPolicies
 bean|jdbcProfiles|finance.access.adapters.persistence.JdbcProfiles
 bean|jdbcTenants|finance.access.adapters.persistence.JdbcTenants
 bean|keycloakDirectory|finance.access.adapters.directory.KeycloakDirectory
 bean|migrations|finance.shared.adapters.persistence.Migrations
 bean|operationAuditLog|finance.access.application.OperationAuditLog
+bean|partyCommands|finance.parties.application.PartyCommands
+bean|partyController|finance.parties.adapters.web.PartyController
+bean|partyQuery|finance.parties.application.PartyQuery
 bean|personAdministrationService|finance.access.application.PersonAdministrationService
 bean|personIdentity|finance.access.application.PersonIdentity
 bean|platformSchemaModule|finance.shared.adapters.persistence.SchemaModule
 bean|platformSchema|finance.access.adapters.persistence.PlatformSchema
 bean|profileAdministrationService|finance.access.application.ProfileAdministrationService
+bean|publishedParties|finance.parties.application.PublishedParties
 bean|readLimits|finance.shared.web.ReadLimits
 bean|readiness|finance.shared.web.Readiness
 bean|security|finance.shared.web.Security
@@ -59,6 +69,7 @@ permission|parties.data.contacts
 permission|parties.open
 permission|parties.write
 event|finance.access.api.AdministrationChanged
+event|finance.parties.api.PartiesChanged
 error|finance.shared.kernel.DomainError.Conflict|409
 error|finance.shared.kernel.DomainError.Forbidden|403
 error|finance.shared.kernel.DomainError.Invalid|400
@@ -67,8 +78,11 @@ error|finance.shared.kernel.DomainError.Unavailable|503
 flyway|1|platform|classpath:db/callback,classpath:db/platform|flyway_history_platform|1|V1__platform_tables.sql|961036955
 flyway|1|platform|classpath:db/callback,classpath:db/platform|flyway_history_platform|2|V2__platform_views.sql|-318741996
 flyway|1|platform|classpath:db/callback,classpath:db/platform|flyway_history_platform|3|V3__platform_triggers.sql|-35734264
-flyway|2|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|0|<< Flyway Baseline >>|null
-flyway|2|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|1|V1__demo.sql|1926292652
+flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finance|0|<< Flyway Baseline >>|null
+flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finance|1|V1__parties_create_party.sql|1309849888
+flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|0|<< Flyway Baseline >>|null
+flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|1|V1__demo.sql|1926292652
+flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|2|V2__demo_parties.sql|567521789
 property|server.forward-headers-strategy=native
 property|server.tomcat.max-swallow-size=1MB
 property|spring.datasource.hikari.connection-init-sql=set session max_statement_time=30
@@ -181,6 +195,40 @@ class|finance.access.domain.TenantLogins
 class|finance.access.domain.TenantsKt
 class|finance.access.domain.WorkCompany
 class|finance.access.domain.WorkContext
+class|finance.parties.adapters.persistence.JdbcParties
+class|finance.parties.adapters.persistence.JdbcParties$holder$1
+class|finance.parties.adapters.persistence.JdbcPartiesKt
+class|finance.parties.adapters.web.BodiesKt
+class|finance.parties.adapters.web.EditedParty
+class|finance.parties.adapters.web.NewParty
+class|finance.parties.adapters.web.PartyController
+class|finance.parties.api.Parties
+class|finance.parties.api.PartiesChanged
+class|finance.parties.api.PartyId
+class|finance.parties.api.PartyRole
+class|finance.parties.api.PartySummary
+class|finance.parties.application.PartyCommands
+class|finance.parties.application.PartyQuery
+class|finance.parties.application.PartyQueryKt
+class|finance.parties.application.PartyRepository
+class|finance.parties.application.PartySearch
+class|finance.parties.application.PartyView
+class|finance.parties.application.PartyView$Companion
+class|finance.parties.application.PublishedParties
+class|finance.parties.domain.Contacts
+class|finance.parties.domain.Contacts$Companion
+class|finance.parties.domain.Party
+class|finance.parties.domain.Party$Companion
+class|finance.parties.domain.PartyDetails
+class|finance.parties.domain.PartyEdit
+class|finance.parties.domain.PartyFilter
+class|finance.parties.domain.PartyFilter$Companion
+class|finance.parties.domain.PartyName
+class|finance.parties.domain.PartyName$Companion
+class|finance.parties.domain.PartyRoles
+class|finance.parties.domain.PartyRoles$Companion
+class|finance.parties.domain.TaxDocument
+class|finance.parties.domain.TaxDocument$Companion
 class|finance.shared.adapters.persistence.FilteredQuery
 class|finance.shared.adapters.persistence.FilteredQueryKt
 class|finance.shared.adapters.persistence.JdbcKt
@@ -244,7 +292,9 @@ class|finance.shared.web.ValueJsonKt
 class|finance.shared.web.WebKt
 resource|application.properties|c2c0cd87c829b198a7fbb7d209154d585d0e69360cd74b573aedd7532853b00e
 resource|db/callback/beforeEachMigrate.sql|5bad05f0f762e5c4a731373c507aa7bbc522f80a152beed428bf696d9a497b2b
+resource|db/finance/V1__parties_create_party.sql|5f2e8779d419f522d3a1b3215b3be797a2e4b49eb59e6a3e5e6f27ee9943d394
 resource|db/platform/V1__platform_tables.sql|c2afdfb16a9df721e459c94fa92c0e9fbc59d61e205939f11ab7c66928da2dd8
 resource|db/platform/V2__platform_views.sql|8a69d31b5bac5085cbc5b33c421b3d5a4b2f9ee06d73393baec73f4c52d42246
 resource|db/platform/V3__platform_triggers.sql|02fa37f78a6cf353dc7721df6822fd6eb358e7aa3913d50b6a367558c7f098c5
 resource|seed/demo/V1__demo.sql|4287b1ffbcab1b85cb4a8a582a58bf11e5f0a6ae2eb9210abf6fed0ba9bea45e
+resource|seed/demo/V2__demo_parties.sql|64e8d798548f7a158074144aff67dbbc419e9a551938b2b9cc81cb3c982b37e8

@@ -58,6 +58,15 @@ finance.access.domain.WorkCompany
 finance.access.domain.WorkContext
   {"accountId":"169ba6e8-bfb6-3f58-8285-609c1ece2f48","companies":[{"id":"value-a","name":"name-a","groupName":"groupName-a","timeZone":"timeZone-a","actions":["parties.open"]}]}
   {"accountId":"9b74a53c-59b1-3c12-8538-60962ef8c7c0","companies":[{"id":"value-b","name":"name-b","groupName":"groupName-b","timeZone":"timeZone-b","actions":["admin.open"]}]}
+finance.parties.domain.Contacts
+  {"email":"email-a","phone":"phone-a","address":"address-a"}
+  {"email":"email-b","phone":"phone-b","address":"address-b"}
+finance.parties.domain.PartyDetails
+  {"name":"text-a","roles":["customer"],"document":"text-a","contacts":{"email":"email-a","phone":"phone-a","address":"address-a"}}
+  {"name":"text-b","roles":["employee"],"document":"text-b","contacts":{"email":"email-b","phone":"phone-b","address":"address-b"}}
+finance.parties.domain.PartyEdit
+  {"details":{"name":"text-a","roles":["customer"],"document":"text-a","contacts":{"email":"email-a","phone":"phone-a","address":"address-a"}},"active":true,"revision":7}
+  {"details":{"name":"text-b","roles":["employee"],"document":"text-b","contacts":{"email":"email-b","phone":"phone-b","address":"address-b"}},"active":false,"revision":3}
 finance.shared.kernel.Actor
   {"issuer":"issuer-a","subject":"subject-a"}
   {"issuer":"issuer-b","subject":"subject-b"}

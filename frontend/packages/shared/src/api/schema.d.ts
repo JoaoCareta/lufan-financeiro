@@ -863,6 +863,285 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{company}/parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Parceiros da empresa, por nome, em páginas de até 100
+         * @description O documento e os contatos vêm nulos para quem não tem a permissão de documentos e contatos.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Busca no nome e, para quem vê o documento, também nele, com ou sem pontuação */
+                    search?: string;
+                    /** @description Só quem tem este papel */
+                    role?: components["schemas"]["PartyRole"];
+                    /** @description Só os ativos (true) ou só os inativos (false); sem ele, todos */
+                    active?: boolean;
+                    /** @description Cursor next da página anterior */
+                    after?: string;
+                };
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Página de parceiros */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PartyPage"];
+                    };
+                };
+                /** @description Busca, papel, situação ou página inválida */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar parceiros */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Cadastrar parceiro
+         * @description O mesmo pedido enviado de novo, com os mesmos dados, devolve o parceiro que já criou.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateParty"];
+                };
+            };
+            responses: {
+                /** @description Parceiro cadastrado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Party"];
+                    };
+                };
+                /** @description Dados inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar parceiros, com documentos e contatos */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Documento de outro parceiro da empresa, ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/parties/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cadastro do parceiro
+         * @description O documento e os contatos vêm nulos para quem não tem a permissão de documentos e contatos.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Cadastro do parceiro */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Party"];
+                    };
+                };
+                /** @description Identificador inválido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar parceiros */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Parceiro não encontrado na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+            };
+        };
+        /**
+         * Editar, inativar ou reativar parceiro pela revisão do cadastro
+         * @description Leva o cadastro inteiro: o campo opcional que falta fica sem valor. A inativação entra no histórico da empresa.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateParty"];
+                };
+            };
+            responses: {
+                /** @description Parceiro alterado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Party"];
+                    };
+                };
+                /** @description Dados inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar parceiros, com documentos e contatos */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Parceiro não encontrado na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Revisão desatualizada, ou documento de outro parceiro da empresa */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1072,6 +1351,60 @@ export interface components {
             occurrences: number;
             /** Format: date-time */
             lastAt: string | null;
+        };
+        /**
+         * @description Cliente, fornecedor ou colaborador.
+         * @enum {string}
+         */
+        PartyRole: "customer" | "supplier" | "employee";
+        PartyPage: {
+            items: components["schemas"]["Party"][];
+            /** @description Cursor da próxima página; nulo na última. */
+            next: string | null;
+        };
+        Party: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            roles: components["schemas"]["PartyRole"][];
+            /** @description CPF ou CNPJ, com letras maiúsculas e sem pontuação */
+            document: string | null;
+            email: string | null;
+            phone: string | null;
+            address: string | null;
+            active: boolean;
+            /** Format: int32 */
+            revision: number;
+        };
+        CreateParty: {
+            /**
+             * Format: uuid
+             * @description Chave do pedido, gerada na tela: uma por parceiro novo, e a mesma no reenvio.
+             */
+            requestId: string;
+            name: string;
+            roles: components["schemas"]["PartyRole"][];
+            /** @description CPF ou CNPJ, com ou sem letras e pontuação */
+            document?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            address?: string | null;
+        };
+        UpdateParty: {
+            name: string;
+            roles: components["schemas"]["PartyRole"][];
+            /** @description CPF ou CNPJ, com ou sem letras e pontuação */
+            document?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            address?: string | null;
+            /** @description false inativa o parceiro, e true o reativa. */
+            active: boolean;
+            /**
+             * Format: int32
+             * @description A revisão lida do cadastro.
+             */
+            revision: number;
         };
     };
     responses: never;

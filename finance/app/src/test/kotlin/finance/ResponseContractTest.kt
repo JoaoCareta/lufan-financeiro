@@ -24,6 +24,7 @@ import tools.jackson.databind.ObjectMapper
 import java.util.UUID
 
 private const val ADMINISTRATION = "/api/companies/{company}/administration"
+private const val PARTIES = "/api/companies/{company}/parties"
 
 /**
  * Cada resposta da API cabe no esquema que o `docs/openapi.json` declara para ela, sem campo a mais. Toda rota do contrato, que o
@@ -133,6 +134,34 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         call(HttpMethod.DELETE, "$people/{id}", 204, id = id, query = "?revision=$revision")
         val names = call(HttpMethod.GET, "$ADMINISTRATION/history", 200)["names"]
         assertEquals(listOf("Contrato", "Maria (Removido)"), listOf(profileId, id).map { names[it].stringValue() })
+    }
+
+    @Test fun thePartiesMatchTheirSchemas() {
+        val party = mapOf("name" to "Papelaria", "roles" to listOf("supplier", "customer"), "document" to "529.982.247-25")
+        val request =
+            party + mapOf("requestId" to UUID.randomUUID(), "email" to "a@papelaria.example", "phone" to "1", "address" to "Rua 1")
+        val id = call(HttpMethod.POST, PARTIES, 200, body = request)["id"].stringValue()
+        call(HttpMethod.POST, PARTIES, 400, body = request + ("roles" to emptyList<String>()))
+        call(HttpMethod.POST, PARTIES, 409, body = request + ("name" to "Outra"))
+        call(HttpMethod.GET, PARTIES, 200)
+        call(HttpMethod.GET, PARTIES, 200, by = Demo.restricted)
+        call(HttpMethod.GET, PARTIES, 400, query = "?role=x")
+        call(HttpMethod.GET, "$PARTIES/{id}", 200, id = id)
+        call(HttpMethod.GET, "$PARTIES/{id}", 404, id = UUID.randomUUID().toString())
+        val edit = party + mapOf("active" to false, "revision" to 1)
+        call(HttpMethod.PUT, "$PARTIES/{id}", 200, id = id, body = edit)
+        call(HttpMethod.PUT, "$PARTIES/{id}", 400, id = id, body = edit - "active")
+        call(HttpMethod.PUT, "$PARTIES/{id}", 404, id = UUID.randomUUID().toString(), body = edit)
+        call(HttpMethod.PUT, "$PARTIES/{id}", 409, id = id, body = edit)
+        for ((method, route) in listOf(
+            HttpMethod.GET to PARTIES,
+            HttpMethod.POST to PARTIES,
+            HttpMethod.GET to "$PARTIES/{id}",
+            HttpMethod.PUT to "$PARTIES/{id}",
+        )) {
+            call(method, route, 401, by = null, id = id, body = request)
+            call(method, route, 403, by = Demo.ungranted, id = id, body = request)
+        }
     }
 
     /** Também depois do teste que falhou: só um teste que não foi pedido deixa a classe incompleta. */

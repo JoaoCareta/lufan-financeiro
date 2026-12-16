@@ -37,7 +37,8 @@ class TenantIsolationTest @Autowired constructor(
         if (method in listOf(HttpMethod.POST, HttpMethod.PUT)) {
             contentType = APPLICATION_JSON
             content =
-                """{"name":"Intrusa","login":"intrusa","temporaryPassword":"senha-de-entrada-longa","revision":1,"rights":["parties.open"]}"""
+                """{"name":"Intrusa","login":"intrusa","temporaryPassword":"senha-de-entrada-longa","revision":1,"rights":["parties.open"],
+                    "roles":["customer"],"active":true}"""
         }
     }.andReturn().response.status
 

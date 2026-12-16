@@ -8,6 +8,10 @@ import finance.access.api.CompanyDirectory
 import finance.access.api.CompanyLock
 import finance.access.api.OperationAudit
 import finance.access.api.Permission
+import finance.parties.api.Parties
+import finance.parties.api.PartyId
+import finance.parties.api.PartyRole
+import finance.parties.api.PartySummary
 import finance.shared.adapters.persistence.one
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.DomainError
@@ -42,6 +46,7 @@ class PortContractTest @Autowired constructor(
     private val locks: CompanyLock,
     private val companies: CompanyDirectory,
     private val issuers: TrustedIssuers,
+    private val parties: Parties,
     private val db: JdbcTemplate,
 ) {
     private val company = CompanyId("contrato-${UUID.randomUUID()}")
@@ -126,5 +131,31 @@ class PortContractTest @Autowired constructor(
         assertEquals("http://chaves.invalid/ensaio", issuers.jwks(issuer))
         db.update("update tenant set suspended_at=utc_timestamp(6) where group_id=?", company.value)
         assertNull(issuers.jwks(issuer))
+    }
+
+    /** O consumidor recebe só os parceiros da empresa que perguntou, inclusive os inativos: um registro antigo ainda os cita. */
+    @Test fun theSummariesAreOfThePartiesOfTheCompany() {
+        db.createCompany(company.value)
+        fun party(name: String, company: CompanyId, active: Boolean, vararg roles: PartyRole): PartySummary {
+            val id = UUID.randomUUID()
+            db.update(
+                "insert into party(company_id,id,name,active,revision,request_id) values(?,?,?,?,1,?)",
+                company.value,
+                id,
+                name,
+                active,
+                UUID.randomUUID(),
+            )
+            for (role in roles) db.update("insert into party_role(company_id,party_id,role) values(?,?,?)", company.value, id, role.key)
+            return PartySummary(PartyId(id), name, roles.toSet(), active)
+        }
+        val own = listOf(
+            party("Papelaria", company, active = true, PartyRole.SUPPLIER, PartyRole.CUSTOMER),
+            party("Ana", company, active = false, PartyRole.EMPLOYEE),
+        )
+        val foreign = party("Alheia", CompanyId(Demo.COMPANY), active = true, PartyRole.CUSTOMER)
+        val asked = (own + foreign).map { it.id }.toSet() + PartyId(UUID.randomUUID())
+        assertEquals(own.associateBy { it.id }, parties.summaries(company, asked))
+        assertEquals(emptyMap<PartyId, PartySummary>(), parties.summaries(company, emptySet()))
     }
 }

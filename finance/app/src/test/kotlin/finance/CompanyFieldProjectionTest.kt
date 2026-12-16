@@ -1,83 +1,111 @@
 package finance
 
-import finance.access.api.Authorizer
-import finance.access.api.CompanyAccess
-import finance.access.api.CompanyModule
-import finance.access.api.CompanyRoutes
 import finance.access.api.Permission
-import finance.access.api.RequiresAction
-import finance.access.api.ScopedProjection
-import finance.shared.kernel.CompanyId
-import finance.shared.web.currentActor
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
-import org.springframework.context.annotation.Import
+import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType.APPLICATION_JSON
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.MockMvc
-import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.request
 import org.springframework.transaction.annotation.Transactional
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RestController
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
 import java.util.UUID
 
 /**
- * O campo protegido só sai para quem tem a permissão dele, lida a cada pedido. A rota que projeta devolve o registro sem o
- * campo; a que devolve o registro completo recusa quem não vê todos.
+ * O campo protegido do parceiro (documento, e-mail, telefone e endereço) só sai para quem tem a permissão dele, lida a cada
+ * pedido. Quem não a tem lê o resto, não acha ninguém pelo documento e não grava: apagaria sem ver o que já está lá.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
-@Import(CompanyFieldProjectionTest.Probe::class)
-class CompanyFieldProjectionTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate) {
+class CompanyFieldProjectionTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate, val json: ObjectMapper) {
     private val company = "projecao-${UUID.randomUUID()}"
+    private val party = UUID.randomUUID()
+    private val fields = mapOf(
+        "document" to "11222333000181",
+        "email" to "contato@papelaria.example",
+        "phone" to "(11) 5555-0100",
+        "address" to "Rua das Flores, 10",
+    )
+    private val hidden = fields.mapValues { null }
 
-    private fun answers(route: String, account: UUID, status: Int, contact: String? = null) {
-        mvc.get("/api/companies/$company/projection-probe/$route") { with(Demo.token(account)) }.andExpect {
-            status { isEqualTo(status) }
-            if (status == 200) {
-                jsonPath("$.name") { value("Papelaria") }
-                jsonPath("$.contact") { value(contact) }
-            }
-        }
-    }
-
-    @Test fun aProtectedFieldIsProjectedAndAWholeRecordIsRefused() {
+    @BeforeEach fun party() {
         db.createCompany(company)
-        val account = db.createAccount()
-        for (route in listOf("projected", "whole")) answers(route, account, 403)
-        db.join(company, account)
-        for (route in listOf("projected", "whole")) answers(route, account, 403)
-        db.allow(company, account, Permission.PARTIES_OPEN)
-        answers("projected", account, 200)
-        answers("whole", account, 403)
-        db.allow(company, account, Permission.PARTIES_CONTACTS)
-        for (route in listOf("projected", "whole")) answers(route, account, 200, "contato")
-        for (route in listOf("projected", "whole")) answers(route, Demo.administrator, 403)
+        db.update(
+            """insert into party(company_id,id,name,document,email,phone,address,active,revision,request_id)
+                values(?,?,'Papelaria',?,?,?,?,true,1,?)""",
+            company,
+            party,
+            *fields.values.toTypedArray(),
+            UUID.randomUUID(),
+        )
+        db.update("insert into party_role(company_id,party_id,role) values(?,?,'supplier')", company, party)
     }
 
-    /** Duas rotas de ensaio com o mesmo registro. Dentro da classe de teste, ficam fora dos outros contextos. */
-    @RestController
-    @RequestMapping("/api/companies/{company}/projection-probe")
-    @CompanyRoutes(CompanyModule.PARTIES)
-    class Probe(private val authorizer: Authorizer) {
-        @ScopedProjection
-        @GetMapping("/projected")
-        fun projected(@PathVariable company: String): Map<String, String?> {
-            val scope = authorizer.scope(currentActor(), Permission.PARTIES_OPEN, CompanyId(company))
-            return record("contato".takeIf { scope.allowsField(Permission.PARTIES_CONTACTS) })
-        }
+    private fun call(account: UUID, method: HttpMethod, route: String, status: Int, body: Any? = null): JsonNode {
+        val answer = mvc.request(method, "/api/companies/$company/parties$route") {
+            with(Demo.token(account))
+            if (body != null) {
+                contentType = APPLICATION_JSON
+                content = json.writeValueAsString(body)
+            }
+        }.andReturn().response
+        assertEquals(status, answer.status, "$method $route")
+        return json.readTree(answer.getContentAsString(Charsets.UTF_8).ifEmpty { "null" })
+    }
 
-        @RequiresAction(Permission.PARTIES_OPEN)
-        @GetMapping("/whole")
-        fun whole(access: CompanyAccess): Map<String, String?> {
-            check(access.actorName.isNotEmpty())
-            return record("contato")
-        }
+    private fun read(account: UUID, route: String = "", status: Int = 200) = call(account, HttpMethod.GET, route, status)
 
-        private fun record(contact: String?) = mapOf("name" to "Papelaria", "contact" to contact)
+    private fun protectedFields(party: JsonNode): Map<String, String?> =
+        fields.mapValues { (field, _) -> party[field].takeUnless { it.isNull }?.stringValue() }
+
+    @Test fun contactsLeaveOnlyForWhoMaySeeThem() {
+        val account = db.createAccount()
+        for (route in listOf("", "/$party")) read(account, route, 403)
+        db.join(company, account)
+        for (route in listOf("", "/$party")) read(account, route, 403)
+        db.allow(company, account, Permission.PARTIES_OPEN)
+        for (shown in listOf(read(account)["items"].single(), read(account, "/$party"))) {
+            assertEquals("Papelaria", shown["name"].stringValue())
+            assertEquals(hidden, protectedFields(shown))
+        }
+        db.allow(company, account, Permission.PARTIES_CONTACTS)
+        for (shown in listOf(read(account)["items"].single(), read(account, "/$party"))) assertEquals(fields, protectedFields(shown))
+        for (route in listOf("", "/$party")) read(Demo.administrator, route, 403)
+    }
+
+    /** A busca que acha pelo documento o revelaria, algarismo por algarismo. */
+    @Test fun whoDoesNotSeeTheDocumentDoesNotFindAPartyByIt() {
+        val account = db.createAccount().also { db.join(company, it, Permission.PARTIES_OPEN) }
+        fun found(search: String) = read(account, "?search=$search")["items"].size()
+        assertEquals(listOf(1, 0, 0), listOf("papel", "11222333", "11.222").map(::found))
+        db.allow(company, account, Permission.PARTIES_CONTACTS)
+        assertEquals(listOf(1, 1, 1), listOf("papel", "11222333", "11.222").map(::found))
+    }
+
+    /** A negativa vem antes da leitura do corpo, e só a permissão de cadastrar não basta. */
+    @Test fun writingTakesTheWholeRecord() {
+        val account = db.createAccount().also { db.join(company, it, Permission.PARTIES_OPEN, Permission.PARTIES_CONTACTS) }
+        val edit = mapOf("name" to "Papelaria", "roles" to listOf("supplier"), "active" to true, "revision" to 1)
+        fun write(status: Int, body: Any) {
+            call(account, HttpMethod.PUT, "/$party", status, body)
+            call(account, HttpMethod.POST, "", status, if (body == edit) edit + ("requestId" to UUID.randomUUID()) else body)
+        }
+        for (body in listOf(edit, "corpo inválido")) write(403, body)
+        db.allow(company, account, Permission.PARTIES_WRITE)
+        write(200, edit)
+        db.update(
+            "delete from person_rule where company_id=? and account_id=? and permission_key=?",
+            company,
+            account,
+            "parties.data.contacts",
+        )
+        write(403, edit)
     }
 }

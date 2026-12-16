@@ -16,6 +16,7 @@ object RouteSamples {
     private val values = mapOf(
         "/api/companies/{company}/administration/people/{id}" to mapOf("id" to Demo.reader.toString()),
         "/api/companies/{company}/administration/profiles/{id}" to mapOf("id" to Demo.profile.toString()),
+        "/api/companies/{company}/parties/{id}" to mapOf("id" to Demo.party.toString()),
     )
     private val variable = Regex("""\{(\w+)}""")
 

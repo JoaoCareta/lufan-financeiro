@@ -254,6 +254,116 @@
           "409": {"description": "Revisão desatualizada ou cadastro conflitante", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}}
         }
       }
+    },
+    "/api/companies/{company}/parties": {
+      "get": {
+        "summary": "Parceiros da empresa, por nome, em páginas de até 100",
+        "description": "O documento e os contatos vêm nulos para quem não tem a permissão de documentos e contatos.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "search", "in": "query", "required": false, "schema": {"type": "string", "maxLength": 100}, "description": "Busca no nome e, para quem vê o documento, também nele, com ou sem pontuação"},
+          {"name": "role", "in": "query", "required": false, "schema": {"$ref": "#/components/schemas/PartyRole"}, "description": "Só quem tem este papel"},
+          {"name": "active", "in": "query", "required": false, "schema": {"type": "boolean"}, "description": "Só os ativos (true) ou só os inativos (false); sem ele, todos"},
+          {"name": "after", "in": "query", "required": false, "schema": {"type": "string"}, "description": "Cursor next da página anterior"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de parceiros",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/PartyPage"}}}
+          },
+          "400": {
+            "description": "Busca, papel, situação ou página inválida",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige consultar parceiros"}
+        }
+      },
+      "post": {
+        "summary": "Cadastrar parceiro",
+        "description": "O mesmo pedido enviado de novo, com os mesmos dados, devolve o parceiro que já criou.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateParty"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Parceiro cadastrado",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Party"}}}
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige cadastrar e alterar parceiros, com documentos e contatos"},
+          "409": {
+            "description": "Documento de outro parceiro da empresa, ou pedido já usado com outros dados",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          }
+        }
+      }
+    },
+    "/api/companies/{company}/parties/{id}": {
+      "get": {
+        "summary": "Cadastro do parceiro",
+        "description": "O documento e os contatos vêm nulos para quem não tem a permissão de documentos e contatos.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Cadastro do parceiro",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Party"}}}
+          },
+          "400": {
+            "description": "Identificador inválido",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige consultar parceiros"},
+          "404": {
+            "description": "Parceiro não encontrado na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          }
+        }
+      },
+      "put": {
+        "summary": "Editar, inativar ou reativar parceiro pela revisão do cadastro",
+        "description": "Leva o cadastro inteiro: o campo opcional que falta fica sem valor. A inativação entra no histórico da empresa.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateParty"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Parceiro alterado",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Party"}}}
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige cadastrar e alterar parceiros, com documentos e contatos"},
+          "404": {
+            "description": "Parceiro não encontrado na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "409": {
+            "description": "Revisão desatualizada, ou documento de outro parceiro da empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          }
+        }
+      }
     }
   },
   "components": {
@@ -484,6 +594,57 @@
           "ip": {"type": "string", "nullable": true},
           "occurrences": {"type": "integer", "format": "int32", "description": "Negativas iguais somadas no mesmo minuto."},
           "lastAt": {"type": "string", "format": "date-time", "nullable": true}
+        }
+      },
+      "PartyRole": {"type": "string", "enum": ["customer", "supplier", "employee"], "description": "Cliente, fornecedor ou colaborador."},
+      "PartyPage": {
+        "type": "object",
+        "required": ["items", "next"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/Party"}},
+          "next": {"type": "string", "nullable": true, "description": "Cursor da próxima página; nulo na última."}
+        }
+      },
+      "Party": {
+        "type": "object",
+        "required": ["id", "name", "roles", "document", "email", "phone", "address", "active", "revision"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 160},
+          "roles": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/components/schemas/PartyRole"}},
+          "document": {"type": "string", "pattern": "^([0-9]{11}|[0-9A-Z]{12}[0-9]{2})$", "nullable": true, "description": "CPF ou CNPJ, com letras maiúsculas e sem pontuação"},
+          "email": {"type": "string", "maxLength": 254, "nullable": true},
+          "phone": {"type": "string", "maxLength": 40, "nullable": true},
+          "address": {"type": "string", "maxLength": 255, "nullable": true},
+          "active": {"type": "boolean"},
+          "revision": {"type": "integer", "format": "int32"}
+        }
+      },
+      "CreateParty": {
+        "type": "object",
+        "required": ["requestId", "name", "roles"],
+        "properties": {
+          "requestId": {"type": "string", "format": "uuid", "description": "Chave do pedido, gerada na tela: uma por parceiro novo, e a mesma no reenvio."},
+          "name": {"type": "string", "minLength": 1, "maxLength": 160},
+          "roles": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/components/schemas/PartyRole"}},
+          "document": {"type": "string", "nullable": true, "description": "CPF ou CNPJ, com ou sem letras e pontuação"},
+          "email": {"type": "string", "maxLength": 254, "nullable": true},
+          "phone": {"type": "string", "maxLength": 40, "nullable": true},
+          "address": {"type": "string", "maxLength": 255, "nullable": true}
+        }
+      },
+      "UpdateParty": {
+        "type": "object",
+        "required": ["name", "roles", "active", "revision"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 160},
+          "roles": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/components/schemas/PartyRole"}},
+          "document": {"type": "string", "nullable": true, "description": "CPF ou CNPJ, com ou sem letras e pontuação"},
+          "email": {"type": "string", "maxLength": 254, "nullable": true},
+          "phone": {"type": "string", "maxLength": 40, "nullable": true},
+          "address": {"type": "string", "maxLength": 255, "nullable": true},
+          "active": {"type": "boolean", "description": "false inativa o parceiro, e true o reativa."},
+          "revision": {"type": "integer", "format": "int32", "minimum": 1, "description": "A revisão lida do cadastro."}
         }
       }
     }
