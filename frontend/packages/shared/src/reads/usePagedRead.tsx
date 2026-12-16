@@ -27,6 +27,9 @@ function visible<T>(result: { failed: boolean; refusal: string | null }, before:
   return { items: last?.items ?? null, rest: grown ? ("end" as const) : null };
 }
 
+/** Sem rolar: as linhas novas entram onde o botão estava, e o fim fica abaixo delas. */
+const takeFocusInPlace = (end: HTMLElement | null) => takeLostFocus(end, { preventScroll: true });
+
 type NavProps = { refusal: string | null; rest: Rest; loading: boolean; more: () => void };
 
 function ListNav({ refusal, rest, loading, more }: Readonly<NavProps>) {
@@ -45,7 +48,7 @@ function ListNav({ refusal, rest, loading, more }: Readonly<NavProps>) {
         </button>
       )}
       {rest === "end" && (
-        <p tabIndex={-1} ref={takeLostFocus}>
+        <p tabIndex={-1} ref={takeFocusInPlace}>
           Fim da lista.
         </p>
       )}
@@ -56,18 +59,24 @@ function ListNav({ refusal, rest, loading, more }: Readonly<NavProps>) {
 /**
  * Lê uma lista paginada por cursor, que cresce por "Mostrar mais". Filtro novo, ou um comando confirmado ([refreshKey]),
  * começa da primeira página. Enquanto uma resposta não chega ([loading]), a lista anterior continua na tela: o campo digitado
- * não some. O filtro que o servidor recusa deixa a lista vazia, com o motivo ([refusal]) no [nav].
+ * não some. O filtro que o servidor recusa deixa a lista vazia, com o motivo ([refusal]) no [nav]. O registro que mudou de
+ * página entre uma leitura e outra aparece uma vez, como veio na última.
  */
-export function usePagedRead<T>(api: ApiClient, path: string | null, refreshKey = 0) {
+export function usePagedRead<T extends { id: string }>(api: ApiClient, path: string | null, refreshKey = 0) {
   const list = path + "#" + refreshKey;
   const first = { list, before: [] as T[], cursor: undefined as string | undefined };
   const [asked, setAsked] = useState(first);
+  // Senão, voltar a um filtro anterior continuaria da última página que ele mostrou.
+  if (asked.list !== list) setAsked(first);
   const { before, cursor } = asked.list === list ? asked : first;
   const { value, refusal, reload } = useRead<Page<T>>(api, path && withCursor(path, cursor), refreshKey);
   const [last, setLast] = useState<Shown<T> | null>(null);
 
   const failed = value === "error";
-  if (!failed && value && value !== last?.page) setLast({ page: value, items: [...before, ...value.items] });
+  if (!failed && value && value !== last?.page) {
+    const read = new Set(value.items.map(({ id }) => id));
+    setLast({ page: value, items: [...before.filter(({ id }) => !read.has(id)), ...value.items] });
+  }
   const loading = path !== null && value === null;
   const { items, rest } = visible({ failed, refusal }, before, path === null ? null : last);
   const follow = () => last && setAsked({ list, before: last.items, cursor: last.page.next ?? undefined });

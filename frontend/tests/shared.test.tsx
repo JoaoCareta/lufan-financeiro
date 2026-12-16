@@ -345,10 +345,10 @@ describe("leituras", () => {
       await waitFor(() => expect(other.result.current.value).toBe("error"));
       expect(other.result.current.refusal).toBeNull();
     }
-    const paged = renderHook(() => usePagedRead<string>(refuse(400, "Confira o período."), "list"));
+    const paged = renderHook(() => usePagedRead<{ id: string }>(refuse(400, "Confira o período."), "list"));
     await waitFor(() => expect(paged.result.current.items).toEqual([]));
     expect(render(<>{paged.result.current.nav}</>).getByRole("alert").textContent).toBe("Confira o período.");
-    const failed = renderHook(() => usePagedRead<string>(refuse(503), "list"));
+    const failed = renderHook(() => usePagedRead<{ id: string }>(refuse(503), "list"));
     await waitFor(() => expect(failed.result.current.items).toBe("error"));
   });
 
@@ -359,11 +359,11 @@ describe("leituras", () => {
     const hold = new Set<string>();
     const api = ((path: string) => {
       asked.push(path);
-      const page = { items: [path], next: path.includes("after=") ? null : "c&1" };
+      const page = { items: [{ id: path }], next: path.includes("after=") ? null : "c&1" };
       if (!hold.delete(path)) return Promise.resolve(page);
       return new Promise((done, fail) => (held[path] = { answer: () => done(page), fail: () => fail(Error("rede")) }));
     }) as unknown as ApiClient;
-    const view = renderHook(({ path, version }) => usePagedRead<string>(api, path, version), {
+    const view = renderHook(({ path, version }) => usePagedRead<{ id: string }>(api, path, version), {
       initialProps: { path: "list?q=a", version: 0 },
     });
     const press = (name: string) => {
@@ -371,7 +371,11 @@ describe("leituras", () => {
       act(() => nav.getByRole("button", { name }).click());
       nav.unmount();
     };
-    return { asked, held, hold, view, press, list: () => view.result.current };
+    const list = () => {
+      const { items, ...rest } = view.result.current;
+      return { items: Array.isArray(items) ? items.map(({ id }) => id) : items, ...rest };
+    };
+    return { asked, held, hold, view, press, list };
   }
 
   test("Mostrar mais junta a página seguinte à lista, e some na última", async () => {
@@ -381,9 +385,13 @@ describe("leituras", () => {
     expect([list().items, list().loading]).toEqual([["list?q=a"], true]);
     await waitFor(() => expect(list().items).toEqual(["list?q=a", "list?q=a&after=c%261"]));
     // O botão saiu da tela com o foco: ele vai para o fim da lista, e não para o começo da página.
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
     const end = render(<>{list().nav}</>);
     expect(end.queryByRole("button")).toBeNull();
     expect(document.activeElement).toBe(end.getByText("Fim da lista."));
+    // Sem rolar até lá: as linhas novas continuam onde o botão estava.
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    focus.mockRestore();
     end.unmount();
     expect(asked).toEqual(["list?q=a", "list?q=a&after=c%261"]);
     // Um comando confirmado relê a lista do começo.
@@ -403,6 +411,44 @@ describe("leituras", () => {
     await act(async () => held["list?q=b"].answer());
     expect([list().items, list().loading]).toEqual([["list?q=b"], false]);
     expect(asked.slice(2)).toEqual(["list?q=b"]);
+  });
+
+  test("voltar a um filtro anterior começa da primeira página, e não da última que ele mostrou", async () => {
+    const { asked, view, press, list } = pages();
+    await waitFor(() => expect(list().loading).toBe(false));
+    press("Mostrar mais");
+    await waitFor(() => expect(list().items).toHaveLength(2));
+    view.rerender({ path: "list?q=b", version: 0 });
+    await waitFor(() => expect(list().items).toEqual(["list?q=b"]));
+    view.rerender({ path: "list?q=a", version: 0 });
+    await waitFor(() => expect(list().items).toEqual(["list?q=a"]));
+    expect(asked).toEqual(["list?q=a", "list?q=a&after=c%261", "list?q=b", "list?q=a"]);
+  });
+
+  test("o registro que mudou de página entre uma leitura e outra aparece uma vez, como está agora", async () => {
+    const answers: Record<string, unknown> = {
+      list: {
+        items: [
+          { id: "1", name: "Alfa" },
+          { id: "2", name: "Beta" },
+        ],
+        next: "c",
+      },
+      "list?after=c": {
+        items: [
+          { id: "2", name: "Yankee" },
+          { id: "3", name: "Zulu" },
+        ],
+        next: null,
+      },
+    };
+    const api = (async (path: string) => answers[path]) as unknown as ApiClient;
+    const { result } = renderHook(() => usePagedRead<{ id: string; name: string }>(api, "list"));
+    const names = () => Array.isArray(result.current.items) && result.current.items.map(({ name }) => name);
+    await waitFor(() => expect(names()).toEqual(["Alfa", "Beta"]));
+    const nav = render(<>{result.current.nav}</>);
+    act(() => nav.getByRole("button", { name: "Mostrar mais" }).click());
+    await waitFor(() => expect(names()).toEqual(["Alfa", "Yankee", "Zulu"]));
   });
 
   test("a página seguinte que falha não tira a lista da tela, e a nova tentativa lê só ela", async () => {
