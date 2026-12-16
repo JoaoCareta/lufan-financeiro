@@ -1,0 +1,554 @@
+package finance.harness
+
+import com.tngtech.archunit.core.importer.ClassFileImporter
+import finance.BoundariesTest
+import finance.MigrationLayoutTest
+import finance.PermissionKeysTest
+import finance.TableOwnershipTest
+import finance.access.adapters.persistence.JdbcLoopFixture
+import finance.access.api.CycleBackFixture
+import finance.access.application.AdministrationFixture
+import finance.access.application.JdbcFixture
+import finance.access.application.LoopFixture
+import finance.access.application.RouteFixture
+import finance.access.domain.TransactionalFixture
+import finance.access.domain.UnkeyedFixture
+import finance.sample.application.CycleFixture
+import finance.sample.application.LeakFixture
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
+
+/**
+ * Prova negativa de cada regra do harness: a regra recebe um exemplo ruim e precisa reprová-lo, citando o exemplo. Uma
+ * regra que passa calada sobre o que deveria barrar (filtro errado, pacote que mudou) aparece aqui, não em produção.
+ * As classes `*Fixture` ficam em `src/test`, fora da varredura do código real (`DoNotIncludeTests`).
+ */
+@Tag("architecture")
+class HarnessSelfTest {
+    @TempDir lateinit var dir: File
+
+    private fun classes(vararg types: Class<*>) = ClassFileImporter().importClasses(types.toList())
+
+    private fun file(name: String, text: String) = dir.resolve(name).apply {
+        parentFile.mkdirs()
+        writeText(text)
+    }
+
+    private fun assertCites(example: String, violations: List<String>) =
+        assertTrue(violations.any { example in it }, "A regra não citou $example: $violations")
+
+    @Test fun contextsSeeEachOtherOnlyThroughTheirApi() = assertCites(
+        "LeakFixture",
+        BoundariesTest.contextsSeeEachOtherOnlyThroughTheirApi(classes(LeakFixture::class.java), BoundariesTest.contexts + "sample"),
+    )
+
+    @Test fun contextsHaveNoCycles() = assertCites(
+        "CycleBackFixture",
+        BoundariesTest.contextsHaveNoCycles(classes(CycleFixture::class.java, CycleBackFixture::class.java)),
+    )
+
+    /** Cada camada entra com uma classe: a regra reprova quando o `that()` de uma camada não acha nenhuma (`failOnEmptyShould`). */
+    @Test fun layersPointInward() = assertCites(
+        "TransactionalFixture",
+        BoundariesTest.layersPointInward(
+            classes(TransactionalFixture::class.java, LeakFixture::class.java, CycleBackFixture::class.java),
+        ),
+    )
+
+    @Test fun transactionsBelongToUseCases() =
+        assertCites("TransactionalFixture", BoundariesTest.transactionsBelongToUseCases(classes(TransactionalFixture::class.java)))
+
+    @Test fun sqlStaysInPersistenceAdapters() =
+        assertCites("JdbcFixture", BoundariesTest.sqlStaysInPersistenceAdapters(classes(JdbcFixture::class.java)))
+
+    @Test fun httpStaysInWebAdapters() = assertCites(
+        "RouteFixture",
+        BoundariesTest.httpStaysInWebAdapters(classes(RouteFixture::class.java)),
+    )
+
+    @Test fun enumsCarryAStableKey() = assertCites(
+        "UnkeyedFixture",
+        BoundariesTest.enumsCarryAStableKey(classes(UnkeyedFixture::class.java)),
+    )
+
+    @Test fun routesReceiveEnumKeysAsText() =
+        assertCites("RouteFixture", BoundariesTest.routesReceiveEnumKeysAsText(classes(RouteFixture::class.java)))
+
+    @Test fun administrationCommandsCloseThroughTheGate() = assertCites(
+        "UngatedAdministrationService",
+        BoundariesTest.administrationCommandsCloseThroughTheGate(classes(AdministrationFixture.UngatedAdministrationService::class.java)),
+    )
+
+    @Test fun onlyTheGatePublishesAccessFacts() = assertCites(
+        "PublisherFixture",
+        BoundariesTest.onlyTheGatePublishesAccessFacts(classes(AdministrationFixture.PublisherFixture::class.java)),
+    )
+
+    @Test fun everyRouteDeclaresItsAuthorization() {
+        val violations = BoundariesTest.everyRouteDeclaresItsAuthorization(classes(RouteFixture::class.java))
+        assertCites("RouteFixture.list", violations)
+        assertTrue(violations.none { "gated" in it }, "A autorização dentro de uma lambda não foi vista: $violations")
+    }
+
+    @Test fun companyRoutesDeclareTheirModule() =
+        assertCites("RouteFixture", BoundariesTest.companyRoutesDeclareTheirModule(classes(RouteFixture::class.java)))
+
+    @Test fun companyTravelsAsCompanyId() {
+        val text = "fun load(company: String) = company\ndata class WorkCompany(val id: String)\nfun publish(actor: String) = actor\n"
+        val violations = BoundariesTest.companyTravelsAsCompanyId(listOf(file("CompanyFixture.kt", text)))
+        assertCites("CompanyFixture.kt:1", violations)
+        assertCites("CompanyFixture.kt: WorkCompany.id é String", violations)
+        assertCites("CompanyFixture.kt: fun publish(actor: String)", violations)
+    }
+
+    @Test fun screenTextStaysOutOfTheBack() {
+        val text = """
+            package finance.access.domain
+
+            /** Um rótulo " (Removido)" citado no KDoc não conta. */
+            val cap = "até R$ 1 bilhão"
+            val rate = "${'$'}{points}% ao mês"
+            val gone = name + " (Removido)"
+            val series = names.joinToString(", ")
+            val link = "https://example.com/a%20b"
+            val field = Shown.Plain("Vencimento")
+            val name = Shown.Plain(party.name)
+        """.trimIndent()
+        assertEquals(
+            listOf(
+                "ScreenFixture.kt: \"até R$ 1 bilhão\"",
+                "ScreenFixture.kt: \"${'$'}{points}% ao mês\"",
+                "ScreenFixture.kt: \" (Removido)\"",
+                "ScreenFixture.kt: val field = Shown.Plain(\"Vencimento\")",
+                "ScreenFixture.kt: val series = names.joinToString(\", \")",
+            ),
+            BoundariesTest.screenTextStaysOutOfTheBack(listOf(file("ScreenFixture.kt", text))),
+        )
+    }
+
+    @Test fun moneyTravelsTypedInContracts() {
+        val text = "data class Terms(val total: BigDecimal?, val fine: Long?, val openBalance: String, val parts: Long)\n"
+        val violations = BoundariesTest.moneyTravelsTypedInContracts(listOf(file("finance/sample-api/src/main/kotlin/Terms.kt", text)))
+        assertEquals(listOf("Terms.kt: ${text.trim()}"), violations)
+        val domain = file("finance/sample/src/main/kotlin/T.kt", "package finance.sample.domain\n\n$text")
+        assertEquals(listOf("T.kt: ${text.trim()}"), BoundariesTest.moneyTravelsTypedInContracts(listOf(domain)))
+        // O corpo de requisição traz o texto digitado, que o domínio confere.
+        val settlement =
+            "package finance.sample.domain\n\ndata class Settlement(\n    val interest: String,\n    val discount: String?,\n" +
+                "    val total: Money,\n)\n\ndata class Typed(\n    val amount: String,\n    val fine: String = \"0\",\n)\n"
+        val web = "package finance.sample.adapters.web\n\nfun settle(@RequestBody input: Typed) = input\n"
+        assertEquals(
+            listOf("Settlement.kt: val interest: String,", "Settlement.kt: val discount: String?,"),
+            BoundariesTest.moneyTravelsTypedInContracts(
+                listOf(
+                    file("finance/sample/src/main/kotlin/Settlement.kt", settlement),
+                    file("finance/sample/src/main/kotlin/Web.kt", web),
+                ),
+            ),
+        )
+        val result = "interface Balances {\n    fun openBalance(party: UUID): BigDecimal?\n" +
+            "    fun balances(ids: Set<UUID>): Map<UUID, Money>\n}\n"
+        assertEquals(
+            listOf("Balances.kt: fun openBalance(party: UUID): BigDecimal?"),
+            BoundariesTest.moneyTravelsTypedInContracts(listOf(file("finance/sample-api/src/main/kotlin/Balances.kt", result))),
+        )
+        val response = "package finance.sample.application\n\ndata class Terms(val amount: String?, val parts: Long?)\n" +
+            "fun close(totalAmount: String?) = 1\n"
+        assertEquals(
+            listOf("Terms.kt: data class Terms(val amount: String?, val parts: Long?)"),
+            BoundariesTest.moneyTravelsTypedInContracts(listOf(file("finance/sample/src/main/kotlin/Terms.kt", response))),
+        )
+    }
+
+    /** No contrato, nenhum `BigDecimal`, nem dentro de um genérico. */
+    @Test fun decimalsTravelTypedInContracts() {
+        val text = "data class Share(val part: BigDecimal)\n" +
+            "fun interface Shares {\n    fun shares(ids: Set<UUID>): Map<UUID, BigDecimal>\n}\n" +
+            "data class Window(val totals: Map<UUID, Money>, val days: Int)\n"
+        val violations = listOf(
+            "Line.kt: data class Share(val part: BigDecimal)",
+            "Line.kt: fun shares(ids: Set<UUID>): Map<UUID, BigDecimal>",
+        )
+        val contract = listOf(file("finance/sample-api/src/main/kotlin/Line.kt", text))
+        assertEquals(violations, BoundariesTest.decimalsTravelTypedInContracts(contract))
+        // Dentro do módulo, fora do contrato, a conta continua em BigDecimal.
+        val inside = listOf(file("finance/sample/src/main/kotlin/Line.kt", text))
+        assertEquals(emptyList<String>(), BoundariesTest.decimalsTravelTypedInContracts(inside))
+    }
+
+    @Test fun moneyTextLivesInTheKernel() = assertCites(
+        "MoneyFixture.kt",
+        BoundariesTest.moneyTextLivesInTheKernel(listOf(file("MoneyFixture.kt", """val money = Regex("\\d+(\\.\\d{1,2})?")"""))),
+    )
+
+    @Test fun moneyIsRoundedInTheKernel() {
+        val text = "fun a(x: BigDecimal) = x.setScale(2, HALF_UP)\n" +
+            "fun b(x: BigDecimal, q: BigDecimal) = x.divide(q, 2, RoundingMode.HALF_UP)\n" +
+            "fun c(x: BigDecimal) = x.setScale(6, HALF_UP)\n" +
+            "fun d(x: BigDecimal, q: BigDecimal) = x.divide(q, 0, RoundingMode.HALF_UP).longValueExact()\n" +
+            "fun e(x: BigDecimal, q: BigDecimal) = x.divide(q, 12, HALF_UP)\n"
+        assertEquals(
+            listOf(
+                "Cents.kt: fun a(x: BigDecimal) = x.setScale(2, HALF_UP)",
+                "Cents.kt: fun b(x: BigDecimal, q: BigDecimal) = x.divide(q, 2, RoundingMode.HALF_UP)",
+                "Cents.kt: fun d(x: BigDecimal, q: BigDecimal) = x.divide(q, 0, RoundingMode.HALF_UP).longValueExact()",
+            ),
+            BoundariesTest.moneyIsRoundedInTheKernel(listOf(file("finance/sample/src/main/kotlin/Cents.kt", text))),
+        )
+        val kernel = file("platform/kernel/src/main/kotlin/Values.kt", text)
+        assertEquals(emptyList<String>(), BoundariesTest.moneyIsRoundedInTheKernel(listOf(kernel)))
+    }
+
+    /** O texto do exemplo é montado aqui: o próprio teste não pode conter o operador que a regra proíbe. */
+    @Test fun noNotNullAssertion() = assertCites(
+        "BangFixture.kt",
+        BoundariesTest.noNotNullAssertion(listOf(file("BangFixture.kt", "val y = x" + "!".repeat(2) + "\n"))),
+    )
+
+    /** O texto do exemplo é montado aqui: o próprio teste não pode conter a anotação que a regra proíbe. */
+    @Test fun lintIsNeverSilenced() {
+        val suppress = "Suppress"
+        val detekt = "@$suppress(\"CyclomaticComplexMethod\")"
+        val ktlint = "@file:$suppress(\"ktlint:standard:max-line-length\")"
+        val compiler = "@$suppress(\"NOTHING_TO_INLINE\")"
+        val everything = "@$suppress(\"all\")"
+        val shouted = "@$suppress(\"ALL\")"
+        assertEquals(
+            listOf("LintFixture.kt: $detekt", "LintFixture.kt: $ktlint", "LintFixture.kt: $everything", "LintFixture.kt: $shouted"),
+            BoundariesTest.lintIsNeverSilenced(listOf(file("LintFixture.kt", "$detekt\n$compiler\n$ktlint\n$everything\n$shouted\n"))),
+        )
+    }
+
+    @Test fun springFreeTestsAreTagged() = assertCites(
+        "UntaggedFixture.kt",
+        BoundariesTest.springFreeTestsAreTagged(
+            listOf(file("UntaggedFixture.kt", "class UntaggedFixture {\n    @Test fun x() = Unit\n}\n")),
+        ),
+    )
+
+    @Test fun batchesUseInChunk() {
+        val text = "package finance.access.adapters.persistence\n\nconst val CHUNK = 500\nval x = ids.chunked(250)\n"
+        val violations = BoundariesTest.batchesUseInChunk(listOf(file("ChunkFixture.kt", text)))
+        assertCites("ChunkFixture.kt: const val CHUNK", violations)
+        assertCites("ChunkFixture.kt: val x = ids.chunked(250)", violations)
+    }
+
+    @Test fun noQueryInALoop() {
+        val violations = BoundariesTest.noQueryInALoop(classes(LoopFixture::class.java))
+        assertCites("LoopFixture.direct lê PersonPolicyRepository.companiesOf num laço", violations)
+        assertCites("LoopFixture.indirect lê AccountRepository.person num laço", violations)
+        assertCites("LoopFixture.participle lê AuditLog.removedProfiles num laço", violations)
+        assertTrue(violations.none { "writes" in it }, "gravar em laço não é leitura: $violations")
+    }
+
+    /** No repositório, a leitura JDBC por elemento reprova com qualquer número de linhas; o lote do `chunked` não. */
+    @Test fun noQueryInALoopInTheRepository() {
+        val violations = BoundariesTest.noQueryInALoop(classes(JdbcLoopFixture::class.java))
+        assertCites("JdbcLoopFixture.perRow lê JdbcTemplate.queryForList num laço", violations)
+        assertCites("JdbcLoopFixture.counted lê JdbcKt.one num laço", violations)
+        assertTrue(violations.none { "batched" in it }, "o lote do IN_CHUNK lê um lote por volta: $violations")
+    }
+
+    /** O `@Races` que cita uma rota que o teste nunca chamou reprova, mesmo com a outra rota chamada. */
+    @Test fun racesCallTheirRoutes() = assertEquals(
+        listOf("DELETE /api/companies/{company}/administration/people/{id}"),
+        RaceRoutes.uncalled(
+            arrayOf(
+                "PUT /api/companies/{company}/administration/people/{id}",
+                "DELETE /api/companies/{company}/administration/people/{id}",
+            ),
+            setOf("PUT /api/companies/{company}/administration/people/{id}", "GET /api/companies/{company}/administration/people/{id}"),
+        ),
+    )
+
+    /** O comentário de documentação seguido de linha em branco ou de outro reprova; o comum e o colado na declaração, não. */
+    @Test fun docsSitOnTheirDeclaration() = assertEquals(
+        listOf("DocFixture.kt: Órfão.", "DocFixture.kt: Empilhado.", "DocFixture.kt: Empilhado de novo."),
+        BoundariesTest.docsSitOnTheirDeclaration(
+            listOf(
+                file(
+                    "DocFixture.kt",
+                    "/* Arquivo. */\r\n\r\n/** Órfão. */\r\n\r\n/** Empilhado. */\n" +
+                        "/**\n * Empilhado de novo.\n */\n/** Certo. */\nfun a() = 1\n",
+                ),
+            ),
+        ),
+    )
+
+    /** O erro que o kernel já lança, escrito à mão, reprova fora do kernel; o `Invalid` e o próprio kernel, não. */
+    @Test fun kernelHelpersAreReused() {
+        val text = "package finance.access.application\n\n" +
+            "fun a(): Nothing = throw DomainError.NotFound(\"x\")\n" +
+            "fun c(): Nothing = throw DomainError.Invalid(\"y\")\n"
+        val kernel = "package finance.shared.kernel\n\n" +
+            "inline fun notFound(message: String): Nothing = throw DomainError.NotFound(message)\n"
+        assertEquals(
+            listOf("HelperFixture.kt: fun a(): Nothing = throw DomainError.NotFound(\"x\")"),
+            BoundariesTest.kernelHelpersAreReused(listOf(file("HelperFixture.kt", text), file("KernelFixture.kt", kernel))),
+        )
+    }
+
+    /** A rota que a thread do próprio teste chama (preparação, conferência) não conta como corrida; a de outra thread conta. */
+    @Test fun racesCountOnlyOtherThreads() {
+        RaceRoutes.begin()
+        RaceRoutes.heard("GET /api/companies/{company}/administration/people/{id}")
+        Thread { RaceRoutes.heard("PUT /api/companies/{company}/administration/people/{id}") }.apply { start() }.join()
+        assertEquals(setOf("PUT /api/companies/{company}/administration/people/{id}"), RaceRoutes.raced)
+        RaceRoutes.begin()
+    }
+
+    @Test fun refusalsAreBornInTheDomain() {
+        val text = "package finance.access.application\n\nfun a(x: Int) = ensure(x > 0) { \"x\" }\nfun b() = conflict(\"y\")\n"
+        val violations = BoundariesTest.refusalsAreBornInTheDomain(listOf(file("RefusalFixture.kt", text)))
+        assertCites("RefusalFixture.kt: fun a(x: Int) = ensure(x > 0)", violations)
+        assertCites("RefusalFixture.kt: fun b() = conflict", violations)
+        val contract = "package finance.sample.api\n\nfun c(days: Int) = ensure(days < 60) { \"prazo\" }\n"
+        assertCites(
+            "ContractFixture.kt: fun c(days: Int) = ensure(days < 60)",
+            BoundariesTest.refusalsAreBornInTheDomain(listOf(file("ContractFixture.kt", contract))),
+        )
+        val adapter = "package finance.access.adapters.web\n\nfun d(text: String) = ensureNotNull(keyed<Kind>(text)) { \"tipo\" }\n"
+        assertCites(
+            "AdapterFixture.kt: fun d(text: String) = ensureNotNull(",
+            BoundariesTest.refusalsAreBornInTheDomain(listOf(file("AdapterFixture.kt", adapter))),
+        )
+        val shape = "package finance.shared.web\n\nfun e(node: JsonNode) = ensure(node.isString) { \"texto\" }\n"
+        assertEquals(emptyList<String>(), BoundariesTest.refusalsAreBornInTheDomain(listOf(file("ShapeFixture.kt", shape))))
+    }
+
+    @Test fun balancesAreCountedInTheDomain() {
+        val text = "package finance.access.application\n\nfun a(b: Balance) = b.total - b.paid\nfun c(page: Int) = page - 1\n" +
+            "fun d(t: Title) = t.principal - t.discount\nfun e(t: Title) = t.totalReceived.minus(t.reversed)\n" +
+            "fun f(t: Title) = t.parts.sumOf { it.value } - t.done\n"
+        assertEquals(
+            listOf(
+                "BalanceFixture.kt: fun a(b: Balance) = b.total - b.paid",
+                "BalanceFixture.kt: fun d(t: Title) = t.principal - t.discount",
+                "BalanceFixture.kt: fun e(t: Title) = t.totalReceived.minus(t.reversed)",
+                "BalanceFixture.kt: fun f(t: Title) = t.parts.sumOf { it.value } - t.done",
+            ),
+            BoundariesTest.balancesAreCountedInTheDomain(listOf(file("BalanceFixture.kt", text))),
+        )
+    }
+
+    @Test fun sqlNumbersHaveNames() {
+        val text = """
+            package finance.access.adapters.persistence
+
+            val a = "select left(name,160) from account where id<coalesce(?,9223372036854775807) limit 1"
+            val b = "delete from audit where at<utc_timestamp(6)-interval 1 minute"
+            val c = "select id from t where id=? limit ${'$'}{Caps.ROWS} offset ${'$'}offset"
+            val d = "Informe até 100 itens"
+        """.trimIndent()
+        assertEquals(
+            listOf("SqlFixture.kt: 160", "SqlFixture.kt: 9223372036854775807", "SqlFixture.kt: interval 1"),
+            BoundariesTest.sqlNumbersHaveNames(listOf(file("SqlFixture.kt", text))),
+        )
+    }
+
+    @Test fun mappersOnlyReadColumns() {
+        val text = """
+            package finance.sample.adapters.persistence
+
+            private val title = RowMapper { row, _ ->
+                val status = when { row.getBoolean("settled") -> 1 else -> 2 }
+                val amount = if (row.getObject("a") == null) null else 1
+                Title(status, amount, row.getLong("n").takeUnless { row.wasNull() })
+            }
+
+            private fun head(row: ResultSet) = Head(if (row.getInt("n") > 0) "a" else "b")
+        """.trimIndent()
+        val violations = BoundariesTest.mappersOnlyReadColumns(listOf(file("MapperFixture.kt", text)))
+        assertEquals(
+            listOf(
+                "MapperFixture.kt: val status = when { row.getBoolean(\"\") -> 1 else -> 2 }",
+                "MapperFixture.kt: private fun head(row: ResultSet) = Head(if (row.getInt(\"\") > 0) \"\" else \"\")",
+            ),
+            violations,
+        )
+    }
+
+    @Test fun controllersOnlyConvert() {
+        val text = """
+            package finance.sample.adapters.web
+
+            fun terms(kind: String?, months: Int, limit: Int) = Terms(
+                kind?.let(::parse) ?: Terms.DEFAULT,
+                months * 30,
+                if (limit > 0) limit else null,
+                kind in setOf("a", "b"),
+            )
+        """.trimIndent()
+        val violations = BoundariesTest.controllersOnlyConvert(listOf(file("WebFixture.kt", text)))
+        assertEquals(
+            listOf(
+                "WebFixture.kt: if (limit > 0) limit else null,",
+                "WebFixture.kt: months * 30,",
+                "WebFixture.kt: kind in setOf(\"\", \"\"),",
+            ),
+            violations,
+        )
+    }
+
+    @Test fun debitsHaveACeiling() {
+        val text = """
+            package finance.sample.adapters.persistence
+
+            fun ceilingless(db: JdbcTemplate) = db.update("update title set pending=pending-? where company_id=?", 1, "p")
+
+            fun unchecked(db: JdbcTemplate) = db.update(
+                "update title set pending = pending - ? where company_id=? and pending >= ?",
+                1,
+                "p",
+                1,
+            )
+
+            fun right(db: JdbcTemplate) = db.update("update title set pending=pending-? where id=? and pending>=?", 1, 2, 1) == 1
+
+            fun shift(db: JdbcTemplate, delta: Int, paidChange: Long) =
+                db.update("update title set parts=parts+?,paid=paid+? where id=?", delta, paidChange, 1)
+        """.trimIndent()
+        assertEquals(
+            listOf(
+                "DebitFixture.kt: \"update title set pending=pending-? where company_id=?\"",
+                "DebitFixture.kt: \"update title set pending = pending - ? where company_id=? and pending >= ?\"",
+                "DebitFixture.kt: shift recebe delta com sinal",
+            ),
+            BoundariesTest.debitsHaveACeiling(listOf(file("DebitFixture.kt", text))),
+        )
+    }
+
+    /** A regra casa a anotação inteira: uma configuração de teste do Spring sem nenhum teste não é teste sem tag. */
+    @Test fun springFreeTestsAreTaggedIgnoresATestConfiguration() = assertEquals(
+        emptyList<String>(),
+        BoundariesTest.springFreeTestsAreTagged(listOf(file("ConfigFixture.kt", "@TestConfiguration\nclass ConfigFixture\n"))),
+    )
+
+    @Test fun everyTableHasExactlyOneOwner() = assertCites(
+        "orphan_fixture",
+        TableOwnershipTest.everyTableHasExactlyOneOwner(
+            listOf(file("V1__sample_orphan_fixture.sql", "create table orphan_fixture (id int);\n")),
+        ),
+    )
+
+    @Test fun everyTableDeclaresItsGrowth() = assertCites(
+        "unmarked_fixture sem GROWS nem BOUNDED",
+        TableOwnershipTest.everyTableDeclaresItsGrowth(
+            listOf(file("V1__sample_unmarked.sql", "create table unmarked_fixture (id int);\n")),
+        ),
+    )
+
+    @Test fun noQueryPerRow() {
+        val perRow = (1..3).flatMap {
+            listOf(QueryLog.Query("select a from t where id = ?", listOf(it)), QueryLog.Query("update t", listOf(it)))
+        }
+        assertEquals(listOf("GET /x repete select a from t where id = ?"), QueryLog.repeatedReads("GET /x", perRow))
+        assertEquals(emptyList<String>(), QueryLog.repeatedReads("GET /x", perRow.take(2 * QueryLog.REPEAT_MAX)))
+        val same = List(5) { QueryLog.Query("select a from t where id = ?", listOf(1)) }
+        assertEquals(emptyList<String>(), QueryLog.repeatedReads("GET /x", same))
+    }
+
+    @Test fun readsUseAKey() {
+        val sql = "select * from access_audit"
+        assertTrue(QueryChecks.scans(QueryChecks.Plan("access_audit", "ALL", null), sql))
+        assertTrue(QueryChecks.scans(QueryChecks.Plan("access_audit", "index", null), sql))
+        assertFalse(QueryChecks.scans(QueryChecks.Plan("access_audit", "index", null), "$sql order by id limit 50"))
+        assertFalse(QueryChecks.scans(QueryChecks.Plan("access_audit", "ALL", "company_id"), sql))
+        assertFalse(QueryChecks.scans(QueryChecks.Plan("account", "ALL", null), "select * from account"))
+    }
+
+    @Test fun onlyTheOwnerQueriesItsTables() = assertCites(
+        "QueryFixture.kt cita account",
+        TableOwnershipTest.onlyTheOwnerQueriesItsTables(
+            listOf(file("QueryFixture.kt", "package finance.sample.adapters.persistence\n\nval sql = \"select id from account\"\n")),
+        ),
+    )
+
+    @Test fun eachModuleCreatesOnlyItsOwnTables() {
+        val text = "create table sample_fixture (id int references sample_parent(id));\n"
+        val violations = TableOwnershipTest.eachModuleCreatesOnlyItsOwnTables(listOf(file("platform/V1__access_fixture.sql", text)))
+        assertCites("cria sample_fixture", violations)
+        assertCites("aponta FK para sample_parent", violations)
+    }
+
+    @Test fun viewsReadOtherContextsOnlyThroughPublishedViews() = assertCites(
+        "sample_view_fixture lê account",
+        TableOwnershipTest.viewsReadOtherContextsOnlyThroughPublishedViews(
+            listOf(file("V1__sample_view_fixture.sql", "create view sample_view_fixture as select id from account;\n")),
+        ),
+    )
+
+    @Test fun everyModuleNumbersItsMigrationsWithoutGapsOrRepeats() {
+        val module = dir.resolve("sample")
+        listOf("V1__sample_first.sql", "V3__sample_third.sql", "v2-fixture.sql").forEach { file("sample/$it", "select 1;\n") }
+        val violations = MigrationLayoutTest.everyModuleNumbersItsMigrationsWithoutGapsOrRepeats(listOf(module))
+        assertCites("v2-fixture.sql", violations)
+        assertCites("Numeração de $module", violations)
+    }
+
+    @Test fun theCollationCallbackIsTheOnlyFileOutsideTheModules() {
+        file("db/loose_fixture.sql", "select 1;\n")
+        file("db/callback/afterMigrate.sql", "select 1;\n")
+        val violations = MigrationLayoutTest.theCollationCallbackIsTheOnlyFileOutsideTheModules(listOf(dir.resolve("db")))
+        assertCites("loose_fixture.sql", violations)
+        assertCites("afterMigrate.sql", violations)
+    }
+
+    /** Um repositório de mentira: o `settings.gradle.kts` inclui cada módulo, e cada um ganha o `build.gradle.kts` dado. */
+    private fun graph(vararg modules: Pair<String, String>): List<ModuleGraphTest.Module> {
+        file("settings.gradle.kts", modules.joinToString("") { "include(\"${it.first}\")\n" })
+        modules.forEach { (path, build) -> file(path.trim(':').replace(':', '/') + "/build.gradle.kts", build) }
+        return ModuleGraphTest.graph(dir)
+    }
+
+    @Test fun platformNeverDependsOnFinance() = assertCites(
+        ":platform:x depende de :finance:parties",
+        ModuleGraphTest.platformNeverDependsOnFinance(
+            graph(":platform:x" to "dependencies { implementation(project(\":finance:parties\")) }\n", ":finance:parties" to ""),
+        ),
+    )
+
+    @Test fun contextsMeetOnlyThroughTheirApi() = assertCites(
+        ":finance:titles depende de :finance:parties",
+        ModuleGraphTest.contextsMeetOnlyThroughTheirApi(
+            graph(":finance:titles" to "dependencies { implementation(project(\":finance:parties\")) }\n", ":finance:parties" to ""),
+        ),
+    )
+
+    @Test fun declaredDependenciesAreTheImportedOnes() {
+        val app = "dependencies { implementation(project(\":finance:titles\")); implementation(project(\":finance:parties-api\")) }\n"
+        val violations = ModuleGraphTest.declaredDependenciesAreTheImportedOnes(
+            graph(":finance:app" to app, ":finance:titles" to "", ":finance:parties-api" to ""),
+        )
+        assertEquals(listOf(":finance:app declara :finance:parties-api sem importar"), violations)
+    }
+
+    @Test fun contractsAndFilesStaySmall() {
+        val code = { lines: Int -> (1..lines).joinToString("\n") { "val v$it = $it" } }
+        val modules = graph(":finance:parties-api" to "", ":finance:titles" to "")
+        file("finance/parties-api/src/main/kotlin/A.kt", code(130))
+        file("finance/parties-api/src/main/kotlin/B.kt", code(130))
+        file("finance/titles/src/main/kotlin/Long.kt", code(251))
+        file("finance/titles/src/main/kotlin/Quiet.kt", "/*\n" + "\n".repeat(300) + "*/\n// nada\n" + code(250))
+        assertEquals(
+            listOf(":finance:parties-api tem 260 linhas", "Long.kt tem 251 linhas"),
+            ModuleGraphTest.contractsAndFilesStaySmall(modules).sorted(),
+        )
+    }
+
+    @Test fun everyPermissionLiteralIsInTheCatalog() = assertCites(
+        "parties.opne",
+        PermissionKeysTest.everyPermissionLiteralIsInTheCatalog(listOf(file("KeyFixture.ts", "const key = \"parties.opne\";\n"))),
+    )
+
+    @Test fun theFrontTypesListEveryKeyTheBackSends() {
+        val openapi = file("openapi.json", """{"components":{"schemas":{"PermissionKey":{"enum":["fixture.extra"]}}}}""")
+        assertCites("o back não manda fixture.extra", PermissionKeysTest.theFrontTypesListEveryKeyTheBackSends(openapi))
+        assertCites("falta parties.open no front", PermissionKeysTest.theFrontTypesListEveryKeyTheBackSends(openapi))
+    }
+}

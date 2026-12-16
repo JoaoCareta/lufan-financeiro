@@ -1,0 +1,75 @@
+finance.access.domain.AccessChange
+  {"action":"account.create","detail":"detail-a","permission":"permission-a","reason":"detail-a"}
+  {"action":"context.read","detail":"detail-b","permission":"permission-b","reason":"detail-b"}
+finance.access.domain.AdminPerson
+  {"id":"97eec02a-aeb3-3880-b313-add2d2f40d3e","name":"name-a","login":"login-a","administrator":true,"revision":7,"rules":[{"key":"key-a","decision":"allow"}],"effective":[{"moduleId":"moduleId-a","access":"actions-a","granted":true}],"profileId":"b1f6c5c6-3712-36e6-89fb-19c2fa1cffd6","email":"email-a"}
+  {"id":"b881c66d-25f8-363d-aec2-8f1468006b1f","name":"name-b","login":"login-b","administrator":false,"revision":3,"rules":[{"key":"key-b","decision":"deny"}],"effective":[{"moduleId":"moduleId-b","access":"actions-b","granted":true}],"profileId":"39fc45c3-68cc-33a5-a1a7-e3d6d331ae8a","email":"email-b"}
+finance.access.domain.AdminProfile
+  {"id":"97eec02a-aeb3-3880-b313-add2d2f40d3e","name":"name-a","description":"description-a","rights":["rights-a"],"revision":7,"members":7}
+  {"id":"b881c66d-25f8-363d-aec2-8f1468006b1f","name":"name-b","description":"description-b","rights":["rights-b"],"revision":3,"members":3}
+finance.access.domain.AuditEntry
+  {"id":7,"at":"2026-11-20T11:30:00Z","actorName":"name-a (Removido)","action":"action-a","target":"target-a","result":"result-a","reason":"reason-a","ip":"ip-a","occurrences":7,"lastAt":"2026-11-20T11:30:00Z"}
+  {"id":3,"at":"2026-11-21T11:30:00Z","actorName":"name-b","action":"action-b","target":"target-b","result":"result-b","reason":"reason-b","ip":"ip-b","occurrences":3,"lastAt":"2026-11-21T11:30:00Z"}
+finance.access.domain.AuditPage
+  {"entries":[{"id":7,"at":"2026-11-20T11:30:00Z","actorName":"name-a (Removido)","action":"action-a","target":"target-a","result":"result-a","reason":"reason-a","ip":"ip-a","occurrences":7,"lastAt":"2026-11-20T11:30:00Z"}],"next":7,"names":{"d4ca1952-83af-3752-a5d7-59f3559c1e77":"name-a (Removido)"}}
+  {"entries":[{"id":3,"at":"2026-11-21T11:30:00Z","actorName":"name-b","action":"action-b","target":"target-b","result":"result-b","reason":"reason-b","ip":"ip-b","occurrences":3,"lastAt":"2026-11-21T11:30:00Z"}],"next":3,"names":{"232a92f5-2ee5-341d-ae39-e4adb972bbc0":"name-b"}}
+finance.access.domain.Authority
+  {"accountId":"169ba6e8-bfb6-3f58-8285-609c1ece2f48","group":"value-a","administrator":true,"personal":[{"key":"key-a","decision":"allow"}],"profile":["profile-a"]}
+  {"accountId":"9b74a53c-59b1-3c12-8538-60962ef8c7c0","group":"value-b","administrator":false,"personal":[{"key":"key-b","decision":"deny"}],"profile":["profile-b"]}
+finance.access.domain.CompanyEntry
+  {"id":"value-a","name":"name-a","groupName":"groupName-a","timeZone":"timeZone-a"}
+  {"id":"value-b","name":"name-b","groupName":"groupName-b","timeZone":"timeZone-b"}
+finance.access.domain.DirectoryView
+  {"modules":[{"id":"id-a","name":"name-a","actions":[{"key":"parties.open","label":"label-a","requires":["parties.open"]}],"fields":[{"key":"parties.open","label":"label-a","requires":["parties.open"]}]}],"profiles":[{"id":"97eec02a-aeb3-3880-b313-add2d2f40d3e","name":"name-a","description":"description-a","rights":["rights-a"],"revision":7,"members":7}]}
+  {"modules":[{"id":"id-b","name":"name-b","actions":[{"key":"admin.open","label":"label-b","requires":["admin.open"]}],"fields":[{"key":"admin.open","label":"label-b","requires":["admin.open"]}]}],"profiles":[{"id":"b881c66d-25f8-363d-aec2-8f1468006b1f","name":"name-b","description":"description-b","rights":["rights-b"],"revision":3,"members":3}]}
+finance.access.domain.EffectiveModule
+  {"moduleId":"moduleId-a","access":"actions-a","granted":true}
+  {"moduleId":"moduleId-b","access":"actions-b","granted":true}
+finance.access.domain.PermissionModule
+  {"id":"id-a","name":"name-a","actions":[{"key":"parties.open","label":"label-a","requires":["parties.open"]}],"fields":[{"key":"parties.open","label":"label-a","requires":["parties.open"]}]}
+  {"id":"id-b","name":"name-b","actions":[{"key":"admin.open","label":"label-b","requires":["admin.open"]}],"fields":[{"key":"admin.open","label":"label-b","requires":["admin.open"]}]}
+finance.access.domain.PermissionOption
+  {"key":"parties.open","label":"label-a","requires":["parties.open"]}
+  {"key":"admin.open","label":"label-b","requires":["admin.open"]}
+finance.access.domain.PersonEntry
+  {"id":"97eec02a-aeb3-3880-b313-add2d2f40d3e","name":"name-a","login":"login-a","administrator":true,"profileId":"b1f6c5c6-3712-36e6-89fb-19c2fa1cffd6"}
+  {"id":"b881c66d-25f8-363d-aec2-8f1468006b1f","name":"name-b","login":"login-b","administrator":false,"profileId":"39fc45c3-68cc-33a5-a1a7-e3d6d331ae8a"}
+finance.access.domain.PersonRecord
+  {"id":"97eec02a-aeb3-3880-b313-add2d2f40d3e","name":"name-a","login":"login-a","email":"email-a","profileId":"b1f6c5c6-3712-36e6-89fb-19c2fa1cffd6","revision":7}
+  {"id":"b881c66d-25f8-363d-aec2-8f1468006b1f","name":"name-b","login":"login-b","email":"email-b","profileId":"39fc45c3-68cc-33a5-a1a7-e3d6d331ae8a","revision":3}
+finance.access.domain.PersonRule
+  {"key":"key-a","decision":"allow"}
+  {"key":"key-b","decision":"deny"}
+finance.access.domain.ProfileInput
+  {"name":"name-a","description":"description-a","rights":["rights-a"],"revision":7,"id":"97eec02a-aeb3-3880-b313-add2d2f40d3e","trimmedDescription":"description-a","trimmedName":"name-a"}
+  {"name":"name-b","description":"description-b","rights":["rights-b"],"revision":3,"id":"b881c66d-25f8-363d-aec2-8f1468006b1f","trimmedDescription":"description-b","trimmedName":"name-b"}
+finance.access.domain.SignedAccount
+  {"id":"97eec02a-aeb3-3880-b313-add2d2f40d3e","name":"name-a"}
+  {"id":"b881c66d-25f8-363d-aec2-8f1468006b1f","name":"name-b"}
+finance.access.domain.TenantAddress
+  {"host":"host-a","name":"name-a","realm":"realm-a","issuer":"issuer-a"}
+  {"host":"host-b","name":"name-b","realm":"realm-b","issuer":"issuer-b"}
+finance.access.domain.TenantLogin
+  {"name":"name-a","realm":"realm-a","authUrl":"authUrl-a","clientId":"clientId-a"}
+  {"name":"name-b","realm":"realm-b","authUrl":"authUrl-b","clientId":"clientId-b"}
+finance.access.domain.WorkCompany
+  {"id":"value-a","name":"name-a","groupName":"groupName-a","timeZone":"timeZone-a","actions":["parties.open"]}
+  {"id":"value-b","name":"name-b","groupName":"groupName-b","timeZone":"timeZone-b","actions":["admin.open"]}
+finance.access.domain.WorkContext
+  {"accountId":"169ba6e8-bfb6-3f58-8285-609c1ece2f48","companies":[{"id":"value-a","name":"name-a","groupName":"groupName-a","timeZone":"timeZone-a","actions":["parties.open"]}]}
+  {"accountId":"9b74a53c-59b1-3c12-8538-60962ef8c7c0","companies":[{"id":"value-b","name":"name-b","groupName":"groupName-b","timeZone":"timeZone-b","actions":["admin.open"]}]}
+finance.shared.kernel.Actor
+  {"issuer":"issuer-a","subject":"subject-a"}
+  {"issuer":"issuer-b","subject":"subject-b"}
+finance.shared.kernel.Page
+  {"items":["items-a"],"next":"next-a"}
+  {"items":["items-b"],"next":"next-b"}
+finance.shared.kernel.Shown.Account
+  "name-a (Removido)"
+  "name-b"
+finance.shared.kernel.Shown.Granted
+  "actions-a"
+  "actions-b"
+finance.shared.kernel.Shown.Plain
+  "text-a"
+  "text-b"

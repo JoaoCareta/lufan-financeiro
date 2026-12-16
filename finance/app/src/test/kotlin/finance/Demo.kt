@@ -1,0 +1,46 @@
+package finance
+
+import finance.shared.kernel.Actor
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
+import org.springframework.test.web.servlet.request.RequestPostProcessor
+import java.util.UUID
+
+/**
+ * O que o `seed/demo` grava e os testes usam: dois grupos que entram pelo mesmo realm, para o isolamento não depender do
+ * emissor, e uma conta para cada acesso.
+ */
+object Demo {
+    const val GROUP = "grupo-demo"
+    const val COMPANY = "matriz"
+    const val BRANCH = "filial"
+
+    const val OTHER_GROUP = "outro-grupo"
+    const val OTHER_COMPANY = "outra"
+
+    const val REALM = "demonstracao"
+
+    /** Administra [COMPANY] e [BRANCH]. */
+    val administrator = account(1)
+
+    /** Consulta os parceiros de [COMPANY] com os contatos. */
+    val reader = account(2)
+
+    /** Consulta os parceiros de [COMPANY] sem os contatos. */
+    val restricted = account(3)
+
+    /** Participa de [COMPANY] sem nenhuma permissão. */
+    val ungranted = account(4)
+
+    /** Administra [OTHER_COMPANY], do outro grupo. */
+    val otherAdministrator = account(5)
+
+    /** O emissor dos dois grupos, o mesmo que a aplicação recebe. */
+    val issuer: String by lazy { checkNotNull(System.getenv("FINANCE_DEMO_ISSUER")) { "FINANCE_DEMO_ISSUER ausente" } }
+
+    fun actor(account: UUID) = Actor(issuer, account.toString())
+
+    /** O token da conta, que no realm da demonstração tem o id dela como assunto. */
+    fun token(account: UUID): RequestPostProcessor = jwt().jwt { it.subject(account.toString()).issuer(issuer) }
+
+    private fun account(number: Int) = UUID.fromString("00000000-0000-4000-8000-00000000000$number")
+}

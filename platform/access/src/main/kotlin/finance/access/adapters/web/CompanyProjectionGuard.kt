@@ -20,7 +20,8 @@ import org.springframework.web.servlet.HandlerMapping
 class CompanyProjectionGuard(private val authorization: AuthorizationService) : HandlerInterceptor {
     override fun preHandle(request: HttpServletRequest, response: HttpServletResponse, handler: Any): Boolean {
         val method = handler as? HandlerMethod ?: return true
-        if (method.hasMethodAnnotation(ScopedProjection::class.java)) return true
+        val scoped = method.getMethodAnnotation(ScopedProjection::class.java)
+        if (scoped != null) return true
         val module = method.beanType.getAnnotation(CompanyRoutes::class.java)?.module
         authorization.requireWholeRecords(currentActor(), request.company(), module)
         return true
