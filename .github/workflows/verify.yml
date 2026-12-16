@@ -61,7 +61,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - *java
       - *maven-mirror
-      - run: ./gradlew ktlintCheck detekt
+      - run: ./gradlew ktlintCheck detekt test -PtestSuite=architecture
+      - run: python scripts/check_test_results.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: architecture-evidence
+          path: |
+            **/build/jacoco/test.exec
+            **/build/test-results/test/*.xml
+          if-no-files-found: error
 
   verify:
     name: Verificação final

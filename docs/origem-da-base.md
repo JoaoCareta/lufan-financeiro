@@ -15,8 +15,9 @@ Cada tarefa da fundação acrescenta aqui a parte que traz.
 | `platform/web/` | segurança, erros, rotas, prontidão, endereço do cliente, valores do kernel no JSON e limites de leitura | a API aceita só a audiência `financeiro-api`; abaixo |
 | `platform/access-api/` | permissões, marcas das rotas, `Authorizer`, escopo do registro, auditoria de operação, trava e calendário da empresa | abaixo |
 | `platform/access/` | autoridade, catálogo, regras pessoais, pessoas, perfis, histórico, login por cliente, diretório de identidades, rotas e repositórios | as tabelas foram reescritas em três migrações, sem o histórico do ERP; abaixo |
+| `finance/app/` | a aplicação, as regras de arquitetura com o autoteste delas, os retratos e os testes de banco do acesso | o contexto conhecido é só o `access`; abaixo |
 | `scripts/` | `modules.py` (só `modules` e `junit_reports`), `check_test_results.py`, `lint-requirements.txt` | um `settings.gradle.kts` sem módulo agora reprova |
-| `.github/workflows/` | testes unitários, qualidade do back-end, Ruff e mutação do back-end | a mutação usa o espelho do Maven, como os outros jobs |
+| `.github/workflows/` | testes unitários, qualidade do back-end com a suíte de arquitetura, Ruff e mutação do back-end | a mutação usa o espelho do Maven, como os outros jobs |
 
 Do kernel saíram:
 
@@ -51,6 +52,18 @@ Também mudou o que está em volta delas:
 - a negativa é gravada na borda da rota, depois que a transação do comando negado termina, e não numa segunda transação aberta dentro dela;
 - a criação retomada e a edição de uma pessoa mandam ao diretório o cadastro inteiro, e não só a diferença;
 - a mudança do login, do nome, do e-mail ou da senha, e a remoção da conta, entram no histórico de todas as empresas da pessoa.
+
+Dos testes da aplicação saíram:
+
+- as cenas da fábrica, do corte e das migrações antigas; a conferência de grupo, setor e quantidade nas regras que os citavam;
+- as partes de regra sem objeto aqui: os nomes de quantidade em `decimalsTravelTypedInContracts`, o `stripTrailingZeros` em `kernelHelpersAreReused`, o rótulo "Concluído" em `screenTextStaysOutOfTheBack` e, em `PermissionKeysTest`, as listas de exceções para chaves antigas.
+
+Entraram:
+
+- o contexto de ensaio `sample`, só de teste, para as regras entre contextos terem um exemplo que reprova enquanto existe um contexto só;
+- `RepoFiles.migrationModules()`, que acha sozinho cada pasta de migrações: antes era uma lista fixa;
+- `Demo` e `TestTenants`, com os ids da demonstração e os cadastros que cada teste cria para si, e `FakeDirectory`, o diretório de identidades dos testes;
+- em `ResponseContractTest`, a recusa do campo que a API devolve e o `docs/openapi.json` não declara.
 
 ## Como trazer uma correção do ERP
 
