@@ -62,16 +62,27 @@ describe("lint do front", () => {
       "export function add(xs: { amount: number }[]) {\n  let s = 0;\n  for (const x of xs) s += x.amount;\n  return s;\n}\n",
       "export const due = (amount: string, fee: string) => Number(amount) + Number(fee);\n",
       "export const value = (line: { fee: string }) => Number.parseFloat(line.fee);\n",
+      "export const cents = (amount: number) => amount * 100;\n",
+      "export const rest = (total: bigint) => total - 1n;\n",
+      "export const left = (t?: { total: number }) => t?.total - 1;\n",
+      "export const value = (t?: { total: string }) => Number(t?.total);\n",
+      "export const value = (amount: string) => parseInt(amount, 10);\n",
+      "export const value = (line: { fee: string }) => Number.parseInt(line.fee, 10);\n",
+      "export const value = (amount: string) => +amount;\n",
       "export const text = (value: number) => value.toFixed(1);\n",
       'export const brl = (text: string) => "Total · R$ " + text;\n',
       "export const brl = (text: string) => `R$ ${text}`;\n",
       'export const share = (part: number, whole: number) => ((100 * part) / whole).toLocaleString("pt-BR");\n',
     ];
-    for (const text of wrong) expect(await rules(text), text).toContain("no-restricted-syntax");
+    const missed: string[] = [];
+    for (const text of wrong) if (!(await rules(text)).includes("no-restricted-syntax")) missed.push(text);
+    expect(missed).toEqual([]);
     const right = [
       units + 'export const query = (direct: string) => "&direct=" + minorUnits(direct);\n',
       units + "export const late = (due: string, paid: string) => minorUnits(due) > minorUnits(paid);\n",
       'export const label = "Valor líquido (R$)";\n',
+      'export const found = (total: string) => total + " lançamentos";\n',
+      "export const page = (text: string) => parseInt(text, 10);\n",
       'export const amount = (value: string) => Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 1 });\n',
     ];
     for (const text of right) expect(await rules(text), text).toEqual([]);

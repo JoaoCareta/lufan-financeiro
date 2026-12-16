@@ -10,13 +10,18 @@ import tseslint from "typescript-eslint";
 const MONEY_NAME = "/cents|amount|balance|price|cost|fee|rate|total|payment|tax|interest|discount/i";
 const MONEY_MESSAGE = "Conta de dinheiro só nos helpers de @finance/shared.";
 const MONEY_TEXT = "Dinheiro se formata com @finance/shared.";
+// Um valor de dinheiro pelo nome: `amount`, `line.amount` ou `line?.amount`.
+const MONEY =
+  `:matches(Identifier[name=${MONEY_NAME}], MemberExpression[property.name=${MONEY_NAME}], ` +
+  `ChainExpression[expression.property.name=${MONEY_NAME}])`;
 // Conta entre dois valores; um texto de um lado faz da expressão uma concatenação.
 const ARITHMETIC =
   ":matches(BinaryExpression[operator=/^[-+*/%]$/], AssignmentExpression[operator=/^[-+*/%]=$/])" +
-  "[left.type!='Literal'][right.type!='Literal']";
-// Dinheiro virando número: `Number(x)`, `parseFloat(x)`, `Number.parseFloat(x)` e `BigInt(x)`.
+  "[left.value!=type(string)][right.value!=type(string)]";
+// Dinheiro virando número: `Number(x)`, `BigInt(x)`, `parseFloat(x)` e `parseInt(x)` (também como `Number.parse…`) e `+x`.
 const TO_NUMBER =
-  "CallExpression:matches([callee.name=/^(BigInt|Number|parseFloat)$/], [callee.property.name='parseFloat'])";
+  ":matches(CallExpression[callee.name=/^(BigInt|Number|parseFloat|parseInt)$/], " +
+  "CallExpression[callee.property.name=/^parse(Float|Int)$/], UnaryExpression[operator='+'])";
 
 /** Os globais com porta própria, pelo nome solto ou por `window`, `globalThis` e `self`. */
 const DOORS = [
@@ -107,13 +112,11 @@ export default tseslint.config(
             "NewExpression[callee.property.name='NumberFormat'] Property[key.name='style'][value.value=/^(currency|percent)$/]",
           message: "Dinheiro e percentual se formatam com @finance/shared.",
         },
-        { selector: `${TO_NUMBER}[arguments.0.name=${MONEY_NAME}]`, message: MONEY_MESSAGE },
-        { selector: `${TO_NUMBER}[arguments.0.property.name=${MONEY_NAME}]`, message: MONEY_MESSAGE },
+        { selector: `${TO_NUMBER} > ${MONEY}`, message: MONEY_MESSAGE },
         { selector: "CallExpression[callee.object.name='Math'][callee.property.name='round']", message: MONEY_MESSAGE },
         // Soma, desconto e conversão de dinheiro: o texto concatenado ("&direct=" + minorUnits(...)) não é conta.
         { selector: `${ARITHMETIC} > CallExpression[callee.name='minorUnits']`, message: MONEY_MESSAGE },
-        { selector: `${ARITHMETIC} > Identifier[name=${MONEY_NAME}]`, message: MONEY_MESSAGE },
-        { selector: `${ARITHMETIC} > MemberExpression[property.name=${MONEY_NAME}]`, message: MONEY_MESSAGE },
+        { selector: `${ARITHMETIC} > ${MONEY}`, message: MONEY_MESSAGE },
         { selector: "CallExpression[callee.property.name='toFixed']", message: MONEY_MESSAGE },
         // "R$ " seguido de um valor é dinheiro formatado à mão; o rótulo "Valor (R$)" não é.
         { selector: "BinaryExpression[operator='+'] > Literal[value=/R[$] *$/]", message: MONEY_TEXT },
