@@ -16,11 +16,11 @@ Cada tarefa da fundação acrescenta aqui a parte que traz.
 | `platform/access-api/` | permissões, marcas das rotas, `Authorizer`, escopo do registro, auditoria de operação, trava e calendário da empresa | abaixo |
 | `platform/access/` | autoridade, catálogo, regras pessoais, pessoas, perfis, histórico, login por cliente, diretório de identidades, rotas e repositórios | as tabelas foram reescritas em três migrações, sem o histórico do ERP; abaixo |
 | `finance/app/` | a aplicação, as regras de arquitetura com o autoteste delas, os retratos e os testes de banco do acesso | os contextos são os daqui, descobertos pelo pacote; abaixo |
-| `frontend/` | os pacotes `shared`, `access` e `app`, as regras de código, a mutação, as jornadas e o retrato das telas | abaixo |
+| `frontend/` | os pacotes `shared`, `access` e `app`, as regras de código, a mutação, as jornadas, o teste de operação e o retrato das telas | abaixo |
 | `compose.yaml`, `infra/` | banco, login, API e página do ambiente local; o banco em memória da verificação, com a conta da API separada da dona do esquema | o login usa o tema padrão do Keycloak; saíram os modelos e os serviços de produção; abaixo |
-| `scripts/*.ps1`, `.githooks/` | preparar, subir, descer, verificar por estágio e ensaiar a atualização | o estágio de operações e o ensaio da virada do banco antigo; abaixo |
+| `scripts/*.ps1`, `.githooks/` | preparar, subir, descer, verificar por estágio e ensaiar a atualização | o ensaio da virada do banco antigo; abaixo |
 | `scripts/*.py` | módulos, resultados dos testes, cobertura, inventário, cenários de aceite, mapa de comportamento, catálogo de versões, avisos de segurança, comparação de esquemas e regras de código | abaixo |
-| `.github/workflows/` | testes unitários, qualidade do back-end com a suíte de arquitetura, Ruff, avisos de segurança, testes de banco com o ensaio de atualização, front, jornadas no navegador, cobertura e mutação | a mutação usa o espelho do Maven, como os outros jobs; as jornadas rodam sobre o que os jobs de qualidade compilaram, sem recompilar |
+| `.github/workflows/` | testes unitários, qualidade do back-end com a suíte de arquitetura, Ruff, avisos de segurança, testes de banco com o ensaio de atualização, front, jornadas no navegador, carga e restauração, cobertura, Sonar, revisão por IA e mutação | a mutação usa o espelho do Maven, como os outros jobs; as jornadas e a operação rodam sobre o que os jobs de qualidade compilaram, sem recompilar; o Sonar só roda com a variável `SONAR_ENABLED` |
 
 Do kernel saíram:
 
@@ -89,6 +89,8 @@ No ambiente e na verificação:
 - a API copia as bibliotecas para o disco do contêiner a cada subida: lidas da pasta montada do Windows, com a máquina ocupada, elas atrasavam o primeiro login em um minuto;
 - o proxy sobrescreve o `X-Forwarded-For`: o endereço que entra no histórico é o da conexão, e não o que o pedido diz;
 - todo script roda com as variáveis de ambiente isoladas (`Invoke-Isolated`) e diz qual arquivo do Compose usa;
+- o teste de operação cadastra parceiros, derruba a API no meio deles e refaz o próprio banco, vazio, com a cópia, no lugar de subir um segundo banco e uma segunda API ao lado. O `database_compare.py` confere as linhas com o `checksum table` do MariaDB;
+- um teste reprova o módulo com domínio e o pacote do front que a mutação da noite não alcança;
 - o estágio `All` inclui as jornadas, sobre um banco recém-semeado, e os retratos não dependem da porta do `-WebPort`;
 - o ensaio de atualização parte sempre da `master`. Enquanto ela não tem banco, ele parte da própria revisão e percorre os mesmos passos;
 - nenhum script tem lista de módulos ou de contextos: a cobertura mede cada projeto do `settings.gradle.kts` e cada pacote do front, com o piso de 90% em cada um. O mapa de comportamento acha o arquivo de cada contexto pela linha `Contexto:` dele e reprova o contexto sem arquivo;

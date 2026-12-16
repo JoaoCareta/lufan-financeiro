@@ -4,14 +4,7 @@ O que o sistema faz hoje, contexto por contexto: cada tela, rota, permissão, re
 
 Um conferidor compara o mapa com o retrato do sistema (o arquivo versionado com as rotas, as permissões e os fatos que existem), com o menu e com os resultados dos testes. Ele reprova o item que existe e não está aqui, o que aparece em dois arquivos, a linha sem prova e a prova que não passou na última execução.
 
-Ele lê os resultados que uma verificação completa deixa em `reports/` e em `build/`. Rode as duas, nesta ordem:
-
-```powershell
-./scripts/verify.ps1               # tudo: o Fast não basta, porque não roda os testes de banco nem as jornadas
-python scripts/behavior_map.py
-```
-
-Sem a primeira, ou depois só do Fast, que o push também roda, ele acusa provas que não rodaram.
+Ele roda no fim de `./scripts/verify.ps1` e do CI, porque lê os resultados que uma verificação completa deixa em `reports/` e em `build/`. Depois dela, `python scripts/behavior_map.py` confere de novo em segundos. Depois só do Fast, que o push também roda, ele acusa provas que não rodaram: faltam os testes de banco, as jornadas e o teste de operação.
 
 ## Arquivos
 
