@@ -20,7 +20,7 @@ export function PartiesScreen({ partyId, editing = false }: Readonly<Props>) {
   // Aqui, e não na lista: quem volta da ficha encontra a busca como deixou.
   const [filter, setFilter] = useState(NO_FILTER);
   const [notice, setNotice] = useState<{ text: string; partyId: string } | null>(null);
-  // O aviso é da ficha em que o comando terminou, e sair dela o apaga.
+  // O aviso é da ficha em que o comando terminou: sair dela o apaga, e começar outro comando também.
   if (notice && (notice.partyId !== partyId || writing)) setNotice(null);
   const close = () => navigate({ page: "parties", partyId }, true);
   const saved = (text: string, party: Party) => {
@@ -29,8 +29,8 @@ export function PartiesScreen({ partyId, editing = false }: Readonly<Props>) {
   };
 
   return (
-    <div className="stack">
-      {notice && <Feedback key={notice.text}>{notice.text}</Feedback>}
+    <div className="stack" onSubmit={() => setNotice(null)}>
+      {notice && <Feedback>{notice.text}</Feedback>}
       {partyId !== undefined && (
         <PartyRecord key={partyId + writing} partyId={partyId} editing={writing} saved={saved} cancel={close} />
       )}

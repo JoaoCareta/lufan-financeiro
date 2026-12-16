@@ -3,7 +3,6 @@ import { RouteLink } from "@finance/shared/navigation/RouteLink";
 import { useDebounced, usePagedRead } from "@finance/shared/reads/usePagedRead";
 import { useApi, useCompanySession, usePermission } from "@finance/shared/session/CompanySession";
 import { ReadError } from "@finance/shared/ui/ReadError";
-import { StatusLine } from "@finance/shared/ui/StatusLine";
 import {
   documentText,
   isFiltered,
@@ -76,16 +75,14 @@ export function PartyList({ filter, setFilter }: Readonly<Props>) {
         contacts={contacts}
         empty={
           isFiltered(asked) ? (
-            <div className="empty">
+            <>
               <p>Nenhum parceiro encontrado com estes filtros.</p>
               <button type="button" onClick={clear}>
                 Limpar filtros
               </button>
-            </div>
+            </>
           ) : (
-            <p className="empty">
-              Nenhum parceiro cadastrado.{writes && " Use “Cadastrar parceiro” para incluir o primeiro."}
-            </p>
+            <p>Nenhum parceiro cadastrado.{writes && " Use “Cadastrar parceiro” para incluir o primeiro."}</p>
           )
         }
       />
@@ -119,13 +116,29 @@ function FilterSelect({ label, options, value, choose }: Readonly<FilterSelectPr
 
 type RowsProps = { list: ReturnType<typeof usePagedRead<Party>>; contacts: boolean; empty: ReactNode };
 
+/** As linhas ou, no lugar delas, o que há a dizer. */
 function PartyRows({ list, contacts, empty }: Readonly<RowsProps>) {
   const { items, loading, refusal, reload } = list;
   if (items === "error") return <ReadError message="Lista de parceiros indisponível." retry={reload} />;
-  // O vazio só é dito pela resposta: o da leitura anterior não vale para o filtro novo.
-  if (items === null || (loading && items.length === 0)) return <StatusLine>Consultando parceiros…</StatusLine>;
-  // A busca recusada não diz que nada foi encontrado: o motivo está abaixo.
-  if (items.length === 0) return refusal === null && empty;
+  const none = items === null || items.length === 0;
+  // O vazio só é dito pela resposta: o da leitura anterior não vale para o filtro novo. A busca recusada também não o diz: o
+  // motivo está abaixo.
+  const answered = none && !loading && refusal === null;
+  return (
+    <div>
+      {/* Fica na tela também calada: o leitor de tela só anuncia o que muda numa região que já estava lá. */}
+      <div role="status" className={answered ? "empty" : undefined}>
+        {answered && empty}
+        {none && loading && <p>Consultando parceiros…</p>}
+      </div>
+      {!none && <PartyTable parties={items} contacts={contacts} loading={loading} />}
+    </div>
+  );
+}
+
+type TableProps = { parties: Party[]; contacts: boolean; loading: boolean };
+
+function PartyTable({ parties, contacts, loading }: Readonly<TableProps>) {
   return (
     <div className="table-scroll" role="region" aria-label="Lista de parceiros" aria-busy={loading} tabIndex={0}>
       <table>
@@ -138,7 +151,7 @@ function PartyRows({ list, contacts, empty }: Readonly<RowsProps>) {
           </tr>
         </thead>
         <tbody>
-          {items.map((party) => (
+          {parties.map((party) => (
             <tr key={party.id}>
               <td>
                 <RouteLink to={{ page: "parties", partyId: party.id }}>{party.name}</RouteLink>

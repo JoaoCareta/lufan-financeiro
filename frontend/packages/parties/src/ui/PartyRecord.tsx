@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { RouteLink } from "@finance/shared/navigation/RouteLink";
 import { useRead } from "@finance/shared/reads/useRead";
 import { useApi, useCompanySession, usePermission } from "@finance/shared/session/CompanySession";
@@ -9,27 +9,38 @@ import { editParty } from "../commands";
 import { documentText, rolesText, situationText, type Party } from "../domain/party";
 import { partyPath } from "../queries";
 import { NoContacts } from "./NoContacts";
-import { PartyForm } from "./PartyForm";
+import { PartyForm, revisionField } from "./PartyForm";
 
 type Saved = (text: string, party: Party) => void;
 type Props = { partyId: string; editing: boolean; saved: Saved; cancel: () => void };
 
 /** A ficha de um parceiro: a consulta ou, com [editing], o formulário. */
 export function PartyRecord({ partyId, editing, saved, cancel }: Readonly<Props>) {
-  const { value, refusal, reload } = useRead<Party>(useApi(), partyPath(partyId));
-  if (value === null) return <StatusLine>Consultando o parceiro…</StatusLine>;
-  if (editing && value !== "error") return <PartyForm party={value} saved={saved} cancel={cancel} reload={reload} />;
+  const read = useRead<Party>(useApi(), partyPath(partyId));
+  const { value, refusal } = read;
+  const record = useRef<HTMLDivElement>(null);
+  /** O botão que lê de novo sai da tela com o foco: ele espera aqui, onde a ficha nova vai aparecer. */
+  const reload = () => {
+    read.reload();
+    record.current?.focus();
+  };
   return (
-    <>
-      <p>
-        <RouteLink to={{ page: "parties" }}>Voltar à lista</RouteLink>
-      </p>
-      {value === "error" ? (
-        <ReadError message={refusal ?? "Cadastro do parceiro indisponível."} retry={reload} />
-      ) : (
-        <PartyDetails read={value} saved={saved} reload={reload} />
+    <div className="stack" tabIndex={-1} ref={record}>
+      {!editing && value !== null && (
+        <p>
+          <RouteLink to={{ page: "parties" }}>Voltar à lista</RouteLink>
+        </p>
       )}
-    </>
+      {value === null && <StatusLine>Consultando o parceiro…</StatusLine>}
+      {value === "error" && <ReadError message={refusal ?? "Cadastro do parceiro indisponível."} retry={reload} />}
+      {value !== null &&
+        value !== "error" &&
+        (editing ? (
+          <PartyForm party={value} saved={saved} cancel={cancel} reload={reload} />
+        ) : (
+          <PartyDetails read={value} saved={saved} reload={reload} />
+        ))}
+    </div>
   );
 }
 
@@ -74,6 +85,8 @@ function PartyDetails({ read, saved, reload }: Readonly<{ read: Party; saved: Sa
             Editar parceiro
           </button>
           <SituationCommand
+            // Cada cadastro gravado tem o seu comando: a mensagem do anterior não fica nele.
+            key={party.revision}
             party={party}
             reload={reload}
             saved={(text, changed) => {
@@ -100,7 +113,7 @@ function SituationCommand({ party, saved, reload }: Readonly<{ party: Party; sav
       label={label}
       fields={[
         { name: "active", label: "Situação", hidden: true, defaultValue: String(!party.active) },
-        { name: "revision", label: "Revisão", kind: "integer", hidden: true, defaultValue: String(party.revision) },
+        revisionField(party),
       ]}
       ask={{ title: label + "?", text: `${name} ${effect}` }}
       submit={(_requestId, values) =>
@@ -112,7 +125,7 @@ function SituationCommand({ party, saved, reload }: Readonly<{ party: Party; sav
           phone,
           address,
           active: values.active === "true",
-          revision: Number(values.revision),
+          revision: values.revision,
         })
       }
       confirmed={(changed) => saved(changed.active ? "Parceiro reativado." : "Parceiro inativado.", changed)}

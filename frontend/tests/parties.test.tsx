@@ -36,18 +36,19 @@ const refuse = (status: number, error?: string) =>
 
 /**
  * O sistema aberto em [address] para quem pode [actions], com a papelaria e a Ângela no cadastro. [answer] responde antes; o
- * que ele não responde, o servidor grava e devolve.
+ * que ele não responde, o servidor grava e devolve. Com mais de uma em [companies], abre na primeira.
  */
-async function open(address = "/", answer: Answer = () => undefined, actions = WRITES) {
+async function open(address = "/", answer: Answer = () => undefined, actions = WRITES, companies = ["Matriz"]) {
   window.history.replaceState(null, "", address);
   const calls: Call[] = [];
   const stored = new Map([papelaria, angela].map((party) => [party.id, party]));
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
-      const company = { id: "matriz", name: "Matriz", groupName: "Grupo", timeZone: "America/Sao_Paulo", actions };
-      if (url === "/api/me/context") return Response.json({ accountId: "a", companies: [company] });
-      const path = url.replace("/api/companies/matriz/", "");
+      const company = { groupName: "Grupo", timeZone: "America/Sao_Paulo", actions };
+      if (url === "/api/me/context")
+        return Response.json({ accountId: "a", companies: companies.map((name) => ({ ...company, id: name, name })) });
+      const path = url.replace(/^\/api\/companies\/\w+\//, "");
       const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
       const call = { path, method: init?.method ?? "GET", body };
       calls.push(call);
@@ -63,6 +64,7 @@ async function open(address = "/", answer: Answer = () => undefined, actions = W
     }),
   );
   render(<AppShell token={async () => "jwt"} logout={() => undefined} />);
+  if (companies.length > 1) await type("Empresa", companies[0]);
   await screen.findByRole("heading", { level: 1, name: "Parceiros" });
   const sent = (method: string) => calls.filter((call) => call.method === method);
   return { calls, sent };
@@ -140,8 +142,10 @@ describe("lista", () => {
   test("sem nenhum cadastro, convida a fazer o primeiro; sem resultado, oferece limpar os filtros", async () => {
     await open("/", ({ path }) => ({ items: path.includes("?") ? [] : [papelaria], next: null }));
     await screen.findByRole("link", { name: "Papelaria Modelo" });
+    // A região já está na tela quando o texto muda: é assim que o leitor de tela o anuncia.
+    const region = within(screen.getByRole("main")).getByRole("status");
     await type("Papel", "employee");
-    expect(await screen.findByText("Nenhum parceiro encontrado com estes filtros.")).toBeTruthy();
+    expect(await within(region).findByText("Nenhum parceiro encontrado com estes filtros.")).toBeTruthy();
     expect(screen.queryByText(/Nenhum parceiro cadastrado/)).toBeNull();
     await click("Limpar filtros");
     expect(document.activeElement).toBe(await field("Buscar por nome ou documento"));
@@ -359,6 +363,9 @@ describe("edição", () => {
     await click("Recarregar cadastro");
     await click("Recarregar e descartar");
     await waitFor(async () => expect((await field("Nome")).value).toBe("Papelaria da Outra Pessoa"));
+    // O botão saiu da tela com o foco: ele fica na ficha, e não no começo da página.
+    expect(document.activeElement).not.toBe(document.body);
+    expect(document.activeElement?.contains(await field("Nome"))).toBe(true);
   });
 
   test("a ficha que não existe diz isso, e a que falhou tenta de novo", async () => {
@@ -377,6 +384,59 @@ describe("edição", () => {
   });
 });
 
+/** A resposta que demora, e a pessoa que não espera por ela. */
+describe("a resposta que chega depois", () => {
+  /** Segura a resposta do [method] até [arrive]; as outras seguem. */
+  function slow(method: string) {
+    let release: () => void = () => undefined;
+    const answer: Answer = (call) =>
+      call.method === method ? new Promise((done) => (release = () => done(undefined))) : undefined;
+    return { answer, arrive: () => act(async () => release()) };
+  }
+
+  test("de quem já abriu outro parceiro não tira a tela nem o que se digita", async () => {
+    const { answer, arrive } = slow("PUT");
+    await open("/?page=parties&partyId=p1", answer);
+    await click("Inativar parceiro");
+    const dialog = within(screen.getByRole("dialog"));
+    await act(async () => void fireEvent.click(dialog.getByRole("button", { name: "Inativar parceiro" })));
+    await click("Voltar à lista", "link");
+    await click("Ângela Exemplo", "link");
+    await click("Editar parceiro");
+    await type("Nome", "Ângela Nova");
+    await arrive();
+    expect(window.location.search).toBe("?page=parties&partyId=p2&editing=true");
+    expect((await field("Nome")).value).toBe("Ângela Nova");
+    expect(screen.queryByText("Parceiro inativado.")).toBeNull();
+  });
+
+  test("de quem já trocou de empresa não abre na empresa nova o parceiro da outra", async () => {
+    const { answer, arrive } = slow("POST");
+    await open("/?page=parties&editing=true", answer, WRITES, ["Matriz", "Filial"]);
+    await click("Cadastrar parceiro");
+    await type("Nome", "Cliente Novo");
+    await click("Salvar parceiro");
+    await type("Empresa", "Filial");
+    await click("Sair e descartar");
+    await screen.findByRole("link", { name: "Papelaria Modelo" });
+    await arrive();
+    expect(window.location.search).toBe("?page=parties");
+    expect(screen.getByRole("link", { name: "Papelaria Modelo" })).toBeTruthy();
+  });
+
+  test("durante o envio, Cancelar espera: ele não desfaz o que já foi", async () => {
+    const { answer, arrive } = slow("POST");
+    await open("/?page=parties&editing=true", answer);
+    await type("Nome", "Cliente Novo");
+    const cancel = await screen.findByRole<HTMLButtonElement>("button", { name: "Cancelar" });
+    expect(cancel.disabled).toBe(false);
+    await click("Salvar parceiro");
+    expect(cancel.disabled).toBe(true);
+    await arrive();
+    expect(await screen.findByText("Parceiro cadastrado.")).toBeTruthy();
+  });
+});
+
 describe("situação", () => {
   test("inativar e reativar dizem o efeito, pedem confirmação e gravam só a situação", async () => {
     const { sent } = await open("/?page=parties&partyId=p1");
@@ -391,6 +451,7 @@ describe("situação", () => {
     };
     await confirm("Inativar parceiro");
     expect(document.activeElement).toBe(await screen.findByText("Parceiro inativado."));
+    expect(screen.queryByText("Registro confirmado.")).toBeNull();
     expect(details()["Situação"]).toBe("Inativo");
     await confirm("Reativar parceiro");
     expect(document.activeElement).toBe(await screen.findByText("Parceiro reativado."));
@@ -401,6 +462,21 @@ describe("situação", () => {
       { ...edited, active: false, revision: 3 },
       { ...edited, active: true, revision: 4 },
     ]);
+  });
+
+  test("o aviso do comando anterior sai quando o seguinte começa, e não fica ao lado da falha dele", async () => {
+    let refused = false;
+    await open("/?page=parties&partyId=p1", ({ method }) => (method === "PUT" && refused ? refuse(403) : undefined));
+    const confirm = async (name: string) => {
+      await click(name);
+      await act(async () => void fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name })));
+    };
+    await confirm("Inativar parceiro");
+    expect(await screen.findByText("Parceiro inativado.")).toBeTruthy();
+    refused = true;
+    await confirm("Reativar parceiro");
+    expect(await screen.findByText(/Operação recusada/)).toBeTruthy();
+    expect(screen.queryByText("Parceiro inativado.")).toBeNull();
   });
 
   test("a ficha que outra pessoa mudou se recarrega na hora, porque nada foi digitado", async () => {

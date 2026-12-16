@@ -62,12 +62,12 @@ Os tipos vêm do contrato, e as peças, de `@finance/shared`. A tela não repete
 | `domain/` com o que é puro: nomes, máscaras e o filtro, com teste | a mutação (90%) reprova o que ninguém confere |
 | `queries.ts` e `commands.ts`: os caminhos e os corpos, com os tipos do contrato | o corpo sem um campo não compila |
 | a lista com `usePagedRead`, e o filtro guardado na tela de fora, para voltar da ficha como estava | **nada reprova**: o Voltar devolve a lista sem a busca |
-| três estados sem dados: cadastro vazio, nada encontrado e leitura que falhou (`ReadError`) | **nada reprova** |
+| três estados sem dados: cadastro vazio e nada encontrado, numa região `role="status"` que nunca sai da tela, e leitura que falhou (`ReadError`) | **nada reprova** |
 | o formulário com `EntryForm`: um `command` por registro, sem a forma de uma permissão (`edit-party/<id>`), `cited` em cada campo, `reload` na edição e a revisão num campo `hidden` | `PermissionKeysTest` reprova o nome `parties.alguma`; sem `cited`, a recusa sai no fim do formulário; sem a revisão escondida, o envio pendente pode ir com outra |
-| o comando sem campos, como inativar, também com `EntryForm`, e `ask` com o efeito | **nada reprova**: ele vai sem perguntar |
+| o comando sem campos, como inativar, também com `EntryForm`, `ask` com o efeito e `key` pela revisão | **nada reprova**: ele vai sem perguntar; sem a `key`, a confirmação aparece duas vezes |
 | o que a pessoa vê e faz decidido por `usePermission`, com o texto de quem não vê no lugar do campo vazio | **nada reprova**: o nulo de quem não tem permissão parece dado que falta |
-| estilo do `base.css`; a tabela dentro de `.table-scroll`, com `role="region"`, nome e `tabIndex={0}` | `shared.test.tsx` reprova a tabela solta e a classe que ninguém usa |
-| `tests/<contexto>.test.tsx`: dois cliques com um envio só, cada recusa no campo dela, o servidor fora do ar, o conflito de revisão e cada permissão | a cobertura (90% por pacote) reprova só o código que não roda |
+| estilo do `base.css`, em que todo `<section>` é um cartão; a tabela dentro de `.table-scroll`, com `role="region"`, nome e `tabIndex={0}` | `shared.test.tsx` reprova a tabela solta e a classe que ninguém usa |
+| `tests/<contexto>.test.tsx`: dois cliques com um envio só, cada recusa no campo dela, o servidor fora do ar, o conflito de revisão, a resposta que chega depois de sair e cada permissão | a cobertura (90% por pacote) reprova só o código que não roda |
 | `e2e/<contexto>.spec.ts`, com a conta que não vê os campos protegidos, e as telas em `page-spacing.spec.ts` | **nada reprova** |
 | a jornada em `scripts/acceptance.py`, e as linhas em `## Telas e ações` do mapa | `python scripts/behavior_map.py` reprova o item do menu sem linha |
 | o retrato: `./scripts/verify.ps1 -Stage Portraits -Update`, com a diferença lida | `portrait.spec.ts` reprova |

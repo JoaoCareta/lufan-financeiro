@@ -7,7 +7,7 @@ export type PartyRole = components["schemas"]["PartyRole"];
 const roleNames: Record<PartyRole, string> = { customer: "Cliente", supplier: "Fornecedor", employee: "Colaborador" };
 
 /** Os papéis para escolher, com o nome de cada um. */
-export const roleOptions = Object.entries(roleNames).map(([value, label]) => ({ value, label }));
+export const roleOptions = (Object.keys(roleNames) as PartyRole[]).map((value) => ({ value, label: roleNames[value] }));
 
 export const rolesText = (roles: PartyRole[]) => roles.map((role) => roleNames[role]).join(", ");
 

@@ -80,8 +80,8 @@ a:hover {
   outline-offset: 3px;
 }
 
-/* O foco no aviso, no título ou num texto só diz ao leitor de tela onde a página está: não há o que acionar nele. */
-:is(.notice, h1, p):focus {
+/* O foco que a tela põe num aviso, título ou bloco só diz ao leitor de tela onde a página está: não há o que acionar nele. */
+[tabindex="-1"]:focus {
   outline: 0;
 }
 
@@ -440,7 +440,7 @@ td > a {
 .stack > * {
   margin: 0;
 }
-.stack > :is(section, form, .table-scroll, .filters, .empty, .read-error) {
+.stack > :is(section, form, div:not(.feedback)) {
   width: 100%;
 }
 /* A busca e os filtros de uma lista. */

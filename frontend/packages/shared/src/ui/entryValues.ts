@@ -12,7 +12,7 @@ export type EntryField = {
   kind?: "text" | "integer" | "money" | "date";
   min?: string;
   max?: string;
-  options?: { value: string; label: string }[];
+  options?: readonly { value: string; label: string }[];
   /** Com `options`: caixas de marcar, no lugar da lista. O valor é um texto só, separado por vírgula, e o servidor recebe a lista. */
   several?: boolean;
   maxLength?: number;
@@ -26,7 +26,15 @@ export type EntryField = {
   /** Reconhece a recusa do servidor que fala deste campo, para ela aparecer junto dele. */
   cited?: RegExp;
 };
-export type EntryValues = Record<string, string | number | string[]>;
+type ValueOf<F> = F extends { several: true; options: readonly { value: infer V }[] }
+  ? V[]
+  : F extends { kind: "integer" }
+    ? F extends { optional: true }
+      ? number | ""
+      : number
+    : string;
+/** O que o envio recebe, pelo nome de cada campo. */
+export type EntryValues<F extends readonly EntryField[]> = { [K in F[number] as K["name"]]: ValueOf<K> };
 /** O campo recusado, para marcá-lo, e o motivo. */
 export type EntryRefusal = { name: string; text: string };
 export type Raw = Record<string, string>;
@@ -37,7 +45,7 @@ const refusal = (field: EntryField, text: string): EntryRefusal => ({
 });
 
 /** O primeiro valor em reais recusado, e o motivo: casas a mais, como o servidor diz, fora do formato ou abaixo do mínimo. */
-export function decimalRefusal(fields: EntryField[], raw: Raw): EntryRefusal | null {
+export function decimalRefusal(fields: readonly EntryField[], raw: Raw): EntryRefusal | null {
   for (const field of fields.filter((f) => f.kind === "money")) {
     const text = raw[field.name];
     if (field.optional && text === "") continue;
@@ -62,7 +70,7 @@ export const sentence = (text: string) => (/[.!?]$/.test(text) ? text : text + "
  * O texto obrigatório só com espaços (o navegador o aceita, mas não há o que gravar) e o texto acima do limite: o campo não
  * tem o `maxlength` do navegador, que cortaria o colado em silêncio, e a recusa diz o limite.
  */
-export function textRefusal(fields: EntryField[], raw: Raw): EntryRefusal | null {
+export function textRefusal(fields: readonly EntryField[], raw: Raw): EntryRefusal | null {
   for (const field of fields.filter(isText)) {
     const value = raw[field.name];
     if (!field.optional && value !== "" && value.trim() === "") return refusal(field, "informe um texto.");
@@ -96,7 +104,7 @@ export function boundsRefusal(
 }
 
 /** Converte os textos do formulário, já conferidos por [decimalRefusal]. */
-export function convertEntry(fields: EntryField[], raw: Raw): EntryValues {
+export function convertEntry<F extends readonly EntryField[]>(fields: F, raw: Raw) {
   return Object.fromEntries(
     fields.map(({ name, kind, several }) => {
       const text = raw[name];
@@ -104,5 +112,5 @@ export function convertEntry(fields: EntryField[], raw: Raw): EntryValues {
       if (text === "" || kind !== "integer") return [name, kind === "money" ? (parseDecimal(text) ?? "") : text];
       return [name, Number(text)];
     }),
-  );
+  ) as EntryValues<F>;
 }

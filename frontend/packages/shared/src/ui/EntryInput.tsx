@@ -26,7 +26,7 @@ function EntrySelect({
   ...select
 }: Readonly<
   Omit<React.ComponentProps<"select">, "value" | "defaultValue"> & {
-    options: { value: string; label: string }[];
+    options: NonNullable<EntryField["options"]>;
     value: string;
   }
 >) {
@@ -134,7 +134,7 @@ function EntryInput({ field, stored, refusal, onInvalid }: Readonly<InputProps>)
 
 type FieldsProps = {
   title: string;
-  fields: EntryField[];
+  fields: readonly EntryField[];
   /** O envio pendente, com que os campos começam. */
   start: { id: string; values?: Raw };
   disabled: boolean;

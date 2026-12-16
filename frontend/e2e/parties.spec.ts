@@ -59,7 +59,7 @@ test("cadastra com a resposta perdida no caminho, edita, inativa e reativa um pa
   }
 });
 
-test("a busca e os filtros levam à ficha, e o Voltar devolve a lista como estava", async ({ page }) => {
+test("a busca e os filtros levam à ficha, e continuam depois do Voltar", async ({ page }) => {
   await openParties(page);
   await search(page).fill("12abc34501de35");
   await expect(page.locator("tbody tr")).toHaveText(["Cliente ExemploCliente12.ABC.345/01DE-35Ativo"]);
