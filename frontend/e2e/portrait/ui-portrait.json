@@ -1,9 +1,30 @@
 {
   "administrador": {
     "menu": [
+      "Parceiros",
       "Permissões"
     ],
     "pages": {
+      "parties": {
+        "headings": [
+          "Parceiros"
+        ],
+        "texts": [],
+        "buttons": [
+          "Cadastrar parceiro"
+        ],
+        "columns": [
+          "CPF ou CNPJ",
+          "Nome",
+          "Papéis",
+          "Situação"
+        ],
+        "fields": [
+          "Buscar por nome ou documento",
+          "Papel",
+          "Situação"
+        ]
+      },
       "access": {
         "headings": [
           "Acesso efetivo",
@@ -31,34 +52,53 @@
     }
   },
   "consulta": {
-    "menu": [],
+    "menu": [
+      "Parceiros"
+    ],
     "pages": {
-      "inicial": {
+      "parties": {
         "headings": [
-          "Nenhum módulo liberado"
+          "Parceiros"
         ],
-        "texts": [
-          "Nenhuma tela desta empresa está disponível para você. Fale com o administrador para solicitar acesso."
-        ],
+        "texts": [],
         "buttons": [],
-        "columns": [],
-        "fields": []
+        "columns": [
+          "CPF ou CNPJ",
+          "Nome",
+          "Papéis",
+          "Situação"
+        ],
+        "fields": [
+          "Buscar por nome ou documento",
+          "Papel",
+          "Situação"
+        ]
       }
     }
   },
   "cadastro": {
-    "menu": [],
+    "menu": [
+      "Parceiros"
+    ],
     "pages": {
-      "inicial": {
+      "parties": {
         "headings": [
-          "Nenhum módulo liberado"
+          "Parceiros"
         ],
         "texts": [
-          "Nenhuma tela desta empresa está disponível para você. Fale com o administrador para solicitar acesso."
+          "Sem permissão para ver documento e contatos."
         ],
         "buttons": [],
-        "columns": [],
-        "fields": []
+        "columns": [
+          "Nome",
+          "Papéis",
+          "Situação"
+        ],
+        "fields": [
+          "Buscar por nome",
+          "Papel",
+          "Situação"
+        ]
       }
     }
   },
@@ -80,9 +120,30 @@
   },
   "administrador-outro": {
     "menu": [
+      "Parceiros",
       "Permissões"
     ],
     "pages": {
+      "parties": {
+        "headings": [
+          "Parceiros"
+        ],
+        "texts": [],
+        "buttons": [
+          "Cadastrar parceiro"
+        ],
+        "columns": [
+          "CPF ou CNPJ",
+          "Nome",
+          "Papéis",
+          "Situação"
+        ],
+        "fields": [
+          "Buscar por nome ou documento",
+          "Papel",
+          "Situação"
+        ]
+      },
       "access": {
         "headings": [
           "Acesso efetivo",
