@@ -32,22 +32,19 @@ class TenantIsolationTest @Autowired constructor(
     private val db: JdbcTemplate,
     @param:Qualifier("requestMappingHandlerMapping") private val mapping: RequestMappingHandlerMapping,
 ) {
-    private fun status(method: HttpMethod, path: String, by: UUID): Int = mvc.request(method, path) {
+    private fun status(method: HttpMethod, path: String, by: UUID, body: String? = null): Int = mvc.request(method, path) {
         with(Demo.token(by))
-        if (method in listOf(HttpMethod.POST, HttpMethod.PUT)) {
-            contentType = APPLICATION_JSON
-            content =
-                """{"name":"Intrusa","login":"intrusa","temporaryPassword":"senha-de-entrada-longa","revision":1,"rights":["parties.open"],
-                    "roles":["customer"],"active":true}"""
-        }
+        contentType = APPLICATION_JSON
+        content = body
     }.andReturn().response.status
 
     /** Todas as rotas de empresa da aplicação, para a rota nova entrar sozinha na conferência. */
     private fun companyRoutes() = mapping.routes().filter { "{company}" in it.path }.also { assertTrue(it.isNotEmpty()) }
 
-    private fun status(route: Route, company: String, by: UUID) =
-        status(HttpMethod.valueOf(route.method), RouteSamples.fill(route.path, company) + "?revision=1", by)
+    private fun status(route: Route, company: String, by: UUID, body: String? = null) =
+        status(HttpMethod.valueOf(route.method), RouteSamples.fill(route.path, company) + "?revision=1", by, body)
 
+    /** A negativa vem antes da leitura do corpo: nenhuma rota precisa de um para recusar. */
     @Test fun anAdministratorOfOneClientReachesNothingOfTheOther() {
         for ((company, stranger) in mapOf(
             Demo.OTHER_COMPANY to Demo.administrator,
@@ -60,7 +57,8 @@ class TenantIsolationTest @Autowired constructor(
     /** As amostras são registros do primeiro grupo: pela empresa do outro, nem a administradora dela os acha. */
     @Test fun idsOfTheOtherClientAreNotFoundThroughTheOwnCompany() {
         for (route in companyRoutes().filter { RouteSamples.pointsToARecord(it.path) }) {
-            assertEquals(404, status(route, Demo.OTHER_COMPANY, Demo.otherAdministrator), route.key)
+            val answer = status(route, Demo.OTHER_COMPANY, Demo.otherAdministrator, RouteSamples.body(route.method, route.path))
+            assertEquals(404, answer, "${route.key}; o 400 é da validação: o corpo de exemplo em RouteSamples não serve mais")
         }
     }
 

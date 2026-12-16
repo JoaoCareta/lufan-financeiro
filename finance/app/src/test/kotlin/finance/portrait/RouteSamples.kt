@@ -2,7 +2,7 @@ package finance.portrait
 
 import finance.Demo
 
-/** Valores das variáveis de caminho das rotas, vindos do `seed/demo`. */
+/** O que cada rota que aponta um registro precisa para ser chamada, vindo do `seed/demo`. */
 object RouteSamples {
     /** Uma empresa de cada grupo: os retratos mostram também a negativa entre os dois clientes. */
     val companies = listOf(Demo.COMPANY, Demo.OTHER_COMPANY)
@@ -12,11 +12,21 @@ object RouteSamples {
         "* /error" to "página de erro do Spring Boot: o servlet encaminha a falha para ela, ninguém a chama direto",
     )
 
-    /** O valor de cada variável de cada caminho, menos a empresa: registros de [Demo.COMPANY], que respondem 200 a quem pode ver. */
-    private val values = mapOf(
-        "/api/companies/{company}/administration/people/{id}" to mapOf("id" to Demo.reader.toString()),
-        "/api/companies/{company}/administration/profiles/{id}" to mapOf("id" to Demo.profile.toString()),
-        "/api/companies/{company}/parties/{id}" to mapOf("id" to Demo.party.toString()),
+    /**
+     * O valor de cada variável do caminho, menos a empresa: um registro de [Demo.COMPANY], que responde 200 a quem pode ver. A
+     * rota que grava tem também o [body], que a validação aceita.
+     */
+    private class Sample(val values: Map<String, String>, val body: String? = null)
+
+    private val samples = mapOf(
+        "/api/companies/{company}/administration/people/{id}" to
+            Sample(mapOf("id" to Demo.reader.toString()), """{"name":"Intrusa","revision":1}"""),
+        "/api/companies/{company}/administration/profiles/{id}" to
+            Sample(mapOf("id" to Demo.profile.toString()), """{"name":"Intruso","rights":["parties.open"],"revision":1}"""),
+        "/api/companies/{company}/parties/{id}" to Sample(
+            mapOf("id" to Demo.party.toString()),
+            """{"name":"Intrusa","roles":["customer"],"document":null,"email":null,"phone":null,"address":null,"active":true,"revision":1}""",
+        ),
     )
     private val variable = Regex("""\{(\w+)}""")
 
@@ -27,11 +37,18 @@ object RouteSamples {
 
     /** Os caminhos que não têm aqui exatamente as variáveis deles: uma rota nova pede a amostra dela, com qualquer nome de variável. */
     fun missing(paths: Collection<String>): List<String> =
-        paths.filter { variables(it) != values[it].orEmpty().keys } + (values.keys - paths.toSet())
+        paths.filter { variables(it) != samples[it]?.values.orEmpty().keys } + (samples.keys - paths.toSet())
+
+    /** O corpo de exemplo da rota que grava; a que só lê ou exclui não tem corpo. */
+    fun body(method: String, path: String): String? = if (method !in setOf("POST", "PUT", "PATCH")) {
+        null
+    } else {
+        checkNotNull(samples[path]?.body) { "$method $path grava: dê em RouteSamples um corpo que a validação aceite" }
+    }
 
     /** O caminho com a [company] e as amostras no lugar das variáveis. */
     fun fill(path: String, company: String?): String = variable.replace(path) { match ->
         val name = match.groupValues[1]
-        if (name == "company") checkNotNull(company) else values.getValue(path).getValue(name)
+        if (name == "company") checkNotNull(company) else samples.getValue(path).values.getValue(name)
     }
 }

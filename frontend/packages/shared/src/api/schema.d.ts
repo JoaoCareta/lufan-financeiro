@@ -1394,10 +1394,10 @@ export interface components {
             name: string;
             roles: components["schemas"]["PartyRole"][];
             /** @description CPF ou CNPJ, com ou sem letras e pontuação */
-            document?: string | null;
-            email?: string | null;
-            phone?: string | null;
-            address?: string | null;
+            document: string | null;
+            email: string | null;
+            phone: string | null;
+            address: string | null;
             /** @description false inativa o parceiro, e true o reativa. */
             active: boolean;
             /**

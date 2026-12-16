@@ -77,7 +77,8 @@ class PartiesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate,
 
     /** A edição de quem leu a primeira revisão, com [changes] por cima. */
     private fun edit(name: String, vararg changes: Pair<String, Any?>) =
-        mapOf("name" to name, "roles" to listOf("supplier"), "active" to true, "revision" to 1) + changes
+        listOf("document", "email", "phone", "address").associateWith { null } +
+            mapOf("name" to name, "roles" to listOf("supplier"), "active" to true, "revision" to 1) + changes
 
     private fun register(name: String, vararg changes: Pair<String, Any?>, company: String = this.company): String =
         post(party(name, *changes), company).body()["id"].stringValue()
@@ -183,9 +184,9 @@ class PartiesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate,
         get("?search=${"a".repeat(101)}").refuses(400, "Busque com até 100 caracteres.")
     }
 
-    /** Nomes iguais e nomes com o separador do cursor não repetem nem perdem ninguém na virada da página. */
+    /** A página vira no meio de três nomes iguais, que têm o separador do cursor: o id desempata, e ninguém se repete nem se perde. */
     @Test fun thePagesCoverEveryPartyOnce() {
-        val names = List(99) { "Cliente ${it / 2}" } + List(3) { "Zélia ~ $it" }
+        val names = List(99) { "Cliente ${it / 2}" } + List(3) { "Zélia ~ Lima" }
         db.batchUpdate(
             "insert into party(company_id,id,name,active,revision,request_id) values(?,?,?,true,1,?)",
             names.map { arrayOf<Any>(company, UUID.randomUUID(), it, UUID.randomUUID()) },
@@ -200,7 +201,7 @@ class PartiesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate,
         }
         assertEquals(102, shown.toSet().size)
         assertEquals(names.sorted(), shown.map { it.second }.sorted())
-        assertEquals("Zélia ~ 2", shown.last().second)
+        assertEquals(List(3) { "Zélia ~ Lima" }, shown.takeLast(3).map { it.second })
     }
 
     /** O mesmo grupo, a mesma pessoa, outra empresa: o parceiro de uma não existe na outra, nem pela chave do pedido. */
@@ -255,8 +256,8 @@ class PartiesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate,
         for ((body, message) in refused) post(body).refuses(400, message)
         assertEquals(0, count("party"))
         val id = register("Ana")
-        // Sem a situação ou a revisão, a edição não pode supor uma: inativaria o parceiro ou passaria por cima de outra edição.
-        for (missing in listOf("active", "revision")) put(id, edit("Ana") - missing).refuses(400, "Dados inválidos.")
+        // A edição grava o cadastro inteiro por cima: supor o campo que falta apagaria o que estava lá, sem ninguém pedir.
+        for (missing in edit("Ana").keys) put(id, edit("Ana") - missing).refuses(400, "Dados inválidos.")
         put(id, edit("")).refuses(400, "Informe um nome de até 160 caracteres.")
         put(UUID.randomUUID().toString(), edit("Ana")).refuses(404, MISSING)
         get("/${UUID.randomUUID()}").refuses(404, MISSING)

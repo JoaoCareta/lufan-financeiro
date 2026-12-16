@@ -1,5 +1,6 @@
 package finance.parties.adapters.web
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import finance.parties.api.PartyRole
 import finance.parties.domain.Contacts
 import finance.parties.domain.PartyDetails
@@ -22,14 +23,17 @@ data class NewParty(
     fun details() = details(name, roles, document, Contacts.of(email, phone, address))
 }
 
-/** Corpo da edição: o cadastro inteiro, com a revisão lida. O campo opcional que falta fica sem valor. */
+/**
+ * Corpo da edição: o cadastro inteiro, com a revisão lida. Todo campo vai, e o opcional sem valor vai nulo: o que falta é recusado,
+ * porque gravar a falta apagaria o que estava lá.
+ */
 data class EditedParty(
     val name: String,
     val roles: List<PartyRole>,
-    val document: String?,
-    val email: String?,
-    val phone: String?,
-    val address: String?,
+    @param:JsonProperty(required = true) val document: String?,
+    @param:JsonProperty(required = true) val email: String?,
+    @param:JsonProperty(required = true) val phone: String?,
+    @param:JsonProperty(required = true) val address: String?,
     val active: Boolean,
     val revision: Int,
 ) {

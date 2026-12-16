@@ -31,6 +31,9 @@ class PartyRacesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTempla
     private val path = "/api/companies/$company/parties"
     private val form = mapOf("name" to "Papelaria", "roles" to listOf("customer", "supplier"), "document" to "11222333000181")
 
+    /** O que a edição leva além do cadastro. */
+    private val whole = mapOf("email" to null, "phone" to null, "address" to null, "active" to true, "revision" to 1)
+
     @BeforeEach fun company() {
         db.createGroup(company)
         db.createCompany(company, company)
@@ -42,7 +45,7 @@ class PartyRacesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTempla
         Command(HttpMethod.POST, path, json.writeValueAsString(form + ("requestId" to UUID.randomUUID()) + changes))
 
     private fun putting(id: UUID, vararg changes: Pair<String, Any?>) =
-        Command(HttpMethod.PUT, "$path/$id", json.writeValueAsString(form + mapOf("active" to true, "revision" to 1) + changes))
+        Command(HttpMethod.PUT, "$path/$id", json.writeValueAsString(form + whole + changes))
 
     private fun race(vararg commands: Command) = mvc.race(Demo.token(writer), *commands)
 

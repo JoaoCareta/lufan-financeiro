@@ -33,7 +33,9 @@ class CompanyFieldProjectionTest @Autowired constructor(val mvc: MockMvc, val db
         "phone" to "(11) 5555-0100",
         "address" to "Rua das Flores, 10",
     )
-    private val hidden = fields.mapValues { null }
+
+    /** O que sai para quem só consulta. O campo novo do parceiro entra aqui, se for aberto, ou em [fields]. */
+    private val open = setOf("id", "name", "roles", "active", "revision")
 
     @BeforeEach fun party() {
         db.createCompany(company)
@@ -65,6 +67,8 @@ class CompanyFieldProjectionTest @Autowired constructor(val mvc: MockMvc, val db
     private fun protectedFields(party: JsonNode): Map<String, String?> =
         fields.mapValues { (field, _) -> party[field].takeUnless { it.isNull }?.stringValue() }
 
+    private fun filled(party: JsonNode) = party.properties().filterNot { it.value.isNull }.map { it.key }.toSet()
+
     @Test fun contactsLeaveOnlyForWhoMaySeeThem() {
         val account = db.createAccount()
         for (route in listOf("", "/$party")) read(account, route, 403)
@@ -73,10 +77,13 @@ class CompanyFieldProjectionTest @Autowired constructor(val mvc: MockMvc, val db
         db.allow(company, account, Permission.PARTIES_OPEN)
         for (shown in listOf(read(account)["items"].single(), read(account, "/$party"))) {
             assertEquals("Papelaria", shown["name"].stringValue())
-            assertEquals(hidden, protectedFields(shown))
+            assertEquals(open, filled(shown))
         }
         db.allow(company, account, Permission.PARTIES_CONTACTS)
-        for (shown in listOf(read(account)["items"].single(), read(account, "/$party"))) assertEquals(fields, protectedFields(shown))
+        for (shown in listOf(read(account)["items"].single(), read(account, "/$party"))) {
+            assertEquals(fields, protectedFields(shown))
+            assertEquals(shown.propertyNames().toSet(), filled(shown), "preencha o campo novo no parceiro deste teste")
+        }
         for (route in listOf("", "/$party")) read(Demo.administrator, route, 403)
     }
 
@@ -92,10 +99,11 @@ class CompanyFieldProjectionTest @Autowired constructor(val mvc: MockMvc, val db
     /** A negativa vem antes da leitura do corpo, e só a permissão de cadastrar não basta. */
     @Test fun writingTakesTheWholeRecord() {
         val account = db.createAccount().also { db.join(company, it, Permission.PARTIES_OPEN, Permission.PARTIES_CONTACTS) }
-        val edit = mapOf("name" to "Papelaria", "roles" to listOf("supplier"), "active" to true, "revision" to 1)
+        val edit = fields + mapOf("name" to "Papelaria", "roles" to listOf("supplier"), "active" to true, "revision" to 1)
+        val another = edit - "document"
         fun write(status: Int, body: Any) {
             call(account, HttpMethod.PUT, "/$party", status, body)
-            call(account, HttpMethod.POST, "", status, if (body == edit) edit + ("requestId" to UUID.randomUUID()) else body)
+            call(account, HttpMethod.POST, "", status, if (body == edit) another + ("requestId" to UUID.randomUUID()) else body)
         }
         for (body in listOf(edit, "corpo inválido")) write(403, body)
         db.allow(company, account, Permission.PARTIES_WRITE)

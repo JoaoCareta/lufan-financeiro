@@ -13,7 +13,7 @@ Todas abaixo de `/api/companies/{company}/parties`. Os corpos e as respostas est
 | `GET /api/companies/{company}/parties` | `parties.open` | Lista em ordem alfabética, sem diferenciar caixa nem acento, em páginas de 100 (`after` pede a seguinte). Filtra por `search` (nome ou documento), `role` e `active`. | `PartiesTest#theListFiltersAndFollowsTheAlphabet()`; `PartiesTest#thePagesCoverEveryPartyOnce()` |
 | `POST /api/companies/{company}/parties` | `parties.write` com `parties.data.contacts` | Cadastra, ativo e na revisão 1. O reenvio do mesmo `requestId` com os mesmos dados devolve o parceiro que já criou. | `PartiesTest#aPartyIsRegisteredReadAndEdited()`; `PartiesTest#aRepeatedRequestReturnsTheFirstResult()` |
 | `GET /api/companies/{company}/parties/{id}` | `parties.open` | O cadastro de um parceiro. | `PartiesTest#aPartyIsRegisteredReadAndEdited()` |
-| `PUT /api/companies/{company}/parties/{id}` | `parties.write` com `parties.data.contacts` | Grava o cadastro inteiro por cima, com a situação (`active`) e a revisão lida. O campo opcional que falta fica sem valor. | `PartiesTest#aPartyIsRegisteredReadAndEdited()`; `PartiesTest#onlyTheDeactivationEntersTheHistory()` |
+| `PUT /api/companies/{company}/parties/{id}` | `parties.write` com `parties.data.contacts` | Grava o cadastro inteiro por cima, com a situação (`active`) e a revisão lida. Todo campo vai, e o opcional sem valor vai nulo: o que falta é recusado. | `PartiesTest#aPartyIsRegisteredReadAndEdited()`; `PartiesTest#onlyTheDeactivationEntersTheHistory()` |
 
 ## Regras de negócio
 
@@ -32,7 +32,7 @@ Todas abaixo de `/api/companies/{company}/parties`. Os corpos e as respostas est
 | Sem `parties.data.contacts`, a busca olha só o nome: achar pelo documento o revelaria | — | `CompanyFieldProjectionTest#whoDoesNotSeeTheDocumentDoesNotFindAPartyByIt()`; `PartyFilterTest#whoDoesNotSeeDocumentsNeverSearchesThem()` |
 | Sem `parties.data.contacts`, ninguém grava, mesmo com `parties.write`: apagaria os campos que não vê | 403 sem corpo | `CompanyFieldProjectionTest#writingTakesTheWholeRecord()` |
 | O parceiro de outra empresa não existe aqui, nem para quem trabalha nas duas | 404 `Parceiro não encontrado.` | `PartiesTest#aPartyOfAnotherCompanyDoesNotExist()`; `PartiesTest#theSameIdInAnotherCompanyIsAnotherParty()`; `TenantIsolationTest#idsOfTheOtherClientAreNotFoundThroughTheOwnCompany()` |
-| Papel desconhecido no filtro e corpo sem um campo obrigatório são recusados, inclusive `active` e `revision` na edição | 400 `Papel desconhecido.`, `Dados inválidos.` | `PartiesTest#refusalsSayWhatToFix()`; `PartyFilterTest#theRoleComesAsItsKey()` |
+| Papel desconhecido no filtro e corpo sem um campo obrigatório são recusados. Na edição todos são, até os opcionais: supor o que falta apagaria o gravado | 400 `Papel desconhecido.`, `Dados inválidos.` | `PartiesTest#refusalsSayWhatToFix()`; `ResponseContractTest#anEditNamesEveryField()`; `PartyFilterTest#theRoleComesAsItsKey()` |
 
 As permissões do módulo estão no catálogo, em `acesso.md`.
 

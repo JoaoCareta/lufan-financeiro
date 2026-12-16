@@ -2,6 +2,7 @@ package finance
 
 import finance.access.application.DirectoryIdentity
 import finance.harness.RepoFiles
+import finance.portrait.RouteSamples
 import finance.shared.adapters.persistence.one
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
@@ -21,6 +22,7 @@ import org.springframework.test.web.servlet.request
 import org.springframework.transaction.annotation.Transactional
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
+import tools.jackson.module.kotlin.readValue
 import java.util.UUID
 
 private const val ADMINISTRATION = "/api/companies/{company}/administration"
@@ -58,17 +60,17 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         return if (nullable) mapOf("anyOf" to listOf(fields, mapOf("type" to "null"))) else fields
     }
 
-    /** Chama a rota [template] como [by], confere o [status] e o corpo com o contrato, e devolve o corpo. */
+    /** Chama a rota [template] como [by], no registro [id] ou no de exemplo. Confere o [status] e o corpo com o contrato, e o devolve. */
     private fun call(
         method: HttpMethod,
         template: String,
         status: Int,
         by: UUID? = Demo.administrator,
-        id: String = "",
+        id: String? = null,
         query: String = "",
         body: Map<String, Any?>? = null,
     ): JsonNode {
-        val path = template.replace("{company}", Demo.COMPANY).replace("{id}", id) + query
+        val path = RouteSamples.fill(id?.let { template.replace("{id}", it) } ?: template, Demo.COMPANY) + query
         val actual = mvc.request(method, path) {
             by?.let { with(Demo.token(it)) }
             if (body != null) {
@@ -148,7 +150,7 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         call(HttpMethod.GET, PARTIES, 400, query = "?role=x")
         call(HttpMethod.GET, "$PARTIES/{id}", 200, id = id)
         call(HttpMethod.GET, "$PARTIES/{id}", 404, id = UUID.randomUUID().toString())
-        val edit = party + mapOf("active" to false, "revision" to 1)
+        val edit = request - "requestId" + mapOf("active" to false, "revision" to 1)
         call(HttpMethod.PUT, "$PARTIES/{id}", 200, id = id, body = edit)
         call(HttpMethod.PUT, "$PARTIES/{id}", 400, id = id, body = edit - "active")
         call(HttpMethod.PUT, "$PARTIES/{id}", 404, id = UUID.randomUUID().toString(), body = edit)
@@ -161,6 +163,24 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         )) {
             call(method, route, 401, by = null, id = id, body = request)
             call(method, route, 403, by = Demo.ungranted, id = id, body = request)
+        }
+    }
+
+    /**
+     * Uma edição grava o cadastro inteiro por cima: o corpo sem um dos campos do contrato é recusado, porque supor o que falta
+     * apagaria o que estava gravado. No Acesso é diferente: lá a falta mantém a senha, o login e o e-mail atuais.
+     */
+    @Test fun anEditNamesEveryField() {
+        val edits = contract["paths"].properties().filter { (path, methods) -> methods.has("put") && !path.startsWith(ADMINISTRATION) }
+        assertTrue(edits.isNotEmpty())
+        for ((path, methods) in edits) {
+            val form = contract.at(methods.at("/put/requestBody/content/application~1json/schema/\$ref").stringValue().removePrefix("#"))
+            val fields = form["properties"].propertyNames().toSet()
+            val required = form["required"].values().map { it.stringValue() }.toSet()
+            assertEquals(fields, required, "PUT $path: o campo opcional também é obrigatório, e `nullable`")
+            val whole = json.readValue<Map<String, Any?>>(checkNotNull(RouteSamples.body("PUT", path)))
+            call(HttpMethod.PUT, path, 200, body = whole)
+            for (field in fields) call(HttpMethod.PUT, path, 400, body = whole - field)
         }
     }
 
