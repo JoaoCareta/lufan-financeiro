@@ -52,7 +52,7 @@ def observations():
     for record in (ROOT / LCOV).read_text(encoding="utf-8").splitlines():
         tag, _, value = record.partition(":")
         if tag == "SF":
-            path = "frontend/" + value.replace(chr(92), "/")
+            path = value.replace(chr(92), "/")
         elif tag in ("DA", "BRDA"):
             parts = value.split(",")
             entry = data[path].setdefault(int(parts[0]), [0, 0, 0, 0])

@@ -1,6 +1,5 @@
 package finance
 
-import com.sun.net.httpserver.HttpServer
 import finance.access.adapters.directory.DirectorySettings
 import finance.access.adapters.directory.KeycloakDirectory
 import finance.access.application.TenantRepository
@@ -8,15 +7,30 @@ import finance.access.domain.AdminPerson
 import finance.access.domain.IdentityChange
 import finance.access.domain.PersonInput
 import finance.access.domain.TenantAddress
+import org.mockito.Mockito.doReturn
+import org.mockito.Mockito.mock
 import tools.jackson.databind.json.JsonMapper
-import java.net.InetAddress
-import java.net.InetSocketAddress
+import java.net.ConnectException
+import java.net.http.HttpClient
+import java.net.http.HttpHeaders
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.nio.ByteBuffer
 import java.nio.file.Files
+import java.time.Duration
 import java.util.UUID
+import java.util.concurrent.Flow
 
-/** Um diretório de identidades falso: guarda os pedidos e responde o que o teste mandar. O realm `grupo` tem segredo. */
+private const val ORIGIN = "http://directory.example"
+
+/**
+ * Um diretório de identidades falso: guarda os pedidos e responde o que o teste mandar. O realm `grupo` tem segredo.
+ *
+ * Ele fica no lugar do cliente HTTP, sem rede: até a conexão da máquina com ela mesma fica parada por segundos de vez em quando, e
+ * o pedido passaria do limite. Quem prova o pedido pela rede, ao Keycloak, é a jornada `user-administration.spec.ts`.
+ */
 class DirectoryFixture : AutoCloseable {
-    class Call(val line: String, val bearer: String?, val body: String)
+    class Call(val line: String, val bearer: String?, val body: String, val limit: Duration?)
 
     val issuer = "https://login.example/realms/grupo"
     val account: UUID = UUID(0, 1)
@@ -27,18 +41,39 @@ class DirectoryFixture : AutoCloseable {
     var users: (String) -> Triple<Int, String, String?> = { Triple(204, "", null) }
 
     private val secrets = Files.createTempDirectory("segredos").also { Files.writeString(it.resolve("grupo.secret"), "segredo-do-grupo\n") }
-    private val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0).apply {
-        createContext("/") { exchange ->
-            val body = exchange.requestBody.bufferedReader().readText()
-            calls += Call("${exchange.requestMethod} ${exchange.requestURI}", exchange.requestHeaders.getFirst("Authorization"), body)
-            val session = exchange.requestURI.path.endsWith("/token")
-            val (status, reply, location) = if (session) Triple(token.first, token.second, null) else users(exchange.requestMethod)
-            location?.let { exchange.responseHeaders.add("Location", it) }
-            val bytes = reply.toByteArray()
-            exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1L else bytes.size.toLong())
-            exchange.responseBody.use { if (bytes.isNotEmpty()) it.write(bytes) }
+    private var online = true
+    private val http = mock(HttpClient::class.java) { send -> answer(send.getArgument(0)) }
+
+    /** Como o `HttpClient.send`: o chamador interrompido e o diretório fora do ar não chegam a ter resposta. */
+    private fun answer(request: HttpRequest): HttpResponse<*> {
+        if (Thread.interrupted()) throw InterruptedException()
+        if (!online) throw ConnectException()
+        val line = "${request.method()} ${request.uri().toString().removePrefix(ORIGIN)}"
+        calls += Call(line, request.headers().firstValue("Authorization").orElse(null), text(request), request.timeout().orElse(null))
+        val (status, reply, location) = if (line.endsWith("/token")) Triple(token.first, token.second, null) else users(request.method())
+        val headers = HttpHeaders.of(location?.let { mapOf("Location" to listOf(it)) }.orEmpty()) { _, _ -> true }
+        return mock(HttpResponse::class.java).also {
+            doReturn(status).`when`(it).statusCode()
+            doReturn(reply).`when`(it).body()
+            doReturn(headers).`when`(it).headers()
         }
-        start()
+    }
+
+    private fun text(request: HttpRequest): String {
+        val text = StringBuilder()
+        val reader = object : Flow.Subscriber<ByteBuffer> {
+            override fun onSubscribe(subscription: Flow.Subscription) = subscription.request(Long.MAX_VALUE)
+
+            override fun onNext(part: ByteBuffer) {
+                text.append(Charsets.UTF_8.decode(part))
+            }
+
+            override fun onError(failure: Throwable) = throw failure
+
+            override fun onComplete() = Unit
+        }
+        request.bodyPublisher().ifPresent { it.subscribe(reader) }
+        return text.toString()
     }
 
     /** O realm sai do fim do emissor; o emissor de outro endereço não é de cliente nenhum. */
@@ -50,12 +85,12 @@ class DirectoryFixture : AutoCloseable {
         override fun count() = 1
     }
 
-    val base = "http://${server.address.hostString}:${server.address.port}/auth"
+    val base = "$ORIGIN/auth"
     val directory = directory()
 
     fun settings(base: String = this.base, secrets: String = this.secrets.toString()) = DirectorySettings(base, secrets)
 
-    fun directory(settings: DirectorySettings = settings()) = KeycloakDirectory(JsonMapper.builder().build(), settings, tenants)
+    fun directory(settings: DirectorySettings = settings()) = KeycloakDirectory(JsonMapper.builder().build(), settings, tenants, http)
 
     fun input(login: String = "maria", name: String = "Maria", password: String? = "Temporaria-4567", email: String = "") =
         PersonInput(name, login, temporaryPassword = password, email = email)
@@ -72,10 +107,11 @@ class DirectoryFixture : AutoCloseable {
     }
 
     /** O diretório sai do ar, com a configuração e o segredo no lugar. */
-    fun stop() = server.stop(0)
+    fun stop() {
+        online = false
+    }
 
     override fun close() {
-        stop()
         secrets.toFile().deleteRecursively()
     }
 }

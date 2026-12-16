@@ -1,4 +1,4 @@
-# 0021: o documento aceita CNPJ com letras
+# 0021: O documento aceita CNPJ com letras
 
 Data: 16/12/2026. Situação: aceita.
 

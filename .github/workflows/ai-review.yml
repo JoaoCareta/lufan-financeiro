@@ -1,0 +1,53 @@
+name: Revisão por IA
+# ADR 0012: a diferença passa pelas regras do AGENTS.md, e o comentário traz o que nenhuma regra mecânica alcança. Comenta, não
+# reprova: a falha de um passo vira um aviso no comentário e na página do workflow. Só `pull_request`, nunca o gatilho que roda com
+# os segredos sobre o código de um fork; e nenhum dado do PR entra num comando pelo `${{ }}`, só por variável de ambiente.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# Um push novo cancela a revisão do anterior.
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Revisão por IA (comenta, não reprova)
+    # O PR de um fork não recebe o segredo nem a permissão de comentar.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    env:
+      # Só diz se a chave existe; ela mesma chega apenas ao passo que a usa.
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - if: env.HAS_KEY != 'true'
+        run: echo "Sem ANTHROPIC_API_KEY, a revisão por IA foi pulada."
+      - if: env.HAS_KEY == 'true'
+        continue-on-error: true
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: {fetch-depth: 0, persist-credentials: false}
+      - name: Instala o cliente da API
+        if: env.HAS_KEY == 'true'
+        continue-on-error: true
+        run: |
+          python3 -m venv "$RUNNER_TEMP/review"
+          "$RUNNER_TEMP/review/bin/python" -m pip install --disable-pip-version-check -q --require-hashes --only-binary=:all: -r scripts/review-requirements.txt
+      - name: Revisa a diferença
+        if: env.HAS_KEY == 'true'
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: '"$RUNNER_TEMP/review/bin/python" scripts/ai_review.py'
+      - name: Comenta no PR, no lugar do comentário do push anterior
+        if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        # O `||` também cobre o checkout que falhou: sem o script, o aviso ainda aparece na página do workflow.
+        run: python3 scripts/ai_review.py publish || echo "::warning title=Revisão por IA::O comentário não foi publicado. Siga com a revisão humana."

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
+import java.time.Duration
 
 /** O que a API pede ao diretório de identidades e como ela entende as recusas dele. */
 @Tag("unit")
@@ -63,6 +64,8 @@ class DirectoryIdentityTest {
         assertEquals("id-de-maria", provision("maria@x.example"))
         assertEquals(listOf("POST /auth/realms/grupo/protocol/openid-connect/token", "POST $users"), fixture.calls.map { it.line })
         val (session, creation) = fixture.calls
+        // Sem o limite, um diretório parado prenderia o pedido, com a transação aberta.
+        assertEquals(List(2) { Duration.ofSeconds(8) }, fixture.calls.map { it.limit })
         assertEquals("grant_type=client_credentials&client_id=financeiro-directory&client_secret=segredo-do-grupo", session.body)
         assertEquals("Bearer sessao", creation.bearer)
         assertEquals(tree(user + verified("maria@x.example")), json.readTree(creation.body))
