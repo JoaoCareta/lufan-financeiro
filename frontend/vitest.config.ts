@@ -11,7 +11,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["packages/*/src/**/*.{ts,tsx}"],
-      reporter: ["lcov", "text", "json-summary"],
+      // O caminho de cada arquivo parte da raiz do repositório: é assim que o scripts/coverage.py e o Sonar o procuram.
+      reporter: [["lcov", { projectRoot: ".." }], "text", "json-summary"],
     },
   },
 });
