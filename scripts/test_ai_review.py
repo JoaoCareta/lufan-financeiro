@@ -1,6 +1,7 @@
 """O pedido, o comentário e as falhas da revisão por IA, sem chamar a API nem o GitHub."""
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,12 +20,22 @@ def response(stop_reason, *texts):
         SimpleNamespace(type="thinking"), *(SimpleNamespace(type="text", text=text) for text in texts)])
 
 
-def sdk(answer):
-    """O módulo `anthropic` com a resposta pronta, e os pedidos que recebeu."""
-    stream = mock.MagicMock()
+def sdk(answer, failure=None):
+    """O módulo `anthropic` com a resposta pronta, ou com a [failure], e os pedidos que recebeu."""
+    stream = mock.MagicMock(side_effect=failure)
     stream.return_value.__enter__.return_value.get_final_message.return_value = answer
     client = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(stream=stream)))
     return SimpleNamespace(Anthropic=lambda: client), stream
+
+
+class ApiError(Exception):
+    """Um erro do SDK, que declara todos no módulo `anthropic`. Sem resposta da API, o `status_code` não existe."""
+    __module__ = "anthropic"
+
+    def __init__(self, status=None):
+        super().__init__()
+        if status:
+            self.status_code = status
 
 
 class AiReviewTest(unittest.TestCase):
@@ -45,7 +56,7 @@ class AiReviewTest(unittest.TestCase):
                 return diff
             self.assertEqual(("show", "base:AGENTS.md"), (command, *args))
             if rules is None:
-                raise FileNotFoundError
+                raise subprocess.CalledProcessError(128, ["git", command, *args])
             return rules
 
         with mock.patch.dict(sys.modules, {"anthropic": anthropic}), mock.patch.object(ai_review, "git", git):
@@ -81,11 +92,16 @@ class AiReviewTest(unittest.TestCase):
         self.assertNotIn("C.kt", stream.call_args.kwargs["messages"][0]["content"])
 
     def test_every_failure_becomes_a_notice_and_a_warning(self):
-        refused = [sdk(answer)[0] for answer in (response("refusal", "texto pela metade"), response("refusal"), response("max_tokens"))]
-        for case in ({"anthropic": None}, {"anthropic": refused[0], "rules": None}, *({"anthropic": module} for module in refused)):
+        done = response("end_turn", "- A.kt:3 nome")
+        refused = [(sdk(answer)[0], "REGRAS", "o modelo se recusou") for answer in (
+            response("refusal", "texto pela metade"), response("refusal"), response("max_tokens"))]
+        for module, rules, reason in (
+                *refused, (None, "REGRAS", "falha inesperada"), (sdk(done)[0], None, "não tem o AGENTS.md"),
+                (sdk(done, ApiError(529))[0], "REGRAS", "respondeu com o erro 529"), (sdk(done, ApiError())[0], "REGRAS", "não respondeu")):
             self.out.truncate(0)
-            text = self.written(DIFF, **case)
-            self.assertIn("ficou sem a revisão por IA", text)
+            text = self.written(DIFF, module, rules)
+            self.assertIn("ficou sem a revisão por IA: ", text)
+            self.assertIn(reason, text)
             self.assertNotIn("pela metade", text)
             self.assertIn("::warning title=Revisão por IA::", self.out.getvalue())
 
@@ -98,7 +114,9 @@ class AiReviewTest(unittest.TestCase):
     def test_the_comment_of_the_previous_push_is_replaced_or_removed(self):
         self.assertEqual([("POST", "repos/o/r/issues/7/comments", "novo")], self.published("novo"))
         self.assertEqual([("PATCH", "repos/o/r/issues/comments/11", "novo")], self.published("novo", "11"))
-        self.assertEqual([("DELETE", "repos/o/r/issues/comments/11", None)], self.published("", "11"))
+        self.assertEqual([("DELETE", "repos/o/r/issues/comments/11")], self.published("", "11"))
+        self.assertEqual([("PATCH", "repos/o/r/issues/comments/11", "novo"), ("DELETE", "repos/o/r/issues/comments/12")],
+                         self.published("novo", "11", "12"))
         self.assertEqual([], self.published(""))
 
     def test_a_review_that_wrote_nothing_is_published_as_a_failure(self):

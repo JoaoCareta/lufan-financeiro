@@ -42,9 +42,19 @@ def request(rules, diff):
     }
 
 
+def cause(failure):
+    """O que falhou, para quem lê o PR. O detalhe fica no log do workflow."""
+    if isinstance(failure, subprocess.CalledProcessError) and "show" in failure.cmd:
+        return "a base do PR não tem o AGENTS.md, de onde vêm as regras"
+    if type(failure).__module__ == "anthropic":
+        status = getattr(failure, "status_code", None)
+        return f"a API da Anthropic respondeu com o erro {status}" if status else "a API da Anthropic não respondeu"
+    return "houve uma falha inesperada, que está no log do workflow"
+
+
 def notice(reason):
     """O aviso de que não houve revisão: vai para o comentário e, como `::warning::`, para a página do workflow."""
-    text = f"Este push ficou sem a revisão por IA ({reason}). Siga com a revisão humana."
+    text = f"Este push ficou sem a revisão por IA: {reason}. Siga com a revisão humana."
     print(f"::warning title=Revisão por IA::{text}")
     return text
 
@@ -62,7 +72,7 @@ def capped(diff):
 def answer(response):
     """O texto da resposta. A recusa do modelo e a resposta sem texto viram o aviso."""
     text = "\n".join(block.text for block in response.content if block.type == "text").strip()
-    return notice("o modelo não respondeu") if response.stop_reason == "refusal" or not text else text
+    return notice("o modelo se recusou a responder ou não escreveu nada") if response.stop_reason == "refusal" or not text else text
 
 
 def comment(text):
@@ -112,21 +122,23 @@ def write():
         text = review(os.environ["BASE"])
     except Exception as failure:  # A revisão nunca reprova o PR: qualquer falha vira o aviso, e o motivo fica no log.
         traceback.print_exc()
-        text = comment(notice(type(failure).__name__))
+        text = comment(notice(cause(failure)))
     COMMENT.parent.mkdir(parents=True, exist_ok=True)
     COMMENT.write_text(text, encoding="utf-8")
 
 
 def publish():
     """Um comentário só por PR: troca o do push anterior, ou o apaga quando não há mais nada a revisar."""
-    text = COMMENT.read_text(encoding="utf-8") if COMMENT.exists() else comment(notice("a preparação falhou"))
+    text = COMMENT.read_text(encoding="utf-8") if COMMENT.exists() else comment(notice("o workflow falhou antes de chegar a ela"))
     comments = f"repos/{os.environ['GITHUB_REPOSITORY']}/issues"
     thread = f"{comments}/{os.environ['PR']}/comments?per_page=100"
     previous = gh("GET", thread).split()
-    if text and not previous:
+    if text and previous:
+        gh("PATCH", f"{comments}/comments/{previous.pop(0)}", text)
+    elif text:
         gh("POST", thread.partition("?")[0], text)
-    for found in previous:
-        gh("PATCH" if text else "DELETE", f"{comments}/comments/{found}", text or None)
+    for extra in previous:
+        gh("DELETE", f"{comments}/comments/{extra}")
 
 
 if __name__ == "__main__":
