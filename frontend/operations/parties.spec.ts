@@ -196,16 +196,26 @@ test("o banco refeito do zero com a cópia volta igual, e o reenvio de um pedido
 
   // A cópia sai com o sistema no ar. Uma tabela que o cadastro não usa fica travada e a segura no meio, com o histórico já copiado e
   // os parceiros ainda não: o que se cadastra nessa hora não espera por ela, nem entra nela pela metade.
-  const lock = spawn("docker", inDatabase("mariadb -u root --unbuffered finance"), { cwd: ROOT });
+  const lock = spawn("docker", inDatabase("mariadb -u root --unbuffered finance"), {
+    cwd: ROOT,
+    stdio: ["pipe", "pipe", "inherit"],
+  });
   lock.stdin.write("lock tables flyway_history_demo write; select 1;\n");
-  await once(lock.stdout, "data");
+  const refused = once(lock, "exit").then(() => {
+    throw new Error("O banco recusou a trava: o motivo está na saída do teste");
+  });
+  await Promise.race([once(lock.stdout, "data"), refused]);
   const copying = database(
     "mariadb-dump -u root --single-transaction --hex-blob --routines --events finance > /tmp/copy.sql",
   );
   const waiting = "select count(*) from information_schema.processlist where state = 'Waiting for table metadata lock'";
-  await expect.poll(() => database(`mariadb -u root -N -e "${waiting}"`), { timeout: 60_000 }).toBe("1\n");
+  const copyIsHeld = () =>
+    expect.poll(() => database(`mariadb -u root -N -e "${waiting}"`), { timeout: 60_000 }).toBe("1\n");
+  await copyIsHeld();
   const late = Array.from({ length: 20 }, () => randomUUID());
   await Promise.all(late.map((requestId) => parties.register(requestId)));
+  // Ainda presa: os cadastros entraram mesmo no meio da cópia.
+  await copyIsHeld();
   lock.stdin.end();
   await copying;
   await compose("cp", inContainer, copy);
