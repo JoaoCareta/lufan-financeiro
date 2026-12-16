@@ -6,5 +6,6 @@ export default defineConfig({
   use: {
     baseURL: process.env.WEB_ORIGIN || "http://localhost:18091",
     trace: "retain-on-failure",
+    screenshot: "only-on-failure",
   },
 });

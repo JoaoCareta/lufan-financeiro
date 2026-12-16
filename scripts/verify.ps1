@@ -1,15 +1,16 @@
 # A verificação, por estágio. O que cada um confere é o que o CI confere (.github/workflows/verify.yml):
 # - Fast, sem Docker: estilo, scripts, arquitetura, regras de domínio e front. Roda antes de cada push;
 # - Integration: ensaio de atualização do banco, retratos da API e testes de banco;
-# - Portraits: só os retratos; com -Update, grava os atuais por cima, para revisar a diferença no git;
-# - E2E: as jornadas no navegador, com o ambiente inteiro no ar;
+# - Portraits: só os retratos, da API e das telas; com -Update, grava os atuais por cima, para revisar a diferença no git;
+# - E2E: as jornadas no navegador, com o ambiente inteiro no ar; com -Built, sobre o que já está compilado, como no CI;
 # - All: tudo o que o CI exige, menos o Sonar.
 # Cada execução usa um projeto do Compose só dela, com banco em memória, e o remove no fim. O All cobra a cobertura também das linhas
 # que mudaram desde -Base.
 param([string]$Base = 'origin/master', [ValidateSet('All','Fast','Integration','E2E','Portraits')][string]$Stage = 'All',
-    [ValidateRange(1,65535)][int]$DatabasePort = 55443, [ValidateRange(1,65535)][int]$WebPort = 18091, [switch]$Update)
+    [ValidateRange(1,65535)][int]$DatabasePort = 55443, [ValidateRange(1,65535)][int]$WebPort = 18091, [switch]$Update, [switch]$Built)
 . "$PSScriptRoot/common.ps1"
 if ($Update -and $Stage -ne 'Portraits') { throw '-Update só vale com -Stage Portraits' }
+if ($Built -and $Stage -ne 'E2E') { throw '-Built só vale com -Stage E2E' }
 if ($Stage -in 'All','Fast') {
     Get-ChildItem scripts/test_*.py | ForEach-Object { python $_.FullName }
     # Ruff fixado por hash num ambiente próprio: o que o Sonar acusaria nos scripts cai aqui, antes do merge.
@@ -30,7 +31,6 @@ if ($Stage -eq 'Fast') {
     return
 }
 if ($Stage -eq 'All') {
-    Frontend @('run','build')
     Frontend @('audit','--audit-level=high')
     python scripts/advisories.py
 }
@@ -73,6 +73,18 @@ Invoke-Isolated {
             Copy-Item finance/app/build/test-results/test/TEST-finance.portrait.*.xml, finance/app/build/portrait/*.txt reports/portrait/ -ErrorAction Ignore
         }
     }
+    # A página, o login e a API no ar, sobre o banco recém-semeado: os testes do Gradle gravaram no que eles usaram.
+    function Start-Screens {
+        if ($Stage -ne 'E2E') { docker compose -p $project up -d --wait --force-recreate db }
+        # O que os contêineres montam é refeito: o estágio nunca testa uma compilação antiga.
+        if (-not $Built) { Build-Finance }
+        Start-Finance $project $WebPort
+        Frontend @('exec','--','playwright','install','chromium')
+    }
+    function Invoke-Browser([string]$Report, [string[]]$Selection) {
+        $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME = "../reports/$Report.xml"
+        Frontend (@('run','e2e','--') + $Selection)
+    }
     try {
         New-Item -ItemType Directory -Force reports | Out-Null
         docker compose -p $project up -d --wait db
@@ -88,28 +100,28 @@ Invoke-Isolated {
             if ($Update) { python scripts/inventory.py --update }
             $env:FINANCE_PORTRAIT_UPDATE = "$($Update.IsPresent)".ToLowerInvariant()
             Use-DataAccount { Invoke-Portrait }
+            Start-Screens
+            Invoke-Browser 'portrait' 'portrait.spec.ts'
+        }
+        if ($Stage -in 'All','E2E') {
+            Start-Screens
+            # O retrato das telas lê a demonstração intocada, antes de qualquer jornada gravar nela.
+            Invoke-Browser 'portrait' 'portrait.spec.ts'
+            # A marca tira as duas specs que rodam sozinhas: uma alternância ('|') na expressão seria um pipe para o npm.cmd.
+            Invoke-Browser 'journeys' '--grep-invert', '@sozinho'
+            docker compose -p $project restart api
+            Wait-Endpoint "$env:WEB_ORIGIN/api/ready"
+            Invoke-Browser 'history' 'history.spec.ts'
         }
         if ($Stage -eq 'All') {
             python scripts/coverage.py --base $Base
             python scripts/acceptance.py
             python scripts/inventory.py --check
         }
-        if ($Stage -eq 'E2E') {
-            # O que os contêineres montam é refeito: o estágio nunca testa uma compilação antiga.
-            Build-Finance
-            Start-Finance $project $WebPort
-            Frontend @('exec','--','playwright','install','chromium')
-            # O retrato das telas lê a demonstração intocada, antes de qualquer jornada gravar nela.
-            $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME = '../reports/portrait.xml'
-            Frontend @('run','e2e','--','portrait.spec.ts')
-            $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME = '../reports/journeys.xml'
-            # A marca tira as duas specs que rodam sozinhas: uma alternância ('|') na expressão seria um pipe para o npm.cmd.
-            Frontend @('run','e2e','--','--grep-invert','@sozinho')
-            docker compose -p $project restart api
-            Wait-Endpoint "$env:WEB_ORIGIN/api/ready"
-            $env:PLAYWRIGHT_JUNIT_OUTPUT_NAME = '../reports/history.xml'
-            Frontend @('run','e2e','--','history.spec.ts')
-        }
+    } catch {
+        # O lado do servidor da falha, que os contêineres levam com eles.
+        docker compose -p $project logs --no-color --timestamps > reports/compose.log
+        throw
     } finally {
         docker compose -p $project down -v --remove-orphans
     }

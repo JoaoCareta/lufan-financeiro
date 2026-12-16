@@ -1,0 +1,93 @@
+{
+  "administrador": {
+    "menu": [
+      "Permissões"
+    ],
+    "pages": {
+      "access": {
+        "headings": [
+          "Acesso efetivo",
+          "Permissões",
+          "Pessoas",
+          "Pessoas e acessos"
+        ],
+        "buttons": [
+          "Cadastrar usuário",
+          "Editar usuário",
+          "Excluir usuário",
+          "Gerenciar perfis",
+          "Histórico de acessos"
+        ],
+        "columns": [],
+        "fields": [
+          "Buscar pessoa"
+        ]
+      }
+    }
+  },
+  "consulta": {
+    "menu": [],
+    "pages": {
+      "inicial": {
+        "headings": [
+          "Nenhum módulo liberado"
+        ],
+        "buttons": [],
+        "columns": [],
+        "fields": []
+      }
+    }
+  },
+  "cadastro": {
+    "menu": [],
+    "pages": {
+      "inicial": {
+        "headings": [
+          "Nenhum módulo liberado"
+        ],
+        "buttons": [],
+        "columns": [],
+        "fields": []
+      }
+    }
+  },
+  "sem-concessao": {
+    "menu": [],
+    "pages": {
+      "inicial": {
+        "headings": [
+          "Nenhum módulo liberado"
+        ],
+        "buttons": [],
+        "columns": [],
+        "fields": []
+      }
+    }
+  },
+  "administrador-outro": {
+    "menu": [
+      "Permissões"
+    ],
+    "pages": {
+      "access": {
+        "headings": [
+          "Acesso efetivo",
+          "Permissões",
+          "Pessoas",
+          "Pessoas e acessos"
+        ],
+        "buttons": [
+          "Cadastrar usuário",
+          "Editar usuário",
+          "Excluir usuário",
+          "Gerenciar perfis",
+          "Histórico de acessos"
+        ],
+        "columns": [],
+        "fields": [
+          "Buscar pessoa"
+        ]
+      }
+    }
+  }
+}

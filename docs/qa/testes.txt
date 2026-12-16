@@ -104,6 +104,17 @@ architecture|finance.harness.ModuleGraphTest#declaredDependenciesAreTheImportedO
 architecture|finance.harness.ModuleGraphTest#everyModuleHoldsCodeOfItsOwnPackages
 architecture|finance.harness.ModuleGraphTest#onlyTheAppDependsOnImplementations
 architecture|finance.harness.ModuleGraphTest#platformNeverDependsOnFinance
+e2e|access.spec.ts#a troca de pessoa no mesmo computador não mostra nada da anterior
+e2e|access.spec.ts#o administrador escolhe e retoma a empresa, e não alcança a do outro grupo
+e2e|access.spec.ts#o cabeçalho cabe do celular ao monitor largo
+e2e|access.spec.ts#o endereço antigo abre o sistema, com a política de segurança da página ativa
+e2e|access.spec.ts#quem não tem concessão entra na empresa e não vê tela nenhuma
+e2e|access.spec.ts#quem só consulta entra na empresa, sem tela nem API de administração
+e2e|history.spec.ts#o histórico guarda quem fez o quê, com a tentativa negada
+e2e|page-spacing.spec.ts#as telas de acesso separam o título do conteúdo e cabem no celular
+e2e|portrait.spec.ts#retrato das telas por perfil
+e2e|user-administration.spec.ts#a pessoa com perfil entra só com o que ele concede e, excluída, perde o acesso com a tela aberta
+e2e|user-administration.spec.ts#um administrador cadastra outro, que entra, deixa o papel com a tela aberta e recebe senha nova
 integration|finance.AccessDecisionsTest#anUnknownAccountOrOneOutsideTheCompanyIsRefused
 integration|finance.AccessDecisionsTest#theAdministratorReachesEverythingOnlyInTheirOwnCompany
 integration|finance.AccessDecisionsTest#theAdvertisedActionsFollowEachChangeWithTheSameToken
@@ -179,13 +190,15 @@ portrait|finance.portrait.HttpPortraitTest#readsAndDenialsMatchTheRecordedPortra
 portrait|finance.portrait.PersonasTest#applicationRunsOnThePortraitClock
 portrait|finance.portrait.PersonasTest#everyPersonaReadsAStableContext
 portrait|finance.portrait.SystemPortraitTest#systemMatchesTheRecordedPortrait
-ui|tests/access-layout.test.ts#o Histórico rola dentro da caixa e a lista Pessoas tem coluna larga: palavra curta nunca parte
+ui|tests/access-layout.test.ts#a lista Pessoas tem coluna larga: palavra curta nunca parte
 ui|tests/access-layout.test.ts#o nome longo sem espaço quebra dentro do cartão e do formulário, sem esticar a página
 ui|tests/account-context.test.tsx#a empresa escolhida nesta aba passa a ser a das abas novas
 ui|tests/account-context.test.tsx#a releitura do contexto que não responde expira e a seguinte volta a valer
 ui|tests/account-context.test.tsx#a renovação do token que falha pela rede mantém a empresa e o que foi digitado; a sessão encerrada fecha
 ui|tests/account-context.test.tsx#cada pedido recusado relê o contexto, e não só o primeiro
 ui|tests/account-context.test.tsx#com a aba escondida a conferência espera; ao voltar, ela acontece
+ui|tests/account-context.test.tsx#com o armazenamento do navegador bloqueado, a empresa escolhida abre e continua aberta
+ui|tests/account-context.test.tsx#com o armazenamento do navegador cheio, a empresa escolhida abre e continua aberta
 ui|tests/account-context.test.tsx#fechar a tela cancela a leitura do contexto em andamento e deixa de ouvir o navegador
 ui|tests/account-context.test.tsx#o 401 de um pedido relê o contexto, e quem perdeu o acesso perde a tela aberta
 ui|tests/account-context.test.tsx#o 403 de um pedido relê o contexto, e quem perdeu o acesso perde a tela aberta
@@ -285,6 +298,8 @@ ui|tests/shared.test.tsx#a palavra acompanha o número
 ui|tests/shared.test.tsx#a permissão é a que a empresa anuncia, inclusive o campo protegido
 ui|tests/shared.test.tsx#a tela fora de uma empresa é erro de montagem, e o arquivo no lugar do texto vira vazio
 ui|tests/shared.test.tsx#comando idempotente > a intenção fica codificada no armazenamento, e o que não se lê é ignorado
+ui|tests/shared.test.tsx#comando idempotente > com o armazenamento bloqueado, o comando vai uma vez, fica pendente na tela e o formulário não trava
+ui|tests/shared.test.tsx#comando idempotente > com o armazenamento cheio, o comando vai uma vez, fica pendente na tela e o formulário não trava
 ui|tests/shared.test.tsx#comando idempotente > intenção fora do formato não chega ao armazenamento nem ao servidor
 ui|tests/shared.test.tsx#comando idempotente > resposta perdida mantém a intenção; recusa a descarta; clique duplo envia uma vez
 ui|tests/shared.test.tsx#comando idempotente > sair apaga os comandos guardados e preserva o resto da aba
@@ -298,6 +313,7 @@ ui|tests/shared.test.tsx#dinheiro > preserva centavos além do inteiro seguro
 ui|tests/shared.test.tsx#estilo > o campo recusado tem a borda de erro do base.css, sem regra repetida nos contextos
 ui|tests/shared.test.tsx#estilo > toda tabela rola na própria caixa e a célula não parte palavra
 ui|tests/shared.test.tsx#estilo > todo seletor de classe tem quem o use
+ui|tests/shared.test.tsx#estilo > todo texto se lê sobre todo fundo, e a borda do campo se vê no cartão
 ui|tests/shared.test.tsx#leituras > a recusa com o motivo do servidor guarda o motivo; a lista paginada fica de pé, vazia e com o aviso
 ui|tests/shared.test.tsx#leituras > a resposta atrasada de um caminho anterior, boa ou ruim, é descartada
 ui|tests/shared.test.tsx#leituras > o filtro novo volta à primeira página e mantém a última na tela até a resposta
@@ -314,6 +330,8 @@ ui|tests/shared.test.tsx#rotas na URL > página ausente ou desconhecida pede Par
 ui|tests/tenant.test.ts#a renovação falhou: sem rede, a tela avisa que volta sozinha
 ui|tests/tenant.test.ts#a renovação falhou: sessão encerrada, a tela pede para entrar de novo
 ui|tests/tenant.test.ts#a sessão sem token pede para entrar de novo, sem mostrar empresa nenhuma
+ui|tests/tenant.test.ts#com o armazenamento do navegador bloqueado, sair ainda encerra a sessão
+ui|tests/tenant.test.ts#com o armazenamento do navegador cheio, sair ainda encerra a sessão
 ui|tests/tenant.test.ts#endereço sem cliente não inicia login, e falha da API não vira cliente
 ui|tests/tenant.test.ts#o endereço leva ao cliente e ao login dele
 ui|tests/tenant.test.ts#o endereço sem cliente avisa e não abre login nenhum
@@ -368,6 +386,7 @@ ui|tests/user-administration.test.tsx#o administrador não tem perfil nem regra 
 ui|tests/user-administration.test.tsx#o cadastro que não pôde ser lido avisa e oferece nova tentativa, sem parecer que ainda consulta
 ui|tests/user-administration.test.tsx#o cadastro sem resposta é reenviado com a mesma chave
 ui|tests/user-administration.test.tsx#o campo inválido diz o que falta, e a edição recusada deixa o foco no aviso e o que foi digitado
+ui|tests/user-administration.test.tsx#o campo recusado ao enviar mostra a mensagem da tela, sem a bolha do navegador, e o primeiro recebe o foco
 ui|tests/user-administration.test.tsx#o conflito de revisão com o texto do servidor mantém o formulário e oferece recarregar
 ui|tests/user-administration.test.tsx#o conflito de revisão sem texto mantém o formulário e oferece recarregar
 ui|tests/user-administration.test.tsx#o e-mail de recuperação se edita
