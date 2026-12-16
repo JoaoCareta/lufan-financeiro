@@ -9,14 +9,28 @@ from modules import ROOT, modules, present
 
 WORKFLOWS = present(sorted((ROOT / ".github/workflows").glob("*.y*ml")), "workflow")
 PINNED = re.compile(r"@[0-9a-f]{40}( |$)")
-# O valor de uma chave do YAML, como uma variável de ambiente, e não um comando.
-VALUE = re.compile(r"^[\w.-]+: (?!run:)[\w-]+: ")
+PULL_REQUEST = re.compile(r"\$\{\{[^}]*\bgithub\.(event|head_ref)\b")
 
 
 def lines(pattern):
     """As linhas dos workflows que têm [pattern], como `arquivo: linha`."""
     return [f"{path.name}: {line.strip()}" for path in WORKFLOWS
             for line in path.read_text(encoding="utf-8").splitlines() if re.search(pattern, line)]
+
+
+def outside_data(workflow):
+    """As linhas do [workflow] com dado do PR fora de onde ele é só dado: uma variável de `env:` e o grupo de `concurrency:`. Nas
+    outras ele vira código: num `run:`, mas também no `script:` ou em outra entrada de uma action."""
+    found, parents = [], []
+    for line in workflow.splitlines():
+        content = line.lstrip("- ")
+        depth = len(line) - len(content)
+        above = [(indent, key) for indent, key in parents if indent < depth]
+        if PULL_REQUEST.search(line) and not (above and above[-1][1] in ("env:", "concurrency:")):
+            found.append(line.strip())
+        if content and not content.startswith("#"):
+            parents = [*above, (depth, content)]
+    return found
 
 
 class WorkflowTest(unittest.TestCase):
@@ -31,9 +45,15 @@ class WorkflowTest(unittest.TestCase):
     def test_the_text_of_a_pull_request_never_becomes_a_command(self):
         # O repositório é público: a branch, o título e o corpo de um PR são texto de qualquer pessoa, e o `${{ }}` num comando o executa.
         self.assertEqual([], lines(r"\bpull_request_target\b"))
-        self.assertEqual([], [line for line in lines(r"\$\{\{[^}]*\bgithub\.(event\.|head_ref)") if not VALUE.search(line)])
-        for command in ("a.yml: run: echo ${{ github.head_ref }}", "a.yml: - run: echo ${{ github.head_ref }}", "a.yml: echo ${{ github.head_ref }}"):
-            self.assertIsNone(VALUE.search(command))
+        self.assertEqual([], [line for path in WORKFLOWS for line in outside_data(path.read_text(encoding="utf-8"))])
+        for code in ("- run: echo ${{ github.head_ref }}", "- run: |\n    echo ${{ github.event.pull_request.title }}",
+                     "- uses: a/script\n  with:\n    script: ${{ github.event.pull_request.body }}",
+                     "- with: {script: '${{ toJSON(github.event) }}'}", "- env:\n    A: b\n  run: echo ${{ github.head_ref }}",
+                     "- run: |\n    # ${{ github.event.pull_request.body }}"):
+            self.assertEqual([code.splitlines()[-1].strip()], outside_data(code))
+        for data in ("- env:\n    # Comentário\n    TITLE: ${{ github.event.pull_request.title }}", "concurrency:\n  group: ${{ github.head_ref }}",
+                     "cancel-in-progress: ${{ github.event_name == 'push' }}"):
+            self.assertEqual([], outside_data(data))
 
 
 class ProxyTest(unittest.TestCase):
