@@ -2,6 +2,7 @@ package finance.harness
 
 import com.tngtech.archunit.core.importer.ClassFileImporter
 import finance.BoundariesTest
+import finance.LedgerTest
 import finance.MigrationLayoutTest
 import finance.PermissionKeysTest
 import finance.TableOwnershipTest
@@ -333,12 +334,19 @@ class HarnessSelfTest {
                 @Test fun unlisted() = check(RuleTest.unlisted(1))
             }
         """.trimIndent()
+        val schema = "@Tag(\"rule\")\n@SpringBootTest\nclass SchemaTest {\n    @Test fun unseen() = Unit\n}\n"
         val piece = "@Tag(\"unit\")\nclass PieceTest {\n    @Test fun piece() = Unit\n}\n"
         val guide = "- `proven`: a.\n- `unproven`: b.\n- `uncalled`: c.\n- `unlistedToo` e unlisted.\n"
         assertEquals(
-            listOf("RuleTest.kt: unproven", "RuleTest.kt: uncalled", "AGENTS.md não cita unlisted"),
+            listOf("RuleTest.kt: unproven", "RuleTest.kt: uncalled", "SchemaTest.kt: unseen") +
+                listOf("AGENTS.md não cita unlisted", "AGENTS.md não cita unseen"),
             BoundariesTest.everyRuleHasASelfTest(
-                listOf(file("RuleTest.kt", rules), file("HarnessSelfTest.kt", proofs), file("PieceTest.kt", piece)),
+                listOf(
+                    file("RuleTest.kt", rules),
+                    file("SchemaTest.kt", schema),
+                    file("HarnessSelfTest.kt", proofs),
+                    file("PieceTest.kt", piece),
+                ),
                 guide,
             ),
         )
@@ -598,74 +606,32 @@ class HarnessSelfTest {
     }
 
     /**
-     * Cada tabela é um caso, e o nome diz qual. A `cash_movement` não tem gatilho: reprova, mesmo que o código altere a linha. As
-     * migrações valem na ordem: `dropped`, `muted`, `remade`, `replaced`, `renamed`, `rekeyed` e `heir` só se estragam na segunda, e
-     * `freed` só nela se conserta. Passam também `good`, `optional`, `title`, que está em EDITABLE, a visão `statement` e
+     * As linhas que o banco devolveria, um caso por tabela. Passam `good`, `title`, que está em EDITABLE, a visão `statement` e
      * `access_audit`, o único gatilho que pode recusar sob condição, e mesmo ele precisa recusar.
      */
     @Test fun ledgersAreAppendOnly() {
         val refusal = "signal sqlstate '45000' set message_text = 'Só aceita inclusão'"
         val condition = "begin if new.id <> old.id then $refusal; end if; end"
 
-        fun guard(table: String, event: String, body: String = refusal, on: String = table, create: String = "create trigger") =
-            "$create ${table}_append_only_$event before $event on $on for each row $body$$\n"
-
-        fun guards(vararg tables: String) = tables.joinToString("") { guard(it, "update") + guard(it, "delete", "begin $refusal; end") }
-        val cascade = "references title (id) on update restrict on delete cascade"
-        val first = """
-            create table remade (id int, constraint fk_remade foreign key (id) $cascade);
-            create table child (id int, title_id int references title (id) on delete no action on update cascade);
-            create table freed (id int, constraint fk_freed foreign key (id) $cascade, constraint fk_free foreign key (id) $cascade);
-            create table `quoted` (id int, constraint `fk_quoted` foreign key (`id`) references `title` (`id`) on delete set null);
-            create table if not exists donor (id int, constraint fk_donor foreign key (id) $cascade);
-            create view statement as select id from title;
-            delimiter $$
-        """.trimIndent() + "\n" +
-            guards("good", "dropped", "muted", "remade", "replaced", "renamed", "child", "freed", "quoted", "rekeyed", "heir") +
-            guard("half", "update") + guard("swapped", "update") + guard("swapped", "delete", on = "title") +
-            guard("noted", "update") + "-- " + guard("noted", "delete") +
-            guard("crossed", "update") + guard("crossed", "delete").replace("before delete", "before update") +
-            guard("warned", "update") + guard("warned", "delete", "signal sqlstate '01000'") +
-            guard("doubtful", "update", condition) + guard("doubtful", "delete") +
-            guard("access_audit", "update", condition) + guard("access_audit", "delete") +
-            guard("kept", "update") + guard("kept", "delete", "set @seen = 1") +
-            guard("optional", "update", create = "create or replace trigger") +
-            guard("optional", "delete", create = "create trigger if not exists")
-        val second = """
-            drop trigger if exists dropped_append_only_delete;
-            drop table if exists other, remade;
-            create table remade (id int);
-            create or replace table replaced (id int);
-            rename table other_old to other, renamed to renamed_old;
-            alter table donor rename to heir;
-            alter table freed drop foreign key fk_freed, drop constraint if exists fk_free, rename column id to title_id;
-            alter table rekeyed drop foreign key fk_rekeyed, add constraint fk_rekeyed foreign key (id) $cascade;
-            delimiter $$
-        """.trimIndent() + "\n" + guard("muted", "delete", "set @seen = 'signal sqlstate'", create = "create or replace trigger") +
-            guard("kept", "delete", create = "create trigger if not exists")
-        val growing = (
-            "cash_movement half swapped noted crossed warned doubtful dropped muted remade replaced renamed kept " +
-                "child quoted rekeyed heir freed good optional title statement access_audit"
-            ).split(" ").toSet()
-        val missing = listOf("cash_movement", "remade", "replaced", "renamed").flatMap { listOf("$it update", "$it delete") } +
-            listOf("half delete", "swapped delete", "noted delete", "crossed delete", "warned delete", "doubtful update") +
-            listOf("dropped delete", "muted delete", "kept delete")
-        assertEquals(
-            (
-                missing.map { it.split(" ") }.map { (table, event) -> "$table cresce e não tem `${table}_append_only_$event`" } +
-                    listOf("child", "quoted", "rekeyed", "heir").map { "$it muda em cascata, sem passar pelo gatilho" } +
-                    "company em EDITABLE, mas não em GROWS"
-                ).sorted(),
-            TableOwnershipTest.ledgersAreAppendOnly(
-                listOf(file("V1__sample_ledgers.sql", first), file("V2__sample_ledgers.sql", second)),
-                growing,
-                editable = setOf("title", "company"),
-            ).map { it.substringBefore(" com `signal`") }.sorted(),
+        fun guards(table: String, update: String = refusal, on: String = table) = listOf(
+            LedgerTest.Trigger("${table}_append_only_update", "before update on $on", update),
+            LedgerTest.Trigger("${table}_append_only_delete", "before delete on $on", "BEGIN\n  ${refusal.uppercase()}; END"),
         )
-        val silent = file("V1__sample_silent.sql", guard("access_audit", "update", "set @seen = 1") + guard("access_audit", "delete"))
+        val triggers = guards("half").drop(1) + guards("swapped", on = "good") + guards("warned", "signal sqlstate '01000'") +
+            guards("doubtful", condition) + guards("child") + guards("good") + guards("access_audit", condition)
+        val tables = "cash_movement half swapped warned doubtful child good access_audit title".split(" ").toSet()
+        assertEquals(
+            listOf("cash_movement update", "cash_movement delete", "half update", "swapped update", "swapped delete", "warned update")
+                .plus("doubtful update").map { it.split(" ") }
+                .map { (table, event) -> "$table cresce e não tem `${table}_append_only_$event`" } +
+                "child muda em cascata, sem passar pelo gatilho" + "company em EDITABLE, mas não em GROWS",
+            LedgerTest.ledgersAreAppendOnly(tables, triggers, setOf("child", "title"), tables + "statement", setOf("title", "company"))
+                .map { it.substringBefore(" com `signal`") },
+        )
+        val silent = guards("access_audit", "set @seen = 1")
         assertCites(
             "access_audit cresce e não tem `access_audit_append_only_update`",
-            TableOwnershipTest.ledgersAreAppendOnly(listOf(silent), setOf("access_audit"), emptySet()),
+            LedgerTest.ledgersAreAppendOnly(setOf("access_audit"), silent, emptySet()),
         )
     }
 
@@ -691,37 +657,14 @@ class HarnessSelfTest {
               note varchar(9) default 'a plant'
             );
         """.trimIndent()
-        val front = """
-            import { Item } from "@erp/shared";
-            import { board } from './kanbanBoard';
-            const mode = 'production'; // stock
-            /* machine */
-            const workbooks = `plant`;
-            const text = <p title="sector">Produção</p>;
-            const back = <a>Voltar ao ERP?</a>;
-            const note = <p>ERP {name} do ERP <b>{sector}</b>, do ERP <br /></p>;
-            const list = <StockList />;
-            if (total > plants) {
-            }
-
-            interface Plant {
-        """.trimIndent()
-        val generics = "interface Box<T> extends Stock<T> {}\n"
-        val style = "/* plant */\n.stock-list { color: var(--sector); }\n.b::after { content: \"kanban\"; }\n"
+        val style = ".stock-list { color: var(--sector); margin: 0.5rem; }\n.b::after { content: \"kanban\"; }\n"
         val violations = VocabularyTest.neutralVocabulary(
-            listOf(
-                file("Word.kt", kotlin),
-                file("V1__sample_word.sql", sql),
-                file("Word.tsx", front),
-                file("Compare.ts", generics),
-                file("word.css", style),
-            ),
+            listOf(file("Word.kt", kotlin), file("V1__sample_word.sql", sql), file("word.css", style)),
         )
         assertEquals(
             listOf("Word.kt: erp", "Word.kt: stock", "Word.kt: sector", "Word.kt: plant", "Word.kt: machine") +
                 listOf("V1__sample_word.sql: stock", "V1__sample_word.sql: production") +
-                "erp kanban workbooks sector stock plants plant".split(" ").map { "Word.tsx: $it" } +
-                listOf("Compare.ts: stock", "word.css: stock", "word.css: sector"),
+                listOf("word.css: stock", "word.css: sector"),
             violations.map { it.substringBefore(" em ") },
         )
     }
@@ -746,6 +689,7 @@ class HarnessSelfTest {
               em_atraso boolean,
               late_fee decimal(15,2),
               late_interest_rate decimal(9,4),
+              late_payment_fee decimal(15,2),
               due_date date,
               translate varchar(9),
               latest date

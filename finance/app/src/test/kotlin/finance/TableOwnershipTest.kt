@@ -1,7 +1,6 @@
 package finance
 
 import finance.harness.RepoFiles
-import finance.harness.TableGuards
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -19,10 +18,6 @@ class TableOwnershipTest {
 
     @Test fun everyTableDeclaresItsGrowth() {
         assertEquals(emptyList<String>(), everyTableDeclaresItsGrowth(SQL))
-    }
-
-    @Test fun ledgersAreAppendOnly() {
-        assertEquals(emptyList<String>(), ledgersAreAppendOnly(SQL))
     }
 
     @Test fun onlyTheOwnerQueriesItsTables() {
@@ -133,31 +128,6 @@ class TableOwnershipTest {
             return (tables - growing - registers).map { "$it sem GROWS nem BOUNDED" } +
                 (growing intersect registers).map { "$it em GROWS e BOUNDED" } +
                 (growing + registers - tables).map { "$it marcada e não existe" }
-        }
-
-        /** Tabelas de [grows] em que a linha pode mudar, como a que tem um estado. As outras são lançamentos. */
-        private val EDITABLE = emptySet<String>()
-
-        /** O único gatilho que recusa sob condição: a negativa repetida soma na linha que já existe (`AuditTrailTest`). */
-        private const val DENIAL_COUNTER = "access_audit_append_only_update"
-
-        /**
-         * Lançamento só aceita inclusão: o banco recusa alterar e apagar, e o estorno é outra linha. É lançamento toda tabela de
-         * [grows] fora de [EDITABLE], faça o código o que fizer com ela. Cada uma tem os dois gatilhos, `<tabela>_append_only_update`
-         * e `<tabela>_append_only_delete`, que sempre recusam, e nenhuma chave estrangeira em cascata.
-         */
-        fun ledgersAreAppendOnly(migrations: List<File>, growing: Set<String> = grows, editable: Set<String> = EDITABLE): List<String> {
-            val guards = TableGuards(migrations, DENIAL_COUNTER)
-            val ledgers = (growing - editable).filterNot(guards::isView)
-            return ledgers.flatMap { table ->
-                listOf("update", "delete").map { it to "${table}_append_only_$it" }
-                    .filterNot { (event, trigger) -> guards.refuses(trigger, event, table) }
-                    .map { (_, trigger) ->
-                        "$table cresce e não tem `$trigger` com `signal`: crie-o (modelo: `removed_record` na V3) ou, se a linha muda, " +
-                            "marque em `EDITABLE`"
-                    }
-            } + ledgers.filter(guards::cascades).map { "$it muda em cascata, sem passar pelo gatilho" } +
-                (editable - growing).map { "$it em EDITABLE, mas não em GROWS" }
         }
     }
 }

@@ -40,7 +40,6 @@ architecture|finance.PermissionKeysTest#theFrontTypesListEveryKeyTheBackSends
 architecture|finance.TableOwnershipTest#eachModuleCreatesOnlyItsOwnTables
 architecture|finance.TableOwnershipTest#everyTableDeclaresItsGrowth
 architecture|finance.TableOwnershipTest#everyTableHasExactlyOneOwner
-architecture|finance.TableOwnershipTest#ledgersAreAppendOnly
 architecture|finance.TableOwnershipTest#onlyTheOwnerQueriesItsTables
 architecture|finance.TableOwnershipTest#viewsReadOtherContextsOnlyThroughPublishedViews
 architecture|finance.VocabularyTest#neutralVocabulary
@@ -142,6 +141,7 @@ integration|finance.ContractTest#openApiMatchesHandlers
 integration|finance.ContractTest#theTemporaryPasswordIsOnlyWritten
 integration|finance.DenialPoolTest#simultaneousDenialsNeverWaitForEachOther
 integration|finance.FactDisciplineTest#factsNeedAWriteBeforeAndNoneAfter
+integration|finance.LedgerTest#ledgersAreAppendOnly
 integration|finance.PortContractTest#everyPublishedPortIsExercisedHere
 integration|finance.PortContractTest#lockingACompanyOutsideATransactionIsRefused
 integration|finance.PortContractTest#onlyTheIssuerOfAnActiveClientHasKeys
@@ -262,6 +262,7 @@ ui|tests/lint-rules.test.ts#lint do front > reprova arquivo, função, lista de 
 ui|tests/lint-rules.test.ts#lint do front > reprova conta de dinheiro fora de @finance/shared
 ui|tests/lint-rules.test.ts#lint do front > reprova fetch e armazenamento do navegador fora da porta de cada um
 ui|tests/lint-rules.test.ts#lint do front > reprova moeda e porcentagem formatadas fora de @finance/shared
+ui|tests/lint-rules.test.ts#lint do front > reprova nome da fábrica ou do sistema de origem, e deixa passar o texto
 ui|tests/lint-rules.test.ts#lint do front > reprova número solto e aceita 0, 1, -1 e 100
 ui|tests/lint-rules.test.ts#lint do front > reprova o ! de não nulo também em testes e em e2e
 ui|tests/lint-rules.test.ts#lint do front > reprova soma, desconto e texto de dinheiro montados fora de @finance/shared
@@ -549,7 +550,6 @@ unit|finance.harness.RepoFilesTest#aFrontWithoutSourcesFailsInsteadOfPassingEmpt
 unit|finance.harness.RepoFilesTest#aModuleWithoutSourceFailsInsteadOfPassingEmpty
 unit|finance.harness.RepoFilesTest#everyMigrationFolderIsAModuleExceptTheCallback
 unit|finance.harness.RepoFilesTest#kotlinMainFindsTheApplication
-unit|finance.harness.RepoFilesTest#migrationsComeInVersionOrder
 unit|finance.harness.RepoFilesTest#packageComesFromThePackageLine
 unit|finance.harness.RepoFilesTest#resourceFindsASingleFolder
 unit|finance.harness.RepoFilesTest#resourcesFailInsteadOfReturningNothing

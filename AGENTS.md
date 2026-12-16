@@ -75,7 +75,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 
 ### Vocabulário: `VocabularyTest`
 
-- `neutralVocabulary`: nenhum nome do código, do banco, do front ou dos estilos vem da fábrica ou do sistema de origem.
+- `neutralVocabulary`: nenhum nome em Kotlin, SQL ou CSS vem da fábrica ou do sistema de origem. Os do TypeScript quem confere é o ESLint, com a mesma lista, `frontend/factory-words.json`.
 - `overdueIsDerived`: o vencido é calculado na leitura, e nunca é coluna, valor ou chave de enum.
 
 ### Código: `BoundariesTest`
@@ -93,13 +93,13 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 - `onlyTheOwnerQueriesItsTables`: só o dono consulta a tabela.
 - `eachModuleCreatesOnlyItsOwnTables`: cada módulo cria só as suas, e a plataforma não aponta para as dos outros.
 - `viewsReadOtherContextsOnlyThroughPublishedViews`: uma visão só lê de outro contexto o que ele publica.
-- `ledgersAreAppendOnly`: toda tabela que cresce com o uso é lançamento, e o banco recusa alterar e apagar nela. A exceção é a marcada como editável.
 - `everyModuleNumbersItsMigrationsWithoutGapsOrRepeats`: as migrações de um módulo seguem a sequência.
 - `everyMigrationFolderIsRegistered`: toda pasta de migrações tem um `SchemaModule`.
 - `theCollationCallbackIsTheOnlyFileOutsideTheModules`: fora das pastas dos módulos só há o callback da collation.
 
 ### Com o banco no ar: estágio `Integration`
 
+- `ledgersAreAppendOnly`, no `LedgerTest`: toda tabela que cresce com o uso é lançamento, e o banco recusa alterar e apagar nela. A exceção é a marcada como editável. A regra lê os gatilhos e as chaves do banco que as migrações deixaram.
 - `QueryChecks`: nenhuma requisição repete a mesma leitura (`noQueryPerRow`), e toda leitura de tabela que cresce usa índice (`readsUseAKey`).
 - `FactDiscipline`: o fato só sai depois da gravação, e a repetição de um comando não o publica de novo.
 - `RaceRoutes`: o teste que declara uma corrida com `@Races` faz mesmo correr as rotas dela.
@@ -113,7 +113,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 
 ### Front
 
-- `frontend/eslint.config.js`, provado por `lint-rules.test.ts`: conta e texto de dinheiro só em `@finance/shared`, rede e armazenamento do navegador só pela porta de cada um, arquivo de até 200 linhas, nenhum número solto, nenhum `!` e nenhum comentário que cale uma regra.
+- `frontend/eslint.config.js`, provado por `lint-rules.test.ts`: conta e texto de dinheiro só em `@finance/shared`, rede e armazenamento do navegador só pela porta de cada um, arquivo de até 200 linhas, nenhum número solto, nenhum nome da fábrica, nenhum `!` e nenhum comentário que cale uma regra.
 - `package-graph.test.ts`: um contexto só usa outro pelo `index.ts` dele, e a dependência declarada é a importada.
 
 ### Scripts e qualidade

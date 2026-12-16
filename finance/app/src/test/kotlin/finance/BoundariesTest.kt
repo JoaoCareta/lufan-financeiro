@@ -570,12 +570,12 @@ class BoundariesTest {
         }
 
         /**
-         * Toda regra (cada `@Test` de uma classe com a tag `architecture`) tem no `HarnessSelfTest` um teste de mesmo nome, com
-         * o exemplo que ela reprova, é chamada nele (`Classe.regra(`) e aparece no [guide], o `AGENTS.md`. O teste de uma peça do
-         * harness, como o `RepoFilesTest`, leva a tag `unit`.
+         * Toda regra (cada `@Test` de uma classe com a tag `architecture`, ou `rule`, a das que leem o banco) tem no
+         * `HarnessSelfTest` um teste de mesmo nome, com o exemplo que ela reprova, é chamada nele (`Classe.regra(`) e aparece no
+         * [guide], o `AGENTS.md`. O teste de uma peça do harness, como o `RepoFilesTest`, leva a tag `unit`.
          */
         fun everyRuleHasASelfTest(files: List<File>, guide: String): List<String> {
-            val (proofs, rules) = files.filter { "@Tag(\"architecture\")" in it.readText() }.partition { it.name == "HarnessSelfTest.kt" }
+            val (proofs, rules) = files.filter { ruleTag in it.readText() }.partition { it.name == "HarnessSelfTest.kt" }
             val proven = proofs.flatMap(::testNames).toSet()
             val calls = proofs.joinToString("\n") { KotlinText.code(it.readText()) }
             return rules.flatMap { file ->
@@ -585,6 +585,7 @@ class BoundariesTest {
 
         private fun testNames(file: File) = testName.findAll(KotlinText.code(file.readText())).map { it.groupValues[1] }.toList()
 
+        private val ruleTag = Regex("""@Tag\("(?:architecture|rule)"\)""")
         private val testName = Regex("""@Test\b[\s\S]*?\bfun (\w+)""")
 
         private fun outside(owner: String, files: List<File>) = files.filter { RepoFiles.packageOf(it) != owner }

@@ -124,12 +124,6 @@ class AuditTrailTest @Autowired constructor(val audit: AuditLog, val db: JdbcTem
         )) {
             assertThrows<DataAccessException>(change) { db.update(change, account) }
         }
-        val guarded = schemaOwner().queryForList(
-            """select event_object_table from information_schema.triggers where trigger_schema=database()
-            and trigger_name like '%append_only%' group by event_object_table having count(*)=2 order by 1""",
-            String::class.java,
-        )
-        assertEquals(listOf("access_audit", "removed_record"), guarded)
     }
 
     @Test fun theApiAccountCannotChangeTheSchemaOrDropTheGuards() {
