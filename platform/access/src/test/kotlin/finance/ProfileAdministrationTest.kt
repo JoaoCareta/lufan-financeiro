@@ -44,6 +44,9 @@ class ProfileAdministrationTest {
         val edited = profiles.updateProfile(boss, matriz, profile.id, 1, input.copy(name = "Leitura"))
         assertEquals("Leitura" to 2, edited.name to edited.revision)
         assertEquals("profile.update matriz/${profile.id} allowed Administração de acessos", access.trail.last())
+        access.journal.clear()
+        assertEquals(edited, profiles.updateProfile(boss, matriz, profile.id, 1, input.copy(name = "Leitura")))
+        assertEquals(listOf(lock), access.journal)
         assertEquals(stale, conflict { profiles.updateProfile(boss, matriz, profile.id, 1, input) })
         assertEquals(taken, conflict { profiles.updateProfile(boss, matriz, profile.id, 2, input.copy(name = "cadastro")) })
         assertThrows<DomainError.Invalid> { profiles.updateProfile(boss, matriz, profile.id, 2, profileInput("Vazio")) }
@@ -55,8 +58,15 @@ class ProfileAdministrationTest {
         access.journal.clear()
         profiles.deleteProfile(boss, matriz, profile.id, 1)
         assertEquals(listOf(lock, "remove o perfil", "audita profile.remove", published), access.journal)
-        val missing = assertThrows<DomainError.NotFound> { profiles.deleteProfile(boss, matriz, profile.id, 1) }
-        assertEquals("Perfil não encontrado", missing.message)
+        // A exclusão reenviada responde como a primeira só a quem a fez, e não grava outra vez.
+        access.journal.clear()
+        profiles.deleteProfile(boss, matriz, profile.id, 1)
+        assertEquals(listOf(lock), access.journal)
+        val other = access.person(UUID(0, 3), "gerente", listOf(matriz), administrator = true)
+        for ((actor, id) in listOf(other to profile.id, boss to UUID(0, 6))) {
+            val missing = assertThrows<DomainError.NotFound> { profiles.deleteProfile(actor, matriz, id, 1) }
+            assertEquals("Perfil não encontrado", missing.message)
+        }
     }
 
     @Test fun onlyAnAdministratorWrites() {

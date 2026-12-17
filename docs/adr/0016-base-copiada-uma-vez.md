@@ -19,5 +19,6 @@ A biblioteca comum ficou de fora porque prenderia o ritmo dos dois sistemas a um
 - Cada sistema muda a própria base sem quebrar o outro.
 - O mesmo erro pode precisar de duas correções. O custo é aceito enquanto forem dois sistemas.
 - O que foi copiado e não tem uso aqui sai: código sem uso não fica à espera de um dia servir.
+- Ficam sem uso em produção, por enquanto, só as peças que o [plano da fundação](../plano-fundacao.md) mandou entregar prontas, com teste, para a [fase 1](../plano-fase-1.md) começar pelas regras financeiras: `Money`, com `moneyText` e `Caps`, `BusinessDate` e `DueDate`, no kernel; `CompanyDirectory` e `Authorizer.availableScope`, no `access-api`; e a porta `Parties`, no `parties-api`. A que a fase 1 terminar sem usar sai.
 
 Quem mantém: a revisão, com o roteiro de "Como trazer uma correção" em [origem da base](../origem-da-base.md); e `VocabularyTest.neutralVocabulary`, que reprova o nome que veio junto.

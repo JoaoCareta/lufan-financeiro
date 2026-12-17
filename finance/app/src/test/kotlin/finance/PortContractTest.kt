@@ -4,6 +4,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter
 import com.tngtech.archunit.core.importer.ImportOption
 import finance.access.api.AuditedOperation
 import finance.access.api.Authorizer
+import finance.access.api.CompanyAccess
 import finance.access.api.CompanyDirectory
 import finance.access.api.CompanyLock
 import finance.access.api.OperationAudit
@@ -64,9 +65,9 @@ class PortContractTest @Autowired constructor(
     /** Quem não tem a ação é negado pela [Authorizer.scope] e recebe um escopo sem concessão da [Authorizer.availableScope]. */
     @Test fun theAuthorizerAnswersWithTheGrantOrRefuses() {
         db.createCompany(company.value)
-        val granted = db.createAccount(name = "Ana").also { db.join(company.value, it, Permission.PARTIES_OPEN) }
+        val granted = db.createAccount().also { db.join(company.value, it, Permission.PARTIES_OPEN) }
         val access = authorizer.require(Demo.actor(granted), Permission.PARTIES_OPEN, company)
-        assertEquals(listOf(company, GroupId(Demo.GROUP), "Ana"), listOf(access.company, access.group, access.actorName))
+        assertEquals(CompanyAccess(company, GroupId(Demo.GROUP), Demo.actor(granted)), access)
         assertTrue(authorizer.scope(Demo.actor(granted), Permission.PARTIES_OPEN, company).granted)
         val member = Demo.actor(db.createAccount().also { db.join(company.value, it) })
         assertFalse(authorizer.availableScope(member, Permission.PARTIES_OPEN, company).granted)

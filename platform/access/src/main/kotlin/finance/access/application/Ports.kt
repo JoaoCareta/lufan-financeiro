@@ -138,6 +138,9 @@ interface AuditLog {
     /** O alvo começa pela empresa quando há uma; o registro completa emissor, nome, grupo, empresa e endereço de origem. */
     fun record(actor: Actor, action: Keyed, target: String, result: String, reason: String)
 
+    /** Se o histórico já tem a [action] do [actor] neste [target], com o comando concluído. */
+    fun recorded(actor: Actor, action: Keyed, target: String): Boolean
+
     /** Soma a negativa à última igual (mesma pessoa, ação e alvo) de dentro da [window]; falso quando não há uma. */
     fun countDenial(actor: Actor, action: Keyed, target: String, window: Duration): Boolean
 

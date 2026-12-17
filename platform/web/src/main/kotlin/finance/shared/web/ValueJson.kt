@@ -65,5 +65,6 @@ val READ_LIMITS: StreamReadConstraints = StreamReadConstraints.builder()
     .maxNameLength(256)
     .build()
 
+/** O número é recusado: seria a posição do valor no enum, e reordená-lo mudaria em silêncio o que o cliente pede. */
 fun JsonMapper.Builder.keyedEnums(): JsonMapper.Builder =
-    enable(EnumFeature.WRITE_ENUMS_USING_TO_STRING, EnumFeature.READ_ENUMS_USING_TO_STRING)
+    enable(EnumFeature.WRITE_ENUMS_USING_TO_STRING, EnumFeature.READ_ENUMS_USING_TO_STRING, EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS)

@@ -14,6 +14,7 @@ import finance.shared.kernel.Actor
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.notFound
 import finance.shared.kernel.replayedCreation
+import finance.shared.kernel.replayedEdit
 import finance.shared.kernel.requireRevision
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Isolation
@@ -47,11 +48,13 @@ class PersonAdministrationService(
         return gate.person(company, id)
     }
 
+    /** A mesma edição, reenviada por quem não recebeu a resposta, devolve a pessoa como ela a deixou. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun updatePerson(actor: Actor, company: CompanyId, id: UUID, revision: Int, input: PersonInput): AdminPerson {
         gate.lockedGroup(actor, company)
         input.validate()
         val prior = gate.person(company, id)
+        replayedEdit(prior, prior.revision, revision) { it.replaysEdit(input) }?.let { return it }
         requireRevision(prior.revision, revision)
         prior.requireRoleKept(input, { identity.owns(actor, id) }) { policies.administrators(listOf(company)) }
         input.validateRequirements(rights(company, input.profileId), grants(prior.rules, rights(company, prior.profileId)))
@@ -62,11 +65,12 @@ class PersonAdministrationService(
         return gate.person(company, id).also { identity.send(id, change) }
     }
 
-    /** Remove a conta de todas as empresas do grupo e desativa o login. */
+    /** Remove a conta de todas as empresas do grupo e desativa o login. Repetir a exclusão responde como a primeira vez a quem a fez. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     fun deletePerson(actor: Actor, company: CompanyId, id: UUID, revision: Int) {
         gate.lockedGroup(actor, company)
-        requireRevision(gate.person(company, id).revision, revision)
+        val prior = gate.find(company, id) ?: return gate.requireRemoved(actor, AuditAction.ACCOUNT_REMOVE, company, id) { PERSON_MISSING }
+        requireRevision(prior.revision, revision)
         val left = identity.remove(actor, id)
         gate.done(actor, id, left.associateWith { listOf(AccessChange(AuditAction.ACCOUNT_REMOVE)) })
         identity.disable(id)

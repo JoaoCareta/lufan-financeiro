@@ -3,6 +3,8 @@ package finance.access.adapters.directory
 import finance.shared.web.DirectoryStatus
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
+import java.net.URI
+import java.net.http.HttpRequest
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -15,6 +17,13 @@ class DirectorySettings(
     @param:Value("\${FINANCE_DIRECTORY_BASE:}") private val address: String,
     @param:Value("\${FINANCE_DIRECTORY_SECRETS:}") private val secrets: String,
 ) : DirectoryStatus {
+    // Quem confere o endereço é o próprio cliente HTTP. Sem isto, o errado só falharia no primeiro cadastro de pessoa.
+    init {
+        require(address.isBlank() || runCatching { HttpRequest.newBuilder(URI.create(address)) }.isSuccess) {
+            "FINANCE_DIRECTORY_BASE precisa ser um endereço completo, com http:// ou https://"
+        }
+    }
+
     val base get() = address.trimEnd('/')
 
     /** Indica se o processo recebeu a configuração; não contata o diretório. */

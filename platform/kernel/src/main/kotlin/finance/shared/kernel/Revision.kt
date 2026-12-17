@@ -17,3 +17,10 @@ fun <T : Any> replayedCreation(existing: T?, taken: Boolean = existing != null, 
     if (taken) staleRecord()
     return null
 }
+
+/**
+ * Edição reenviada depois de uma resposta perdida: quem leu a revisão [read] encontra a seguinte, com tudo o que pediu já gravado, e
+ * recebe o gravado ([existing]), como da primeira vez. Nulo é uma edição a fazer, com a revisão ainda por conferir ([requireRevision]).
+ */
+fun <T : Any> replayedEdit(existing: T, actual: Int, read: Int, replays: (T) -> Boolean): T? =
+    existing.takeIf { actual == read + 1 && replays(it) }

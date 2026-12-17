@@ -15,6 +15,7 @@ import finance.access.application.PersonPolicyRepository
 import finance.access.application.ProfileAdministrationService
 import finance.access.application.ProfileRepository
 import finance.access.application.WorkContextQuery
+import finance.access.domain.AUDIT_ALLOWED
 import finance.access.domain.AdminProfile
 import finance.access.domain.AuditEntry
 import finance.access.domain.Authority
@@ -189,10 +190,15 @@ class AccessFixture {
     val audit = object : AuditLog {
         private val firstDenied = mutableMapOf<Any, Instant>()
 
+        private val recorded = mutableSetOf<Any>()
+
         override fun record(actor: Actor, action: Keyed, target: String, result: String, reason: String) {
             trail += "$action $target $result $reason"
+            if (result == AUDIT_ALLOWED) recorded += Triple(actor, action, target)
             note("audita $action")
         }
+
+        override fun recorded(actor: Actor, action: Keyed, target: String) = Triple(actor, action, target) in recorded
 
         override fun countDenial(actor: Actor, action: Keyed, target: String, window: Duration): Boolean {
             val denial = Triple(actor, action, target)

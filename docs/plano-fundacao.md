@@ -24,11 +24,11 @@
 |---|---|---|
 | 1 e 1b. Repositório e CI | feitas | — |
 | 2 a 8. Kernel, acesso, harness e ambiente local | feitas | — |
-| 9. Front | telas, jornadas e retratos escritos, revistos e corrigidos | conferir a última correção |
-| 10. Parceiros | back-end escrito, revisto e junto das regras e dos documentos | conferir a correção da junção; telas e jornada |
-| 11. Regras novas do harness | escritas, revistas e junto do back-end de Parceiros | conferir a correção da junção |
-| 12. CI, Sonar e documentação | documentação escrita, revista e junto do código; catálogo, mapa de comportamento, Sonar e teste de operação ligados no CI e no `verify.ps1` | conferir a correção da junção e a ligação no CI; o Sonar, que o dono liga |
-| 13. Provas negativas e PR | não começou | tudo |
+| 9. Front | feita | — |
+| 10. Parceiros | feita, com as telas e a jornada | — |
+| 11. Regras novas do harness | feita | — |
+| 12. CI, Sonar e documentação | feita | o Sonar, que o dono liga |
+| 13. Provas negativas e PR | em curso: as provas negativas e a revisão final | terminar as duas e fazer o merge |
 
 Nada está na `master` ainda: o PR nº 1 segue em rascunho até a Tarefa 13.
 
@@ -219,7 +219,7 @@ enum class CompanyModule(override val key: String) : Keyed { ADMINISTRATION("adm
 annotation class RequiresAction(vararg val actions: Permission)
 annotation class CompanyRoutes(val module: CompanyModule)
 annotation class ScopedProjection
-data class CompanyAccess(val company: CompanyId, val group: GroupId, val actor: Actor, val actorName: String)
+data class CompanyAccess(val company: CompanyId, val group: GroupId, val actor: Actor)
 class RecordScope(val group: GroupId, val granted: Boolean, private val fieldPermission: (String) -> Boolean) {
     fun allowsField(field: Permission): Boolean
 }

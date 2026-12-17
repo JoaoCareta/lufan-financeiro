@@ -142,7 +142,7 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         call(HttpMethod.GET, "$people/{id}", 404, id = UUID.randomUUID().toString())
         val edit = person + mapOf("temporaryPassword" to null, "administrator" to true, "revision" to 1)
         call(HttpMethod.PUT, "$people/{id}", 200, id = id, body = edit)
-        call(HttpMethod.PUT, "$people/{id}", 409, id = id, body = edit)
+        call(HttpMethod.PUT, "$people/{id}", 409, id = id, body = edit + ("name" to "Outra"))
         call(HttpMethod.GET, ADMINISTRATION, 200)
         call(HttpMethod.GET, ADMINISTRATION, 401, by = null)
         call(HttpMethod.GET, ADMINISTRATION, 403, by = Demo.reader)
@@ -151,7 +151,7 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         call(HttpMethod.DELETE, "$profiles/{id}", 400, id = profileId)
         call(HttpMethod.DELETE, "$profiles/{id}", 409, id = profileId, query = "?revision=1")
         call(HttpMethod.DELETE, "$profiles/{id}", 204, id = profileId, query = "?revision=2")
-        call(HttpMethod.DELETE, "$profiles/{id}", 404, id = profileId, query = "?revision=2")
+        call(HttpMethod.DELETE, "$profiles/{id}", 404, id = UUID.randomUUID().toString(), query = "?revision=2")
         val revision = call(HttpMethod.GET, "$people/{id}", 200, id = id)["revision"].intValue()
         call(HttpMethod.DELETE, "$people/{id}", 204, id = id, query = "?revision=$revision")
         val names = call(HttpMethod.GET, "$ADMINISTRATION/history", 200)["names"]
@@ -176,7 +176,7 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         call(HttpMethod.PUT, "$PARTIES/{id}", 200, id = id, body = edit)
         call(HttpMethod.PUT, "$PARTIES/{id}", 400, id = id, body = edit - "active")
         call(HttpMethod.PUT, "$PARTIES/{id}", 404, id = UUID.randomUUID().toString(), body = edit)
-        call(HttpMethod.PUT, "$PARTIES/{id}", 409, id = id, body = edit)
+        call(HttpMethod.PUT, "$PARTIES/{id}", 409, id = id, body = edit + ("name" to "Outra"))
         for ((method, route) in listOf(
             HttpMethod.GET to PARTIES,
             HttpMethod.POST to PARTIES,

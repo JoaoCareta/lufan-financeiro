@@ -14,7 +14,7 @@ object RouteSamples {
 
     /**
      * O valor de cada variável do caminho, menos a empresa: um registro de [Demo.COMPANY], que responde 200 a quem pode ver. A
-     * rota que grava tem também o [body], que a validação aceita.
+     * rota que grava tem também o [body], que a validação aceita, com o campo protegido preenchido, quando há um.
      */
     private class Sample(val values: Map<String, String>, val body: String? = null)
 
@@ -28,9 +28,15 @@ object RouteSamples {
             mapOf("id" to Demo.profile.toString()),
             """{"name":"Intruso","description":"","rights":["parties.open"],"revision":1}""",
         ),
+        "/api/companies/{company}/parties" to Sample(
+            emptyMap(),
+            """{"requestId":"00000000-0000-4000-8000-000000000299","name":"Intrusa","roles":["customer"],"document":null,""" +
+                """"email":"intrusa@exemplo.test","phone":null,"address":null}""",
+        ),
         "/api/companies/{company}/parties/{id}" to Sample(
             mapOf("id" to Demo.party.toString()),
-            """{"name":"Intrusa","roles":["customer"],"document":null,"email":null,"phone":null,"address":null,"active":true,"revision":1}""",
+            """{"name":"Intrusa","roles":["customer"],"document":null,""" +
+                """"email":"intrusa@exemplo.test","phone":null,"address":null,"active":true,"revision":1}""",
         ),
     )
     private val variable = Regex("""\{(\w+)}""")

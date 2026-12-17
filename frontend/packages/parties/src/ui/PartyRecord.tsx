@@ -58,7 +58,7 @@ function PartyDetails({ read, saved, reload }: Readonly<{ read: Party; saved: Sa
   const contacts = usePermission("parties.data.contacts");
   const writes = usePermission("parties.write");
   // A resposta do comando é o cadastro de agora: ela entra no lugar do que foi lido.
-  const [party, setParty] = useState(read);
+  const [{ party, confirmed }, setCurrent] = useState({ party: read, confirmed: 0 });
   return (
     <section>
       <h2>{party.name}</h2>
@@ -85,12 +85,13 @@ function PartyDetails({ read, saved, reload }: Readonly<{ read: Party; saved: Sa
             Editar parceiro
           </button>
           <SituationCommand
-            // Cada cadastro gravado tem o seu comando: a mensagem do anterior não fica nele.
-            key={party.revision}
+            // Cada confirmação começa outro comando: a mensagem do anterior não fica nele. A revisão não serve de chave: no reenvio
+            // de quem saiu e voltou, a ficha já tem a que o comando gravou.
+            key={confirmed}
             party={party}
             reload={reload}
             saved={(text, changed) => {
-              setParty(changed);
+              setCurrent({ party: changed, confirmed: confirmed + 1 });
               saved(text, changed);
             }}
           />

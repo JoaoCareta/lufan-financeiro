@@ -44,7 +44,7 @@ class AccessDecisionsTest @Autowired constructor(
         val id = person(Permission.PARTIES_OPEN)
         val actor = Demo.actor(id)
         val granted = access.require(actor, Permission.PARTIES_OPEN, company)
-        assertEquals(listOf(group, "Ana"), listOf(granted.group, granted.actorName))
+        assertEquals(group, granted.group)
         assertFalse(access.scope(actor, Permission.PARTIES_OPEN, company).allowsField(Permission.PARTIES_CONTACTS))
         denied { access.requireWholeRecords(actor, company, CompanyModule.PARTIES) }
         db.allow(company.value, id, Permission.PARTIES_CONTACTS)

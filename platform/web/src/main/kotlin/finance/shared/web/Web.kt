@@ -3,6 +3,7 @@ package finance.shared.web
 import finance.shared.kernel.Actor
 import finance.shared.kernel.DomainError
 import finance.shared.kernel.Text
+import org.slf4j.LoggerFactory
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -23,6 +24,8 @@ private fun refusal(message: String?) = ErrorBody(message?.let(Text::sentence))
 /** Traduz as falhas do domínio para HTTP. O domínio não conhece status nem cabeçalhos. */
 @RestControllerAdvice
 class ErrorHandler {
+    private val log = LoggerFactory.getLogger(javaClass)
+
     @ExceptionHandler(DomainError::class)
     fun domain(error: DomainError): ResponseEntity<ErrorBody> = when (error) {
         is DomainError.Invalid -> ResponseEntity.status(HttpStatus.BAD_REQUEST).body(refusal(error.message))
@@ -36,6 +39,7 @@ class ErrorHandler {
     /**
      * Entradas malformadas detectadas por bibliotecas, como uma conversão de texto em número ou um parâmetro que faltou no
      * endereço. A mensagem é fixa: o texto da biblioteca (`No enum constant…`, `Invalid UUID string…`) expõe detalhes internos.
+     * O log recebe o tipo e o lugar do erro, porque um engano nosso também cai aqui; o texto não, que pode repetir o digitado.
      */
     @ExceptionHandler(
         IllegalArgumentException::class,
@@ -44,7 +48,10 @@ class ErrorHandler {
         MissingServletRequestParameterException::class,
     )
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    fun invalid() = refusal(INVALID_INPUT)
+    fun invalid(error: Exception): ErrorBody {
+        log.warn("Pedido recusado como inválido: {} em {}", error.javaClass.name, error.stackTrace.firstOrNull())
+        return refusal(INVALID_INPUT)
+    }
 
     /**
      * Rede de segurança: a chave única que a regra do domínio não previu é um conflito, e não um erro do servidor. A

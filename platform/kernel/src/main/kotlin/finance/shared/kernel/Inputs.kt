@@ -104,8 +104,3 @@ fun moneyText(text: String, max: BigDecimal, message: () -> String): Money {
 }
 
 private val MONEY = Regex("""\d{1,13}(\.\d{1,2})?""")
-
-/** O texto é um valor em reais com até duas casas, mas acima de [max]: a recusa fala do teto, e não do formato. */
-fun isAboveCap(text: String, max: BigDecimal) = WHOLE_MONEY.matches(text) && text.toBigDecimal() > max
-
-private val WHOLE_MONEY = Regex("""\d+(\.\d{1,2})?""")

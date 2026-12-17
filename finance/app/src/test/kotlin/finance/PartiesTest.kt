@@ -112,14 +112,15 @@ class PartiesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate,
         assertEquals(edited, get("/$id").body())
     }
 
+    private fun history() = db.queryForList(
+        "select concat(action,' ',target,' ',result,' ',reason) from access_audit where company_id=? order by id",
+        String::class.java,
+        company,
+    )
+
     /** O histórico diz quem inativou qual cadastro, sem o nome nem o documento, que podem ser de uma pessoa. */
     @Test fun onlyTheDeactivationEntersTheHistory() {
         val id = register("Ana Souza", "document" to CPF)
-        fun history() = db.queryForList(
-            "select concat(action,' ',target,' ',result,' ',reason) from access_audit where company_id=? order by id",
-            String::class.java,
-            company,
-        )
         put(id, edit("Ana Souza", "document" to CPF)).body()
         assertEquals(emptyList<String>(), history())
         assertEquals(false, put(id, edit("Ana Souza", "active" to false, "revision" to 2)).body()["active"].booleanValue())
@@ -143,6 +144,29 @@ class PartiesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate,
         assertEquals(2, facts().size)
         post(request).refuses(409, STALE)
         assertEquals(1, count("party"))
+    }
+
+    /**
+     * A resposta se perdeu e a tela reenvia a edição, a inativação ou a reativação: o parceiro volta como foi gravado, sem outra
+     * linha no histórico nem outro fato. Se o gravado é outro, ou já teve outra edição, é conflito.
+     */
+    @Test fun aRepeatedEditReturnsTheSavedParty(events: ApplicationEvents) {
+        fun facts() = events.stream(PartiesChanged::class.java).count()
+        val id = register("Papelaria")
+        val inactivation = edit("Papelaria Central", "document" to "11.222.333/0001-81", "active" to false)
+        val saved = put(id, inactivation).body()
+        assertEquals(listOf(false, 2), listOf(saved["active"].booleanValue(), saved["revision"].intValue()))
+        assertEquals(saved, put(id, inactivation).body())
+        assertEquals(listOf("parties.deactivate $company/$id allowed Revisão 2"), history())
+        assertEquals(2, facts())
+        for (change in listOf("name" to "Papelaria", "roles" to listOf("customer"), "document" to null, "phone" to "1", "active" to true)) {
+            put(id, inactivation + change).refuses(409, STALE)
+        }
+        val reactivation = inactivation + mapOf("active" to true, "revision" to 2)
+        val again = put(id, reactivation).body()
+        assertEquals(again, put(id, reactivation).body())
+        put(id, inactivation).refuses(409, STALE)
+        assertEquals(listOf(again, 1, 3L), listOf(get("/$id").body(), history().size, facts()))
     }
 
     /** Um documento é de um parceiro só na empresa, mesmo inativo. Outra empresa tem o próprio cadastro. */

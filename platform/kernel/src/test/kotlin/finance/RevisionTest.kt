@@ -2,6 +2,7 @@ package finance
 
 import finance.shared.kernel.DomainError
 import finance.shared.kernel.replayedCreation
+import finance.shared.kernel.replayedEdit
 import finance.shared.kernel.requireRevision
 import finance.shared.kernel.staleRecord
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -29,5 +30,13 @@ class RevisionTest {
         assertNull(replayedCreation<String>(null) { true })
         assertEquals(message, conflict { replayedCreation("gravada") { false } })
         assertEquals(message, conflict { replayedCreation<String>(null, taken = true) { true } })
+    }
+
+    /** A edição repetida leu a revisão anterior e já encontra gravado o que pede; o resto segue para a conferência da revisão. */
+    @Test fun anEditReplaysOnlyTheNextRevisionThatAlreadyHoldsIt() {
+        fun replayed(actual: Int, read: Int, asked: String = "gravada") = replayedEdit("gravada", actual, read) { it == asked }
+        assertEquals("gravada", replayed(actual = 3, read = 2))
+        assertNull(replayed(actual = 3, read = 2, asked = "outra"))
+        for (read in listOf(1, 3, 4)) assertNull(replayed(actual = 3, read = read))
     }
 }

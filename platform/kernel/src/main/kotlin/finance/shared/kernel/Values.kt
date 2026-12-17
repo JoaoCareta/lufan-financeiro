@@ -18,44 +18,6 @@ value class GroupId(val value: String) {
 /** Conta autenticada pelo provedor de identidade, identificada pelo emissor e pelo assunto do token. */
 data class Actor(val issuer: String, val subject: String)
 
-/** Motivo informado por uma pessoa para uma decisão registrada no histórico. */
-@JvmInline
-value class Reason private constructor(val text: String) {
-    companion object {
-        const val MAX_LENGTH = 500
-
-        /** Limpa como qualquer texto digitado ([Text.clean]): motivo feito só de caracteres invisíveis é recusado. */
-        fun of(text: String): Reason = Reason(Text.of(text, MAX_LENGTH) { "Informe um motivo de até $MAX_LENGTH caracteres" })
-    }
-}
-
-/** Limites comuns aos contratos e às colunas do banco. */
-object Limits {
-    /** Casas de qualquer decimal que uma pessoa digita. */
-    const val TYPED_SCALE = 2
-}
-
-/** A recusa única do decimal digitado com mais de [Limits.TYPED_SCALE] casas; a tela mostra o mesmo texto. */
-const val TYPED_DECIMALS_REFUSAL = "Informe no máximo ${Limits.TYPED_SCALE} casas decimais"
-
-/**
- * O decimal digitado trafega como texto com até 12 inteiros, sem arredondamento. Fora do formato, a recusa é a do chamador;
- * com mais de [Limits.TYPED_SCALE] casas, a mensagem única [TYPED_DECIMALS_REFUSAL].
- */
-object DecimalText {
-    private val pattern = Regex("""\d{1,12}(\.\d+)?""")
-
-    fun matches(text: String) = pattern.matches(text)
-
-    /** Converte um decimal não negativo com até duas casas, contadas pelo valor (`1.100` é `1.1`). */
-    fun parse(text: String, message: () -> String): BigDecimal {
-        ensure(matches(text), message)
-        val value = text.toBigDecimal()
-        ensure(value.stripTrailingZeros().scale() <= Limits.TYPED_SCALE) { TYPED_DECIMALS_REFUSAL }
-        return value
-    }
-}
-
 /** Valor em reais com centavos. Iguais pelo valor; no contrato, texto com duas casas. */
 class Money private constructor(val amount: BigDecimal) : Comparable<Money> {
     operator fun plus(other: Money) = Money(amount + other.amount)

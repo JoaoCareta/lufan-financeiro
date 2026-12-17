@@ -4,6 +4,7 @@ import finance.access.api.AdministrationChanged
 import finance.access.domain.AUDIT_ALLOWED
 import finance.access.domain.AccessChange
 import finance.access.domain.AdminPerson
+import finance.access.domain.AuditAction
 import finance.shared.kernel.Actor
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.GroupId
@@ -11,6 +12,8 @@ import finance.shared.kernel.notFound
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Component
 import java.util.UUID
+
+internal const val PERSON_MISSING = "Pessoa não encontrada"
 
 /**
  * O que toda escrita da administração faz: travar o grupo antes de ler, exigir o administrador e, no fim, gravar o histórico e
@@ -30,11 +33,19 @@ class AdministrationGate(
         return authorization.requireAdmin(actor, company)
     }
 
-    fun person(company: CompanyId, id: UUID): AdminPerson = find(company, id) ?: notFound { "Pessoa não encontrada" }
+    fun person(company: CompanyId, id: UUID): AdminPerson = find(company, id) ?: notFound { PERSON_MISSING }
 
     /** A pessoa na empresa, ou nula quando ela não participa dela. */
     fun find(company: CompanyId, id: UUID): AdminPerson? =
         accounts.person(company, id)?.withAccess(authorities.authorities(id, listOf(company)).getValue(company))
+
+    /**
+     * A exclusão de um cadastro que não está mais na empresa: só quem já o excluiu dela, pelo histórico, tem a resposta da primeira
+     * vez. Para os outros, e para o id que nunca existiu ou é de outra empresa, o cadastro não existe.
+     */
+    fun requireRemoved(actor: Actor, removal: AuditAction, company: CompanyId, id: UUID, missing: () -> String) {
+        if (!audit.recorded(actor, removal, AccessChange(removal).target(company, id))) notFound(missing)
+    }
 
     /**
      * Fecha o comando: grava no histórico de cada empresa as [changes] dela e publica o fato em todas. Fica por último, depois

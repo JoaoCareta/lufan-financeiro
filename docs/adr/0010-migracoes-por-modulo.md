@@ -22,7 +22,7 @@ A API usa uma conta que só lê e grava dados; as migrações usam a dona do esq
 
 ## Consequências
 
-- O esquema de um módulo se lê numa pasta, e um contexto novo não mexe na numeração dos outros.
+- O esquema de um módulo se lê numa pasta, e o negócio não mexe na numeração da plataforma. Os contextos do negócio dividem uma sequência só, a de `db/finance`: duas branches de contextos diferentes também podem disputar um número.
 - Diante de um banco com tabelas que não reconhece, a API recusa subir.
 - Não há volta automática: desfazer é escrever outra migração.
 

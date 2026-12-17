@@ -9,7 +9,6 @@ import finance.shared.kernel.Money
 import finance.shared.kernel.Page
 import finance.shared.kernel.Search
 import finance.shared.kernel.Text
-import finance.shared.kernel.isAboveCap
 import finance.shared.kernel.isMoneyText
 import finance.shared.kernel.moneyText
 import finance.shared.kernel.pageCursor
@@ -143,12 +142,7 @@ class KernelInputsTest {
         }
     }
 
-    /** O teto como a tela escreve o valor, e o valor bem formado acima dele, que a recusa trata pelo teto. */
-    @Test fun aCeilingIsWrittenAsTheScreenWritesAmounts() {
-        assertEquals("R$ 100.000.000.000,00", Caps.amount(Caps.DOCUMENT))
-        for (above in listOf("100000000000.01", "99999999999999", "99999999999999.5")) assertTrue(isAboveCap(above, Caps.DOCUMENT), above)
-        for (not in listOf("100000000000", "100000000000.001", "-1", "1,5", "1e18", "")) assertFalse(isAboveCap(not, Caps.DOCUMENT), not)
-    }
+    @Test fun aCeilingIsWrittenAsTheScreenWritesAmounts() = assertEquals("R$ 100.000.000.000,00", Caps.amount(Caps.DOCUMENT))
 
     @Test fun centsAreExactAndMoneyStopsAtTheCeiling() {
         assertEquals("12.34", Money.ofCents(1234).toString())

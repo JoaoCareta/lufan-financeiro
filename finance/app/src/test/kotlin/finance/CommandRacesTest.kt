@@ -51,6 +51,7 @@ class CommandRacesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemp
     private fun deleting(path: String, by: UUID = admin) = command(HttpMethod.DELETE, path, by = by)
     private fun race(vararg commands: Command) = mvc.race(Demo.token(admin), *commands)
     private fun count(sql: String, vararg args: Any) = db.one(sql, Int::class.java, *args)
+    private fun removals(action: String) = count("select count(*) from access_audit where company_id=? and action=?", company, action)
 
     @Test
     @Tag("concurrency")
@@ -68,7 +69,8 @@ class CommandRacesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemp
         val edits = listOf("Consulta A", "Consulta B").map { putting("$path/profiles/$id", form + mapOf("name" to it, "revision" to 1)) }
         assertEquals(listOf(200, 409), race(*edits.toTypedArray()))
         val removal = deleting("$path/profiles/$id?revision=2")
-        assertEquals(listOf(204, 404), race(removal, removal))
+        assertEquals(listOf(204, 204), race(removal, removal))
+        assertEquals(1, removals("profile.remove"))
     }
 
     @Test
@@ -87,7 +89,8 @@ class CommandRacesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemp
         val edits = listOf("Maria A", "Maria B").map { putting("$path/people/$id", personEdit(it, login, 1)) }
         assertEquals(listOf(200, 409), race(*edits.toTypedArray()))
         val removal = deleting("$path/people/$id?revision=2")
-        assertEquals(listOf(204, 404), race(removal, removal))
+        assertEquals(listOf(204, 204), race(removal, removal))
+        assertEquals(1, removals("account.remove"))
     }
 
     /** A mesma criação enviada duas vezes ao mesmo tempo, como em dois cliques, deixa uma pessoa só. */

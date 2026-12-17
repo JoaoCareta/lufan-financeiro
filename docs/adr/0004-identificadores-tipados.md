@@ -10,7 +10,7 @@ Empresa e grupo são textos. Se as assinaturas recebessem `String`, trocar um pe
 
 - `CompanyId` e `GroupId` (kernel) são o tipo da empresa e do grupo em `api`, `domain`, `application` e `adapters/persistence`. Quem age é um `Actor`, o emissor e o assunto do token, sempre inteiro.
 - `String` aparece em dois lugares: no controller, que converte o trecho do endereço na hora, e no SQL, que recebe `company.value`.
-- O mesmo vale para o resto do kernel: dinheiro é `Money`, motivo é `Reason`, e o texto só existe na borda HTTP.
+- O mesmo vale para o resto do kernel: dinheiro é `Money`, e o texto só existe na borda HTTP.
 
 ## Consequências
 

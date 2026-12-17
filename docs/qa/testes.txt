@@ -66,6 +66,7 @@ architecture|finance.harness.HarnessSelfTest#everyMigrationFolderIsRegistered
 architecture|finance.harness.HarnessSelfTest#everyModuleHoldsCodeOfItsOwnPackages
 architecture|finance.harness.HarnessSelfTest#everyModuleNumbersItsMigrationsWithoutGapsOrRepeats
 architecture|finance.harness.HarnessSelfTest#everyPermissionLiteralIsInTheCatalog
+architecture|finance.harness.HarnessSelfTest#everyProtectedFieldChangesTheAnswer
 architecture|finance.harness.HarnessSelfTest#everyRouteDeclaresItsAuthorization
 architecture|finance.harness.HarnessSelfTest#everyRuleHasASelfTest
 architecture|finance.harness.HarnessSelfTest#everyTableHasExactlyOneOwner
@@ -173,6 +174,7 @@ integration|finance.PartiesSchemaTest#oneDocumentAndOneRequestForEachCompany
 integration|finance.PartiesTest#aDocumentBelongsToOnePartyOfTheCompany
 integration|finance.PartiesTest#aPartyIsRegisteredReadAndEdited
 integration|finance.PartiesTest#aPartyOfAnotherCompanyDoesNotExist
+integration|finance.PartiesTest#aRepeatedEditReturnsTheSavedParty
 integration|finance.PartiesTest#aRepeatedRequestReturnsTheFirstResult
 integration|finance.PartiesTest#onlyTheDeactivationEntersTheHistory
 integration|finance.PartiesTest#refusalsSayWhatToFix
@@ -191,6 +193,7 @@ integration|finance.PortContractTest#theDayOfACompanyFollowsItsTimeZone
 integration|finance.PortContractTest#theLockedCompanyWaitsForTheCommand
 integration|finance.PortContractTest#theOperationIsRecordedInTheCompanyOfTheTarget
 integration|finance.PortContractTest#theSummariesAreOfThePartiesOfTheCompany
+integration|finance.ProtectedFieldsTest#everyProtectedFieldChangesTheAnswer
 integration|finance.QueryLimitsTest#everyConnectionStopsAQueryAfterThirtySeconds
 integration|finance.ReadOnlyTransactionTest#theDatabaseRefusesAWriteInsideARead
 integration|finance.RecentUpgradeTest#keepsEveryRecordOfTheRecentInstallation
@@ -211,12 +214,14 @@ integration|finance.TenantIsolationTest#noListShowsARecordOfTheOtherClient
 integration|finance.TenantIsolationTest#theLoginPageFindsTheClientByItsAddressAndRevealsNoOther
 integration|finance.UserAdministrationTest#aRefusalOfTheDirectoryUndoesTheWholeCommand
 integration|finance.UserAdministrationTest#aRepeatedCreationReturnsThePersonAndAChangedOneIsStale
+integration|finance.UserAdministrationTest#aRepeatedEditOrRemovalAnswersLikeTheFirst
 integration|finance.UserAdministrationTest#anAdministratorCannotTakeOverTheAccountOfAnother
 integration|finance.UserAdministrationTest#anIdTakenInAnotherCompanyIsAStaleRecordThatDoesNotSayWhere
 integration|finance.UserAdministrationTest#changingOrRemovingASharedLoginRequiresAuthorityInAllItsCompanies
 integration|finance.UserAdministrationTest#historyShowsOnlyThisCompanyAndTheGroupNewestFirstInPages
 integration|finance.UserAdministrationTest#managementRequiresAnAdministratorInTheChosenCompany
 integration|finance.UserAdministrationTest#nameLoginPasswordAndEmailGoToTheDirectoryOnlyWhenTheyChange
+integration|finance.UserAdministrationTest#onlyWhoRemovedIsAnsweredLikeTheFirstTime
 integration|finance.UserAdministrationTest#peopleAreAlphabeticalAcrossPagesWhateverTheAccent
 integration|finance.UserAdministrationTest#peopleListIsPagedSearchedAndEachPersonIsReadAlone
 integration|finance.UserAdministrationTest#profilesGrantWhatTheyHoldAndFollowEveryEdit
@@ -304,7 +309,6 @@ ui|tests/entry-form.test.tsx#a nova tentativa apaga a mensagem da anterior enqua
 ui|tests/entry-form.test.tsx#a recusa que cita um campo aparece junto dele, marcado e com o foco, até ele mudar; o que foi digitado fica
 ui|tests/entry-form.test.tsx#a recusa sem texto do servidor orienta a conferir os dados e a permissão
 ui|tests/entry-form.test.tsx#a revisão lida vai com o envio pendente: a leitura mais nova não a troca debaixo do que foi digitado
-ui|tests/entry-form.test.tsx#a área guarda a confirmação quando a última ação tira o formulário da tela
 ui|tests/entry-form.test.tsx#com o armazenamento bloqueado, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
 ui|tests/entry-form.test.tsx#com o armazenamento cheio, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
 ui|tests/entry-form.test.tsx#o cadastro que outra pessoa mudou > o comando sem campos recarrega na hora; outra recusa, ou quem não sabe recarregar, não oferece
@@ -317,7 +321,7 @@ ui|tests/entry-form.test.tsx#o texto longo demais é recusado pela tela, sem ser
 ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > diz o que cabe, com a data em português; sem violação, não há recusa
 ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > diz o que falta, com o nome do campo
 ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > o texto só com espaços é recusado quando obrigatório, e o longo diz quanto tem
-ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > o valor em reais com casas a mais recebe a mesma recusa do servidor; vazio só passa se for opcional
+ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > o valor em reais com casas a mais recebe uma recusa própria; vazio só passa se for opcional
 ui|tests/entry-form.test.tsx#sem resposta, os campos ficam travados e o reenvio leva a mesma chave e os mesmos valores
 ui|tests/lint-rules.test.ts#lint do front > não deixa comentário calar uma regra
 ui|tests/lint-rules.test.ts#lint do front > reprova arquivo, função, lista de parâmetros e ramos acima do limite, e deixa os testes de fora
@@ -355,6 +359,7 @@ ui|tests/parties.test.tsx#cadastro > a recusa "Informe um telefone de até 40 ca
 ui|tests/parties.test.tsx#cadastro > a recusa "Já existe um parceiro com este documento." aparece no campo CPF ou CNPJ, e o que foi digitado fica
 ui|tests/parties.test.tsx#cadastro > cadastra com uma chave só em dois cliques, abre a ficha e avisa; o Voltar vai à lista
 ui|tests/parties.test.tsx#cadastro > com o login fora do ar, o que foi digitado fica, e o reenvio leva a mesma chave
+ui|tests/parties.test.tsx#edição > a edição sem resposta é reenviada como foi, e o reenvio confirma
 ui|tests/parties.test.tsx#edição > a ficha que não carrega avisa
 ui|tests/parties.test.tsx#edição > a ficha que não existe diz isso, e a que falhou tenta de novo
 ui|tests/parties.test.tsx#edição > manda o cadastro inteiro, o campo apagado como nulo, com a situação e a revisão lidas
@@ -371,6 +376,7 @@ ui|tests/parties.test.tsx#permissões > para quem vê os contatos, o campo sem v
 ui|tests/parties.test.tsx#permissões > quem não vê os contatos lê que falta a permissão, e não um campo vazio
 ui|tests/parties.test.tsx#permissões > quem só consulta não vê botão de gravar, nem abre o formulário pelo endereço
 ui|tests/parties.test.tsx#situação > a ficha que outra pessoa mudou se recarrega na hora, porque nada foi digitado
+ui|tests/parties.test.tsx#situação > a inativação sem resposta se confirma no reenvio de quem saiu da ficha e voltou
 ui|tests/parties.test.tsx#situação > inativar e reativar dizem o efeito, pedem confirmação e gravam só a situação
 ui|tests/parties.test.tsx#situação > o aviso do comando anterior sai quando o seguinte começa, e não fica ao lado da falha dele
 ui|tests/reload-tab.test.tsx#a pergunta da troca de empresa não volta depois que a empresa fechou
@@ -403,7 +409,7 @@ ui|tests/shared.test.tsx#comando idempotente > sair apaga os comandos guardados 
 ui|tests/shared.test.tsx#datas no fuso da empresa > data e hora saem no formato da tela
 ui|tests/shared.test.tsx#datas no fuso da empresa > o dia civil depende do fuso, não do navegador
 ui|tests/shared.test.tsx#decimal > lê o que se digita em português: vírgula nos centavos, ponto só no milhar
-ui|tests/shared.test.tsx#decimal > o número bem formado com mais de 2 casas recebe a mesma recusa do servidor
+ui|tests/shared.test.tsx#decimal > o número bem formado com mais de 2 casas recebe uma recusa própria
 ui|tests/shared.test.tsx#decimal > recusa o ambíguo e o malformado, sem adivinhar
 ui|tests/shared.test.tsx#dinheiro > o valor do servidor, com ponto nos centavos, vira o texto que o campo aceita de volta
 ui|tests/shared.test.tsx#dinheiro > preserva centavos além do inteiro seguro
@@ -456,6 +462,7 @@ ui|tests/ui.test.tsx#um valor adulterado no navegador não escolhe empresa
 ui|tests/user-administration.test.tsx#a busca acima do limite é recusada pela tela, com o campo marcado, sem ir ao servidor
 ui|tests/user-administration.test.tsx#a busca recusada mostra o motivo, e a que falha avisa, sem dizer que ninguém foi encontrado
 ui|tests/user-administration.test.tsx#a busca vai ao servidor depois da pausa na digitação e diz quando ninguém foi encontrado
+ui|tests/user-administration.test.tsx#a edição e a exclusão sem resposta se reenviam iguais da mesma tela, e o reenvio confirma
 ui|tests/user-administration.test.tsx#a exclusão diz o nome que fica nos registros e só grava depois de confirmar, com a revisão
 ui|tests/user-administration.test.tsx#a exclusão do perfil leva a revisão que a tela mostrava quando foi pedida
 ui|tests/user-administration.test.tsx#a exclusão recusada com 403 avisa e deixa recarregar os perfis
@@ -527,6 +534,7 @@ unit|finance.AdministrationJsonTest#peopleTravelWithTheirRoleProfileAndEffective
 unit|finance.AdministrationJsonTest#theDirectoryTravelsWithTheCatalogAndTheProfiles
 unit|finance.AdministrationJsonTest#theWorkContextTravelsWithEachCompanyAndWhatHoldsInIt
 unit|finance.AdministrationRulesTest#aNewPersonNeedsAPassword
+unit|finance.AdministrationRulesTest#aPersonEditReplaysOnlyWhatTheRecordHoldsAndNeverAPassword
 unit|finance.AdministrationRulesTest#aPersonIdDependsOnTheGroupAndTheRequestKey
 unit|finance.AdministrationRulesTest#aPersonIsTheRecordWithTheAccessSheHas
 unit|finance.AdministrationRulesTest#aProfileNameIsFreeOnlyForTheProfileThatHoldsIt
@@ -571,6 +579,7 @@ unit|finance.DirectoryIdentityTest#aFailureIsLoggedWithoutTheSecretNorTheReply
 unit|finance.DirectoryIdentityTest#aNewLoginIsCreatedInTheRealmOfTheClientAndAsksForAnotherPassword
 unit|finance.DirectoryIdentityTest#aRepeatedCreationResumesOnlyTheLoginOfTheSameAccount
 unit|finance.DirectoryIdentityTest#aResumedCreationWritesWhatWasSentNow
+unit|finance.DirectoryIdentityTest#anAddressThatIsNotHttpStopsTheStart
 unit|finance.DirectoryIdentityTest#anEditSendsTheWholeIdentity
 unit|finance.DirectoryIdentityTest#anUnreachableOrInterruptedDirectoryIsUnavailable
 unit|finance.DirectoryIdentityTest#otherFailuresKeepTheirMeaning
@@ -607,15 +616,11 @@ unit|finance.KernelInputsTest#pageCarriesTheCursorOfTheLastShownRowOnlyWhenAnoth
 unit|finance.KernelInputsTest#queryPeriodsMayTouchBothEndsOfTheSupportedRange
 unit|finance.KernelInputsTest#searchIsCleanAndBounded
 unit|finance.KernelInputsTest#textDropsControlAndInvisibleCharactersAndLimitsLength
-unit|finance.KernelValuesTest#decimalHelpersAndReason
+unit|finance.KernelValuesTest#companyAndGroupReadAsTheirText
 unit|finance.KernelValuesTest#guardsRaiseInvalidOrConflictWithTheGivenMessage
 unit|finance.KernelValuesTest#keyedEntriesAreFoundByTheirStableKey
-unit|finance.KernelValuesTest#keyedPageDropsTheSortColumnButKeepsItInTheCursor
 unit|finance.KernelValuesTest#moneyKeepsCentsAndComparesByValue
-unit|finance.KernelValuesTest#reasonDropsInvisibleCharacters
-unit|finance.KernelValuesTest#reasonRefusalNamesTheLimit
 unit|finance.KernelValuesTest#shownValuesCarryWhatTheyWereBuiltWith
-unit|finance.KernelValuesTest#typedDecimalsTakeAtMostTwoPlaces
 unit|finance.MigrationsTest#platformFirstAndOnlyItRefusesAnUnknownDatabase
 unit|finance.MigrationsTest#twoModulesWithTheSameKeyAreRefused
 unit|finance.MoneySplitTest#anExactDivisionHasEqualParts
@@ -632,6 +637,7 @@ unit|finance.PartyFilterTest#whoDoesNotSeeDocumentsNeverSearchesThem
 unit|finance.PartyTest#aDocumentBelongsToOnePartyOfTheCompany
 unit|finance.PartyTest#aPartyHasAtLeastOneRoleAndRepeatingOneIsTheSame
 unit|finance.PartyTest#aRegisteredPartyIsActiveInItsFirstRevision
+unit|finance.PartyTest#aRepeatedEditAsksForWhatThePartyAlreadyIs
 unit|finance.PartyTest#aRepeatedRegistrationIsTheOneThatWasNeverEdited
 unit|finance.PartyTest#anEditOfAnotherRevisionIsRefused
 unit|finance.PartyTest#anEditReplacesTheDetailsAndTheSituation
@@ -654,6 +660,8 @@ unit|finance.PersonAdministrationTest#aNewPersonIsWrittenAfterTheLockAndPublishe
 unit|finance.PersonAdministrationTest#aRefusedCreationNeverReachesTheDirectory
 unit|finance.PersonAdministrationTest#aRemovedPersonLeavesEveryCompanyAndTheLoginIsDisabledLast
 unit|finance.PersonAdministrationTest#aRepeatedCreationReturnsThePersonWithoutAnotherWrite
+unit|finance.PersonAdministrationTest#aRepeatedEditReturnsThePersonWithoutAnotherWrite
+unit|finance.PersonAdministrationTest#aRepeatedRemovalIsAnsweredLikeTheFirstOnlyToWhoRemoved
 unit|finance.PersonAdministrationTest#anAdministratorChangesTheirOwnSignInButNotAnotherAdministrators
 unit|finance.PersonAdministrationTest#anEditAdvancesTheRevisionAndTheDirectoryComesLast
 unit|finance.PersonAdministrationTest#anEditIsHeldOnlyByTheGapItOpens
@@ -667,9 +675,12 @@ unit|finance.ProfileAdministrationTest#onlyAnAdministratorWrites
 unit|finance.ReadinessTest#notReadyWhileAnyModuleLacksMigrations
 unit|finance.ReadinessTest#notReadyWithAFailedMigration
 unit|finance.ReadinessTest#notReadyWithoutAppliedMigrationsOrDirectory
+unit|finance.ReadinessTest#notReadyWithoutTheDatabase
 unit|finance.ReadinessTest#readyOnlyWithMigrationsAndDirectory
+unit|finance.ReadinessTest#theMigrationsAreReadOnceAtTheStart
 unit|finance.RehydratedTest#aStoredRecordOutsideTheRuleIsAServerFailure
 unit|finance.RevisionTest#aCreationReplaysTheSavedRecordAndRefusesAnIdTakenElsewhere
+unit|finance.RevisionTest#anEditReplaysOnlyTheNextRevisionThatAlreadyHoldsIt
 unit|finance.RevisionTest#staleRevisionsAreConflicts
 unit|finance.TaxDocumentTest#aBlankDocumentIsTheLackOfOne
 unit|finance.TaxDocumentTest#acceptsEveryCheckDigit
@@ -686,7 +697,7 @@ unit|finance.TenantLoginsTest#theLoginAddressIsTheIssuerWithoutTheRealm
 unit|finance.WebErrorsTest#aDuplicateKeyIsAConflictThatDoesNotQuoteTheKey
 unit|finance.WebErrorsTest#eachDomainErrorHasItsStatusAndTheDenialHasNoBody
 unit|finance.WebErrorsTest#everyRefusalEndsWithAFullStop
-unit|finance.WebErrorsTest#malformedInputGetsAFixedMessage
+unit|finance.WebErrorsTest#malformedInputGetsAFixedMessageAndItsKindGoesToTheLog
 unit|finance.WebErrorsTest#theActorComesFromTheTokenAndWithoutASubjectItIsDenied
 unit|finance.harness.RepoFilesTest#aFrontWithoutSourcesFailsInsteadOfPassingEmpty
 unit|finance.harness.RepoFilesTest#aModuleWithoutSourceFailsInsteadOfPassingEmpty
@@ -703,6 +714,7 @@ unit|finance.shared.web.SecurityTest#theLoginOutOfReachIsAnOutageAndNotTheEndOfT
 unit|finance.shared.web.TenantAuthenticationTest#aWellSignedTokenStillNeedsTheAudienceTheIssuerAndToBeInForce
 unit|finance.shared.web.TenantAuthenticationTest#anUnknownOrSuspendedIssuerIsRefused
 unit|finance.shared.web.TenantAuthenticationTest#onlyTokensIssuedForTheFinanceApiAreAccepted
+unit|finance.shared.web.ValueJsonTest#anEnumIsReadByItsKeyAndNeverByItsPosition
 unit|finance.shared.web.ValueJsonTest#jsonReadingHasLimits
 unit|finance.shared.web.ValueJsonTest#moneyTravelsAsDecimalText
 unit|finance.shared.web.ValueJsonTest#shownTextIsWrittenInPortugueseByTheWebLayer

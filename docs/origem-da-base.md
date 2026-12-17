@@ -25,7 +25,8 @@ Cada tarefa da fundação acrescenta aqui a parte que traz.
 Do kernel saíram:
 
 - o que descreve a fábrica: `Route.kt`, `CatalogChanged`, `OrderLabel`, `Quantity`, `UnitCost`, `BasisPoints`, os tetos de kits, unidades e preço unitário, os limites de etapa, canal de venda, ficha e estoque, e em `Shown`, `Finished`, `ContractUnit`, `Reach`, `Label`, `Reais` e `Percent`;
-- o que só os contextos da fábrica usavam: `browserOffset`, `Text.ALPHABETICAL`, `Limits.NOTE`, `Caps.text`, `DecimalText.parsePositive`, `BigDecimal.plain` e as contas soltas sobre `BigDecimal` e `Long` (`fitsTyped`, `requireTyped`, `roundedTyped`, `roundedToCents`, `dividedToCents`, `dividedToNearest`).
+- o que só os contextos da fábrica usavam: `browserOffset`, `Text.ALPHABETICAL`, `Limits.NOTE`, `Caps.text`, `BigDecimal.plain` e as contas soltas sobre `BigDecimal` e `Long` (`fitsTyped`, `requireTyped`, `roundedTyped`, `roundedToCents`, `dividedToCents`, `dividedToNearest`);
+- o que nenhum contexto daqui usa nem o plano pede: `Reason`, `DecimalText`, com a recusa dele, `Limits`, `isAboveCap` e `Page.ofKeyed`.
 
 Entraram `Money.minus`, `Money.split` e `DueDate`. A revisão do cadastro e a criação repetida (`Revision.kt`) e o e-mail digitado (`Email`) vieram do Acesso, porque todo cadastro os usa, e a recusa da edição concorrente tem um texto só: "Este cadastro mudou; recarregue antes de salvar". `conflict` e `notFound` recebem a mensagem numa lambda, como o `ensure`, e `forbidden()` saiu: assim nenhum `@Suppress` é preciso, e a regra os proíbe todos.
 
@@ -34,7 +35,7 @@ Do web saíram os leitores de campo do corpo JSON (`integerAtLeast`, `allow`, `o
 Do Acesso saíram:
 
 - setores, equipes, perfis por setor ou por grupo, contas do modelo antigo, chaves antigas de permissão (`canonical`, `legacy`) e as ações concedidas fora do catálogo;
-- `AccountNames` e `Correction`, que só os contextos da fábrica usavam;
+- `AccountNames` e `Correction`, que só os contextos da fábrica usavam, e o nome de quem age em `CompanyAccess`, que o histórico lê da conta;
 - `Capability` (o resumo do que a tela pode fazer) e a revisão de acesso: a lista `actions` de cada empresa já traz todas as ações e os campos que valem, e a tela decide por ela.
 
 A autoridade ficou com três fontes: o papel de administrador, a regra pessoal e o perfil, nessa ordem. No ERP, a conferência do que uma regra exige comparava as regras antigas com o perfil novo; aqui o antes e o depois usam cada um o próprio perfil. "Cadastrar e alterar" exige também o campo protegido "Documentos e contatos", porque quem não vê o campo o apagaria ao salvar.
@@ -76,6 +77,7 @@ Entraram:
 No front:
 
 - o endereço do login vem do `authUrl` do cliente, e não da página;
+- saiu `EntryArea`, que guardava a confirmação do formulário que some da tela: nenhuma tela daqui a usa;
 - o armazenamento do navegador, bloqueado ou cheio, não derruba a tela nem trava o formulário. O envio sem resposta fica então na memória da página e volta com a tela; só recarregar ou fechar a página o perde, e ela avisa e pergunta antes. A empresa escolhida é esquecida na recarga;
 - sem o servidor, a página avisa e abre sozinha quando ele responde; sem o login, o proxy mostra uma página própria (`login-indisponivel.html`);
 - toda página sem tela a mostrar (sem login, sem rede, sessão encerrada, acesso negado, nada liberado) diz o que houve e o que fazer;

@@ -1,6 +1,7 @@
 package finance
 
 import finance.access.api.AuditedOperation
+import finance.access.api.CompanyAccess
 import finance.access.api.CompanyModule
 import finance.access.api.Permission
 import finance.access.application.CompanyCalendar
@@ -44,7 +45,7 @@ class AuthorizationServiceTest {
 
     @Test fun aGrantCarriesWhoAndWhere() {
         val grant = service.require(reader, Permission.PARTIES_OPEN, matriz)
-        assertEquals(listOf(matriz, access.group, reader, "Leitor"), with(grant) { listOf(company, group, actor, actorName) })
+        assertEquals(CompanyAccess(matriz, access.group, reader), grant)
         assertTrue(service.scope(reader, Permission.PARTIES_OPEN, matriz).granted)
         assertFalse(service.availableScope(reader, Permission.PARTIES_WRITE, matriz).granted)
         assertEquals(access.group, service.requireAdmin(boss, matriz))

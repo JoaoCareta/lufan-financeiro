@@ -37,10 +37,9 @@ class AuthorizationService(private val authorities: AuthorityRepository) : Autho
     /** As ações que a rota exige; a negativa é da primeira que falta. */
     @Transactional(readOnly = true)
     fun require(actor: Actor, actions: List<Permission>, company: CompanyId): CompanyAccess {
-        val account = account(actor, company.value)
-        val person = authority(actor, account, company)
+        val person = authority(actor, account(actor, company.value), company)
         person.denied(actions)?.let { throw AccessDenied(actor, it, company.value) }
-        return CompanyAccess(company, person.group, actor, account.name)
+        return CompanyAccess(company, person.group, actor)
     }
 
     @Transactional(readOnly = true)

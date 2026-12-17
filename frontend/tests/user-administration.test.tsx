@@ -155,6 +155,30 @@ test("o cadastro sem resposta é reenviado com a mesma chave", async () => {
   expect(new Set(keys).size).toBe(1);
 });
 
+test("a edição e a exclusão sem resposta se reenviam iguais da mesma tela, e o reenvio confirma", async () => {
+  const lost = new Set<string>();
+  const api = server({}, (_, method) => {
+    if (method === "GET" || lost.has(method)) return;
+    lost.add(method);
+    throw new TypeError("Failed to fetch");
+  });
+  open(api);
+  await clickWhenReady("Editar pessoa");
+  fill("Nome", "Maria Silva");
+  for (const [command, verb, done] of [
+    ["Salvar alterações", "PUT", "Alterações confirmadas."],
+    ["Confirmar exclusão", "DELETE", "Exclusão confirmada."],
+  ]) {
+    if (verb === "DELETE") await clickWhenReady("Excluir pessoa");
+    click(command);
+    expect((await screen.findByRole("alert")).textContent).toContain("O servidor não confirmou a operação.");
+    click(command);
+    await screen.findByText(done);
+    const [first, second, ...more] = api.mock.calls.filter(([, method]) => method === verb);
+    expect([second, more]).toEqual([first, []]);
+  }
+});
+
 test("dois cliques em Salvar enviam um pedido só, e a tela espera a resposta", async () => {
   let confirm: (value: object) => void = () => undefined;
   const api = server({}, (_, method) =>

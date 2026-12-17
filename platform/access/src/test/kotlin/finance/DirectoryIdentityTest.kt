@@ -207,6 +207,15 @@ class DirectoryIdentityTest {
         assertEquals("http://d/auth", fixture.settings(base = "http://d/auth/").base)
     }
 
+    /** Aceito aqui, o endereço errado só apareceria no primeiro cadastro, como "Dados inválidos", com a API se dizendo pronta. */
+    @Test fun anAddressThatIsNotHttpStopsTheStart() {
+        fixture.settings(base = "https://login.example/auth")
+        for (wrong in listOf("identity:8080/auth", "identity/auth", "ftp://identity/auth", "http:///auth", "http://d/a b")) {
+            val refusal = assertThrows<IllegalArgumentException>(wrong) { fixture.settings(base = wrong) }
+            assertEquals("FINANCE_DIRECTORY_BASE precisa ser um endereço completo, com http:// ou https://", refusal.message, wrong)
+        }
+    }
+
     @Test fun anUnreachableOrInterruptedDirectoryIsUnavailable() {
         Thread.currentThread().interrupt()
         try {

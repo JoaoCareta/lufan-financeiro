@@ -1,8 +1,7 @@
-import React, { useState } from "react";
+import React from "react";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ApiError } from "../packages/shared/src/api/http";
-import { EntryArea } from "../packages/shared/src/ui/EntryArea";
 import { EntryForm, type EntryField } from "../packages/shared/src/ui/EntryForm";
 import { boundsRefusal, decimalRefusal, textRefusal } from "../packages/shared/src/ui/entryValues";
 import { brokenStorage } from "./support/brokenStorage";
@@ -145,41 +144,6 @@ test("o campo barrado pelo navegador sai como frase da tela, marcado e com o foc
   expect(submit).not.toHaveBeenCalled();
 });
 
-/** A última ação tira o formulário da tela, e a confirmação dela fica no lugar até a área reabrir. */
-test("a área guarda a confirmação quando a última ação tira o formulário da tela", async () => {
-  function Remaining() {
-    const [left, setLeft] = useState(1);
-    return (
-      <>
-        <button type="button" onClick={() => setLeft(1)}>
-          Reabrir
-        </button>
-        <button type="button" onClick={() => setLeft(0)}>
-          Fechar
-        </button>
-        <EntryArea open={left > 0}>
-          <EntryForm
-            command="test.last"
-            label="Registrar o último"
-            fields={[]}
-            submit={async () => undefined}
-            confirmed={() => setLeft(0)}
-          />
-        </EntryArea>
-      </>
-    );
-  }
-  renderWithCompany(<Remaining />, { api: vi.fn() });
-  await send("Registrar o último");
-  expect(screen.queryByRole("button", { name: "Registrar o último" })).toBeNull();
-  expect(screen.getByText("Registro confirmado.")).toBeTruthy();
-  await send("Reabrir");
-  expect(screen.queryByText("Registro confirmado.")).toBeNull();
-  await send("Fechar");
-  expect(screen.queryByRole("button", { name: "Registrar o último" })).toBeNull();
-  expect(screen.queryByText("Registro confirmado.")).toBeNull();
-});
-
 describe("recusa do campo antes de enviar", () => {
   const none = { valueMissing: false, rangeOverflow: false, rangeUnderflow: false, stepMismatch: false };
   const missing = { ...none, valueMissing: true };
@@ -203,7 +167,7 @@ describe("recusa do campo antes de enviar", () => {
     expect(boundsRefusal(date, none, "2000-01-01", "2026-12-12")).toBeNull();
   });
 
-  test("o valor em reais com casas a mais recebe a mesma recusa do servidor; vazio só passa se for opcional", () => {
+  test("o valor em reais com casas a mais recebe uma recusa própria; vazio só passa se for opcional", () => {
     expect(decimalRefusal([amount], { amount: "0,125" })?.text).toBe("Informe no máximo 2 casas decimais.");
     expect(decimalRefusal([{ ...amount, optional: true }], { amount: "" })).toBeNull();
     expect(decimalRefusal([amount], { amount: "" })).not.toBeNull();

@@ -42,6 +42,17 @@ export async function firstSignIn(page: Page, user: string, temporary: string, p
   return (await (await context).allHeaders()).authorization;
 }
 
+/** A resposta do próximo pedido a [url] se perde: o servidor grava, e a tela não fica sabendo. */
+export const loseAnswer = (page: Page, url: string) =>
+  page.route(
+    url,
+    async (route) => {
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 },
+  );
+
 export const companyPicker = (page: Page) => page.getByRole("combobox", { name: "Empresa", exact: true });
 
 /** Entra como administrador, abre a primeira empresa dele e, pelo menu, a tela de permissões. */

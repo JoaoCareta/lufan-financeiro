@@ -15,7 +15,7 @@ Comece pelo [plano mestre](docs/plano-mestre.md) e pelo [plano da fundação](do
 ## Onde mora cada coisa
 
 - `platform/`: o núcleo (`kernel`), a persistência, a borda web e o acesso. `finance/app`: a aplicação e os testes do sistema inteiro.
-- Um contexto tem o módulo `-api`, que os outros podem usar (`finance/parties-api`), e o da implementação (`finance/parties`), com as camadas `domain`, `application`, `adapters/persistence` e `adapters/web`, as migrações em `db/<módulo>` e um pacote em `frontend/packages/`. O passo a passo está em [como criar uma feature](docs/como-criar-feature.md).
+- Um contexto tem o módulo `-api`, que os outros podem usar (`finance/parties-api`), e o da implementação (`finance/parties`), com as camadas `domain`, `application`, `adapters/persistence` e `adapters/web`, as migrações em `db/finance`, numa sequência só para todos os contextos do negócio, e um pacote em `frontend/packages/`. O passo a passo está em [como criar uma feature](docs/como-criar-feature.md).
 
 ## Regras
 
@@ -23,7 +23,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 
 ### Módulos: `ModuleGraphTest`
 
-- `platformNeverDependsOnFinance`: a plataforma não conhece o Financeiro.
+- `platformNeverDependsOnFinance`: a plataforma não depende de nenhum módulo do Financeiro. Do negócio ela só tem os nomes: o catálogo de permissões, os módulos das rotas e as operações que entram no histórico.
 - `contextsMeetOnlyThroughTheirApi`: um módulo só alcança outro contexto pelo `-api` dele.
 - `apiModulesStayPlain`: um `-api` depende só do kernel e de outros `-api`, sem Spring.
 - `onlyTheAppDependsOnImplementations`: só `finance:app` junta as implementações.
@@ -101,6 +101,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 ### Com o banco no ar: estágio `Integration`
 
 - `ledgersAreAppendOnly`, no `LedgerTest`: toda tabela cresce com o uso, menos o cadastro pequeno marcado em `bounded`. A que cresce é lançamento, e o banco recusa alterar e apagar nela, menos a marcada como editável. A regra lê os gatilhos e as chaves do banco que as migrações deixaram, e confere que toda marca é de uma tabela dele e que as regras leram todas as dele nas migrações.
+- `everyProtectedFieldChangesTheAnswer`, no `ProtectedFieldsTest`: toda rota de um módulo responde diferente a quem só não tem a permissão de um campo protegido (`<módulo>.data.<campo>`). As rotas e as permissões são descobertas. Ela confere que a resposta muda, e não que todo o protegido sumiu: isso é do teste de campos de cada contexto.
 - `QueryChecks`: nenhuma requisição repete a mesma leitura (`noQueryPerRow`), e toda leitura de tabela que cresce usa índice (`readsUseAKey`).
 - `FactDiscipline`: o fato só sai depois da gravação, e a repetição de um comando não o publica de novo.
 - `RaceRoutes`: o teste que declara uma corrida com `@Races` faz mesmo correr as rotas dela.
@@ -125,7 +126,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 ### Scripts e qualidade
 
 - `scripts/test_code_rules.py`: constante com um lar só, teto de mensagem vindo do kernel, versão de dependência só no catálogo do Gradle e nenhum comentário que cale o Sonar.
-- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o texto de um PR que nunca vira comando, a verificação final à espera de todos os jobs, que só perdoa o Sonar desligado, a mutação com todos os módulos de domínio e todos os pacotes do front, o Sonar com todos os módulos e os relatórios deles, o endereço da conexão no histórico, a página própria para o login fora do ar e nenhuma variável deixada no terminal.
+- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o texto de um PR que nunca vira comando, a verificação final à espera de todos os jobs, que só perdoa o Sonar desligado, a mutação com todos os módulos de domínio e todos os pacotes do front, o Sonar com todos os módulos e os relatórios deles, o endereço da conexão no histórico, a página própria para o login fora do ar, o login e o e-mail que só o sistema muda no Keycloak e nenhuma variável deixada no terminal.
 - `scripts/test_repository.py`: nada privado entra no git, e todo link entre os documentos leva a um arquivo ou pasta e a um título que existem.
 - `scripts/inventory.py`: nenhum teste some nem fica pulado, o novo entra em `docs/qa/testes.txt`, e toda rota de comando tem teste de concorrência.
 - `scripts/acceptance.py`: todo contexto tem cenário de aceite, e todos passaram.

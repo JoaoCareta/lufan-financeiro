@@ -3,7 +3,6 @@ import { refusalDetail, Status, type ApiError } from "../api/http";
 import { useIdempotentCommand } from "../commands/useIdempotentCommand";
 import { useCommandKey } from "../session/CompanySession";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { useAreaReport } from "./EntryArea";
 import { EntryFields, type InvalidHandler } from "./EntryInput";
 import {
   boundsRefusal,
@@ -132,13 +131,7 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
   const [message, setMessage] = useState<Message>({ text: pending ? pendingText(saved) : "" });
   const [asking, setAsking] = useState<"send" | "reload" | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const report = useAreaReport();
   const hasVisibleFields = fields.some((f) => !f.hidden);
-  /** A mensagem também vai para a área em volta, que a mantém quando a última ação tira o formulário da tela. */
-  const announce = (next: Message) => {
-    setMessage(next);
-    report(next.text);
-  };
   // O campo recusado recebe o foco depois de liberado: durante o envio, todos ficam travados.
   useEffect(() => {
     if (message.name) formRef.current?.querySelector<HTMLElement>(`[name="${message.name}"]`)?.focus();
@@ -157,16 +150,16 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
       decimalRefusal([field], read(form, fields));
     if (!refusal) return;
     e.preventDefault();
-    announce(refusal);
+    setMessage(refusal);
   };
   async function send() {
     const form = formRef.current;
     if (!form) return;
     const intent = pending ?? { id: start.id, values: read(form, fields) };
     const refusal = decimalRefusal(fields, intent.values) ?? textRefusal(fields, intent.values);
-    if (refusal) return announce(refusal);
+    if (refusal) return setMessage(refusal);
     // Só a mensagem da última ação: a recusa anterior some enquanto a nova tentativa grava.
-    announce({ text: "" });
+    setMessage({ text: "" });
     const outcome = await sender.submit(intent, ({ id, values }) => submit(id, convertEntry(fields, values)));
     // A resposta de quem já saiu: a tela é outra, e não se navega nem se avisa por cima dela.
     if (!formRef.current) return;
@@ -174,11 +167,11 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
       form.reset();
       setStart({ id: crypto.randomUUID() });
       confirmed(outcome.result);
-      announce({ text: "Registro confirmado." });
+      setMessage({ text: "Registro confirmado." });
     } else if (outcome.status === "refused") {
-      announce(refusalMessage(fields, outcome.error));
+      setMessage(refusalMessage(fields, outcome.error));
     } else if (outcome.status === "unconfirmed") {
-      announce({ text: pendingText(outcome.saved) });
+      setMessage({ text: pendingText(outcome.saved) });
     }
   }
   return (
@@ -188,7 +181,7 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
         // Só formulários com campos viram cartão; um comando de botão único fica solto na seção.
         className={hasVisibleFields ? "entry-form" : undefined}
         // Mudar um campo começa outra ação, e a recusa anterior não fica ao lado dele.
-        onChange={() => announce({ text: "" })}
+        onChange={() => setMessage({ text: "" })}
         onSubmit={(e) => {
           e.preventDefault();
           if (ask && !pending) setAsking("send");
