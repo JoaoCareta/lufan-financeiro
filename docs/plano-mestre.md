@@ -228,7 +228,7 @@ Fora deste repositório: o plano de publicação é próprio e só começa depoi
 
 ## 7. Fases
 
-**Agora:** fundação, em andamento. Da fase 1 em diante, nada começou, e nada começa sem um novo pedido do dono.
+**Agora:** a fundação está pronta. Da fase 1 em diante, nada começou, e nada começa sem um novo pedido do dono.
 
 | Etapa | Fase | Entrega | Pronta quando |
 |---|---|---|---|

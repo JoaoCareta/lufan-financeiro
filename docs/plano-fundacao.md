@@ -30,7 +30,7 @@
 | 12. CI, Sonar e documentação | feita | o Sonar, que o dono liga |
 | 13. Provas negativas e PR | feita: as [sabotagens](qa/fundacao-sabotagens.md), a revisão final e a correção dela | — |
 
-A fundação entra na `master` pelo PR nº 1.
+A fundação está na `master`, pelo PR nº 1.
 
 ### O que mudou durante a execução
 
@@ -450,9 +450,9 @@ Um portão só vale se reprovar. Cada sabotagem é feita numa cópia de trabalho
 
 ## Fim da fundação
 
-- [ ] Os portões da seção 4 do plano mestre estão verdes na `master` do repositório novo.
+- [x] Os portões da seção 4 do plano mestre estão verdes na `master` do repositório novo. Falta o Sonar, que o dono liga.
 - [x] As sabotagens estão registradas, todas reprovadas.
-- [ ] O sistema sobe na sua máquina com `./scripts/up.ps1`, com login, acessos e Parceiros.
+- [x] O sistema sobe na sua máquina com `./scripts/up.ps1`, com login, acessos e Parceiros.
 - [ ] As regras "antes da fase 1" (seção 8 do plano mestre) estão confirmadas. Sem resposta do dono, vale a coluna "Proposta".
-- [ ] O projeto está na `master` do GitHub.
+- [x] O projeto está na `master` do GitHub.
 - [x] O plano de tarefas da fase 1 (plano de contas, tesouraria e títulos) está escrito, como rascunho: [plano-fase-1.md](plano-fase-1.md).

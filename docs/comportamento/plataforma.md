@@ -81,7 +81,7 @@ A plataforma não tem tela própria. Estas são as peças que toda tela usa.
 | Regra | Recusa | Prova |
 |---|---|---|
 | As migrações rodam na subida, módulo a módulo, a plataforma primeiro; ela recusa um banco que não conhece ([ADR 0010](../adr/0010-migracoes-por-modulo.md)) | a API não sobe | `MigrationsTest#platformFirstAndOnlyItRefusesAnUnknownDatabase()` `ApplicationTest#theMainFunctionStartsAReadyApplication()` |
-| O banco da versão anterior, a da `master`, sobe para esta sem perder registro. Enquanto a `master` não tem migrações, o ensaio parte desta própria revisão e não prova uma atualização entre versões. | a verificação reprova | `RecentUpgradeTest#migratesTheRecentInstallationToTheCurrentSchema()` `RecentUpgradeTest#keepsEveryRecordOfTheRecentInstallation()` |
+| O banco da versão anterior, a da `master`, sobe para esta sem perder registro. | a verificação reprova | `RecentUpgradeTest#migratesTheRecentInstallationToTheCurrentSchema()` `RecentUpgradeTest#keepsEveryRecordOfTheRecentInstallation()` |
 | O banco criado com outra ordenação de texto fica igual ao nosso | nenhuma | `ServerCollationTest#migratesADatabaseCreatedWithTheServerDefaultCollation()` |
 | Os dados de demonstração só entram quando pedidos | a API não sobe se a demonstração vier sem o login dela | `FinanceSchemaTest#demoOnlyWhenEnabled()` `FinanceSchemaTest#demoWithoutItsLoginDoesNotStart()` |
 | A conta que a API usa no banco não muda o esquema nem apaga os gatilhos | o banco recusa | `AuditTrailTest#theApiAccountCannotChangeTheSchemaOrDropTheGuards()` |
