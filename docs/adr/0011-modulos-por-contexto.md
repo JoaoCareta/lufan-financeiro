@@ -12,7 +12,7 @@ Cada contexto do back-end tem dois módulos: `<contexto>-api`, com o que os outr
 
 As dependências seguem cinco regras:
 
-1. A plataforma não conhece o Financeiro; no front, o `shared` não conhece contexto nenhum.
+1. A plataforma não depende de nenhum módulo do Financeiro, e do negócio só tem os nomes (permissões, módulos das rotas e operações do histórico); no front, o `shared` não conhece contexto nenhum.
 2. Um contexto chega a outro só pelo `-api`; no front, só pelo `index.ts` do pacote.
 3. Um `-api` depende do kernel e de outros `-api`, e não usa Spring.
 4. Só o `finance:app` (no front, o `app`) depende das implementações.
