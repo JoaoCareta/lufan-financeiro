@@ -15,7 +15,7 @@ Um comando lê, decide e grava. Se dois decidem ao mesmo tempo sobre os mesmos d
   - na **criação**, pela chave sorteada na tela (`replayedCreation`);
   - na **edição**, quando a revisão gravada é a seguinte à que a pessoa leu e o cadastro já é tudo o que ela pede (`replayedEdit`). O agregado diz o que compara, e compara tudo o que o pedido manda. Se o gravado é outro, ou já teve outra edição, vale o 409. A senha não se compara: a edição que traz uma nunca é repetição, porque confirmar diria que vale uma senha que outro administrador pode ter trocado. Dar a senha de novo, depois de recarregar, não faz mal;
   - na **exclusão**, quando o histórico diz que foi esta pessoa quem excluiu. Para as outras, e para o id que nunca existiu ou é de outra empresa, a resposta é 404.
-- O sistema externo muda por último. O login, que fica no Keycloak ([0008](0008-login-por-cliente.md)), só é alterado depois das gravações, e a recusa dele desfaz a transação.
+- O sistema externo muda por último. O login, que fica no Keycloak ([0008](0008-login-por-cliente.md)), só é alterado depois das gravações, e a recusa dele desfaz a transação. A exceção é a criação de uma pessoa: o login vem antes, porque a conta nasce ligada ao identificador que o Keycloak devolve. Se a gravação falha depois, sobra um login sem conta, que não entra em empresa nenhuma, e repetir o pedido retoma o mesmo login.
 - Baixa de saldo, quando existir, confere o teto no próprio `update` (`where saldo >= ?`).
 
 ## Consequências

@@ -15,7 +15,7 @@ Comece pelo [plano mestre](docs/plano-mestre.md) e pelo [plano da fundação](do
 ## Onde mora cada coisa
 
 - `platform/`: o núcleo (`kernel`), a persistência, a borda web e o acesso. `finance/app`: a aplicação e os testes do sistema inteiro.
-- Um contexto tem o módulo `-api`, que os outros podem usar (`finance/parties-api`), e o da implementação (`finance/parties`), com as camadas `domain`, `application`, `adapters/persistence` e `adapters/web`, as migrações em `db/<módulo>` e um pacote em `frontend/packages/`. O passo a passo está em [como criar uma feature](docs/como-criar-feature.md).
+- Um contexto tem o módulo `-api`, que os outros podem usar (`finance/parties-api`), e o da implementação (`finance/parties`), com as camadas `domain`, `application`, `adapters/persistence` e `adapters/web`, as migrações em `db/finance`, numa sequência só para todos os contextos do negócio, e um pacote em `frontend/packages/`. O passo a passo está em [como criar uma feature](docs/como-criar-feature.md).
 
 ## Regras
 
@@ -23,7 +23,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 
 ### Módulos: `ModuleGraphTest`
 
-- `platformNeverDependsOnFinance`: a plataforma não conhece o Financeiro.
+- `platformNeverDependsOnFinance`: a plataforma não depende de nenhum módulo do Financeiro. Do negócio ela só tem os nomes: o catálogo de permissões, os módulos das rotas e as operações que entram no histórico.
 - `contextsMeetOnlyThroughTheirApi`: um módulo só alcança outro contexto pelo `-api` dele.
 - `apiModulesStayPlain`: um `-api` depende só do kernel e de outros `-api`, sem Spring.
 - `onlyTheAppDependsOnImplementations`: só `finance:app` junta as implementações.
