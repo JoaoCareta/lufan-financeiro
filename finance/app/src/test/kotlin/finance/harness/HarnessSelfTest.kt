@@ -159,7 +159,7 @@ class HarnessSelfTest {
 
     @Test fun everyRouteDeclaresItsAuthorization() {
         val violations = BoundariesTest.everyRouteDeclaresItsAuthorization(classes(RouteFixture::class.java))
-        assertCites("RouteFixture.list", violations)
+        assertCites("RouteFixture.list(finance.access.domain.UnkeyedFixture) sem autorização: ponha `@RequiresAction`", violations)
         assertTrue(violations.none { "gated" in it }, "A autorização dentro de uma lambda não foi vista: $violations")
         assertCites("rotas públicas []; permitAll", violations)
     }
@@ -286,10 +286,13 @@ class HarnessSelfTest {
     }
 
     /** O texto do exemplo é montado aqui: o próprio teste não pode conter o operador que a regra proíbe. */
-    @Test fun noNotNullAssertion() = assertCites(
-        "BangFixture.kt",
-        BoundariesTest.noNotNullAssertion(listOf(file("BangFixture.kt", "val y = x" + "!".repeat(2) + "\n"))),
-    )
+    @Test fun noNotNullAssertion() {
+        val text = listOf("x", "x()", "x[0]", "x { it }").joinToString("") { "val y = $it" + "!".repeat(2) + "\n" }
+        assertEquals(
+            (1..4).map { "BangFixture.kt:$it: troque o `!!` por `checkNotNull`, com a mensagem, ou por `one(...)` numa consulta" },
+            BoundariesTest.noNotNullAssertion(listOf(file("BangFixture.kt", text + "val z = !ready\n"))),
+        )
+    }
 
     /** Nenhum motivo libera a anotação, nem o aviso do compilador; citá-la num comentário ou num texto não conta. */
     @Test fun lintIsNeverSilenced() {
@@ -754,12 +757,25 @@ class HarnessSelfTest {
         assertTrue(QueryChecks.scans(QueryChecks.Plan("a", "ALL", null), reused))
     }
 
-    @Test fun onlyTheOwnerQueriesItsTables() = assertCites(
-        "QueryFixture.kt cita account",
-        TableOwnershipTest.onlyTheOwnerQueriesItsTables(
-            listOf(file("QueryFixture.kt", "package finance.sample.adapters.persistence\n\nval sql = \"select id from account\"\n")),
-        ),
-    )
+    /** Vale o nome em qualquer lugar do comando: depois de vírgula, entre crases e com o banco na frente também. */
+    @Test fun onlyTheOwnerQueriesItsTables() {
+        fun violations(code: String) = TableOwnershipTest.onlyTheOwnerQueriesItsTables(
+            listOf(file("QueryFixture.kt", "package finance.parties.adapters.persistence\n\n$code\n")),
+        )
+        for (sql in listOf(
+            "select id from account",
+            "select p.id from party p,account a where a.id=p.id",
+            "select id from `account`",
+            "select id from finance.Account",
+            " left join account a on a.id=p.id",
+            "delete from account where id=?",
+        )) {
+            val expected = listOf("QueryFixture.kt cita account, que é de access: peça o dado pela `api` de access")
+            assertEquals(expected, violations("val sql = \"$sql\""), sql)
+        }
+        val own = "/** Como `select id from account`. */\nval sql = \"select account_id from party\"\nval key = \"account\""
+        assertEquals(emptyList<String>(), violations(own))
+    }
 
     /** Vale o nome, e não o comando: a lista abaixo só mostra famílias. Passam a chave estrangeira, a visão e o `insert` da demonstração. */
     @Test fun onlyTheOwnerChangesItsTables() {

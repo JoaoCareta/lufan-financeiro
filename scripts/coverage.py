@@ -117,7 +117,7 @@ def evaluate(data, selected):
             result[key] = {"lines": metrics[:2], "branches": metrics[2:], "gaps": missing}
             for name, hit, total in [("linhas", *metrics[:2]), ("ramos", *metrics[2:])]:
                 if hit * 100 < total * 90:
-                    errors.append(f"{key} {name}: {hit}/{total}")
+                    errors.append(f"{key} {name}: {hit}/{total}, abaixo de 90%; o que falta está em reports/coverage.json, em `gaps`")
     return result, errors
 
 

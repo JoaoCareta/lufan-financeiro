@@ -13,6 +13,7 @@ SCENARIOS = {
             "theAdvertisedActionsFollowEachChangeWithTheSameToken"]),
         "isolamento-entre-clientes": ("finance.TenantIsolationTest", [
             "anAdministratorOfOneClientReachesNothingOfTheOther", "idsOfTheOtherClientAreNotFoundThroughTheOwnCompany",
+            "noListShowsARecordOfTheOtherClient",
             "aSuspendedClientLosesAccessAtOnceAndComesBackWhenReactivated"]),
         "administracao-de-pessoas": ("finance.UserAdministrationTest", [
             "promotionRenunciationAndRemovalTakeEffectOnTheNextRequest", "anAdministratorCannotTakeOverTheAccountOfAnother",

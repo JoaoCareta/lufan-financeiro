@@ -24,7 +24,8 @@ BUILDERS = {"dict", "list", "set"}
 # kotlin:S6624: versão de dependência mora no gradle/libs.versions.toml.
 PINNED = re.compile(r'"[\w.-]+:[\w.-]+:\d[^"]*"')
 # Comentário que cala o SonarCloud: a correção mora no código. Montado em partes para não citar a si mesmo.
-SILENCED = re.compile(r"\b" + "NO" + r"SONAR\b")
+MARK = "NO" + "SONAR"
+SILENCED = re.compile(rf"\b{MARK}\b")
 # Arquivos rastreados que o SonarCloud analisa: o código, os scripts e a configuração.
 ANALYZED = {".py", ".kt", ".kts", ".java", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".ps1", ".sh", ".sql", ".yml", ".yaml", ".xml"}
 
@@ -101,7 +102,7 @@ class Rules(unittest.TestCase):
         self.assertEqual([], generator_builders('props = {k: v for k, v in (l.split("=", 1) for l in lines)}'))
         self.assertEqual([1], pinned_versions('    testImplementation("com.tngtech.archunit:archunit:1.4.1")'))
         self.assertEqual([], pinned_versions('    testImplementation(libs.archunit)'))
-        self.assertEqual([1], silenced('url = "http://%s/api/ready" % host  # ' + "NO" + "SONAR loopback"))
+        self.assertEqual([1], silenced(f'url = "http://%s/api/ready" % host  # {MARK} loopback'))
         self.assertEqual([], silenced('url = urlunsplit(("http", host, "/api/ready", "", ""))'))
 
     def test_python_builds_collections_with_comprehensions(self):
@@ -112,7 +113,7 @@ class Rules(unittest.TestCase):
     def test_sonar_is_never_silenced(self):
         for path in analyzed_files(ROOT):
             with self.subTest(path=path.relative_to(ROOT).as_posix()):
-                self.assertEqual([], silenced(path.read_text(encoding="utf-8", errors="replace")))
+                self.assertEqual([], silenced(path.read_text(encoding="utf-8", errors="replace")), f"linhas com o {MARK}: conserte o código e o tire")
 
     def test_gradle_dependency_versions_live_in_the_catalog(self):
         for path in build_files(ROOT):

@@ -28,7 +28,12 @@ fun assertMatchesContract(name: String, current: String) {
         Files.createDirectories(actual.parent)
         Files.writeString(actual, current + "\n")
     }
-    assertEquals(expected, current, "retrato diferente; o atual está em build/portrait/$name")
+    assertEquals(
+        expected,
+        current,
+        "retrato diferente; o atual está em build/portrait/$name. Se a mudança é de propósito, rode " +
+            "./scripts/verify.ps1 -Stage Portraits -Update e confira a diferença no git",
+    )
 }
 
 /** Variável de ambiente com que o `verify.ps1 -Stage Portraits -Update` pede os retratos regravados. */

@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // Todo módulo Kotlin: alvo 21, estilo, tamanho, cobertura, lock de dependências, suítes por tag e mutação.
@@ -39,6 +40,8 @@ tasks.test {
     // Gradle 9: sem isto, um módulo com testes mas nenhum da suíte pedida reprova o build. Quem garante que algum
     // teste rodou é o scripts/check_test_results.py.
     failOnNoDiscoveredTests.set(false)
+    // O padrão do Gradle mostra só a classe do erro e a linha: a mensagem da regra, que diz o que consertar, ficaria no relatório.
+    testLogging.exceptionFormat = TestExceptionFormat.FULL
     useJUnitPlatform {
         when (testSuite) {
             "unit" -> includeTags("unit")

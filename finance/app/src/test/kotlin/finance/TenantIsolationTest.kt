@@ -1,5 +1,8 @@
 package finance
 
+import finance.access.application.AuditLog
+import finance.access.domain.AUDIT_ALLOWED
+import finance.access.domain.AuditAction
 import finance.portrait.Route
 import finance.portrait.RouteSamples
 import finance.portrait.routes
@@ -30,13 +33,16 @@ import java.util.UUID
 class TenantIsolationTest @Autowired constructor(
     private val mvc: MockMvc,
     private val db: JdbcTemplate,
+    private val audit: AuditLog,
     @param:Qualifier("requestMappingHandlerMapping") private val mapping: RequestMappingHandlerMapping,
 ) {
-    private fun status(method: HttpMethod, path: String, by: UUID, body: String? = null): Int = mvc.request(method, path) {
+    private fun answer(method: HttpMethod, path: String, by: UUID, body: String? = null) = mvc.request(method, path) {
         with(Demo.token(by))
         contentType = APPLICATION_JSON
         content = body
-    }.andReturn().response.status
+    }.andReturn().response
+
+    private fun status(method: HttpMethod, path: String, by: UUID, body: String? = null) = answer(method, path, by, body).status
 
     /** Todas as rotas de empresa da aplicação, para a rota nova entrar sozinha na conferência. */
     private fun companyRoutes() = mapping.routes().filter { "{company}" in it.path }.also { assertTrue(it.isNotEmpty()) }
@@ -59,6 +65,23 @@ class TenantIsolationTest @Autowired constructor(
         for (route in companyRoutes().filter { RouteSamples.pointsToARecord(it.path) }) {
             val answer = status(route, Demo.OTHER_COMPANY, Demo.otherAdministrator, RouteSamples.body(route.method, route.path))
             assertEquals(404, answer, "${route.key}; o 400 é da validação: o corpo de exemplo em RouteSamples não serve mais")
+        }
+    }
+
+    /** A lista não leva id no caminho: sem a empresa no `where`, ela responde 200 com os registros de todos os clientes. */
+    @Test fun noListShowsARecordOfTheOtherClient() {
+        audit.record(Demo.actor(Demo.administrator), AuditAction.ACCOUNT_UPDATE, "${Demo.COMPANY}/${Demo.reader}", AUDIT_ALLOWED, "Ensaio")
+        val id = Regex("""[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}""")
+        fun ids(route: Route, company: String, by: UUID): Set<String> {
+            val page = answer(HttpMethod.GET, RouteSamples.fill(route.path, company), by)
+            assertEquals(200, page.status, "${route.key} em $company")
+            return id.findAll(page.contentAsString).map { it.value }.toSet()
+        }
+        for (route in companyRoutes().filter { it.method == "GET" && !RouteSamples.pointsToARecord(it.path) }) {
+            val own = ids(route, Demo.COMPANY, Demo.administrator)
+            assertTrue(own.isNotEmpty(), "${route.key}: ponha em seed/demo um registro de ${Demo.COMPANY} que a lista mostre")
+            val leaked = own intersect ids(route, Demo.OTHER_COMPANY, Demo.otherAdministrator)
+            assertEquals(emptySet<String>(), leaked, "${route.key} mostra registro de outro cliente: falta a empresa no `where`")
         }
     }
 

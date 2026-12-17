@@ -74,7 +74,10 @@ Invoke-Isolated {
         Invoke-Rehearsal RecentUpgradeTest install
         $env:FINANCE_MIGRATIONS_ROOT = $null
         $env:FINANCE_RECENT_UPGRADE = 'check'
-        Invoke-Rehearsal RecentUpgradeTest recent
+        try { Invoke-Rehearsal RecentUpgradeTest recent } catch {
+            throw "O banco de $From não chega a esta revisão. Se o Flyway acusou ``checksum mismatch``, uma migração já publicada mudou: " +
+                "devolva o arquivo como estava e ponha a correção numa migração nova, sem rodar o ``repair``. $_"
+        }
         $upgraded = Save-Schema finance_upgrade_recent
         "[$fresh,$upgraded]" | & $python scripts/database_compare.py diff
     } finally { Remove-Item -LiteralPath $workspace -Recurse -Force -ErrorAction Ignore }

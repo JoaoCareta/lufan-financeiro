@@ -8,7 +8,9 @@ import factoryWords from "./factory-words.json" with { type: "json" };
 // As fronteiras entre contextos não são regra de lint: cada pacote de packages/ exporta só o index.ts, e o
 // tests/package-graph.test.ts confere a dependência declarada contra a importada (D1 a D5).
 // Nome de campo que guarda dinheiro ou taxa: a conta com ele (BigInt, arredondamento) mora nos helpers de @finance/shared.
-const MONEY_NAME = "/cents|amount|balance|price|cost|fee|rate|total|payment|tax|interest|discount/i";
+// O `undefined` não é multa.
+const MONEY_NAME =
+  "/cents|amount|balance|price|cost|fee|rate|total|payment|tax|interest|discount|principal|(?<!de)fine/i";
 const MONEY_MESSAGE = "Conta de dinheiro só nos helpers de @finance/shared.";
 const MONEY_TEXT = "Dinheiro se formata com @finance/shared.";
 // Um valor de dinheiro pelo nome: `amount`, `line.amount` ou `line?.amount`.

@@ -57,6 +57,8 @@ describe("lint do front", () => {
       "export const open = (due: number, payment: number) => due - payment;\n",
       "export const owed = (balance: number, interest: number) => balance + interest;\n",
       "export const net = (amount: number, tax: number) => amount - tax;\n",
+      "export const charged = (fine: number, days: number) => fine * days;\n",
+      "export const paidOff = (line: { principal: number; paid: number }) => line.principal - line.paid;\n",
       "export const left = (t: { total: number; paid: number }) => t.total - t.paid;\n",
       "export const sum = (xs: { amount: number }[]) => xs.reduce((s, x) => s + x.amount, 0);\n",
       "export function add(xs: { amount: number }[]) {\n  let s = 0;\n  for (const x of xs) s += x.amount;\n  return s;\n}\n",
@@ -83,6 +85,7 @@ describe("lint do front", () => {
       'export const label = "Valor líquido (R$)";\n',
       'export const found = (total: string) => total + " lançamentos";\n',
       "export const page = (text: string) => parseInt(text, 10);\n",
+      "export const next = (definedRules: number) => definedRules + 1;\n",
       'export const amount = (value: string) => Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 1 });\n',
     ];
     for (const text of right) expect(await rules(text), text).toEqual([]);

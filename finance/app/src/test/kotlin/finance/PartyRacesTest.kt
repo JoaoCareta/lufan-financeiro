@@ -61,7 +61,7 @@ class PartyRacesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTempla
     fun oneRequestSentTwiceLeavesOneParty() {
         val request = posting()
         val (first, second) = answers(request, request)
-        assertEquals(200 to 200, first.first to second.first)
+        assertEquals(200 to 200, first.first to second.first, NO_LOCK)
         assertEquals(first.second, second.second)
         assertEquals(1, registered().size)
         assertEquals(2, db.one("select count(*) from party_role where company_id=?", Int::class.java, company))
@@ -74,7 +74,7 @@ class PartyRacesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTempla
     fun twoPartiesWithOneDocumentLeaveOne() {
         val (saved, refused) = answers(posting("name" to "A"), posting("name" to "B"))
         assertEquals(200, saved.first)
-        assertEquals(409 to "Já existe um parceiro com este documento.", refused.first to refused.second["error"]?.stringValue())
+        assertEquals(409 to "Já existe um parceiro com este documento.", refused.first to refused.second["error"]?.stringValue(), NO_LOCK)
         assertEquals(listOf(saved.second["id"].stringValue()), registered().map { it.toString() })
     }
 
@@ -90,5 +90,9 @@ class PartyRacesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTempla
         assertEquals(409 to "Este cadastro mudou; recarregue antes de salvar.", refused.first to refused.second["error"]?.stringValue())
         val stored = db.one("select concat(name,' ',revision) from party where company_id=? and id=?", String::class.java, company, id)
         assertEquals(saved.second["name"].stringValue() + " 2", stored)
+    }
+
+    private companion object {
+        const val NO_LOCK = "o segundo pedido não esperou o primeiro: o comando trava a empresa com `companies.lock` antes de ler"
     }
 }

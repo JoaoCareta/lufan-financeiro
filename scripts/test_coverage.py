@@ -8,6 +8,7 @@ from coverage import MODULES, ROOT, changes, evaluate, executable
 from modules import modules
 
 FOLDERS = {module: folder for folder, module in MODULES.items()}
+BELOW = ", abaixo de 90%; o que falta está em reports/coverage.json, em `gaps`"
 
 
 class CoverageGateTest(unittest.TestCase):
@@ -29,7 +30,7 @@ class CoverageGateTest(unittest.TestCase):
         selected = defaultdict(set, {path: set(range(1, 11))})
         self.assertEqual(evaluate(data, selected)[1], [])
         data[path][9][0] = 0
-        self.assertEqual(evaluate(data, selected)[1], ["frontend/packages/access/alterado linhas: 8/10"])
+        self.assertEqual(evaluate(data, selected)[1], ["frontend/packages/access/alterado linhas: 8/10" + BELOW])
 
     def test_one_module_and_its_change(self):
         data = {folder + "Example": {1: [100, 100, 100, 100], 2: [1, 1, 1, 1]} for folder in MODULES}
@@ -37,9 +38,9 @@ class CoverageGateTest(unittest.TestCase):
         selected = defaultdict(set, {target: {2}})
         data[target][2] = [0, 1, 0, 1]
         self.assertEqual(evaluate(data, selected)[1],
-                         ["platform/access/alterado linhas: 0/1", "platform/access/alterado ramos: 0/1"])
+                         ["platform/access/alterado linhas: 0/1" + BELOW, "platform/access/alterado ramos: 0/1" + BELOW])
         data[target][1] = [100, 100, 80, 100]
-        self.assertIn("platform/access/total ramos: 80/101", evaluate(data, selected)[1])
+        self.assertIn("platform/access/total ramos: 80/101" + BELOW, evaluate(data, selected)[1])
         del data[target]
         self.assertIn("Relatório ausente: platform/access", evaluate(data, selected)[1])
 

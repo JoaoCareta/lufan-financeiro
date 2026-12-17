@@ -371,7 +371,8 @@ class BoundariesTest {
                 method.getAnnotationOfType(GetMapping::class.java).value.single()
             }.sorted()
             val permitAll = "rotas públicas $public; permitAll $PUBLIC_ROUTES".takeIf { public != PUBLIC_ROUTES.sorted() }
-            return open.map { it.fullName } + listOfNotNull(permitAll)
+            return open.map { "${it.fullName} sem autorização: ponha `@RequiresAction`, ou chame o `Authorizer` no caso de uso" } +
+                listOfNotNull(permitAll)
         }
 
         /**
@@ -546,7 +547,8 @@ class BoundariesTest {
             .orEmpty()
 
         /** O projeto não usa `!!`: nulo impossível vira `checkNotNull` com mensagem, ou `one(...)` nas consultas JDBC. */
-        fun noNotNullAssertion(files: List<File>): List<String> = lines(files, Regex("""[\w)\]]""" + "!".repeat(2)))
+        fun noNotNullAssertion(files: List<File>): List<String> = lines(files, Regex("""[\w)\]}]""" + "!".repeat(2)))
+            .map { "$it: troque o `!!` por `checkNotNull`, com a mensagem, ou por `one(...)` numa consulta" }
 
         /**
          * Teste sem contexto Spring roda na suíte unitária e entra na mutação; esquecer a tag o esconde de ambas. Casa a

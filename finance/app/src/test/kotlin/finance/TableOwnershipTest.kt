@@ -1,5 +1,6 @@
 package finance
 
+import finance.harness.KotlinText
 import finance.harness.RepoFiles
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Tag
@@ -50,6 +51,9 @@ class TableOwnershipTest {
         )
         private val word = Regex("""\w+""")
 
+        /** O texto do código que traz um comando, ou um pedaço de um, que cita tabela. */
+        private val query = Regex("""\b(?:from|join|into|update|exists)\b""", RegexOption.IGNORE_CASE)
+
         /** O começo de todo `create`, o mesmo para [creation] e [view]: o que só uma das duas lesse ficaria sem dono. */
         private const val CREATE = """\bcreate\s+(?:or\s+replace\s+)?(?:algorithm\s*=\s*\w+\s+)?(?:definer\s*=\s*\S+\s+)?""" +
             """(?:sql\s+security\s+\w+\s+)?"""
@@ -92,16 +96,17 @@ class TableOwnershipTest {
 
         private fun contextsOfTheCode() = RepoFiles.kotlinMain().mapNotNull { RepoFiles.packageOf(it).split('.').getOrNull(1) }.toSet()
 
+        /**
+         * Vale o nome em qualquer lugar do comando: depois de vírgula, entre crases ou com o banco na frente, a tabela é a mesma.
+         * A coluna com o nome exato de uma tabela de outro contexto também conta: dê a ela outro nome (`party_id`, e não `party`).
+         */
         fun onlyTheOwnerQueriesItsTables(files: List<File>): List<String> = files.map { it to RepoFiles.packageOf(it) }
             .filter { (_, pkg) -> ".adapters" in pkg }
             .flatMap { (file, pkg) ->
-                val context = pkg.split('.')[1]
-                val sql = Regex("\"\"\"[\\s\\S]*?\"\"\"|\"(?:[^\"\\\\]|\\\\.)*\"").findAll(file.readText()).joinToString(" ") { it.value }
-                schema.filter { table ->
-                    Regex("""(?i)\b(from|join|into|update|exists)\s+$table\b""").containsMatchIn(sql) &&
-                        Owned(table, context) !in tables
-                }
-                    .map { "${file.name} cita $it" }
+                val cited = KotlinText.codeLiterals(file.readText()).filter(query::containsMatchIn)
+                    .flatMap { sql -> word.findAll(sql.lowercase()).map { it.value } }.toSet()
+                tables.filter { it.name in cited && Owned(it.name, pkg.split('.')[1]) !in tables }
+                    .map { "${file.name} cita ${it.name}, que é de ${it.context}: peça o dado pela `api` de ${it.context}" }
             }
 
         /**

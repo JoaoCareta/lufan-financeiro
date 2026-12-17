@@ -42,7 +42,8 @@ def outside_data(workflow):
 class WorkflowTest(unittest.TestCase):
     def test_every_action_is_pinned_by_its_commit(self):
         used = present(lines(r"^\s*(- )?uses:"), "uses: nos workflows")
-        self.assertEqual([], [line for line in used if not PINNED.search(line)])
+        self.assertEqual([], [line for line in used if not PINNED.search(line)],
+                         "troque a versão pelo SHA do commit dela, com a versão num comentário: `uses: a/b@<SHA> # v1`")
 
     def test_only_the_scripts_of_the_package_run(self):
         # O npx baixa e executa um pacote fora do package-lock.json.
@@ -66,7 +67,8 @@ class WorkflowTest(unittest.TestCase):
         jobs = (ROOT / ".github/workflows/verify.yml").read_text(encoding="utf-8").split("\njobs:\n")[1]
         names = present(re.findall(r"^  ([\w-]+):$", jobs, re.M), "job no verify.yml")
         needs = jobs.split("\n  verify:\n")[1].split("needs: [")[1].split("]")[0].split(", ")
-        self.assertCountEqual([name for name in names if name != "verify"], needs)
+        self.assertEqual([], [name for name in names if name not in (*needs, "verify")], "ponha o job no `needs` do `verify`")
+        self.assertEqual([], [name for name in needs if name not in names], "o `needs` do `verify` cita um job que não existe")
 
     def test_the_final_check_only_forgives_the_sonar_that_is_off(self):
         workflow = (ROOT / ".github/workflows/verify.yml").read_text(encoding="utf-8")
@@ -142,6 +144,21 @@ def mutated_packages(frontend):
     """Os pacotes de [frontend] que o mutation.mjs mede."""
     return subprocess.run(["node", ROOT / "frontend/mutation.mjs", "--list"], cwd=frontend, capture_output=True, text=True,
                           check=True).stdout.split()
+
+
+class RefusalTest(unittest.TestCase):
+    def test_every_refusal_says_what_to_fix(self):
+        # As mensagens que só aparecem quando o portão reprova, e por isso nenhum outro teste lê.
+        for path, message in [
+            # Sem isto, a tela e o log do CI trazem só `AssertionFailedError at BoundariesTest.kt:113`, e não o que a regra acusou.
+            ("build-logic/src/main/kotlin/finance.kotlin.gradle.kts", "testLogging.exceptionFormat = TestExceptionFormat.FULL"),
+            # O Flyway sugere o `repair`, que esconde a diferença entre os bancos.
+            ("scripts/upgrade.ps1", "devolva o arquivo como estava e ponha a correção numa migração nova"),
+            ("frontend/e2e/portrait.spec.ts", "./scripts/verify.ps1 -Stage Portraits -Update"),
+            ("finance/app/src/test/kotlin/finance/portrait/Contracts.kt", "./scripts/verify.ps1 -Stage Portraits -Update"),
+        ]:
+            with self.subTest(path=path):
+                self.assertIn(message, (ROOT / path).read_text(encoding="utf-8"))
 
 
 class MutationTest(unittest.TestCase):

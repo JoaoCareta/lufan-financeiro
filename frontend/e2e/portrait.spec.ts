@@ -123,5 +123,8 @@ test("retrato das telas por perfil", { tag: "@sozinho" }, async ({ browser }) =>
     if (recorded !== undefined) return;
     throw new Error("Retrato gravado em " + FILE + ". Revise o arquivo (só estrutura, nenhum dado) e rode de novo.");
   }
-  expect(portrait).toEqual(recorded);
+  expect(
+    portrait,
+    "O texto de uma tela mudou. Se foi de propósito, rode ./scripts/verify.ps1 -Stage Portraits -Update e confira a diferença no git",
+  ).toEqual(recorded);
 });

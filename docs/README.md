@@ -45,6 +45,7 @@ O [mapa de comportamento](comportamento/README.md) é conferido no fim da verifi
 | [Como criar uma feature](como-criar-feature.md) | O passo a passo, da tabela à tela |
 | [Glossário](glossario.md) | O nome de cada coisa, igual na tela e no código |
 | [Mapa de comportamento](comportamento/README.md) | O que o sistema faz hoje, e o que prova |
+| [Sabotagens da fundação](qa/fundacao-sabotagens.md) | Que erro cada conferência automática já provou que barra |
 | [Decisões de arquitetura](adr/README.md) | Por que é assim |
 | [Catálogo de versões](versoes.md) | Que bibliotecas usamos, em que versão, e o manual de cada uma |
 | [Contrato da API](openapi.json) | Rotas, campos e respostas. Um teste o confere contra a API, e a tela é compilada contra ele |
