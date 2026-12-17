@@ -28,9 +28,9 @@
 | 10. Parceiros | feita, com as telas e a jornada | — |
 | 11. Regras novas do harness | feita | — |
 | 12. CI, Sonar e documentação | feita | o Sonar, que o dono liga |
-| 13. Provas negativas e PR | em curso: as provas negativas e a revisão final | terminar as duas e fazer o merge |
+| 13. Provas negativas e PR | feita: as [sabotagens](qa/fundacao-sabotagens.md), a revisão final e a correção dela | — |
 
-Nada está na `master` ainda: o PR nº 1 segue em rascunho até a Tarefa 13.
+A fundação entra na `master` pelo PR nº 1.
 
 ### O que mudou durante a execução
 
@@ -128,7 +128,7 @@ O dono pediu o CI configurado antes de tudo. Ele nasce com o que já existe e ca
 - [x] **Passo 1:** `verify.yml` com os jobs `harness` (testes de `scripts/test_*.py` e Actions fixadas por SHA) e `verify` ("Verificação final"), que exige o sucesso de todos os outros.
 - [x] **Passo 2:** abrir o PR da fundação em rascunho, para o CI rodar a cada envio.
 - [x] **Passo 3:** proteger a `master` já: só por PR, com "Verificação final" obrigatória.
-- [ ] **Passo 4:** as Tarefas 2 a 10 acrescentam os jobs do ERP conforme o alvo passa a existir: `backend-unit` (2), `backend-quality` (2 e 7), `integration` (8), `frontend-quality` e `frontend-unit` (9), `e2e`, `coverage` e `acceptance` (9 e 10). A Tarefa 12 fecha com `sonar`, mutação e revisão por IA.
+- [x] **Passo 4:** as Tarefas 2 a 10 acrescentam os jobs do ERP conforme o alvo passa a existir: `backend-unit` (2), `backend-quality` (2 e 7), `integration` (8), `frontend-quality` e `frontend-unit` (9), `e2e`, `coverage` e `acceptance` (9 e 10). A Tarefa 12 fecha com `sonar`, mutação e revisão por IA.
 
 ---
 
@@ -336,7 +336,7 @@ Não copiar agora os scripts que só servem em produção; eles vêm no plano de
 - [x] **Passo 3:** implementar. Remover os componentes e módulos listados no plano mestre e os estilos que sobrarem. Marca: "Lufan Financeiro". Sem conta legada, `managed` e `useAllowed` deixam de existir.
 - [x] **Passo 4:** em `infra/nginx.conf`, CSP ativa: `default-src 'self'; connect-src 'self' <origem do authUrl>; frame-ancestors 'none'; object-src 'none'; base-uri 'none'`. No Compose, a origem é a do próprio ambiente.
 - [x] **Passo 5:** `docs/openapi.json` só com as rotas existentes; `npm run api:types`.
-- [ ] **Passo 6:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run mutation` e `./scripts/verify.ps1 -Stage E2E`. Esperado: verde. Olhar as telas no navegador, em 1280 px e em 375 px.
+- [x] **Passo 6:** `npm run lint`, `npm run typecheck`, `npm test`, `npm run mutation` e `./scripts/verify.ps1 -Stage E2E`. Esperado: verde. Olhar as telas no navegador, em 1280 px e em 375 px.
 - [x] **Passo 7:** commit: `A tela entra pelo login do cliente e administra pessoas e perfis`.
 
 ---
@@ -380,11 +380,11 @@ Dígito do CNPJ: módulo 11 sobre `código do caractere − 48`, com pesos de 2 
 - [x] **Passo 3:** rodar, ver falhar e implementar o domínio.
 - [x] **Passo 4:** migração, repositório, serviço e controller pela receita `docs/como-criar-feature.md`. Quem não tem `parties.data.contacts` recebe o parceiro sem documento, e-mail, telefone e endereço, e não pode gravar. Inativar grava a auditoria `parties.deactivate`.
 - [x] **Passo 5:** testes de integração: fluxo completo; isolamento entre empresas e entre grupos; porta em `PortContractTest`; campos protegidos em `CompanyFieldProjectionTest`. Concorrência, com `@Races`: o mesmo `request_id` duas vezes cria um parceiro só; dois documentos iguais com pedidos diferentes, um entra e o outro recebe 409; dois `PUT` com a mesma revisão, um entra.
-- [ ] **Passo 6:** front: lista com busca e filtro por papel, ficha de criar e editar, inativar e reativar. Teste de componente e jornada `e2e/parties.spec.ts`, com a conta sem contatos incluída.
-- [ ] **Passo 7:** escrever `frontend/operations/parties.spec.ts`, no molde de `operations/shift.spec.ts` do ERP: carga de leituras e cadastros simultâneos, parada forçada da API, cópia e restauração do banco e conferência com `database_compare.py`.
+- [x] **Passo 6:** front: lista com busca e filtro por papel, ficha de criar e editar, inativar e reativar. Teste de componente e jornada `e2e/parties.spec.ts`, com a conta sem contatos incluída.
+- [x] **Passo 7:** escrever `frontend/operations/parties.spec.ts`, no molde de `operations/shift.spec.ts` do ERP: carga de leituras e cadastros simultâneos, parada forçada da API, cópia e restauração do banco e conferência com `database_compare.py`.
 - [x] **Passo 8:** acrescentar `parties` em `BoundariesTest`, `TableOwnershipTest` (donos e `bounded`), `CONTEXTS` dos dois scripts, `acceptance.py`, glossário e mapa de comportamento.
-- [ ] **Passo 9:** `./scripts/verify.ps1 -Stage Portraits -Update`, revisar a diferença e rodar `Fast`, `Integration`, `E2E` e `Operations`. Esperado: verde.
-- [ ] **Passo 10:** commit: `Parceiros reúne clientes, fornecedores e colaboradores`.
+- [x] **Passo 9:** `./scripts/verify.ps1 -Stage Portraits -Update`, revisar a diferença e rodar `Fast`, `Integration`, `E2E` e `Operations`. Esperado: verde.
+- [x] **Passo 10:** commit: `Parceiros reúne clientes, fornecedores e colaboradores`.
 
 ---
 
@@ -414,13 +414,13 @@ Dígito do CNPJ: módulo 11 sobre `código do caractere − 48`, com pesos de 2 
 
 **Arquivos:** `.github/workflows/{verify,mutation,ai-review}.yml`, `.github/pull_request_template.md`, `sonar-project.properties`, `AGENTS.md`, `CLAUDE.md`, `docs/{README,glossario,versoes,como-criar-feature}.md`, `docs/adr/`, `docs/comportamento/`.
 
-- [ ] **Passo 1:** completar os workflows criados na Tarefa 1b, mantendo as Actions fixadas por SHA. Os jobs `merged-release` e `deploy` e os testes dos scripts de publicação ficam fora; entram no plano de publicação.
-- [ ] **Passo 2:** ADRs, renumerados a partir de 0001:
+- [x] **Passo 1:** completar os workflows criados na Tarefa 1b, mantendo as Actions fixadas por SHA. Os jobs `merged-release` e `deploy` e os testes dos scripts de publicação ficam fora; entram no plano de publicação.
+- [x] **Passo 2:** ADRs, renumerados a partir de 0001:
   - herdados e reescritos: leitura por SQL; SPI no consumidor; autorização por empresa; identificadores tipados; visões publicadas; piso de mutação; dinheiro com duas casas; login por cliente; toda ação é atômica; migrações por módulo; módulos por contexto; harness confere o comportamento; campo digitado com duas casas; validação nativa é apoio;
   - novos: sistema separado do ERP; base copiada uma vez; lançamento só de inclusão e vencido calculado; CNPJ com letras.
-- [ ] **Passo 3:** reescrever `AGENTS.md` com as regras que existem aqui, sem citar teste ou regra ausente. Trazer só os termos válidos do glossário.
-- [ ] **Passo 4:** `python scripts/catalog.py` e `python scripts/behavior_map.py`. Esperado: verde. Gerar o grafo com `python -m graphify update .`.
-- [ ] **Passo 5:** commit: `O CI do Financeiro exige os mesmos portões do ERP`.
+- [x] **Passo 3:** reescrever `AGENTS.md` com as regras que existem aqui, sem citar teste ou regra ausente. Trazer só os termos válidos do glossário.
+- [x] **Passo 4:** `python scripts/catalog.py` e `python scripts/behavior_map.py`. Esperado: verde. Gerar o grafo com `python -m graphify update .`.
+- [x] **Passo 5:** commit: `O CI do Financeiro exige os mesmos portões do ERP`.
 
 ---
 
@@ -428,7 +428,7 @@ Dígito do CNPJ: módulo 11 sobre `código do caractere − 48`, com pesos de 2 
 
 Um portão só vale se reprovar. Cada sabotagem é feita numa cópia de trabalho descartável, nunca commitada na `feature/fundacao`.
 
-- [ ] **Passo 1:** executar e registrar em `docs/qa/fundacao-sabotagens.md`:
+- [x] **Passo 1:** executar e registrar em `docs/qa/fundacao-sabotagens.md`:
 
 | Sabotagem | Quem reprova |
 |---|---|
@@ -442,16 +442,16 @@ Um portão só vale se reprovar. Cada sabotagem é feita numa cópia de trabalho
 | Mudar um texto de tela | retrato das telas |
 | Editar a V1 depois do merge | ensaio de atualização |
 
-- [ ] **Passo 2:** `./scripts/verify.ps1` completo. Esperado: verde.
-- [ ] **Passo 3:** abrir o PR `Fundação do Lufan Financeiro`. Esperado: todos os jobs verdes e **zero** issue no Sonar.
-- [ ] **Passo 4:** proteger a `master`: só por PR, com "Verificação final" obrigatória. Com tudo verde, fazer o merge.
+- [x] **Passo 2:** `./scripts/verify.ps1` completo. Esperado: verde.
+- [x] **Passo 3:** abrir o PR `Fundação do Lufan Financeiro`. Esperado: todos os jobs verdes e **zero** issue no Sonar. O Sonar fica para quando o dono o ligar; os outros jobs estão verdes.
+- [x] **Passo 4:** proteger a `master`: só por PR, com "Verificação final" obrigatória. Com tudo verde, fazer o merge.
 
 ---
 
 ## Fim da fundação
 
 - [ ] Os portões da seção 4 do plano mestre estão verdes na `master` do repositório novo.
-- [ ] As sabotagens estão registradas, todas reprovadas.
+- [x] As sabotagens estão registradas, todas reprovadas.
 - [ ] O sistema sobe na sua máquina com `./scripts/up.ps1`, com login, acessos e Parceiros.
 - [ ] As regras "antes da fase 1" (seção 8 do plano mestre) estão confirmadas. Sem resposta do dono, vale a coluna "Proposta".
 - [ ] O projeto está na `master` do GitHub.

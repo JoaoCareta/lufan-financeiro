@@ -1,56 +1,56 @@
-# Graph Report - operacao  (2026-12-16)
+# Graph Report - Lufan Financeiro  (2026-12-16)
 
 ## Corpus Check
-- 380 files · ~161,568 words
+- 399 files · ~178,643 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 29 file(s) not represented in the graph (top: .lockfile 10, (none) 6, .properties 3)
+- Unclassified: 28 file(s) not represented in the graph (top: .lockfile 10, (none) 5, .properties 3)
 
 ## Summary
-- 4036 nodes · 9831 edges · 224 communities (136 shown, 88 thin omitted)
-- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 466 edges (avg confidence: 0.92)
+- 4226 nodes · 10353 edges · 211 communities (137 shown, 74 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 505 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9e3f234b`
+- Built from commit: `abf13480`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - HarnessSelfTest
-- PartiesTest.kt
-- PartyId
-- AppShell.tsx
-- AccessFixture.kt
+- UserAdministrationTest
+- JdbcParties.kt
+- shared.test.tsx
+- IdentityChange
 - uuid
 - CompanyId
 - administration.ts
 - Actor
 - ensure
-- UserAdministration.tsx
+- usePagedRead.tsx
 - EntryForm.tsx
 - Permission
-- frontend/package.json
+- eslint.config.js
 - inventory.py
 - http.ts
 - AdminPerson
 - BoundariesTest.kt
 - AdminProfile
-- shared.test.tsx
+- PartyRecord.tsx
 - SecurityTest.kt
 - advisories.py
 - coverage.py
-- AdministrationJsonTest.kt
+- AccessFixture.kt
 - PartyController.kt
 - Keyed
 - test_infrastructure.py
-- PersonEditor.tsx
+- domain-access.test.ts
 - steps
 - behavior_map.py
 - with
 - AuthorizationServiceTest.kt
-- portrait.spec.ts
+- user-administration.test.tsx
 - RepoFiles
-- run
+- jobs
 - modules.py
 - FactDiscipline.kt
 - BoundariesTest
@@ -58,35 +58,35 @@
 - adr/README.md
 - ResponseContractTest.kt
 - DomainJsonContractTest.kt
-- Money
+- .monthly
 - QueryChecks.kt
 - test_ai_review.py
 - exports
 - VocabularyTest.kt
 - test_code_rules.py
-- AccessWeb.kt
-- Web.kt
+- AccessMvc.kt
+- WebErrorsTest.kt
 - ValueJson.kt
-- vitest
+- parties.test.tsx
 - json
 - DirectoryIdentityTest
 - ai_review.py
 - QueryLog.kt
 - Security.kt
-- TenantIsolationTest.kt
+- TenantIsolationTest
 - complexity
 - MagicNumber
 - O que veio e o que saiu
-- CommandRacesTest.kt
-- history.ts
-- AGENTS.md
+- CommandRacesTest
+- AccessHistory.tsx
+- docs/README.md
 - CompanyFieldProjectionTest
 - DirectoryFixture.kt
 - Regras de negócio
 - ContractTest.kt
-- AdministrationRulesTest
+- PartyId
 - PersonAdministrationTest
-- user-administration.test.tsx
+- PartyTest
 - KeycloakDirectory
 - TenantAddress
 - PortContractTest
@@ -95,8 +95,8 @@
 - PartyRacesTest.kt
 - PlatformNullCheckFilter.java
 - SchemaModule
-- jobs
-- DenialConnectionsTest.kt
+- sonar
+- CompanyProjectionGuardTest.kt
 - Scan
 - ReadinessTest.kt
 - AccessSchemaTest
@@ -104,135 +104,124 @@
 - PartyRepository
 - stryker.config.json
 - TenantRepository
-- PermissionRulesTest
-- Page
-- TestInventoryTest
+- Money
+- KernelValuesTest
+- ProtectedFieldsTest.kt
 - compilerOptions
 - reload-tab.test.tsx
 - SpringHarnessTest.kt
 - MoneySplitTest
 - test_repository.py
 - TestLogin.kt
-- Estrutura
-- 3. Tudo o que muda
+- ValueJsonTest.kt
+- Lufan Financeiro: plano mestre
 - FakeDirectory
 - RouteFixture.kt
 - AuditTrailTest.kt
 - TableOwnershipTest
 - DeniedRoutes.kt
-- IdentityChangeTest.kt
+- IdentityChange.kt
 - AccessRoutesTest
 - AuthorityTest
 - BehaviorMapTest
-- GroupId
+- devDependencies
 - Operação nova num contexto
-- AccessDecisionsTest.kt
+- kernel/Inputs.kt
 - KeycloakDirectory.kt
 - Contracts.kt
 - Command
-- PartiesSchemaTest.kt
+- AccessMvc
 - HttpPortraitTest.kt
-- SystemPortraitTest
+- SystemPortraitTest.kt
 - Readiness
 - HeldConnections
-- file
+- MigrationLayoutTest.kt
 - ReadLimitsTest.kt
-- Regras de negócio
-- parties.spec.ts
+- parties/tsconfig.json
+- .build
+- parties/package.json
 - package-graph.test.ts
-- CompanyProjectionGuardTest
+- PermissionKeysTest
 - common.ps1
+- DatabaseStatus
 - LedgerTest
 - DenialPoolTest.kt
 - HarnessSelfTest.kt
-- FoundationRulesTest.kt
+- Tarefa 7: montagem e testes do harness
 - JdbcParties
 - with
-- FinanceSchemaTest.kt
+- ValueJson
 - environment
 - JavaClasses
 - Persona
-- RecentUpgradeTest.kt
+- coverage
 - ReadsFixture.kt
-- PartyQuery.kt
+- PartyCommands
 - PartyFilterTest
-- .of
-- Migrations
-- PersonRule
-- AuthorizationServiceTest
+- TaxDocument
+- integration
+- JdbcFixture
+- vite
 - autowired
 - environment
 - Counting
 - Pontos de atenção
-- CompanyProjectionGuard.kt
+- jsdom@26.1.0
 - AdministrationFixture
-- .call
+- @stryker-mutator/vitest-runner@10.1.1
 - PersonasTest.kt
 - ReadQueriesFixture
-- Registrations
+- @types/react@19.2.14
 - lint-rules.test.ts
 - scripts
 - access/tsconfig.json
 - app/package.json
 - app/tsconfig.json
-- steps
+- env
 - e2e
-- EnumColumnsTest.kt
 - Pontos de atenção
 - ApplicationTest.kt
-- .token
 - access/package.json
 - compilerOptions
 - services
 - api
 - environment
-- FinanceSchema.kt
 - Parceiros
-- Application.kt
+- PortraitClock.kt
 - ReadsFixture
 - TenantController.kt
-- AdministratorRoleTest
-- ProfileAdministrationTest
 - Catálogo de versões
-- PortraitClock.kt
 - ReadRepositoryFixture
 - TitleStatusFixture
-- ServerCollationTest.kt
 - tsconfig.test.json
 - healthcheck
 - Documentação do Lufan Financeiro
-- JdbcLoopFixture.kt
-- QueryLimitsTest.kt
-- dependencies
+- frontend/package.json
 - .prettierrc.json
-- steps
+- run
 - True
 - db
 - web
-- 0005: Uma visão do banco lê outro contexto só pelas visões que ele publica
 - 0011: Um módulo do Gradle e um pacote do npm por contexto; os outros só veem o `-api`
-- 0021: O documento aceita CNPJ com letras
 - TransactionalFixture.kt
-- RouteSamples
 - plugin
 - Consequências
-- 0012: Toda regra que dá para reconhecer no código reprova por teste, e cada regra prova que reprova
 - Mapa de comportamento
 - MagicFixture
 - LayersFixture
 - app-user.sh
 
 ## God Nodes (most connected - your core abstractions)
-1. `CompanyId` - 190 edges
-2. `Actor` - 105 edges
+1. `CompanyId` - 193 edges
+2. `Actor` - 109 edges
 3. `HarnessSelfTest` - 76 edges
-4. `Permission` - 58 edges
+4. `Permission` - 60 edges
 5. `GroupId` - 53 edges
-6. `PersonRule` - 44 edges
-7. `DomainError` - 44 edges
-8. `UserAdministrationTest` - 41 edges
-9. `AdminPerson` - 37 edges
-10. `Keyed` - 37 edges
+6. `UserAdministrationTest` - 45 edges
+7. `PersonRule` - 44 edges
+8. `DomainError` - 44 edges
+9. `Keyed` - 41 edges
+10. `AdminPerson` - 39 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Consequências` --references--> `TableOwnershipTest`  [INFERRED]
@@ -249,90 +238,90 @@
 ## Import Cycles
 - None detected.
 
-## Communities (224 total, 88 thin omitted)
+## Communities (211 total, 74 thin omitted)
 
 ### Community 0 - "HarnessSelfTest"
 Cohesion: 0.06
 Nodes (5): Com o banco no ar: estágio `Integration`, HarnessSelfTest, Customizer, RaceRoutes, Recorder
 
-### Community 1 - "PartiesTest.kt"
+### Community 1 - "UserAdministrationTest"
 Cohesion: 0.08
-Nodes (24): Consequências, aDocumentBelongsToOnePartyOfTheCompany(), aPartyIsRegisteredReadAndEdited(), aPartyOfAnotherCompanyDoesNotExist(), aRepeatedRequestReturnsTheFirstResult(), body(), call(), companies() (+16 more)
+Nodes (25): Consequências, aDocumentBelongsToOnePartyOfTheCompany(), aPartyIsRegisteredReadAndEdited(), aPartyOfAnotherCompanyDoesNotExist(), aRepeatedEditReturnsTheSavedParty(), aRepeatedRequestReturnsTheFirstResult(), body(), call() (+17 more)
 
-### Community 2 - "PartyId"
-Cohesion: 0.08
-Nodes (20): Glossário, PartyId, PartyRole, CUSTOMER, EMPLOYEE, SUPPLIER, PartySummary, roles() (+12 more)
+### Community 2 - "JdbcParties.kt"
+Cohesion: 0.21
+Nodes (7): details(), EditedParty, NewParty, Contacts, PartyDetails, PartyName, PartyRoles
 
-### Community 3 - "AppShell.tsx"
-Cohesion: 0.07
-Nodes (43): AppShell(), CompanyPicker(), Controls(), faults, leaveNow(), noticeOf(), Picker, SignOutIcon() (+35 more)
-
-### Community 4 - "AccessFixture.kt"
+### Community 3 - "shared.test.tsx"
 Cohesion: 0.06
-Nodes (12): JdbcAccounts, byCompany(), JdbcAuthorities, PersonIdentity, AccountRepository, AuthorityRepository, DirectoryIdentity, CompanyEntry (+4 more)
+Nodes (55): AppShell(), CompanyPicker(), Controls(), faults, leaveNow(), noticeOf(), Picker, SignOutIcon() (+47 more)
+
+### Community 4 - "IdentityChange"
+Cohesion: 0.05
+Nodes (12): JdbcLoopFixture, JdbcAccounts, PersonIdentity, AccountRepository, DirectoryIdentity, requireAnotherAdministrator(), requireRoleKept(), IdentityChange (+4 more)
 
 ### Community 5 - "uuid"
-Cohesion: 0.08
-Nodes (20): requireAnotherAdministrator(), requireRoleKept(), Decision, ALLOW, DENY, Conflict, DomainError, ensureNoConflict() (+12 more)
+Cohesion: 0.10
+Nodes (13): PartyRole, CUSTOMER, EMPLOYEE, SUPPLIER, EffectiveModule, personId(), DomainError, Unavailable (+5 more)
 
 ### Community 6 - "CompanyId"
 Cohesion: 0.06
-Nodes (9): LoopFixture, AdministrationChanged, JdbcCompanies, JdbcPersonPolicies, AdministrationGate, CompanyRepository, PersonPolicyRepository, CompanyId (+1 more)
+Nodes (11): LoopFixture, Parties, PartiesChanged, AdministrationChanged, JdbcCompanies, JdbcPersonPolicies, AdministrationGate, CompanyRepository (+3 more)
 
 ### Community 7 - "administration.ts"
-Cohesion: 0.08
-Nodes (49): AuditPage, saveDirectoryEntry(), ModuleChecks(), Rules(), citedFields, commandEntry(), correctable(), DirectoryCommand (+41 more)
+Cohesion: 0.06
+Nodes (67): Telas, administrationPaths, saveDirectoryEntry(), DeleteConfirmation(), lost(), AccessIcon(), EffectiveAccess(), ListProps (+59 more)
 
 ### Community 8 - "Actor"
 Cohesion: 0.09
-Nodes (14): Decisão, LooseFixture, AuthorizationService, DenialAudit, WorkContextQuery, AccessDenied, AccessFixture, Account (+6 more)
+Nodes (21): 0004: `CompanyId`, `GroupId` e `Actor` em todas as assinaturas; texto só na borda, Consequências, Contexto, Decisão, Decisão, Decisões de arquitetura (ADR), Formato, Glossário (+13 more)
 
 ### Community 9 - "ensure"
-Cohesion: 0.08
-Nodes (14): Decisão, Tarefa 6: títulos, liquidação e estorno, Tarefa 2: build e kernel, validatePermissionKey(), validateRules(), ensure(), BusinessDate, Caps (+6 more)
-
-### Community 10 - "UserAdministration.tsx"
 Cohesion: 0.10
-Nodes (37): administrationPaths, AccessHistory(), AccessIcon(), EffectiveAccess(), ListProps, PeopleDirectory(), PeopleOverview(), PersonDetails() (+29 more)
+Nodes (7): validatePermissionKey(), validateRules(), ensure(), Invalid, BusinessDate, Text, KernelInputsTest
+
+### Community 10 - "usePagedRead.tsx"
+Cohesion: 0.22
+Nodes (11): ListNav(), NavProps, Page, Rest, Shown, takeFocusInPlace(), usePagedRead(), visible() (+3 more)
 
 ### Community 11 - "EntryForm.tsx"
-Cohesion: 0.09
-Nodes (39): Decisão, refusalDetail(), parseDecimal(), EntryArea(), Reported, useAreaReport(), attr(), EntryForm() (+31 more)
+Cohesion: 0.05
+Nodes (67): Decisão, hasExtraPlaces(), parseDecimal(), SYMBOL, TYPED, TYPED_DECIMALS_REFUSAL, TYPED_PATTERN, WHOLE (+59 more)
 
 ### Community 12 - "Permission"
-Cohesion: 0.09
-Nodes (20): Decisão, Tarefa 1: plano de contas, do domínio à rota, Tarefa 2: DRE, Authorizer, CompanyModule, ADMINISTRATION, PARTIES, RecordScope (+12 more)
+Cohesion: 0.07
+Nodes (29): Decisão, Tarefa 1: plano de contas, do domínio à rota, Tarefa 2: DRE, CompanyModule, ADMINISTRATION, PARTIES, Permission, ADMIN_OPEN (+21 more)
 
-### Community 13 - "frontend/package.json"
-Cohesion: 0.06
-Nodes (40): DOORS, NEUTRAL_VOCABULARY, devDependencies, @eslint/js@10.0.1, eslint-plugin-react-hooks@7.1.1, eslint-plugin-sonarjs@4.2.3, globals@17.14.0, jsdom@26.1.0 (+32 more)
+### Community 13 - "eslint.config.js"
+Cohesion: 0.13
+Nodes (12): DOORS, NEUTRAL_VOCABULARY, @eslint/js@10.0.1, eslint-plugin-react-hooks@7.1.1, eslint-plugin-sonarjs@4.2.3, globals@17.14.0, typescript-eslint@8.72.2, @eslint/js (+4 more)
 
 ### Community 14 - "inventory.py"
-Cohesion: 0.08
-Nodes (17): main(), reconcile(), uncovered(), check(), command_routes(), main(), recorded(), results() (+9 more)
+Cohesion: 0.10
+Nodes (11): check(), command_routes(), main(), owner_of(), recorded(), results(), test_sources(), unraced() (+3 more)
 
 ### Community 15 - "http.ts"
-Cohesion: 0.09
-Nodes (35): forgetCompany(), keepInTab(), key(), rememberCompany(), rememberedCompany(), token(), companyToOpen(), Context (+27 more)
+Cohesion: 0.11
+Nodes (31): forgetCompany(), keepInTab(), key(), rememberCompany(), rememberedCompany(), companyToOpen(), faultOf(), useAccountContext() (+23 more)
 
 ### Community 16 - "AdminPerson"
-Cohesion: 0.14
-Nodes (16): PersonAdministrationService, AccessChange, ruleHistory(), accountFields(), AdminPerson, changed(), encoded(), Field (+8 more)
+Cohesion: 0.19
+Nodes (14): AccessChange, accountFields(), AdminPerson, changed(), encoded(), Field, identityHistory(), personHistory() (+6 more)
 
 ### Community 17 - "BoundariesTest.kt"
 Cohesion: 0.08
-Nodes (15): administrationCommandsCloseThroughTheGate(), answersGet(), companyRoutesDeclareTheirModule(), context(), everyRouteDeclaresItsAuthorization(), handlers(), implementationsOf(), isCommand() (+7 more)
+Nodes (12): administrationCommandsCloseThroughTheGate(), answersGet(), context(), ArchCondition, implementationsOf(), isCommand(), isUseCase(), layer() (+4 more)
 
 ### Community 18 - "AdminProfile"
-Cohesion: 0.09
-Nodes (7): JdbcProfiles, profiles(), ProfileRepository, ProfileAdministrationService, AdminProfile, asRules(), ProfileInput
+Cohesion: 0.11
+Nodes (6): JdbcProfiles, profiles(), ProfileRepository, AdminProfile, asRules(), ProfileInput
 
-### Community 19 - "shared.test.tsx"
-Cohesion: 0.10
-Nodes (29): Tarefa 9: front, ApiClient, hasExtraPlaces(), SYMBOL, TYPED, TYPED_DECIMALS_REFUSAL, TYPED_PATTERN, WHOLE (+21 more)
+### Community 19 - "PartyRecord.tsx"
+Cohesion: 0.09
+Nodes (48): Tarefa 9: front, Edition, editParty(), PartyDetails, registerParty(), Registration, documentText(), isFiltered() (+40 more)
 
 ### Community 20 - "SecurityTest.kt"
-Cohesion: 0.11
+Cohesion: 0.12
 Nodes (3): Api, Probe, SecurityTest
 
 ### Community 21 - "advisories.py"
@@ -343,25 +332,25 @@ Nodes (10): affected(), blocking(), coordinates(), fetch(), inspect(), main(), r
 Cohesion: 0.10
 Nodes (13): changes(), evaluate(), executable(), main(), observations(), relative(), scope_metrics(), source() (+5 more)
 
-### Community 23 - "AdministrationJsonTest.kt"
-Cohesion: 0.12
-Nodes (10): AdministrationQuery, AuditEntry, AuditPage, citedIds(), DirectoryView, AdministrationJsonTest, Account, Granted (+2 more)
+### Community 23 - "AccessFixture.kt"
+Cohesion: 0.09
+Nodes (15): AdministrationQuery, CompanyEntry, WorkCompany, WorkContext, AuditEntry, AuditPage, citedIds(), PersonEntry (+7 more)
 
 ### Community 24 - "PartyController.kt"
-Cohesion: 0.12
-Nodes (7): PartyController, PartySearch, PartyView, CompanyAccess, CompanyRoutes, RequiresAction, Parties
+Cohesion: 0.16
+Nodes (5): PartyController, PartyQuery, PartySearch, PartyView, RequiresAction
 
 ### Community 25 - "Keyed"
-Cohesion: 0.08
-Nodes (18): ReceiptStatusFixture, PENDING, JdbcAuditLog, AuditLog, AuditAction, ACCESS_PROFILE, ACCESS_RULE, ACCOUNT_CREATE (+10 more)
+Cohesion: 0.06
+Nodes (20): EnumColumnsTest, JdbcAuditLog, AuditLog, AuditAction, ACCESS_PROFILE, ACCESS_RULE, ACCOUNT_CREATE, ACCOUNT_PASSWORD_RESET (+12 more)
 
 ### Community 26 - "test_infrastructure.py"
-Cohesion: 0.08
-Nodes (9): EnvironmentTest, lines(), mutated_packages(), MutationTest, outside_data(), ProxyTest, runs_pitest(), SonarTest (+1 more)
+Cohesion: 0.07
+Nodes (11): EnvironmentTest, lines(), mutated_packages(), MutationTest, outside_data(), ProxyTest, RealmTest, RefusalTest (+3 more)
 
-### Community 27 - "PersonEditor.tsx"
-Cohesion: 0.16
-Nodes (24): Credentials(), DeleteConfirmation(), lost(), EditorActions(), EditorProps, FieldRefusal, PersonField(), AccessType() (+16 more)
+### Community 27 - "domain-access.test.ts"
+Cohesion: 0.13
+Nodes (33): Credentials(), EditorActions(), EditorProps, FieldRefusal, PersonField(), ModuleChecks(), AccessType(), blank (+25 more)
 
 ### Community 28 - "steps"
 Cohesion: 0.06
@@ -377,99 +366,99 @@ Nodes (30): name, runs-on, steps, name, runs-on, steps, jobs, backend (+22 more)
 
 ### Community 31 - "AuthorizationServiceTest.kt"
 Cohesion: 0.14
-Nodes (11): Decisão, Integrações e configuração, PartyCommands, AuditedOperation, PARTY_DEACTIVATE, CompanyDirectory, CompanyLock, OperationAudit (+3 more)
+Nodes (11): Decisão, Consequências, Integrações e configuração, AuditedOperation, PARTY_DEACTIVATE, CompanyDirectory, CompanyLock, OperationAudit (+3 more)
 
-### Community 32 - "portrait.spec.ts"
-Cohesion: 0.17
-Nodes (19): checkContext(), checkHeader(), ACCOUNTS, companyPicker(), createProfile(), fillLogin(), firstSignIn(), openAdministration() (+11 more)
+### Community 32 - "user-administration.test.tsx"
+Cohesion: 0.05
+Nodes (44): checkContext(), checkHeader(), ACCOUNTS, companyPicker(), createProfile(), fillLogin(), firstSignIn(), loseAnswer() (+36 more)
 
-### Community 33 - "RepoFiles"
-Cohesion: 0.13
-Nodes (6): ArchCondition, everyRuleHasASelfTest(), layer(), springFreeTestsAreTagged(), RepoFiles, RepoFilesTest
-
-### Community 34 - "run"
-Cohesion: 0.12
-Nodes (29): name, runs-on, steps, name, runs-on, steps, steps, name (+21 more)
+### Community 34 - "jobs"
+Cohesion: 0.08
+Nodes (25): name, runs-on, name, runs-on, concurrency, cancel-in-progress, group, name (+17 more)
 
 ### Community 35 - "modules.py"
-Cohesion: 0.15
-Nodes (9): check(), check(), gradle_reports(), build_files(), lockfiles(), modules(), ModulesTest, ResultsTest (+1 more)
+Cohesion: 0.08
+Nodes (18): main(), reconcile(), uncovered(), check(), check(), all_reports(), cases(), gradle_reports() (+10 more)
 
 ### Community 36 - "FactDiscipline.kt"
-Cohesion: 0.12
-Nodes (5): Tarefa 7: montagem e testes do harness, FactDiscipline, FactDisciplineTest, FactRehearsal, UseCase
+Cohesion: 0.13
+Nodes (4): FactDiscipline, FactDisciplineTest, FactRehearsal, UseCase
 
 ### Community 37 - "BoundariesTest"
-Cohesion: 0.09
-Nodes (20): Camadas: `BoundariesTest`, Como trabalhar, Código: `BoundariesTest`, Front, Módulos: `ModuleGraphTest`, Onde mora cada coisa, Regras, Rotas e autorização: `BoundariesTest` e `PermissionKeysTest` (+12 more)
+Cohesion: 0.14
+Nodes (16): Camadas: `BoundariesTest`, Como trabalhar, Código: `BoundariesTest`, Front, Módulos: `ModuleGraphTest`, Onde mora cada coisa, Regras, Rotas e autorização: `BoundariesTest` e `PermissionKeysTest` (+8 more)
 
 ### Community 38 - "AdministrationController.kt"
-Cohesion: 0.14
-Nodes (4): AdministrationController, EditedProfile, NewProfile, currentActor()
+Cohesion: 0.11
+Nodes (6): AdministrationController, EditedPerson, EditedProfile, NewPerson, NewProfile, currentActor()
 
 ### Community 39 - "adr/README.md"
-Cohesion: 0.10
-Nodes (14): 0014: A validação do navegador é só apoio: a frase da recusa é da tela, Consequências, Contexto, 0016: A base técnica foi copiada uma vez e segue sozinha, Consequências, Contexto, Decisão, 0019: Toda empresa mantém um administrador, e só ele mesmo larga o papel (+6 more)
+Cohesion: 0.07
+Nodes (21): 0005: Uma visão do banco lê outro contexto só pelas visões que ele publica, Consequências, Contexto, Decisão, 0014: A validação do navegador é só apoio: a frase da recusa é da tela, Consequências, Contexto, 0015: O Financeiro é um sistema separado do ERP, com repositório, banco e endereço próprios (+13 more)
 
 ### Community 41 - "DomainJsonContractTest.kt"
-Cohesion: 0.13
-Nodes (6): 0006: O domínio mata ao menos 90% dos mutantes, em cada módulo, Consequências, Contexto, Decisão, DomainJsonContractTest, Sample
-
-### Community 42 - "Money"
-Cohesion: 0.13
-Nodes (5): Restrições globais, 3.3 Kernel, DueDate, Money, DueDateTest
+Cohesion: 0.16
+Nodes (5): 0006: O domínio mata ao menos 90% dos mutantes, em cada módulo, Consequências, Contexto, Decisão, DomainJsonContractTest
 
 ### Community 43 - "QueryChecks.kt"
-Cohesion: 0.12
-Nodes (8): 0001: A consulta sai por SQL direto para o tipo da resposta; o comando passa pelo domínio, Consequências, Contexto, Decisão, Customizer, Plan, QueryChecks, Wrapper
+Cohesion: 0.10
+Nodes (9): 0001: A consulta sai por SQL direto para o tipo da resposta; o comando passa pelo domínio, Consequências, Contexto, Decisão, Customizer, Plan, QueryChecks, Wrapper (+1 more)
 
 ### Community 44 - "test_ai_review.py"
 Cohesion: 0.12
 Nodes (4): AiReviewTest, ApiError, response(), sdk()
 
 ### Community 45 - "exports"
-Cohesion: 0.08
-Nodes (25): exports, ./api/http, ./api/schema, ./commands/tryStorage, ./commands/useIdempotentCommand, ./domain/plural, ./format/dates, ./format/money (+17 more)
+Cohesion: 0.07
+Nodes (27): exports, ./api/http, ./api/schema, ./commands/tryStorage, ./commands/useIdempotentCommand, ./domain/plural, ./format/dates, ./format/money (+19 more)
 
 ### Community 46 - "VocabularyTest.kt"
-Cohesion: 0.12
-Nodes (7): Vocabulário: `VocabularyTest`, 0015: O Financeiro é um sistema separado do ERP, com repositório, banco e endereço próprios, Consequências, Contexto, Decisão, KotlinText, VocabularyTest
+Cohesion: 0.15
+Nodes (3): Vocabulário: `VocabularyTest`, KotlinText, VocabularyTest
 
 ### Community 47 - "test_code_rules.py"
 Cohesion: 0.13
 Nodes (10): analyzed_files(), concept(), constants(), duplicated_constants(), generator_builders(), hand_caps(), number(), pinned_versions() (+2 more)
 
-### Community 48 - "AccessWeb.kt"
-Cohesion: 0.14
-Nodes (4): AccessWeb, GrantedAccess, RequiredActions, WorkContextController
+### Community 48 - "AccessMvc.kt"
+Cohesion: 0.09
+Nodes (6): AccessWeb, GrantedAccess, RequiredActions, WorkContextController, WorkContextQuery, Module
 
-### Community 49 - "Web.kt"
+### Community 49 - "WebErrorsTest.kt"
 Cohesion: 0.17
 Nodes (4): ErrorBody, ErrorHandler, refusal(), WebErrorsTest
 
 ### Community 50 - "ValueJson.kt"
-Cohesion: 0.13
-Nodes (5): Tarefa 3: persistência e web, keyedEnums(), ReadLimits, ShownText, ValueJson
+Cohesion: 0.18
+Nodes (3): keyedEnums(), ReadLimits, ShownText
 
-### Community 51 - "vitest"
-Cohesion: 0.11
-Nodes (12): status(), @testing-library/react@16.3.2, vitest@5.1.2, company, directory, shell(), brokenStorage, identity (+4 more)
+### Community 51 - "parties.test.tsx"
+Cohesion: 0.06
+Nodes (19): status(), @testing-library/react@16.3.2, company, directory, shell(), angela, Answer, Call (+11 more)
 
 ### Community 52 - "json"
 Cohesion: 0.17
 Nodes (11): connect(), constraints(), data_snapshot(), differences(), is_history(), main(), normalize(), rows() (+3 more)
+
+### Community 53 - "DirectoryIdentityTest"
+Cohesion: 0.07
+Nodes (18): Estrutura, Fim da fundação, Fundação do Lufan Financeiro: plano de implementação, O que mudou durante a execução, Pontos de atenção, Restrições globais, Situação em 16/12/2026, Tarefa 11: regras novas do harness (+10 more)
 
 ### Community 54 - "ai_review.py"
 Cohesion: 0.14
 Nodes (11): answer(), capped(), cause(), comment(), gh(), git(), notice(), publish() (+3 more)
 
 ### Community 55 - "QueryLog.kt"
-Cohesion: 0.16
+Cohesion: 0.18
 Nodes (3): Queries, Query, QueryLog
 
-### Community 57 - "TenantIsolationTest.kt"
-Cohesion: 0.17
-Nodes (3): Route, routes(), TenantIsolationTest
+### Community 56 - "Security.kt"
+Cohesion: 0.09
+Nodes (3): Security, TenantAuthentication, TrustedIssuers
+
+### Community 57 - "TenantIsolationTest"
+Cohesion: 0.15
+Nodes (3): RouteSamples, Sample, TenantIsolationTest
 
 ### Community 58 - "complexity"
 Cohesion: 0.09
@@ -480,32 +469,32 @@ Cohesion: 0.09
 Nodes (22): active, allowedConditions, complexity, ComplexCondition, CyclomaticComplexMethod, active, allowedComplexity, active (+14 more)
 
 ### Community 60 - "O que veio e o que saiu"
-Cohesion: 0.17
-Nodes (5): O que veio e o que saiu, pageCursor(), FilteredQuery, nameCursor(), FilteredQueryTest
+Cohesion: 0.15
+Nodes (6): Como trazer uma correção do ERP, O que veio e o que saiu, Origem da base, Tarefa 2: build e kernel, FilteredQuery, FilteredQueryTest
 
-### Community 62 - "history.ts"
-Cohesion: 0.16
-Nodes (20): HistoryTable(), catalogLabel(), historyLabel(), historyLabels, HistoryNames, historyReason(), historyResult(), historyTarget() (+12 more)
+### Community 62 - "AccessHistory.tsx"
+Cohesion: 0.11
+Nodes (26): AuditPage, AccessHistory(), HistoryTable(), AccessModule, catalogLabel(), historyLabel(), historyLabels, HistoryNames (+18 more)
 
-### Community 63 - "AGENTS.md"
-Cohesion: 0.17
-Nodes (7): Trabalho no Lufan Financeiro, Como trazer uma correção do ERP, Origem da base, Checklist, Como foi verificado, O que muda, Lufan Financeiro
+### Community 63 - "docs/README.md"
+Cohesion: 0.14
+Nodes (8): Trabalho no Lufan Financeiro, 0016: A base técnica foi copiada uma vez e segue sozinha, Contexto, Decisão, Checklist, Como foi verificado, O que muda, Lufan Financeiro
 
 ### Community 65 - "DirectoryFixture.kt"
-Cohesion: 0.13
+Cohesion: 0.12
 Nodes (3): Call, DirectoryFixture, Subscriber
 
 ### Community 66 - "Regras de negócio"
-Cohesion: 0.10
-Nodes (19): 0007: Dinheiro tem duas casas em todo o sistema e viaja como texto, Consequências, Contexto, 0013: Todo decimal digitado tem no máximo duas casas, na tela e na API, Consequências, Contexto, Decisão, Banco (+11 more)
-
-### Community 68 - "AdministrationRulesTest"
-Cohesion: 0.24
-Nodes (3): AdministrationRulesTest, personInput(), profileInput()
-
-### Community 70 - "user-administration.test.tsx"
 Cohesion: 0.11
-Nodes (15): Answer, box(), confirmation(), Data, entry, field(), fields, fill() (+7 more)
+Nodes (16): 0010: Cada módulo do banco tem as próprias migrações e o próprio histórico, só para a frente, Consequências, Contexto, Decisão, Banco, Comando repetido, Datas, Dinheiro, números e texto (+8 more)
+
+### Community 68 - "PartyId"
+Cohesion: 0.14
+Nodes (7): PartyId, PartySummary, roles(), Party, Conflict, ensureNoConflict(), NotFound
+
+### Community 69 - "PersonAdministrationTest"
+Cohesion: 0.07
+Nodes (7): AdministrationRulesTest, AdministratorRoleTest, AuthorizationServiceTest, personInput(), profileInput(), PersonAdministrationTest, ProfileAdministrationTest
 
 ### Community 71 - "KeycloakDirectory"
 Cohesion: 0.27
@@ -516,124 +505,136 @@ Cohesion: 0.22
 Nodes (6): TenantLoginQuery, authUrlOf(), TenantAddress, TenantLogin, TenantLogins, TenantLoginsTest
 
 ### Community 73 - "PortContractTest"
-Cohesion: 0.17
+Cohesion: 0.18
 Nodes (4): Como criar uma feature, Contexto novo, Rodar só o que mudou, PortContractTest
 
 ### Community 74 - "TenantAuthenticationTest.kt"
-Cohesion: 0.13
-Nodes (6): 0008: Cada cliente entra pelo próprio emissor, e a tela pergunta à API onde fica o login, Consequências, Contexto, Decisão, TenantAuthentication, TenantAuthenticationTest
+Cohesion: 0.17
+Nodes (5): 0008: Cada cliente entra pelo próprio emissor, e a tela pergunta à API onde fica o login, Consequências, Contexto, Decisão, TenantAuthenticationTest
 
 ### Community 75 - "Test"
-Cohesion: 0.19
-Nodes (18): aRequestHoldsOneConnection(), balancesAreCountedInTheDomain(), batchesUseInChunk(), companyTravelsAsCompanyId(), controllersOnlyConvert(), debitsHaveACeiling(), decimalsTravelTypedInContracts(), docsSitOnTheirDeclaration() (+10 more)
+Cohesion: 0.14
+Nodes (22): aRequestHoldsOneConnection(), balancesAreCountedInTheDomain(), batchesUseInChunk(), companyRoutesDeclareTheirModule(), companyTravelsAsCompanyId(), controllersOnlyConvert(), debitsHaveACeiling(), decimalsTravelTypedInContracts() (+14 more)
 
 ### Community 78 - "SchemaModule"
-Cohesion: 0.17
-Nodes (7): 0010: Cada módulo do banco tem as próprias migrações e o próprio histórico, só para a frente, Consequências, Contexto, Decisão, PlatformSchema, SchemaModule, MigrationsTest
+Cohesion: 0.06
+Nodes (8): FinanceSchema, FinanceSchemaTest, RecentUpgradeTest, ServerCollationTest, PlatformSchema, Migrations, SchemaModule, MigrationsTest
 
-### Community 79 - "jobs"
-Cohesion: 0.11
-Nodes (18): concurrency, cancel-in-progress, group, name, needs, runs-on, jobs, integration (+10 more)
+### Community 79 - "sonar"
+Cohesion: 0.22
+Nodes (9): sonar, permissions, contents, id-token, if, name, needs, permissions (+1 more)
+
+### Community 80 - "CompanyProjectionGuardTest.kt"
+Cohesion: 0.06
+Nodes (13): 0018: A negativa de acesso é gravada na borda da rota: um pedido usa uma conexão por vez, Consequências, Contexto, 3.2 Nomes, CompanyRoutes, company(), CompanyProjectionGuard, Administration (+5 more)
 
 ### Community 81 - "Scan"
 Cohesion: 0.18
 Nodes (5): Call, Invocation, LoopCalls, ClassVisitor, Scan
 
-### Community 85 - "PartyRepository"
-Cohesion: 0.15
-Nodes (5): Parties, PartiesChanged, PartyRepository, PublishedParties, CompanyEvent
+### Community 83 - "AccessSchemaTest"
+Cohesion: 0.07
+Nodes (15): Acesso, Autorização, Catálogo de permissões, Dados, Empresa escolhida e sessão, Fatos publicados, Histórico, Login e cliente (+7 more)
 
 ### Community 86 - "stryker.config.json"
 Cohesion: 0.11
 Nodes (17): coverageAnalysis, disableTypeChecks, htmlReporter, fileName, inPlace, jsonReporter, fileName, mutate (+9 more)
 
-### Community 87 - "TenantRepository"
+### Community 88 - "Money"
 Cohesion: 0.15
-Nodes (4): JdbcTenants, TenantRepository, Tenants, TrustedIssuers
-
-### Community 89 - "Page"
-Cohesion: 0.20
-Nodes (3): Page, DecimalText, KernelValuesTest
-
-### Community 90 - "TestInventoryTest"
-Cohesion: 0.20
-Nodes (3): owner_of(), updated(), TestInventoryTest
+Nodes (9): 3.1 O que vem do ERP, 3.3 Kernel, 3.4 Acesso, 3.5 Login, 3.6 Harness: o que vem, o que se ajusta e o que é novo, 3.7 O que o legado faz e para onde vai, 3.8 Riscos e o que os impede, 3. Tudo o que muda (+1 more)
 
 ### Community 91 - "compilerOptions"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (12): compilerOptions, jsx, lib, module, moduleResolution, noEmit, skipLibCheck, strict (+4 more)
 
 ### Community 92 - "reload-tab.test.tsx"
-Cohesion: 0.18
-Nodes (12): Tarefa 6: endereço do login, UnsavedDialog(), useUnsavedEdits(), ConfirmDialog(), Props, click(), company, name() (+4 more)
+Cohesion: 0.14
+Nodes (15): Tarefa 6: endereço do login, holdBack(), Ask, Question, UnsavedDialog(), useUnsavedEdits(), ConfirmDialog(), Props (+7 more)
+
+### Community 93 - "SpringHarnessTest.kt"
+Cohesion: 0.13
+Nodes (3): Demo, Probe, SpringHarnessTest
 
 ### Community 95 - "test_repository.py"
 Cohesion: 0.17
 Nodes (6): anchors(), broken_links(), DecisionsTest, git(), LinksTest, Repository
 
-### Community 97 - "Estrutura"
-Cohesion: 0.12
-Nodes (16): Estrutura, Fim da fundação, Fundação do Lufan Financeiro: plano de implementação, O que mudou durante a execução, Pontos de atenção, Restrições globais, Situação em 16/12/2026, Tarefa 10: Parceiros, o primeiro módulo completo (+8 more)
+### Community 97 - "ValueJsonTest.kt"
+Cohesion: 0.18
+Nodes (4): Side, LEFT, RIGHT, ValueJsonTest
 
-### Community 98 - "3. Tudo o que muda"
-Cohesion: 0.12
-Nodes (16): 1. Decisões, 2. Arquitetura, 3.4 Acesso, 3.5 Login, 3.6 Harness: o que vem, o que se ajusta e o que é novo, 3.7 O que o legado faz e para onde vai, 3.8 Riscos e o que os impede, 3. Tudo o que muda (+8 more)
+### Community 98 - "Lufan Financeiro: plano mestre"
+Cohesion: 0.20
+Nodes (10): 1. Decisões, 2. Arquitetura, 4. Padrão 10/10: os portões, 5. O que muda no ERP, 6. Hospedagem, 7. Fases, 8. Decisões que faltam, Adotadas neste plano, para você rever (+2 more)
 
 ### Community 99 - "FakeDirectory"
-Cohesion: 0.19
-Nodes (7): FakeDirectory, schemaOwner(), allow(), createAccount(), createCompany(), createGroup(), join()
+Cohesion: 0.21
+Nodes (9): O que escapava e foi consertado, O que saber, Sabotagens da fundação, FakeDirectory, allow(), createAccount(), createCompany(), createGroup() (+1 more)
 
 ### Community 100 - "RouteFixture.kt"
-Cohesion: 0.18
+Cohesion: 0.15
 Nodes (3): RouteFixture, UnkeyedFixture, OPEN
 
-### Community 104 - "IdentityChangeTest.kt"
-Cohesion: 0.31
+### Community 104 - "IdentityChange.kt"
+Cohesion: 0.27
 Nodes (7): emailInUse(), identityInUse(), identityRefused(), identityTaken(), loginInUse(), requireFreeLogin(), IdentityChangeTest
 
-### Community 108 - "GroupId"
-Cohesion: 0.16
-Nodes (9): 0004: `CompanyId`, `GroupId` e `Actor` em todas as assinaturas; texto só na borda, Consequências, Contexto, Decisão, Decisões de arquitetura (ADR), Formato, GroupId, Limits (+1 more)
+### Community 106 - "AuthorityTest"
+Cohesion: 0.12
+Nodes (5): 0003: O acesso vale por empresa: administrador, regra pessoal e perfil, e a rota que não se declara é negada, Consequências, Contexto, AccessDecisionsTest, AuthorityTest
+
+### Community 108 - "devDependencies"
+Cohesion: 0.13
+Nodes (15): devDependencies, openapi-typescript@7.13.0, @playwright/test@1.60.0, @stryker-mutator/core@10.1.1, @types/node@24.19.4, @types/react-dom@19.2.3, typescript@5.9.3, vitest@5.1.2 (+7 more)
 
 ### Community 109 - "Operação nova num contexto"
-Cohesion: 0.27
-Nodes (6): Operação nova num contexto, Search, replayedCreation(), requireRevision(), staleRecord(), RevisionTest
+Cohesion: 0.17
+Nodes (8): Decisão, Operação nova num contexto, PersonAdministrationService, ProfileAdministrationService, replayedCreation(), replayedEdit(), requireRevision(), staleRecord()
+
+### Community 110 - "kernel/Inputs.kt"
+Cohesion: 0.18
+Nodes (6): 0013: Todo decimal digitado tem no máximo duas casas, na tela e na API, Consequências, Contexto, Decisão, isMoneyText(), moneyText()
 
 ### Community 113 - "Command"
 Cohesion: 0.23
 Nodes (3): Command, race(), raceAnswers()
 
-### Community 122 - "Regras de negócio"
-Cohesion: 0.15
-Nodes (13): Acesso, Autorização, Catálogo de permissões, Dados, Empresa escolhida e sessão, Fatos publicados, Histórico, Login e cliente (+5 more)
+### Community 114 - "AccessMvc"
+Cohesion: 0.17
+Nodes (3): AccessMvc, Json, Tenants
 
-### Community 123 - "parties.spec.ts"
-Cohesion: 0.18
-Nodes (8): failed, logic(), packages, compose(), Party, PartyPage, ROOT, run()
+### Community 115 - "HttpPortraitTest.kt"
+Cohesion: 0.10
+Nodes (7): 0012: Toda regra que dá para reconhecer no código reprova por teste, e cada regra prova que reprova, Consequências, Contexto, Decisão, assertMatchesContract(), sha256(), HttpPortraitTest
+
+### Community 116 - "SystemPortraitTest.kt"
+Cohesion: 0.12
+Nodes (3): Route, routes(), SystemPortraitTest
+
+### Community 121 - "parties/tsconfig.json"
+Cohesion: 0.20
+Nodes (9): compilerOptions, composite, emitDeclarationOnly, noEmit, outDir, extends, include, ../../tsconfig.json (+1 more)
+
+### Community 123 - "parties/package.json"
+Cohesion: 0.25
+Nodes (8): dependencies, @finance/shared@*, exports, @finance/shared, name, private, type, version
 
 ### Community 124 - "package-graph.test.ts"
 Cohesion: 0.24
 Nodes (11): difference(), fixture(), frontend, imports(), json(), Manifest, pack(), packageOf() (+3 more)
 
-### Community 125 - "CompanyProjectionGuardTest"
-Cohesion: 0.29
-Nodes (4): Administration, CompanyProjectionGuardTest, Parties, Unmarked
-
 ### Community 126 - "common.ps1"
 Cohesion: 0.35
 Nodes (7): Build-Finance(), Frontend(), Initialize-Python(), Invoke-Isolated(), New-Secret(), Start-Finance(), Wait-Endpoint()
 
-### Community 128 - "LedgerTest"
-Cohesion: 0.24
-Nodes (6): 0017: Lançamento só aceita inclusão, e o vencido é calculado, Consequências, Contexto, Decisão, LedgerTest, Trigger
-
-### Community 129 - "DenialPoolTest.kt"
-Cohesion: 0.24
-Nodes (4): 0018: A negativa de acesso é gravada na borda da rota: um pedido usa uma conexão por vez, Consequências, Contexto, DenialPoolTest
-
 ### Community 130 - "HarnessSelfTest.kt"
-Cohesion: 0.23
-Nodes (4): CycleBackFixture, JdbcFixture, CycleFixture, LeakFixture
+Cohesion: 0.16
+Nodes (6): CycleBackFixture, ReceiptStatusFixture, PENDING, CycleFixture, LeakFixture, LooseFixture
+
+### Community 131 - "Tarefa 7: montagem e testes do harness"
+Cohesion: 0.21
+Nodes (3): Tarefa 7: montagem e testes do harness, FoundationRulesTest, ClientAddress
 
 ### Community 133 - "with"
 Cohesion: 0.17
@@ -644,16 +645,24 @@ Cohesion: 0.18
 Nodes (11): environment, DB_MIGRATE_PASSWORD, DB_MIGRATE_USER, DB_PASSWORD, DB_URL, DB_USER, FINANCE_DEMO, FINANCE_DEMO_ISSUER (+3 more)
 
 ### Community 136 - "JavaClasses"
-Cohesion: 0.31
-Nodes (10): contextsHaveNoCycles(), contextsSeeEachOtherOnlyThroughTheirApi(), enumsCarryAStableKey(), httpStaysInWebAdapters(), layersPointInward(), onlyTheGatePublishesAccessFacts(), routesReceiveEnumKeysAsText(), sqlStaysInPersistenceAdapters() (+2 more)
+Cohesion: 0.20
+Nodes (14): Consequências, contextsHaveNoCycles(), contextsSeeEachOtherOnlyThroughTheirApi(), enumsCarryAStableKey(), everyRouteDeclaresItsAuthorization(), handlers(), httpStaysInWebAdapters(), layersPointInward() (+6 more)
 
 ### Community 137 - "Persona"
 Cohesion: 0.20
 Nodes (9): auth(), Persona, ADMINISTRATOR, ANONYMOUS, OTHER_ADMINISTRATOR, READER, RESTRICTED, UNGRANTED (+1 more)
 
-### Community 144 - "PersonRule"
-Cohesion: 0.27
-Nodes (6): EditedPerson, NewPerson, gaps(), PersonRule, ruleChanges(), validateRequirements()
+### Community 138 - "coverage"
+Cohesion: 0.50
+Nodes (4): name, needs, runs-on, coverage
+
+### Community 142 - "TaxDocument"
+Cohesion: 0.15
+Nodes (7): 0021: O documento aceita CNPJ com letras, Consequências, Contexto, Decisão, Fontes, TaxDocument, TaxDocumentTest
+
+### Community 143 - "integration"
+Cohesion: 0.50
+Nodes (4): name, needs, runs-on, integration
 
 ### Community 147 - "environment"
 Cohesion: 0.20
@@ -663,17 +672,13 @@ Nodes (10): FINANCE_DIRECTORY_SECRET, JAVA_OPTS_KC_HEAP, KC_HOSTNAME, KC_HTTP_RE
 Cohesion: 0.20
 Nodes (10): Fase 2, gestão: plano de implementação, Fim da fase, Os números, por definição, Pontos de atenção, Restrições globais, Tarefa 1: portas de leitura de Títulos e Tesouraria, Tarefa 3: fluxo de caixa, Tarefa 4: painel (+2 more)
 
-### Community 150 - "CompanyProjectionGuard.kt"
-Cohesion: 0.29
-Nodes (4): 3.2 Nomes, Company, company(), CompanyProjectionGuard
-
 ### Community 151 - "AdministrationFixture"
 Cohesion: 0.27
 Nodes (4): AdministrationFixture, PublisherFixture, UngatedFixture, WholeUngatedFixture
 
 ### Community 156 - "lint-rules.test.ts"
-Cohesion: 0.20
-Nodes (6): eslint@10.15.0, css, eslint, rules(), untyped, eslint
+Cohesion: 0.29
+Nodes (5): eslint@10.15.0, eslint, rules(), untyped, eslint
 
 ### Community 157 - "scripts"
 Cohesion: 0.20
@@ -684,24 +689,24 @@ Cohesion: 0.20
 Nodes (9): compilerOptions, composite, emitDeclarationOnly, noEmit, outDir, extends, include, ../../tsconfig.json (+1 more)
 
 ### Community 159 - "app/package.json"
-Cohesion: 0.24
-Nodes (9): dependencies, @finance/access@*, @finance/shared@*, @finance/shared, name, private, type, version (+1 more)
+Cohesion: 0.21
+Nodes (11): dependencies, @finance/access@*, @finance/parties@*, @finance/shared@*, @finance/shared, name, private, type (+3 more)
 
 ### Community 160 - "app/tsconfig.json"
 Cohesion: 0.20
 Nodes (9): compilerOptions, composite, emitDeclarationOnly, noEmit, outDir, extends, include, ../../tsconfig.json (+1 more)
 
-### Community 161 - "steps"
-Cohesion: 0.20
-Nodes (10): name, needs, runs-on, steps, BASE, NEEDS, PR_NUMBER, SONAR (+2 more)
+### Community 161 - "env"
+Cohesion: 0.40
+Nodes (5): BASE, NEEDS, PR_NUMBER, SONAR, env
 
 ### Community 162 - "e2e"
 Cohesion: 0.20
 Nodes (10): name, needs, runs-on, strategy, evidence, stage, e2e, include (+2 more)
 
 ### Community 164 - "Pontos de atenção"
-Cohesion: 0.22
-Nodes (9): Fase 1, núcleo: plano de implementação, Fim da fase, Pontos de atenção, Tarefa 2: plano de contas, tela, Tarefa 3: tesouraria, do domínio à rota, Tarefa 4: tesouraria, telas, Tarefa 5: títulos, emissão e consulta, Tarefa 7: títulos, telas (+1 more)
+Cohesion: 0.11
+Nodes (16): 0007: Dinheiro tem duas casas em todo o sistema e viaja como texto, Consequências, Contexto, Decisão, Fase 1, núcleo: plano de implementação, Fim da fase, Pontos de atenção, Restrições globais (+8 more)
 
 ### Community 167 - "access/package.json"
 Cohesion: 0.25
@@ -725,7 +730,7 @@ Nodes (8): environment, FINANCE_APP_PASSWORD, MARIADB_AUTO_UPGRADE, MARIADB_DATA
 
 ### Community 173 - "Parceiros"
 Cohesion: 0.25
-Nodes (5): Dados, Fatos publicados, Parceiros, Regras de negócio, Rotas
+Nodes (8): Dados, Fatos publicados, Parceiros, Regras de negócio, Rotas, Telas e ações, Tarefa 10: Parceiros, o primeiro módulo completo, search()
 
 ### Community 179 - "Catálogo de versões"
 Cohesion: 0.29
@@ -747,17 +752,17 @@ Nodes (6): healthcheck, interval, retries, start_period, test, timeout
 Cohesion: 0.33
 Nodes (6): Como rodar, Como verificar, Documentação do Lufan Financeiro, Onde está cada coisa, Onde está o código, Por onde começar
 
-### Community 189 - "dependencies"
-Cohesion: 0.33
-Nodes (6): dependencies, keycloak-js@26.2.0, react@19.2.4, react-dom@19.2.4, keycloak-js, react-dom
+### Community 189 - "frontend/package.json"
+Cohesion: 0.16
+Nodes (13): dependencies, keycloak-js@26.2.0, react@19.2.4, react-dom@19.2.4, prettier@3.10.1, name, private, type (+5 more)
 
 ### Community 190 - ".prettierrc.json"
 Cohesion: 0.33
 Nodes (5): endOfLine, printWidth, semi, singleQuote, trailingComma
 
-### Community 191 - "steps"
-Cohesion: 0.33
-Nodes (6): verify, if, name, needs, runs-on, steps
+### Community 191 - "run"
+Cohesion: 0.34
+Nodes (16): steps, steps, steps, steps, steps, steps, steps, steps (+8 more)
 
 ### Community 192 - "True"
 Cohesion: 0.33
@@ -771,49 +776,37 @@ Nodes (5): command, image, ports, volumes, db
 Cohesion: 0.40
 Nodes (5): web, depends_on, image, ports, volumes
 
-### Community 195 - "0005: Uma visão do banco lê outro contexto só pelas visões que ele publica"
-Cohesion: 0.40
-Nodes (4): 0005: Uma visão do banco lê outro contexto só pelas visões que ele publica, Consequências, Contexto, Decisão
-
 ### Community 196 - "0011: Um módulo do Gradle e um pacote do npm por contexto; os outros só veem o `-api`"
 Cohesion: 0.40
 Nodes (4): 0011: Um módulo do Gradle e um pacote do npm por contexto; os outros só veem o `-api`, Consequências, Contexto, Decisão
 
-### Community 197 - "0021: O documento aceita CNPJ com letras"
-Cohesion: 0.40
-Nodes (5): 0021: O documento aceita CNPJ com letras, Consequências, Contexto, Decisão, Fontes
-
 ### Community 201 - "Consequências"
-Cohesion: 0.50
-Nodes (4): 0009: O comando trava o que decide antes de ler e grava tudo ou nada, Consequências, Contexto, Decisão
-
-### Community 202 - "0012: Toda regra que dá para reconhecer no código reprova por teste, e cada regra prova que reprova"
-Cohesion: 0.50
-Nodes (4): 0012: Toda regra que dá para reconhecer no código reprova por teste, e cada regra prova que reprova, Consequências, Contexto, Decisão
+Cohesion: 0.29
+Nodes (4): 0009: O comando trava o que decide antes de ler e grava tudo ou nada, Consequências, Contexto, RevisionTest
 
 ### Community 203 - "Mapa de comportamento"
 Cohesion: 0.50
 Nodes (4): Arquivos, Formato, Mapa de comportamento, Quando a mudança traz algo novo
 
 ## Knowledge Gaps
-- **44 isolated node(s):** `OPEN`, `ANONYMOUS`, `UNKNOWN`, `UNGRANTED`, `READER` (+39 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 949 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **88 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **47 isolated node(s):** `OPEN`, `ANONYMOUS`, `UNKNOWN`, `UNGRANTED`, `READER` (+42 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1018 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **74 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Operação nova num contexto` connect `Operação nova num contexto` to `CompanyFieldProjectionTest`, `LedgerTest`, `PartyId`, `ContractTest.kt`, `EnumColumnsTest.kt`, `uuid`, `RouteSamples`, `ResponseContractTest.kt`, `PortContractTest`, `DomainJsonContractTest.kt`, `administration.ts`, `Permission`, `ensure`, `Money`, `HttpPortraitTest.kt`, `PartyController.kt`, `TenantIsolationTest.kt`, `AuthorizationServiceTest.kt`?**
-  _High betweenness centrality (0.109) - this node is a cross-community bridge._
+- **Why does `Operação nova num contexto` connect `Operação nova num contexto` to `LedgerTest`, `JdbcParties.kt`, `uuid`, `CompanyId`, `Actor`, `ensure`, `Permission`, `TaxDocument`, `PartyController.kt`, `Keyed`, `domain-access.test.ts`, `AuthorizationServiceTest.kt`, `ResponseContractTest.kt`, `DomainJsonContractTest.kt`, `.monthly`, `TenantIsolationTest`, `CompanyFieldProjectionTest`, `ContractTest.kt`, `PartyId`, `PortContractTest`, `Money`, `HttpPortraitTest.kt`?**
+  _High betweenness centrality (0.120) - this node is a cross-community bridge._
 - **Are the 9 inferred relationships involving `CompanyId` (e.g. with `Tipos e textos: `BoundariesTest`` and `0004: `CompanyId`, `GroupId` e `Actor` em todas as assinaturas; texto só na borda`) actually correct?**
   _`CompanyId` has 9 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `OPEN`, `ANONYMOUS`, `UNKNOWN` to the rest of the system?**
-  _44 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _47 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `HarnessSelfTest` be split into smaller, more focused modules?**
-  _Cohesion score 0.061711079943899017 - nodes in this community are weakly interconnected._
-- **Why does `PermissionKey` connect `administration.ts` to `PersonEditor.tsx`, `Operação nova num contexto`?**
-  _High betweenness centrality (0.092) - this node is a cross-community bridge._
+  _Cohesion score 0.058678611422172455 - nodes in this community are weakly interconnected._
+- **Why does `O que foi sabotado` connect `ContractTest.kt` to `CompanyFieldProjectionTest`, `LedgerTest`, `FakeDirectory`, `BoundariesTest`, `TableOwnershipTest`, `PartyTest`, `PartyRacesTest.kt`, `test_code_rules.py`, `ModuleGraphTest`, `TenantIsolationTest`?**
+  _High betweenness centrality (0.114) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `Actor` (e.g. with `Tipos e textos: `BoundariesTest`` and `0004: `CompanyId`, `GroupId` e `Actor` em todas as assinaturas; texto só na borda`) actually correct?**
   _`Actor` has 5 INFERRED edges - model-reasoned connections that need verification._
-- **Should `PartiesTest.kt` be split into smaller, more focused modules?**
-  _Cohesion score 0.07687894434882386 - nodes in this community are weakly interconnected._
+- **Should `UserAdministrationTest` be split into smaller, more focused modules?**
+  _Cohesion score 0.08207282913165266 - nodes in this community are weakly interconnected._
