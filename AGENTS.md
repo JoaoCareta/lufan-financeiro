@@ -101,6 +101,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 ### Com o banco no ar: estágio `Integration`
 
 - `ledgersAreAppendOnly`, no `LedgerTest`: toda tabela cresce com o uso, menos o cadastro pequeno marcado em `bounded`. A que cresce é lançamento, e o banco recusa alterar e apagar nela, menos a marcada como editável. A regra lê os gatilhos e as chaves do banco que as migrações deixaram, e confere que toda marca é de uma tabela dele e que as regras leram todas as dele nas migrações.
+- `everyProtectedFieldChangesTheAnswer`, no `ProtectedFieldsTest`: toda rota de um módulo responde diferente a quem só não tem a permissão de um campo protegido (`<módulo>.data.<campo>`). As rotas e as permissões são descobertas. Ela confere que a resposta muda, e não que todo o protegido sumiu: isso é do teste de campos de cada contexto.
 - `QueryChecks`: nenhuma requisição repete a mesma leitura (`noQueryPerRow`), e toda leitura de tabela que cresce usa índice (`readsUseAKey`).
 - `FactDiscipline`: o fato só sai depois da gravação, e a repetição de um comando não o publica de novo.
 - `RaceRoutes`: o teste que declara uma corrida com `@Races` faz mesmo correr as rotas dela.

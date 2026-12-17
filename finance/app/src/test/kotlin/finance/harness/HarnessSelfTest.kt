@@ -5,6 +5,7 @@ import finance.BoundariesTest
 import finance.LedgerTest
 import finance.MigrationLayoutTest
 import finance.PermissionKeysTest
+import finance.ProtectedFieldsTest
 import finance.TableOwnershipTest
 import finance.VocabularyTest
 import finance.access.adapters.persistence.JdbcLoopFixture
@@ -350,6 +351,21 @@ class HarnessSelfTest {
                 guide,
             ),
         )
+    }
+
+    /** A rota que vaza o campo responde igual sem a permissão; a que muda sozinha e a que ninguém alcança não provam nada. */
+    @Test fun everyProtectedFieldChangesTheAnswer() {
+        val balances = "sem sample.data.balances"
+        val violations = ProtectedFieldsTest.everyProtectedFieldChangesTheAnswer(
+            listOf(
+                ProtectedFieldsTest.Answers("GET /open $balances", """200 {"balance":"1.00"}""", """200 {"balance":"1.00"}""", "200 {}"),
+                ProtectedFieldsTest.Answers("GET /denied $balances", "200 {}", "200 {}", "403 "),
+                ProtectedFieldsTest.Answers("GET /leak $balances", "200 [1]", "200 [1]", "200 [1]"),
+                ProtectedFieldsTest.Answers("GET /clock $balances", "200 [1]", "200 [2]", "200 [3]"),
+                ProtectedFieldsTest.Answers("POST /broken $balances", "400 ", "400 ", "403 "),
+            ),
+        )
+        assertEquals(listOf("GET /leak", "GET /clock", "POST /broken"), violations.map { it.substringBefore(" $balances") })
     }
 
     @Test fun springFreeTestsAreTagged() = assertCites(
