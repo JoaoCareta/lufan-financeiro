@@ -1,0 +1,97 @@
+/* A tela liberada responde desde o primeiro quadro: o movimento nunca bloqueia o uso. */
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --motion-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --motion-control: 140ms ease-out;
+  }
+
+  @keyframes page-in {
+    from {
+      opacity: 0.55;
+      translate: 0 8px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  @keyframes panel-in {
+    from {
+      opacity: 0.65;
+      translate: 0 4px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  @keyframes feedback-in {
+    from {
+      opacity: 0.55;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes nav-in {
+    from {
+      scale: 0.4 1;
+      opacity: 0.5;
+    }
+    to {
+      scale: 1;
+      opacity: 1;
+    }
+  }
+
+  .app-nav button[aria-current]::after {
+    animation: nav-in 180ms var(--motion-enter);
+  }
+
+  .workspace-content {
+    animation: page-in 220ms var(--motion-enter);
+  }
+
+  .workspace-status,
+  .workspace-content > .company-picker,
+  [role="alert"] {
+    animation: feedback-in 140ms ease-out;
+  }
+
+  details[open] > :not(summary) {
+    animation: panel-in 180ms var(--motion-enter);
+  }
+
+  :where(button, select, input, summary) {
+    transition:
+      background-color var(--motion-control),
+      border-color var(--motion-control),
+      color var(--motion-control),
+      box-shadow var(--motion-control),
+      opacity var(--motion-control),
+      translate var(--motion-control);
+  }
+
+  :where(button:enabled, summary):active {
+    translate: 0 1px;
+  }
+
+  /* O <details> do navegador continua dono do foco e do teclado durante a transição. */
+  @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+    details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow-y: clip;
+      transition:
+        block-size 180ms var(--motion-enter),
+        content-visibility 180ms allow-discrete;
+    }
+
+    details[open]::details-content {
+      block-size: auto;
+    }
+  }
+}

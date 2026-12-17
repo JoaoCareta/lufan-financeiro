@@ -1,0 +1,58 @@
+package finance.access.domain
+
+import finance.shared.kernel.DomainError
+import finance.shared.kernel.ensureNoConflict
+
+/** O que uma edição muda na conta da pessoa: nome, login e e-mail vivem no provedor de identidade, junto com a senha. */
+class IdentityChange(prior: AdminPerson, input: PersonInput) {
+    val login = input.trimmedLogin
+    val name = input.trimmedName
+    val email = input.trimmedEmail
+    val newLogin = login.takeIf { it != prior.login }
+    val newName = name.takeIf { it != prior.name }
+    val newEmail = email.takeIf { it != prior.email }
+    val password = input.temporaryPassword
+    val renamed = newLogin != null || newName != null || newEmail != null
+    val none get() = !renamed && password == null
+
+    /**
+     * Quem define a senha entra como o dono da conta, e quem troca o login ou o e-mail também, pela recuperação de senha.
+     * Entre administradores isso seria tomar a conta do outro, então só o próprio titular ([own]) muda os três. Vale para quem
+     * é administrador em qualquer empresa ([administrator]), mesmo que o cadastro enviado tire o papel: o gravado ainda o tem.
+     */
+    fun requireOwner(own: () -> Boolean, administrator: () -> Boolean) {
+        val takeover = when {
+            password != null -> "redefine a senha"
+            newLogin != null -> "altera o login"
+            newEmail != null -> "altera o e-mail"
+            else -> return
+        }
+        ensureNoConflict(own() || !administrator()) { "Um administrador não $takeover de outro administrador" }
+    }
+}
+
+fun requireFreeLogin(taken: Boolean) = ensureNoConflict(!taken) { "Login já cadastrado" }
+
+/*
+ * O que o diretório de identidades já tem noutra conta. Cada recusa devolve o erro em vez de lançá-lo: quem recusa faz o
+ * `throw` na própria linha, e o JaCoCo vê como testado o desvio que termina na recusa.
+ */
+
+/** O login já é de outra conta do diretório de identidades, ou o achado lá não é o desta conta. */
+fun loginInUse() = DomainError.Conflict("Login em uso")
+
+/** O e-mail já é de outra conta do diretório de identidades. */
+fun emailInUse() = DomainError.Conflict("E-mail em uso")
+
+/** O diretório de identidades já tem o login ou o e-mail noutra conta e não disse qual dos dois. */
+fun identityInUse() = DomainError.Conflict("Login ou e-mail em uso")
+
+/** O 409 diz qual dos dois está em uso quando as [reasons] do diretório citam só um; citando os dois ou nenhum, os dois. */
+fun identityTaken(reasons: String): DomainError = when (listOf("email", "username").filter { it in reasons }) {
+    listOf("email") -> emailInUse()
+    listOf("username") -> loginInUse()
+    else -> identityInUse()
+}
+
+/** O diretório de identidades recusou o cadastro que passou pelas regras daqui. */
+fun identityRefused() = DomainError.Invalid("Cadastro recusado pelo diretório")

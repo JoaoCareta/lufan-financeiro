@@ -1,0 +1,4 @@
+# A integração confere as leituras de cada requisição (finance.harness.QueryChecks) e as rotas que cada @Races diz fazer
+# correr (finance.harness.RaceRoutes).
+org.springframework.test.context.ContextCustomizerFactory=finance.harness.QueryChecks,finance.harness.RaceRoutes
+org.springframework.test.context.TestExecutionListener=finance.harness.QueryChecks,finance.harness.RaceRoutes

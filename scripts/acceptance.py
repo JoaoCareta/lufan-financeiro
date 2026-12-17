@@ -1,0 +1,96 @@
+"""Exige os cenários de aceite entre os testes aprovados nesta execução: renomear ou apagar a prova de um deles reprova, e o contexto
+sem cenário também."""
+import json
+
+from junit import PASSED, all_reports, cases, summary
+from modules import ROOT, contexts
+
+# Contexto (o segundo nome do pacote) → cenário → a classe do Gradle, ou o arquivo do Vitest ou do Playwright, e os testes que o provam.
+SCENARIOS = {
+    "access": {
+        "negativa-por-padrao": ("finance.AccessDecisionsTest", [
+            "anUnknownAccountOrOneOutsideTheCompanyIsRefused", "wholeRecordsNeedEveryProtectedFieldOfTheirOwnModule",
+            "theAdvertisedActionsFollowEachChangeWithTheSameToken"]),
+        "isolamento-entre-clientes": ("finance.TenantIsolationTest", [
+            "anAdministratorOfOneClientReachesNothingOfTheOther", "idsOfTheOtherClientAreNotFoundThroughTheOwnCompany",
+            "noListShowsARecordOfTheOtherClient",
+            "aSuspendedClientLosesAccessAtOnceAndComesBackWhenReactivated"]),
+        "administracao-de-pessoas": ("finance.UserAdministrationTest", [
+            "promotionRenunciationAndRemovalTakeEffectOnTheNextRequest", "anAdministratorCannotTakeOverTheAccountOfAnother",
+            "theLastAdministratorNeitherLeavesNorDropsTheRole", "aRefusalOfTheDirectoryUndoesTheWholeCommand"]),
+        "historico-integro": ("finance.AuditTrailTest", [
+            "historyAndRemovedRecordsOnlyAcceptNewRows", "repeatedDenialsWithinAMinuteBecomeOneLineWithACounter",
+            "theApiAccountCannotChangeTheSchemaOrDropTheGuards", "aPersonOfAnotherClientIsNeverNamedInTheHistory"]),
+        "negativas-simultaneas": ("finance.DenialPoolTest", ["simultaneousDenialsNeverWaitForEachOther"]),
+        "comandos-em-corrida": ("finance.CommandRacesTest", [
+            "profilesRaceToOneNameOneRevisionAndOneRemoval", "peopleRaceToOneLoginOneRevisionAndOneRemoval",
+            "oneCreationSentTwiceLeavesOnePerson", "twoAdministratorsLeavingTogetherKeepOne"]),
+        "sessao-na-tela": ("tests/account-context.test.tsx", [
+            "cada pedido recusado relê o contexto, e não só o primeiro",
+            "a renovação do token que falha pela rede mantém a empresa e o que foi digitado; a sessão encerrada fecha"]),
+        "computador-compartilhado": ("access.spec.ts", [
+            "a troca de pessoa no mesmo computador não mostra nada da anterior",
+            "o administrador escolhe e retoma a empresa, e não alcança a do outro grupo"]),
+        "endereco-forjado": ("history.spec.ts", ["o histórico guarda quem fez o quê, com a tentativa negada"]),
+    },
+    "parties": {
+        "cadastro-de-parceiros": ("finance.PartiesTest", [
+            "aPartyIsRegisteredReadAndEdited", "aRepeatedRequestReturnsTheFirstResult", "aDocumentBelongsToOnePartyOfTheCompany",
+            "onlyTheDeactivationEntersTheHistory"]),
+        "isolamento-de-parceiros": ("finance.PartiesTest", [
+            "aPartyOfAnotherCompanyDoesNotExist", "theSameIdInAnotherCompanyIsAnotherParty"]),
+        "campos-protegidos-do-parceiro": ("finance.CompanyFieldProjectionTest", [
+            "contactsLeaveOnlyForWhoMaySeeThem", "whoDoesNotSeeTheDocumentDoesNotFindAPartyByIt", "writingTakesTheWholeRecord"]),
+        "parceiros-em-corrida": ("finance.PartyRacesTest", [
+            "oneRequestSentTwiceLeavesOneParty", "twoPartiesWithOneDocumentLeaveOne", "twoEditsOfOneRevisionLeaveOne"]),
+        "telas-de-parceiros": ("parties.spec.ts", [
+            "cadastra com a resposta perdida no caminho, edita, inativa e reativa um parceiro",
+            "quem não vê os contatos consulta o parceiro sem eles, e a tela diz por quê",
+            "com o formulário alterado, o Voltar, o menu e a troca de empresa perguntam antes de descartar",
+            "o cadastro que mudou enquanto se editava avisa, e recarregar mostra o que está gravado"]),
+    },
+    # O que vale para a aplicação inteira.
+    "shared": {
+        "contrato-da-api": ("finance.ResponseContractTest", [
+            "theOpenRoutesMatchTheirSchemas", "theAdministrationMatchesItsSchemas", "thePartiesMatchTheirSchemas"]),
+        "atualizacao-do-banco": ("finance.RecentUpgradeTest", [
+            "migratesTheRecentInstallationToTheCurrentSchema", "keepsEveryRecordOfTheRecentInstallation",
+            "readsEveryCompanyAfterTheUpgrade"]),
+        "instalacao-do-zero": ("finance.ServerCollationTest", ["migratesADatabaseCreatedWithTheServerDefaultCollation"]),
+        "operacao": ("operations/parties.spec.ts", [
+            "leituras e cadastros simultâneos respondem no prazo, e cada leitura traz todo cadastro já confirmado",
+            "a parada forçada da API não perde cadastro confirmado, e o reenvio do que ficou sem resposta não duplica",
+            "o banco refeito do zero com a cópia volta igual, e o reenvio de um pedido antigo não duplica"]),
+    },
+}
+
+
+def reconcile(root=ROOT):
+    """Cada cenário com os testes exigidos e os que não foram aprovados."""
+    runs = {}
+    for report in all_reports(root):
+        for owner, name, outcome in cases(report):
+            runs.setdefault((owner.replace("\\", "/"), name.split("(")[0]), set()).add(outcome)
+    passed = {test for test, outcomes in runs.items() if summary(outcomes) == PASSED}
+    return {scenario: {"required": required, "missing": [name for name in required if (owner, name) not in passed]}
+            for scenarios in SCENARIOS.values() for scenario, (owner, required) in scenarios.items()}
+
+
+def uncovered(root=ROOT):
+    """Os contextos do código sem nenhum cenário."""
+    return [context for context in contexts(root) if not SCENARIOS.get(context)]
+
+
+def main():
+    if forgotten := uncovered():
+        raise SystemExit(f"Contexto sem cenário de aceite em scripts/acceptance.py: {', '.join(forgotten)}")
+    report = reconcile()
+    (ROOT / "reports/acceptance.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    missing = [f"{scenario}: {name}" for scenario, found in report.items() for name in found["missing"]]
+    if missing:
+        raise SystemExit("Cenário obrigatório sem teste aprovado\n" + "\n".join(missing))
+    print(f"{len(report)} cenários de aceite aprovados")
+
+
+if __name__ == "__main__":
+    main()

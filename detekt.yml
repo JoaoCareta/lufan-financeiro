@@ -1,0 +1,25 @@
+# Só o que difere do padrão do detekt. O estilo de linha é do ktlint (.editorconfig, 140 colunas).
+complexity:
+  # Mesmo limite da regra kotlin:S3776 do SonarCloud.
+  CognitiveComplexMethod:
+    active: true
+    allowedComplexity: 15
+  LargeClass:
+    allowedLines: 300
+  LongParameterList:
+    allowedFunctionParameters: 7
+    allowedConstructorParameters: 7
+    ignoreDataClasses: true
+  TooManyFunctions:
+    allowedFunctionsPerFile: 15
+    allowedFunctionsPerClass: 15
+    allowedFunctionsPerInterface: 15
+    allowedFunctionsPerObject: 15
+style:
+  MaxLineLength:
+    active: false
+  MagicNumber:
+    # Índices de coluna do JDBC são posicionais por natureza.
+    excludes: ['**/adapters/persistence/**']
+  ReturnCount:
+    excludeGuardClauses: true

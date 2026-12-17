@@ -1,0 +1,11 @@
+// O Maven Central devolve 429 aos runners do GitHub; o espelho do Google serve as mesmas bibliotecas.
+def centralMirror = 'https://maven-central.storage-download.googleapis.com/maven2'
+beforeSettings { settings ->
+    settings.pluginManagement.repositories {
+        maven { url = centralMirror }
+        gradlePluginPortal()
+    }
+}
+beforeProject { project ->
+    project.repositories.maven { url = centralMirror }
+}

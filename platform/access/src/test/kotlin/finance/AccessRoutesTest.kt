@@ -1,0 +1,149 @@
+package finance
+
+import finance.access.api.CompanyAccess
+import finance.access.api.CompanyModule
+import finance.access.api.CompanyRoutes
+import finance.access.api.Permission
+import finance.access.api.RequiresAction
+import finance.access.api.ScopedProjection
+import finance.access.domain.Decision
+import finance.access.domain.PersonRule
+import finance.shared.kernel.Actor
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.RestController
+import tools.jackson.databind.JsonNode
+import java.util.UUID
+
+/** As rotas do Acesso, do pedido HTTP ao JSON, com os serviços de verdade sobre repositórios em memória. */
+@Tag("unit")
+class AccessRoutesTest {
+    private val access = AccessFixture()
+    private val boss = access.person(UUID(0, 1), "chefe", listOf(access.matriz, access.filial), administrator = true)
+    private val readerId = UUID(0, 2)
+    private val reader = access.person(readerId, "leitor", listOf(access.matriz)).also {
+        access.held[access.matriz to readerId] = AccessFixture.Policy(false, null, listOf(PersonRule("parties.open", Decision.ALLOW)))
+    }
+    private val administration = "/api/companies/matriz/administration"
+
+    /** Uma rota de outro contexto, como as que vão usar a concessão. */
+    @RestController
+    @CompanyRoutes(CompanyModule.PARTIES)
+    class Parties {
+        @ScopedProjection
+        @RequiresAction(Permission.PARTIES_OPEN)
+        @GetMapping("/api/companies/{company}/parties")
+        fun where(access: CompanyAccess) = listOf(access.group.value, access.company.value)
+
+        @ScopedProjection
+        @GetMapping("/api/companies/{company}/unguarded")
+        fun unguarded(access: CompanyAccess) = access.company.value
+    }
+
+    private val mvc = AccessMvc(access, Parties::class.java)
+    private val json = mvc.json
+
+    @AfterEach fun signOut() = mvc.signOut()
+
+    private fun signIn(actor: Actor) = mvc.signIn(actor)
+
+    private fun call(method: String, path: String, body: String? = null, host: String? = null) = mvc.call(method, path, body, host)
+
+    private fun ok(method: String, path: String, body: String? = null): JsonNode {
+        val (status, reply) = call(method, path, body)
+        assertEquals(200, status, reply)
+        return json.readTree(reply)
+    }
+
+    private fun JsonNode.fields() = propertyNames().toSet()
+
+    @Test fun thePeopleRoutesCreateReadEditAndRemove() {
+        signIn(boss)
+        val body = """{"id":"${UUID(0, 9)}","name":"Ana","login":"ana","temporaryPassword":"senha-de-entrada",""" +
+            """"rules":[{"key":"parties.open","decision":"allow"}]}"""
+        val person = ok("POST", "$administration/people", body)
+        val fields = setOf("id", "name", "login", "email", "administrator", "profileId", "rules", "effective", "revision")
+        assertEquals(fields, person.fields())
+        assertEquals(setOf("moduleId", "access", "granted"), person["effective"][0].fields())
+        assertEquals("Consultar", person["effective"][0]["access"].asString())
+        val path = "$administration/people/${person["id"].asString()}"
+        assertEquals(person, ok("GET", path))
+        val form = """{"name":"Ana Maria","login":"ana","email":"","temporaryPassword":null,"administrator":false,"profileId":null,""" +
+            """"rules":[],"revision":1}"""
+        val edited = ok("PUT", path, form)
+        assertEquals("Ana Maria" to 2, edited["name"].asString() to edited["revision"].asInt())
+        val page = ok("GET", "$administration/people?q=Ana")
+        assertEquals(setOf("items", "next"), page.fields())
+        assertEquals(setOf("id", "name", "login", "administrator", "profileId"), page["items"][0].fields())
+        assertEquals(409 to """{"error":"Este cadastro mudou; recarregue antes de salvar."}""", call("DELETE", "$path?revision=1"))
+        assertEquals(204 to "", call("DELETE", "$path?revision=2"))
+        assertEquals(404 to """{"error":"Pessoa não encontrada."}""", call("GET", path))
+    }
+
+    @Test fun theProfileRoutesWriteAndTheDirectoryListsThem() {
+        signIn(boss)
+        val profile = ok("POST", "$administration/profiles", """{"name":"Consulta","rights":["parties.open"]}""")
+        assertEquals(setOf("id", "name", "description", "rights", "revision", "members"), profile.fields())
+        val view = ok("GET", administration)
+        assertEquals(setOf("modules", "profiles"), view.fields())
+        assertEquals(setOf("id", "name", "actions", "fields"), view["modules"][0].fields())
+        assertEquals(setOf("key", "label", "requires"), view["modules"][0]["actions"][0].fields())
+        assertEquals(profile, view["profiles"][0])
+        val path = "$administration/profiles/${profile["id"].asString()}"
+        assertEquals(
+            2,
+            ok("PUT", path, """{"name":"Leitura","description":"","rights":["parties.open"],"revision":1}""")["revision"].asInt(),
+        )
+        assertEquals(204 to "", call("DELETE", "$path?revision=2"))
+        val history = ok("GET", "$administration/history?before=4")
+        assertEquals(setOf("entries", "next", "names"), history.fields())
+        val entry = setOf("id", "at", "actorName", "action", "target", "result", "reason", "ip", "occurrences", "lastAt")
+        assertEquals(entry, history["entries"][0].fields())
+        assertEquals(listOf(3L, 2L, 1L), history["entries"].toList().map { it["id"].asLong() })
+    }
+
+    /** A negativa não tem corpo e vem antes da leitura do pedido; a entrada malformada é 400. */
+    @Test fun whoIsNotAnAdministratorIsRefusedBeforeTheBodyIsRead() {
+        signIn(reader)
+        for (path in listOf(administration, "$administration/history", "$administration/people", "$administration/people/$readerId")) {
+            assertEquals(403 to "", call("GET", path), path)
+        }
+        assertEquals(403 to "", call("POST", "$administration/people", "{"))
+        assertEquals(403 to "", call("GET", "/api/companies/inexistente/administration"))
+        signIn(boss)
+        val malformed = 400 to """{"error":"Dados inválidos."}"""
+        assertEquals(malformed, call("POST", "$administration/people", "{"))
+        assertEquals(malformed, call("GET", "$administration/people/abc"))
+    }
+
+    @Test fun theContextBelongsToWhoSignsTheToken() {
+        signIn(reader)
+        val context = ok("GET", "/api/me/context")
+        assertEquals(setOf("accountId", "companies"), context.fields())
+        assertEquals(readerId.toString(), context["accountId"].asString())
+        assertEquals(setOf("id", "name", "groupName", "timeZone", "actions"), context["companies"][0].fields())
+        assertEquals("""["parties.open"]""", context["companies"][0]["actions"].toString())
+    }
+
+    @Test fun theGrantReachesTheHandlerThatAsksForIt() {
+        signIn(reader)
+        assertEquals(200 to """["grupo","matriz"]""", call("GET", "/api/companies/matriz/parties"))
+        assertEquals(403 to "", call("GET", "/api/companies/filial/parties"))
+        val failure = runCatching { call("GET", "/api/companies/matriz/unguarded") }.exceptionOrNull()
+        assertTrue("Handler sem @RequiresAction" in generateSequence(failure) { it.cause }.last().message.orEmpty())
+    }
+
+    /** O endereço é o que o navegador abriu: o proxy repassa o original, que pode trazer a porta e os proxies do caminho. */
+    @Test fun theLoginIsOfTheAddressTheBrowserOpened() {
+        val login = """{"name":"Acme","realm":"acme","authUrl":"https://login.example","clientId":"financeiro-web"}"""
+        for (host in listOf("acme.example", "ACME.example:8443", " acme.example , proxy.local")) {
+            assertEquals(200 to login, call("GET", "/api/tenant", host = host), host)
+        }
+        val unknown = 404 to """{"error":"Empresa não encontrada."}"""
+        for (host in listOf("outro.example", "", null)) assertEquals(unknown, call("GET", "/api/tenant", host = host), host)
+    }
+}

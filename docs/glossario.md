@@ -1,0 +1,26 @@
+# Glossário
+
+Os termos da tela, em português, e o nome no código, em inglês. Um termo novo entra aqui no mesmo PR que o traz.
+
+"Cliente" tem dois sentidos. Quem contrata o sistema é o `tenant`; quem compra da empresa é um parceiro com o papel `customer`. No código, nunca use `client` para nenhum dos dois.
+
+| Termo | Código | Contexto | O que é |
+|---|---|---|---|
+| Empresa | `company`, `CompanyId` | Acesso | Onde tudo acontece: cadastros, lançamentos e permissões são de uma empresa, e nenhuma vê os da outra. |
+| Grupo | `business_group`, `GroupId` | Acesso | As empresas de um mesmo dono e as pessoas que trabalham nelas. |
+| Cliente (quem contrata) | `tenant` | Acesso | O grupo com o próprio emissor de login e, se tiver, o próprio endereço. Suspenso, ninguém dele entra. |
+| Pessoa, conta | `account`, `Actor` | Acesso | Quem entra no sistema. A conta é do grupo; o que ela pode é de cada empresa. |
+| Perfil | `access_profile` | Acesso | Conjunto de permissões com nome, de uma empresa, que várias pessoas usam. |
+| Regra pessoal | `person_rule`, `PersonRule` | Acesso | Permissão dada ou negada a uma pessoa numa empresa. Vale mais que o perfil. |
+| Permissão | `Permission` | Acesso | Ação de um módulo (`parties.write`) ou campo protegido (`parties.data.contacts`). |
+| Campo protegido | `Permission`, `RecordScope` | Acesso | Dado que só sai do servidor para quem tem a permissão dele. |
+| Administrador | `administrator` | Acesso | Pode tudo na empresa, e toda empresa tem ao menos um. |
+| Histórico | `access_audit`, `OperationAudit` | Acesso | O registro de quem fez ou tentou fazer o quê. Só recebe linhas novas. |
+| Revisão | `revision`, `requireRevision` | Todos | Quantas vezes o cadastro foi gravado. Quem edita manda a que leu; se já é outra, a edição é recusada em vez de desfazer a da outra pessoa. |
+| Chave do pedido | `requestId` | Todos | Identifica um envio da tela. O reenvio leva a mesma chave e devolve o primeiro resultado, sem criar outro registro. |
+| Fato | `CompanyEvent` | Todos | O que aconteceu numa empresa, avisado aos outros contextos depois que a gravação se confirma. |
+| Parceiro | `Party`, `PartyId` | Parceiros | Pessoa ou empresa com quem a empresa negocia ou que trabalha nela. Um cadastro só, qualquer que seja o papel. |
+| Papel | `PartyRole` | Parceiros | O que o parceiro é para a empresa: cliente (`customer`), fornecedor (`supplier`) ou colaborador (`employee`). Pode ter mais de um, e tem ao menos um. |
+| Documento | `TaxDocument` | Parceiros | CPF ou CNPJ, com ou sem letras. Opcional, e de um parceiro só em cada empresa. |
+| Contatos | `Contacts` | Parceiros | E-mail, telefone e endereço. Com o documento, são os campos protegidos do parceiro. |
+| Inativo | `active`, `Party.deactivatedBy` | Parceiros | O parceiro que deixou de ser usado. Continua no cadastro e nos registros que já o citam; nenhum parceiro é excluído. |

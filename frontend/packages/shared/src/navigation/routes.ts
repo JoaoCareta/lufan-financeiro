@@ -1,0 +1,18 @@
+/**
+ * Telas endereçáveis por URL. Os contextos navegam por estes objetos tipados, nunca por rótulos em português nem por
+ * identificadores compostos em texto. `editing` é o formulário aberto: o do registro ou, sem o id, o de um novo. Ele está no
+ * endereço para o Voltar sair dele e para o envio sem resposta reaparecer depois de uma recarga.
+ */
+export type Route = { page: "parties"; partyId?: string; editing?: true } | { page: "access" };
+
+export type Page = Route["page"];
+
+/** Abre a tela. Com [replace], ela fica no lugar da atual no histórico, como quando um formulário fecha: o Voltar não o reabre. */
+export type Navigate = (route: Route, replace?: boolean) => void;
+
+/** O endereço da tela, só com os parâmetros preenchidos. */
+export function toSearch(route: Route): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(route)) if (value !== undefined) params.set(key, String(value));
+  return "?" + params.toString();
+}

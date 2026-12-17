@@ -1,0 +1,4 @@
+# Listas geradas e conferidas por teste: muitas linhas, nenhum conceito para o grafo.
+docs/qa/testes.txt
+finance/app/src/test/resources/contract/
+scripts/*requirements.txt

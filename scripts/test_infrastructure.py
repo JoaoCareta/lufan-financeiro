@@ -1,0 +1,227 @@
+"""O que os workflows, o proxy e os scripts do PowerShell não podem perder sem que ninguém note."""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import textwrap
+import unittest
+from fnmatch import fnmatch
+from pathlib import Path
+
+import coverage
+from modules import KOTLIN_MAIN, ROOT, modules, present
+
+WORKFLOWS = present(sorted((ROOT / ".github/workflows").glob("*.y*ml")), "workflow")
+PINNED = re.compile(r"@[0-9a-f]{40}( |$)")
+PULL_REQUEST = re.compile(r"\$\{\{[^}]*\bgithub\.(event|head_ref)\b")
+
+
+def lines(pattern):
+    """As linhas dos workflows que têm [pattern], como `arquivo: linha`."""
+    return [f"{path.name}: {line.strip()}" for path in WORKFLOWS
+            for line in path.read_text(encoding="utf-8").splitlines() if re.search(pattern, line)]
+
+
+def outside_data(workflow):
+    """As linhas do [workflow] com dado do PR fora de onde ele é só dado: uma variável de `env:` e o grupo de `concurrency:`. Nas
+    outras ele vira código: num `run:`, mas também no `script:` ou em outra entrada de uma action."""
+    found, parents = [], []
+    for line in workflow.splitlines():
+        content = line.lstrip("- ")
+        depth = len(line) - len(content)
+        above = [(indent, key) for indent, key in parents if indent < depth]
+        if PULL_REQUEST.search(line) and not (above and above[-1][1] in ("env:", "concurrency:")):
+            found.append(line.strip())
+        if content and not content.startswith("#"):
+            parents = [*above, (depth, content)]
+    return found
+
+
+class WorkflowTest(unittest.TestCase):
+    def test_every_action_is_pinned_by_its_commit(self):
+        used = present(lines(r"^\s*(- )?uses:"), "uses: nos workflows")
+        self.assertEqual([], [line for line in used if not PINNED.search(line)],
+                         "troque a versão pelo SHA do commit dela, com a versão num comentário: `uses: a/b@<SHA> # v1`")
+
+    def test_only_the_scripts_of_the_package_run(self):
+        # O npx baixa e executa um pacote fora do package-lock.json.
+        self.assertEqual([], lines(r"\bnpx\b"))
+
+    def test_the_text_of_a_pull_request_never_becomes_a_command(self):
+        # O repositório é público: a branch, o título e o corpo de um PR são texto de qualquer pessoa, e o `${{ }}` num comando o executa.
+        self.assertEqual([], lines(r"\bpull_request_target\b"))
+        self.assertEqual([], [line for path in WORKFLOWS for line in outside_data(path.read_text(encoding="utf-8"))])
+        for code in ("- run: echo ${{ github.head_ref }}", "- run: |\n    echo ${{ github.event.pull_request.title }}",
+                     "- uses: a/script\n  with:\n    script: ${{ github.event.pull_request.body }}",
+                     "- with: {script: '${{ toJSON(github.event) }}'}", "- env:\n    A: b\n  run: echo ${{ github.head_ref }}",
+                     "- run: |\n    # ${{ github.event.pull_request.body }}"):
+            self.assertEqual([code.splitlines()[-1].strip()], outside_data(code))
+        for data in ("- env:\n    # Comentário\n    TITLE: ${{ github.event.pull_request.title }}", "concurrency:\n  group: ${{ github.head_ref }}",
+                     "cancel-in-progress: ${{ github.event_name == 'push' }}"):
+            self.assertEqual([], outside_data(data))
+
+    def test_the_final_check_waits_for_every_job(self):
+        # O GitHub exige só a "Verificação final": um job fora do `needs` dela falharia sem barrar o merge.
+        jobs = (ROOT / ".github/workflows/verify.yml").read_text(encoding="utf-8").split("\njobs:\n")[1]
+        names = present(re.findall(r"^  ([\w-]+):$", jobs, re.M), "job no verify.yml")
+        needs = jobs.split("\n  verify:\n")[1].split("needs: [")[1].split("]")[0].split(", ")
+        self.assertEqual([], [name for name in names if name not in (*needs, "verify")], "ponha o job no `needs` do `verify`")
+        self.assertEqual([], [name for name in needs if name not in names], "o `needs` do `verify` cita um job que não existe")
+
+    def test_the_final_check_only_forgives_the_sonar_that_is_off(self):
+        workflow = (ROOT / ".github/workflows/verify.yml").read_text(encoding="utf-8")
+        step = workflow.split("- name: Exigir sucesso de todos os jobs\n")[1]
+        # A mesma condição liga o job e o cobra: se uma aceitasse um valor da variável que a outra recusa, o Sonar falharia sem barrar.
+        condition = "vars.SONAR_ENABLED == 'true'"
+        self.assertIn(f"\n    if: {condition}\n", workflow.split("\n  sonar:\n")[1].split("steps:")[0])
+        self.assertIn(f"SONAR: ${{{{ {condition} }}}}\n", step)
+        script = textwrap.dedent(re.search(r"run: \|\n((?: {10}.*\n)+)", step)[1])
+
+        def ending(sonar_is_on, **results):
+            jobs = {name: {"result": result, "outputs": {}} for name, result in {"e2e": "success", "sonar": "success", **results}.items()}
+            return subprocess.run([sys.executable, "-c", script], capture_output=True, encoding="utf-8", check=False,
+                                  env={**os.environ, "NEEDS": json.dumps(jobs), "SONAR": sonar_is_on})
+
+        self.assertEqual(0, ending("false", sonar="skipped").returncode)
+        self.assertEqual(0, ending("true").returncode)
+        for result in ("failure", "cancelled", "skipped"):
+            for sonar_is_on, job in (("false", "e2e"), ("true", "e2e"), ("true", "sonar")):
+                with self.subTest(sonar=sonar_is_on, job=job, result=result):
+                    refused = ending(sonar_is_on, **{"sonar": "skipped" if sonar_is_on == "false" else "success", job: result})
+                    self.assertEqual((1, f"{job}: {result}"), (refused.returncode, refused.stderr.strip()))
+
+
+class ProxyTest(unittest.TestCase):
+    def test_the_api_receives_the_address_of_the_connection(self):
+        # A prova com o proxy no ar é a da jornada do histórico (frontend/e2e/history.spec.ts).
+        conf = (ROOT / "infra/nginx.conf").read_text(encoding="utf-8")
+        blocks = present([block for block in re.findall(r"location [^{]*\{([^}]*)\}", conf) if "http://api:" in block], "repasse à API")
+        for block in blocks:
+            self.assertIn("proxy_set_header X-Forwarded-For $remote_addr;", block)
+
+    def test_the_login_out_of_reach_has_a_page_of_its_own(self):
+        conf = (ROOT / "infra/nginx.conf").read_text(encoding="utf-8")
+        login = next(block for block in re.findall(r"location [^{]*\{([^}]*)\}", conf) if "http://identity:" in block)
+        page = re.search(r"error_page 502 503 504 /([\w-]+\.html);", login)
+        self.assertIsNotNone(page, "o login fora do ar mostraria o erro do nginx")
+        # O Vite só leva ao dist a página que o vite.config.ts cita.
+        self.assertIn(f'"{page[1]}"', (ROOT / "frontend/vite.config.ts").read_text(encoding="utf-8"))
+        self.assertIn("Login indisponível", (ROOT / "frontend" / page[1]).read_text(encoding="utf-8"))
+
+
+class RealmTest(unittest.TestCase):
+    def test_only_the_system_changes_the_login_and_the_email(self):
+        # O que a pessoa trocasse no Keycloak o sistema não saberia, e a próxima edição do cadastro devolveria o valor antigo.
+        realm = json.loads((ROOT / "infra/realm.json").read_text(encoding="utf-8"))
+        provider, = realm["components"]["org.keycloak.userprofile.UserProfileProvider"]
+        profile = json.loads(provider["config"]["kc.user.profile.config"][0])
+        edits = {attribute["name"]: attribute["permissions"]["edit"] for attribute in profile["attributes"]}
+        self.assertEqual({"username": ["admin"], "email": ["admin"]}, {name: edits[name] for name in ("username", "email")})
+
+
+class SonarTest(unittest.TestCase):
+    def test_sonar_sees_every_module_and_the_reports_the_build_writes(self):
+        # A pasta fora das fontes e o relatório fora do lugar não quebram a análise: só a deixam cega.
+        text = (ROOT / "sonar-project.properties").read_text(encoding="utf-8")
+        sonar = {key: value for key, _, value in (line.partition("=") for line in text.splitlines() if line.startswith("sonar."))}
+        sources = sonar["sonar.sources"].split(",")
+        folders = [module.relative_to(ROOT).parts[0] for module in modules()]
+        self.assertEqual([], [folder for folder in folders if folder not in sources])
+        tests = sonar["sonar.tests"].split(",")
+        self.assertEqual([], [folder for folder in sources + tests if not (ROOT / folder).is_dir()])
+        files = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "frontend/*.spec.ts", "frontend/*.test.ts",
+                                "frontend/*.test.tsx"], cwd=ROOT, capture_output=True, encoding="utf-8", check=True).stdout.splitlines()
+        folders = sorted({"/".join(file.split("/")[:2]) for file in present(files, "teste do front")})
+        self.assertEqual([], [folder for folder in folders if folder not in tests])
+        self.assertEqual([], [folder for folder in folders if f"{folder}/**" not in sonar["sonar.test.inclusions"].split(",")])
+        self.assertEqual(coverage.JACOCO, sonar["sonar.coverage.jacoco.xmlReportPaths"])
+        self.assertEqual(coverage.LCOV, sonar["sonar.javascript.lcov.reportPaths"])
+
+
+CONVENTIONS = ROOT / "build-logic/src/main/kotlin"
+
+
+def runs_pitest(script):
+    """Se o build.gradle.kts [script] aplica o Pitest, direto ou pela convenção que ele usa."""
+    plugins = re.findall(r'\bid\("([\w.]+)"\)', script)
+    conventions = [path for plugin in plugins if (path := CONVENTIONS / f"{plugin}.gradle.kts").is_file()]
+    return "info.solidsoft.pitest" in plugins or any(runs_pitest(path.read_text(encoding="utf-8")) for path in conventions)
+
+
+def mutated_packages(frontend):
+    """Os pacotes de [frontend] que o mutation.mjs mede."""
+    return subprocess.run(["node", ROOT / "frontend/mutation.mjs", "--list"], cwd=frontend, capture_output=True, text=True,
+                          check=True).stdout.split()
+
+
+class RefusalTest(unittest.TestCase):
+    def test_every_refusal_says_what_to_fix(self):
+        # As mensagens que só aparecem quando o portão reprova, e por isso nenhum outro teste lê.
+        for path, message in [
+            # Sem isto, a tela e o log do CI trazem só `AssertionFailedError at BoundariesTest.kt:113`, e não o que a regra acusou.
+            ("build-logic/src/main/kotlin/finance.kotlin.gradle.kts", "testLogging.exceptionFormat = TestExceptionFormat.FULL"),
+            # O Flyway sugere o `repair`, que esconde a diferença entre os bancos.
+            ("scripts/upgrade.ps1", "devolva o arquivo como estava e ponha a correção numa migração nova"),
+            ("frontend/e2e/portrait.spec.ts", "./scripts/verify.ps1 -Stage Portraits -Update"),
+            ("finance/app/src/test/kotlin/finance/portrait/Contracts.kt", "./scripts/verify.ps1 -Stage Portraits -Update"),
+        ]:
+            with self.subTest(path=path):
+                self.assertIn(message, (ROOT / path).read_text(encoding="utf-8"))
+
+
+class MutationTest(unittest.TestCase):
+    """O módulo ou o pacote que a mutação da noite não alcança não reprova nela: ninguém notaria a regra sem medida."""
+
+    def test_the_nightly_run_leaves_nothing_out(self):
+        self.assertEqual(["mutation.yml: - run: ./gradlew pitest -PmutationThreshold=90", "mutation.yml: - run: npm run mutation"],
+                         lines(r"gradlew pitest|npm run mutation"))
+
+    def test_every_rule_of_the_back_end_is_mutated(self):
+        targets = re.search(r'"pitTargets", listOf\((.*?)\)', (CONVENTIONS / "finance.kotlin.gradle.kts").read_text(encoding="utf-8"))[1]
+        targets = re.findall(r'"([^"]+)"', targets)
+        rules = [(module, path.relative_to(module / KOTLIN_MAIN)) for module in modules() for path in (module / KOTLIN_MAIN).rglob("*.kt")
+                 if {"domain", "kernel"} & set(path.parent.parts)]
+        missed = [f"{module.name}: {path.as_posix()}" for module, path in present(rules, "arquivo de domínio ou do kernel")
+                  if not (runs_pitest((module / "build.gradle.kts").read_text(encoding="utf-8"))
+                          and any(fnmatch(".".join(path.with_suffix("").parts), target) for target in targets))]
+        self.assertEqual([], missed)
+        self.assertTrue(runs_pitest('plugins { id("finance.spring") }'))
+        self.assertFalse(runs_pitest('plugins { id("org.jetbrains.kotlin.jvm") }'))
+
+    def test_every_package_of_the_front_end_is_mutated(self):
+        packages = sorted(path.parent.name for path in (ROOT / "frontend/packages").glob("*/package.json"))
+        self.assertEqual(present(packages, "pacote do front"), mutated_packages(ROOT / "frontend"))
+        with tempfile.TemporaryDirectory() as folder:
+            for source in ("app/src", "measured/src/domain", "forgotten/src/rules"):
+                (Path(folder) / "packages" / source).mkdir(parents=True)
+            self.assertEqual(["app", "measured"], mutated_packages(folder))
+
+
+class EnvironmentTest(unittest.TestCase):
+    def test_a_script_leaves_the_environment_as_it_was(self):
+        script = """
+            . scripts/common.ps1
+            try { Invoke-Isolated { $env:COMPOSE_FILE = 'outro'; $env:FINANCE_NEW = 'x'; $env:FINANCE_GONE = $null; throw 'falha' } } catch {}
+            "$env:COMPOSE_FILE|$(Test-Path Env:FINANCE_NEW)|$env:FINANCE_GONE"
+        """
+        ran = subprocess.run(["pwsh", "-NoProfile", "-Command", script], cwd=ROOT, capture_output=True, text=True, check=True,
+                             env={**os.environ, "COMPOSE_FILE": "meu", "FINANCE_GONE": "fica"})
+        self.assertEqual("meu|False|fica", ran.stdout.strip())
+
+    def test_every_script_isolates_what_it_changes_and_names_its_compose_file(self):
+        for path in present(sorted((ROOT / "scripts").glob("*.ps1")), "script do PowerShell"):
+            text = path.read_text(encoding="utf-8")
+            # O common.ps1 só define as funções: quem as chama é que escolhe o ambiente.
+            if path.name == "common.ps1":
+                continue
+            with self.subTest(script=path.name):
+                before = text.split("Invoke-Isolated {")[0]
+                self.assertNotRegex(before, r"\$env:\w+\s*(=|,)", "variável de ambiente fora do Invoke-Isolated")
+                if re.search(r"docker compose|Start-Finance", text):
+                    self.assertRegex(text, r"\$env:COMPOSE_FILE = \$(Local|Verify)Compose")
+
+
+if __name__ == "__main__":
+    unittest.main()

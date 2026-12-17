@@ -1,0 +1,102 @@
+package finance.portrait
+
+import finance.Demo
+import finance.harness.QueryLog
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.context.annotation.Import
+import org.springframework.http.HttpMethod
+import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping
+import tools.jackson.core.JacksonException
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.databind.SerializationFeature
+import tools.jackson.databind.json.JsonMapper
+
+/**
+ * Retrato HTTP: cada rota, para cada perfil e empresa, com o status, o hash do corpo e quantos comandos SQL ela executou
+ * (`q=`, do [QueryLog]): uma consulta a mais aparece como diferença no retrato. Primeiro todas as leituras, depois
+ * as escritas com corpo `{}`: a negativa (401/403) sai do interceptor antes de ler o corpo e não grava nada; a permitida
+ * mostra o 400 de validação, ou o 2xx de uma escrita que aceita `{}` e grava. As leituras vêm antes para que nenhuma
+ * escrita mude o que elas mostram; a ordem das escritas é fixa, então o que uma grava e a seguinte lê também é.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(PortraitClock::class)
+@Tag("portrait")
+class HttpPortraitTest @Autowired constructor(
+    val mvc: MockMvc,
+    @param:Qualifier("requestMappingHandlerMapping") val mapping: RequestMappingHandlerMapping,
+) {
+    private val swept = mapping.routes().filter { it.key !in RouteSamples.skipped }.map { it.key }.distinct()
+
+    @Test fun everyRouteIsSweptOrExplicitlySkipped() {
+        val paths = swept.map { it.substringAfter(" ") }.distinct()
+        assertEquals(emptyList<String>(), RouteSamples.missing(paths), "caminho sem amostra em RouteSamples, ou amostra sem caminho")
+        val keys = mapping.routes().map { it.key }.toSet()
+        assertEquals(emptyList<String>(), RouteSamples.skipped.keys.filter { it !in keys }, "rota pulada que não existe")
+        assertEquals(emptyList<String>(), UNSTABLE.keys.filter { it !in swept }, "campo instável de rota fora da varredura")
+    }
+
+    @Test fun readsAndDenialsMatchTheRecordedPortrait() {
+        val (reads, writes) = swept.partition { it.startsWith("GET ") }
+        val lines = (reads + writes).flatMap { key ->
+            val (method, template) = key.split(" ", limit = 2)
+            val companies = if ("{company}" in template) RouteSamples.companies else listOf(null)
+            companies.flatMap { company ->
+                val path = RouteSamples.fill(template, company)
+                Persona.entries.map { persona -> "${persona.name}|$method $path|${call(persona, key, path)}" }
+            }
+        }
+        assertMatchesContract("http-portrait.txt", lines.joinToString("\n"))
+    }
+
+    private fun call(persona: Persona, key: String, path: String): String {
+        val method = key.substringBefore(" ")
+        val builder = request(HttpMethod.valueOf(method), path)
+        if (method != "GET") builder.contentType(MediaType.APPLICATION_JSON).content("{}")
+        persona.auth()?.let { builder.with(it) }
+        val result = mvc.perform(builder).andReturn()
+        val response = result.response
+        val body = sha256(normalized(response.contentAsByteArray, UNSTABLE[key].orEmpty()))
+        return "${response.status}|$body|q=${QueryLog.of(result.request).size}"
+    }
+
+    /**
+     * As chaves do JSON são ordenadas, e trocados por um marcador os campos de [unstable] e o endereço desta execução, que leva
+     * a porta do `-WebPort`; o resto fica exato (`1.50` não vira `1.5`). Corpo que não é JSON vai cru.
+     */
+    private fun normalized(body: ByteArray, unstable: Set<String>): ByteArray = try {
+        json.writeValueAsBytes(masked(json.readValue(body, Any::class.java), unstable))
+    } catch (_: JacksonException) {
+        body
+    }
+
+    private fun masked(value: Any?, unstable: Set<String>): Any? = when (value) {
+        is Map<*, *> -> value.mapValues { (field, inner) -> if (field in unstable) "<instável>" else masked(inner, unstable) }
+        is List<*> -> value.map { masked(it, unstable) }
+        is String -> value.replace(origin, "<origem>")
+        else -> value
+    }
+
+    private companion object {
+        val json: JsonMapper = JsonMapper.builder().enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+            .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build()
+
+        /** Só este endereço sai do retrato: outro que a API responda, inclusive o de outra porta, aparece como diferença. */
+        val origin = Demo.issuer.substringBefore("/auth/")
+
+        /**
+         * Campos que mudam de uma execução para outra, mesmo com bancos novos. O histórico de acessos carimba a negativa com o
+         * `utc_timestamp(6)` do banco (`access_audit.occurred_at` e `last_at`), não com o relógio da aplicação.
+         */
+        val UNSTABLE = mapOf("GET /api/companies/{company}/administration/history" to setOf("at", "lastAt"))
+    }
+}

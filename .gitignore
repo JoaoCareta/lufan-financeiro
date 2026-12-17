@@ -5,12 +5,15 @@ build/
 /frontend/dist/
 /frontend/coverage/
 /frontend/test-results/
+/frontend/.stryker-tmp/
+/frontend/stryker-setup-*.js
 /frontend/*.tsbuildinfo
 /reports/
 .env*
 *.log
 __pycache__/
-/.finance-local/
+# O --write-locks do Gradle o cria, e os plugins do settings não têm dependência para travar.
+/settings-gradle.lockfile
 # graphify: o grafo e o relatório entram no repositório; cache e caminhos desta máquina, não.
 /graphify-out/cache/
 /graphify-out/.graphify_python

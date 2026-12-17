@@ -1,0 +1,95 @@
+import React, { useEffect, useState } from "react";
+import type { ApiClient } from "../api/http";
+import { takeLostFocus } from "../ui/takeLostFocus";
+import { useRead } from "./useRead";
+
+/** Página de uma lista do servidor, na ordem dele: até 100 itens; `next` pede a seguinte e é nulo na última. */
+export type Page<T> = { items: T[]; next: string | null };
+
+function withCursor(path: string, cursor: string | undefined) {
+  if (cursor === undefined) return path;
+  const separator = path.includes("?") ? "&" : "?";
+  return path + separator + "after=" + encodeURIComponent(cursor);
+}
+
+/** A última resposta, com os itens das páginas anteriores a ela. */
+type Shown<T> = { page: Page<T>; items: T[] };
+
+/** O que vem abaixo da lista: o botão que pede a página seguinte, ele de novo quando ela falha ou o fim. */
+type Rest = "more" | "failed" | "end" | null;
+
+/** O que fica na tela: nada na recusa, as páginas que já estavam nela quando a seguinte falha ou a última resposta. */
+function visible<T>(result: { failed: boolean; refusal: string | null }, before: T[], last: Shown<T> | null) {
+  const grown = before.length > 0;
+  if (result.refusal !== null) return { items: [] as T[], rest: null };
+  if (result.failed) return { items: grown ? before : ("error" as const), rest: grown ? ("failed" as const) : null };
+  if (last?.page.next) return { items: last.items, rest: "more" as const };
+  return { items: last?.items ?? null, rest: grown ? ("end" as const) : null };
+}
+
+/** Sem rolar: as linhas novas entram onde o botão estava, e o fim fica abaixo delas. */
+const takeFocusInPlace = (end: HTMLElement | null) => takeLostFocus(end, { preventScroll: true });
+
+type NavProps = { refusal: string | null; rest: Rest; loading: boolean; more: () => void };
+
+function ListNav({ refusal, rest, loading, more }: Readonly<NavProps>) {
+  const problem = rest === "failed" ? "Não foi possível mostrar mais. Tente de novo." : refusal;
+  return (
+    <>
+      {problem && (
+        <p role="alert" className="field-refusal">
+          {problem}
+        </p>
+      )}
+      {(rest === "more" || rest === "failed") && (
+        // Continua no lugar durante a leitura, para não levar o foco; até a resposta, o clique não pede nada.
+        <button type="button" aria-disabled={loading} onClick={() => !loading && more()}>
+          Mostrar mais
+        </button>
+      )}
+      {rest === "end" && (
+        <p tabIndex={-1} ref={takeFocusInPlace}>
+          Fim da lista.
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * Lê uma lista paginada por cursor, que cresce por "Mostrar mais". Filtro novo, ou um comando confirmado ([refreshKey]),
+ * começa da primeira página. Enquanto uma resposta não chega ([loading]), a lista anterior continua na tela: o campo digitado
+ * não some. O filtro que o servidor recusa deixa a lista vazia, com o motivo ([refusal]) no [nav]. O registro que mudou de
+ * página entre uma leitura e outra aparece uma vez, como veio na última.
+ */
+export function usePagedRead<T extends { id: string }>(api: ApiClient, path: string | null, refreshKey = 0) {
+  const list = path + "#" + refreshKey;
+  const first = { list, before: [] as T[], cursor: undefined as string | undefined };
+  const [asked, setAsked] = useState(first);
+  // Senão, voltar a um filtro anterior continuaria da última página que ele mostrou.
+  if (asked.list !== list) setAsked(first);
+  const { before, cursor } = asked.list === list ? asked : first;
+  const { value, refusal, reload } = useRead<Page<T>>(api, path && withCursor(path, cursor), refreshKey);
+  const [last, setLast] = useState<Shown<T> | null>(null);
+
+  const failed = value === "error";
+  if (!failed && value && value !== last?.page) {
+    const read = new Set(value.items.map(({ id }) => id));
+    setLast({ page: value, items: [...before.filter(({ id }) => !read.has(id)), ...value.items] });
+  }
+  const loading = path !== null && value === null;
+  const { items, rest } = visible({ failed, refusal }, before, path === null ? null : last);
+  const follow = () => last && setAsked({ list, before: last.items, cursor: last.page.next ?? undefined });
+  const nav = <ListNav refusal={refusal} rest={rest} loading={loading} more={failed ? reload : follow} />;
+  return { items, loading, refusal, reload, nav };
+}
+
+/** O valor só muda depois de [ms] sem novas mudanças: a busca digitada não consulta a cada tecla. */
+export function useDebounced<T>(value: T, ms = 300): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(value), ms);
+    return () => window.clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+}

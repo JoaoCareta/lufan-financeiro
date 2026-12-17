@@ -1,0 +1,259 @@
+.ua-section {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.ua-section h4,
+.ua-section dl,
+.ua-section dd {
+  margin: 0;
+}
+.ua-section small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.ua-heading,
+.ua-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.ua-tools {
+  justify-content: flex-start;
+}
+/* O título cede espaço e quebra; os botões só descem quando ele ficaria estreito demais. */
+.ua-heading > div:first-child {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.ua-heading p {
+  margin-top: 0.25rem;
+}
+.ua-directory {
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.65fr) minmax(0, 1.5fr);
+  gap: 1rem;
+  align-items: start;
+}
+/* O nome longo sem espaço quebra dentro do cartão e do formulário, sem esticar a página. */
+.ua-card,
+.ua-form {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--edge);
+  border-radius: 0.65rem;
+  background: var(--panel);
+  padding: clamp(0.85rem, 2vw, 1.4rem);
+}
+.ua-card h3,
+.ua-card h4 {
+  margin-bottom: 0.25rem;
+}
+.ua-person-list,
+.ua-detail,
+.ua-cards,
+.ua-form,
+.ua-form section,
+.ua-form > fieldset {
+  display: grid;
+  align-content: start;
+  gap: 0.9rem;
+}
+.ua-person-list {
+  gap: 0.3rem;
+}
+.ua-person-list input {
+  margin-bottom: 0.4rem;
+}
+/* Só a pessoa: o "Tentar novamente" e as páginas da lista continuam com cara de botão. */
+.ua-person-list button[aria-pressed] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+  color: var(--text);
+}
+.ua-person-list button[aria-pressed="true"] {
+  background: var(--panel-inset);
+  border-color: var(--accent);
+}
+.ua-avatar {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: var(--panel-inset);
+  border: 1px solid var(--control-edge);
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 0.4rem;
+}
+.ua-person-list button small {
+  font-weight: 400;
+}
+.ua-effective > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--edge);
+  padding: 0.6rem 0;
+}
+.ua-effective > div:last-child {
+  border: 0;
+  padding-bottom: 0;
+}
+.ua-effective dd {
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+  text-align: start;
+}
+.ua-effective dd svg {
+  width: 1rem;
+  height: 1rem;
+  margin-top: 0.25em;
+}
+/* Excluir não faz parte do acesso listado em cima: uma linha e um respiro separam os dois. */
+.ua-detail > section + .ua-tools {
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--edge);
+  padding-top: 1.15rem;
+}
+.ua-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+}
+.ua-cards > .ua-card {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+}
+/* A parte de um cartão é separada por uma linha, e não por outro cartão dentro dele. */
+:is(.ua-card, .ua-form) section {
+  margin: 0;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+  background: none;
+}
+.ua-section button.ua-danger {
+  color: var(--refusal);
+  border-color: #a8757a;
+}
+.ua-form fieldset {
+  margin: 0;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.ua-form legend,
+.ua-form h3 {
+  font-weight: 650;
+}
+.ua-form > fieldset > legend {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.ua-form fieldset fieldset > legend {
+  margin: 0;
+  padding-block: 0.75rem 0.4rem;
+}
+.ua-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+.ua-form label {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  min-width: 0;
+}
+.ua-form :is(input:not([type="checkbox"]), select) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+.ua-form :is(input[readonly], select:disabled) {
+  color: var(--muted);
+  background: var(--panel-inset);
+  opacity: 1;
+}
+.ua-form input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  margin: 0;
+}
+.ua-form :is(.ua-check, .ua-checks label) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.ua-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.6rem;
+}
+.ua-form .ua-all {
+  margin: 0.25rem 0 0.5rem;
+  font-weight: 600;
+}
+/* A ajuda e o erro de um campo respiram abaixo dele. */
+.ua-form label + :is(div, small, span) {
+  margin-top: 0.35rem;
+}
+.ua-hint {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+.ua-form summary {
+  cursor: pointer;
+  padding: 0.45rem 0;
+  font-weight: 600;
+}
+.ua-field-error {
+  display: block;
+  color: var(--refusal);
+  font-size: 0.9rem;
+}
+@media (max-width: 42rem) {
+  .ua-directory {
+    grid-template-columns: 1fr;
+  }
+  /* Coluna larga o bastante para o nome caber sem partir palavra. */
+  .ua-person-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+  .ua-person-list h3 {
+    grid-column: 1/-1;
+  }
+}
+@media (pointer: coarse) {
+  .ua-form summary,
+  .ua-checks label,
+  .ua-check {
+    min-height: 44px;
+  }
+}
+/* Sete colunas não cabem no celular: a tabela rola na caixa. A data fica inteira numa linha, com a hora. */
+.ua-history {
+  min-width: 64rem;
+}
+.ua-history td:first-child {
+  white-space: nowrap;
+}
+tr.ua-denied :is(td, small) {
+  color: var(--refusal);
+}

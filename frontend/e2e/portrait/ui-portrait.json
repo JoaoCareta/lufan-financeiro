@@ -1,0 +1,173 @@
+{
+  "administrador": {
+    "menu": [
+      "Parceiros",
+      "Permissões"
+    ],
+    "pages": {
+      "parties": {
+        "headings": [
+          "Parceiros"
+        ],
+        "texts": [],
+        "buttons": [
+          "Cadastrar parceiro"
+        ],
+        "columns": [
+          "CPF ou CNPJ",
+          "Nome",
+          "Papéis",
+          "Situação"
+        ],
+        "fields": [
+          "Buscar por nome ou documento",
+          "Papel",
+          "Situação"
+        ]
+      },
+      "access": {
+        "headings": [
+          "Acesso efetivo",
+          "Permissões",
+          "Pessoas",
+          "Pessoas e acessos"
+        ],
+        "texts": [
+          "Consulte o que cada pessoa pode ver e fazer.",
+          "Parceiros",
+          "Permissões"
+        ],
+        "buttons": [
+          "Cadastrar pessoa",
+          "Editar pessoa",
+          "Excluir pessoa",
+          "Gerenciar perfis",
+          "Histórico de acessos"
+        ],
+        "columns": [],
+        "fields": [
+          "Buscar pessoa"
+        ]
+      }
+    }
+  },
+  "consulta": {
+    "menu": [
+      "Parceiros"
+    ],
+    "pages": {
+      "parties": {
+        "headings": [
+          "Parceiros"
+        ],
+        "texts": [],
+        "buttons": [],
+        "columns": [
+          "CPF ou CNPJ",
+          "Nome",
+          "Papéis",
+          "Situação"
+        ],
+        "fields": [
+          "Buscar por nome ou documento",
+          "Papel",
+          "Situação"
+        ]
+      }
+    }
+  },
+  "cadastro": {
+    "menu": [
+      "Parceiros"
+    ],
+    "pages": {
+      "parties": {
+        "headings": [
+          "Parceiros"
+        ],
+        "texts": [
+          "Sem permissão para ver documento e contatos."
+        ],
+        "buttons": [],
+        "columns": [
+          "Nome",
+          "Papéis",
+          "Situação"
+        ],
+        "fields": [
+          "Buscar por nome",
+          "Papel",
+          "Situação"
+        ]
+      }
+    }
+  },
+  "sem-concessao": {
+    "menu": [],
+    "pages": {
+      "inicial": {
+        "headings": [
+          "Nenhum módulo liberado"
+        ],
+        "texts": [
+          "Nenhuma tela desta empresa está disponível para você. Fale com o administrador para solicitar acesso."
+        ],
+        "buttons": [],
+        "columns": [],
+        "fields": []
+      }
+    }
+  },
+  "administrador-outro": {
+    "menu": [
+      "Parceiros",
+      "Permissões"
+    ],
+    "pages": {
+      "parties": {
+        "headings": [
+          "Parceiros"
+        ],
+        "texts": [],
+        "buttons": [
+          "Cadastrar parceiro"
+        ],
+        "columns": [
+          "CPF ou CNPJ",
+          "Nome",
+          "Papéis",
+          "Situação"
+        ],
+        "fields": [
+          "Buscar por nome ou documento",
+          "Papel",
+          "Situação"
+        ]
+      },
+      "access": {
+        "headings": [
+          "Acesso efetivo",
+          "Permissões",
+          "Pessoas",
+          "Pessoas e acessos"
+        ],
+        "texts": [
+          "Consulte o que cada pessoa pode ver e fazer.",
+          "Parceiros",
+          "Permissões"
+        ],
+        "buttons": [
+          "Cadastrar pessoa",
+          "Editar pessoa",
+          "Excluir pessoa",
+          "Gerenciar perfis",
+          "Histórico de acessos"
+        ],
+        "columns": [],
+        "fields": [
+          "Buscar pessoa"
+        ]
+      }
+    }
+  }
+}

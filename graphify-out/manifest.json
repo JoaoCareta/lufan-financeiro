@@ -1,0 +1,2372 @@
+{
+  ".githooks/pre-push": {
+    "mtime": 1797418530.2482648,
+    "seen": 1797467854.1266904,
+    "ast_hash": "8d8f1e8a8b68ca0ae91d167a202a6cf1",
+    "semantic_hash": ""
+  },
+  ".github/gradle/central.gradle": {
+    "mtime": 1797371895.0478306,
+    "seen": 1797467854.1266973,
+    "ast_hash": "1c37e5b4b5ef3bc8c098c7f0796a1500",
+    "semantic_hash": ""
+  },
+  ".github/workflows/ai-review.yml": {
+    "mtime": 1797445576.7406147,
+    "seen": 1797467854.1267006,
+    "ast_hash": "40dd4ced1b340a52d70e96fe99100529",
+    "semantic_hash": ""
+  },
+  ".github/workflows/mutation.yml": {
+    "mtime": 1797418266.6423807,
+    "seen": 1797467854.1267028,
+    "ast_hash": "4490f660ced12d759c19c50783d0bcf7",
+    "semantic_hash": ""
+  },
+  ".github/workflows/verify.yml": {
+    "mtime": 1797462159.4081998,
+    "seen": 1797467854.1267054,
+    "ast_hash": "a7c761ff61f8802e57b70cd7c68642b6",
+    "semantic_hash": ""
+  },
+  "build-logic/build.gradle.kts": {
+    "mtime": 1797372180.7714942,
+    "seen": 1797467854.1267068,
+    "ast_hash": "e9abfcbfbc2d2970011674d4a162191e",
+    "semantic_hash": ""
+  },
+  "build-logic/settings.gradle.kts": {
+    "mtime": 1797372180.7739935,
+    "seen": 1797467854.1267087,
+    "ast_hash": "4634969e712c50e7e96100bfa3fc9da3",
+    "semantic_hash": ""
+  },
+  "build-logic/src/main/kotlin/finance.app.gradle.kts": {
+    "mtime": 1797372420.2371483,
+    "seen": 1797467854.12671,
+    "ast_hash": "b5e7c7349c0cc806c00cf6a9d26a7979",
+    "semantic_hash": ""
+  },
+  "build-logic/src/main/kotlin/finance.kotlin.gradle.kts": {
+    "mtime": 1797465660.9324515,
+    "seen": 1797467854.1267114,
+    "ast_hash": "1f50a4be2d743b8f8ab51e3a70b11b80",
+    "semantic_hash": ""
+  },
+  "build-logic/src/main/kotlin/finance.spring.gradle.kts": {
+    "mtime": 1797372181.5974202,
+    "seen": 1797467854.1267126,
+    "ast_hash": "85d864fc44f30e4f36729c0bba31ab68",
+    "semantic_hash": ""
+  },
+  "compose.yaml": {
+    "mtime": 1797432180.46989,
+    "seen": 1797467854.1267142,
+    "ast_hash": "c18e3643448066db58e4481233e569f5",
+    "semantic_hash": ""
+  },
+  "detekt-layers.yml": {
+    "mtime": 1797372420.2391603,
+    "seen": 1797467854.1267154,
+    "ast_hash": "bfb77e5cbfa0eaeee981d628a4ffe7b4",
+    "semantic_hash": ""
+  },
+  "detekt.yml": {
+    "mtime": 1797372180.6884923,
+    "seen": 1797467854.1267169,
+    "ast_hash": "839fcb6811d8a55e4c9fc6298ff4accf",
+    "semantic_hash": ""
+  },
+  "docs/openapi.json": {
+    "mtime": 1797467816.0314965,
+    "seen": 1797467854.1267185,
+    "ast_hash": "3a172250a1f06ac5f0dbef6a5b3ff81a",
+    "semantic_hash": ""
+  },
+  "finance/app/build.gradle.kts": {
+    "mtime": 1797445576.9042397,
+    "seen": 1797467854.12672,
+    "ast_hash": "ad557513ae71b109a92f168d469858fb",
+    "semantic_hash": ""
+  },
+  "finance/app/src/main/kotlin/finance/Application.kt": {
+    "mtime": 1797414295.535435,
+    "seen": 1797467854.1267214,
+    "ast_hash": "227bed154ae4797cb0386d0fcd2f773a",
+    "semantic_hash": ""
+  },
+  "finance/app/src/main/kotlin/finance/FinanceSchema.kt": {
+    "mtime": 1797445576.905237,
+    "seen": 1797467854.1267228,
+    "ast_hash": "c400779d9aa557bd4cdfa22037a2396f",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/detekt/finance/access/adapters/persistence/MagicFixture.kt": {
+    "mtime": 1797414444.6519692,
+    "seen": 1797467854.126724,
+    "ast_hash": "5ad00b28a8788ae666a74e775ddb104f",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/detekt/finance/access/application/LayersFixture.kt": {
+    "mtime": 1797414444.621969,
+    "seen": 1797467854.1267254,
+    "ast_hash": "5214e7156c3e4df66efedf1ee51d8671",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/AccessDecisionsTest.kt": {
+    "mtime": 1797467816.0349958,
+    "seen": 1797467854.1267269,
+    "ast_hash": "222b32eefc1c1f15fcb0254e5d2d5ab5",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/AccessSchemaTest.kt": {
+    "mtime": 1797419097.7242649,
+    "seen": 1797467854.1267283,
+    "ast_hash": "66fa2e8efcffcd63cf31b123bc22c561",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/ApplicationTest.kt": {
+    "mtime": 1797420781.2548852,
+    "seen": 1797467854.1267297,
+    "ast_hash": "942ac2262649a2351b46434b5640e806",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/AuditTrailTest.kt": {
+    "mtime": 1797445576.9072382,
+    "seen": 1797467854.126731,
+    "ast_hash": "3afcb564bf38bbd1c35b785fbe3c95de",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/BoundariesTest.kt": {
+    "mtime": 1797465660.93645,
+    "seen": 1797467854.1267323,
+    "ast_hash": "e6a1f2dbd5ce54ad6f9e2bb1094be7c1",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/CommandRacesTest.kt": {
+    "mtime": 1797467816.035497,
+    "seen": 1797467854.1267335,
+    "ast_hash": "5bc2ae7d25723d04dc053b87b9527cbd",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/CompanyFieldProjectionTest.kt": {
+    "mtime": 1797467249.7510207,
+    "seen": 1797467854.1267347,
+    "ast_hash": "7d97275addec5676dc980ab4861518e7",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/ContractTest.kt": {
+    "mtime": 1797445576.9107397,
+    "seen": 1797467854.1267364,
+    "ast_hash": "e052af270e16f6f7b2c2c065945ad863",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/Demo.kt": {
+    "mtime": 1797445576.9117367,
+    "seen": 1797467854.1267376,
+    "ast_hash": "7405981b57c9a908d9e1e78d6953f161",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/DenialPoolTest.kt": {
+    "mtime": 1797445576.9357321,
+    "seen": 1797467854.1267395,
+    "ast_hash": "cd186a97c190d523f90519620644d031",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/DomainJsonContractTest.kt": {
+    "mtime": 1797445576.93673,
+    "seen": 1797467854.126741,
+    "ast_hash": "e85eae7650f584cb8b31f650f61d7aa8",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/EnumColumnsTest.kt": {
+    "mtime": 1797445576.93723,
+    "seen": 1797467854.1267424,
+    "ast_hash": "4edfe442bb3e1b6d818c45a7135bd0a9",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/FactDiscipline.kt": {
+    "mtime": 1797425138.1302073,
+    "seen": 1797467854.1267438,
+    "ast_hash": "136e1dfcfe5b9d187ec309139bf6bd37",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/FakeDirectory.kt": {
+    "mtime": 1797445576.9377313,
+    "seen": 1797467854.126745,
+    "ast_hash": "69c6107d296efe722d4eb86b4e779bd7",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/FinanceSchemaTest.kt": {
+    "mtime": 1797445576.9382317,
+    "seen": 1797467854.1267467,
+    "ast_hash": "93b47a494fc0f06e3bae4968e258c0e3",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/FoundationRulesTest.kt": {
+    "mtime": 1797414571.1568556,
+    "seen": 1797467854.1267478,
+    "ast_hash": "394a7d04c0ee727486b50a1329de0658",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/LedgerTest.kt": {
+    "mtime": 1797462135.1525767,
+    "seen": 1797467854.1267493,
+    "ast_hash": "fdbf0e5e4f1f837c242cf04b6946ef2d",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/MigrationLayoutTest.kt": {
+    "mtime": 1797425138.130707,
+    "seen": 1797467854.1267507,
+    "ast_hash": "82ff62bcbc6cb053702200fecddbba93",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/PartiesSchemaTest.kt": {
+    "mtime": 1797445576.939229,
+    "seen": 1797467854.126752,
+    "ast_hash": "47521a9ae73a7c6ab2f4a99a0d36c577",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/PartiesTest.kt": {
+    "mtime": 1797467816.035996,
+    "seen": 1797467854.1267533,
+    "ast_hash": "8cc9f2ccb8853938a518e4635d73ab6f",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/PartyRacesTest.kt": {
+    "mtime": 1797465660.9379525,
+    "seen": 1797467854.1267548,
+    "ast_hash": "087ee82220bac8befc52eac4bb9a6ea9",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/PermissionKeysTest.kt": {
+    "mtime": 1797425138.130707,
+    "seen": 1797467854.1267562,
+    "ast_hash": "f596c054afc5015f74495936601ebc8c",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/PortContractTest.kt": {
+    "mtime": 1797467816.036996,
+    "seen": 1797467854.1267574,
+    "ast_hash": "ed8b59d0bd394d6b91e8acb007c3b479",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/QueryLimitsTest.kt": {
+    "mtime": 1797415108.010034,
+    "seen": 1797467854.126761,
+    "ast_hash": "1edb8b2b1407bd763712c7880d911f7a",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/ReadOnlyTransactionTest.kt": {
+    "mtime": 1797445576.9412308,
+    "seen": 1797467854.1267624,
+    "ast_hash": "6a4da715ba809b907b81d0059b14d4b3",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/RecentUpgradeTest.kt": {
+    "mtime": 1797415684.2010531,
+    "seen": 1797467854.1267638,
+    "ast_hash": "b5d4a0083a53e4001bd8adc1575b09b4",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/ResponseContractTest.kt": {
+    "mtime": 1797467816.037995,
+    "seen": 1797467854.126765,
+    "ast_hash": "d07c04828eaae59ba611a2bdc9411ebd",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/SchemaOwner.kt": {
+    "mtime": 1797414587.3494911,
+    "seen": 1797467854.1267664,
+    "ast_hash": "80cdacfdbe330c66eb19203f35219a8e",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/ServerCollationTest.kt": {
+    "mtime": 1797415108.009534,
+    "seen": 1797467854.1267676,
+    "ast_hash": "7dd1019e7a0997fa2ea97497e79d4004",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/TableOwnershipTest.kt": {
+    "mtime": 1797465660.9389522,
+    "seen": 1797467854.126769,
+    "ast_hash": "d70f3b444ea2e601fe81d76369b321be",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/TenantIsolationTest.kt": {
+    "mtime": 1797465660.93945,
+    "seen": 1797467854.1267707,
+    "ast_hash": "99ca3d57713dee7f9fd7295717e83365",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/TestTenants.kt": {
+    "mtime": 1797445576.9442308,
+    "seen": 1797467854.1267722,
+    "ast_hash": "216888ef9f4cf35503aaba51b14bb116",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/UserAdministrationTest.kt": {
+    "mtime": 1797467816.038996,
+    "seen": 1797467854.1267738,
+    "ast_hash": "8d33ed865e28697fa480aee43ca0fc4f",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/VocabularyTest.kt": {
+    "mtime": 1797445576.9457304,
+    "seen": 1797467854.126775,
+    "ast_hash": "9b1c53307957047f97ed4aaf9f4ff835",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/access/adapters/persistence/JdbcLoopFixture.kt": {
+    "mtime": 1797414444.9952757,
+    "seen": 1797467854.1267762,
+    "ast_hash": "66ea4e4fc65fba143e730c1984a98711",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/access/api/CycleBackFixture.kt": {
+    "mtime": 1797414444.7154684,
+    "seen": 1797467854.126778,
+    "ast_hash": "c9ad3bda93d3175229f83b1aeca59663",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/access/application/AdministrationFixture.kt": {
+    "mtime": 1797425138.1322212,
+    "seen": 1797467854.126779,
+    "ast_hash": "5d8da6f0accb5507f1c851cdaae41fc7",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/access/application/JdbcFixture.kt": {
+    "mtime": 1797414444.8115304,
+    "seen": 1797467854.1267807,
+    "ast_hash": "ca44e01d201f92064d640419d04ca025",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/access/application/LoopFixture.kt": {
+    "mtime": 1797414444.841545,
+    "seen": 1797467854.1267824,
+    "ast_hash": "666c1af8b14023ea9538e16bc8f02435",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/access/application/RouteFixture.kt": {
+    "mtime": 1797425138.132721,
+    "seen": 1797467854.1267838,
+    "ast_hash": "19c6252cc4b017bc5a210f822d398d68",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/access/domain/TransactionalFixture.kt": {
+    "mtime": 1797425138.132721,
+    "seen": 1797467854.126785,
+    "ast_hash": "f0602124f0f17ab8c7d0790a66efbbc2",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/access/domain/UnkeyedFixture.kt": {
+    "mtime": 1797414444.9360814,
+    "seen": 1797467854.1267862,
+    "ast_hash": "569077e9d851422f1b1487df7b204071",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/harness/HarnessSelfTest.kt": {
+    "mtime": 1797467816.039496,
+    "seen": 1797467854.126788,
+    "ast_hash": "ba438b0746a9350d61e66869dff0a4c6",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/harness/KotlinText.kt": {
+    "mtime": 1797467249.7505202,
+    "seen": 1797467854.1267893,
+    "ast_hash": "57becb557b483fbdd20e1858b6e75e20",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/harness/LoopCalls.kt": {
+    "mtime": 1797414545.5460145,
+    "seen": 1797467854.1267908,
+    "ast_hash": "7fb762e2bd5da6a6ad53787a0030696a",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/harness/ModuleGraphTest.kt": {
+    "mtime": 1797425138.1347337,
+    "seen": 1797467854.1267922,
+    "ast_hash": "453e0a7f3c70dbb7616de823958e670e",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/harness/QueryChecks.kt": {
+    "mtime": 1797445576.9472291,
+    "seen": 1797467854.1267931,
+    "ast_hash": "fbc49af4b0b351d430ddd101e34af5ad",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/harness/QueryLog.kt": {
+    "mtime": 1797414545.5475132,
+    "seen": 1797467854.1267946,
+    "ast_hash": "0cbc6472fe367316a90ffd4264413a85",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/harness/RaceRoutes.kt": {
+    "mtime": 1797414545.548514,
+    "seen": 1797467854.1267962,
+    "ast_hash": "0256752dea033c1bf3f8146723c70942",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/harness/Races.kt": {
+    "mtime": 1797414545.548012,
+    "seen": 1797467854.126798,
+    "ast_hash": "39d27bf564f90eea592ee525f44007f9",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/harness/Racing.kt": {
+    "mtime": 1797445576.9482298,
+    "seen": 1797467854.126799,
+    "ast_hash": "8006804ef72d2f7e5f8d77e178e9fefc",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/harness/RepoFiles.kt": {
+    "mtime": 1797445576.94873,
+    "seen": 1797467854.1268005,
+    "ast_hash": "7a706bbf442d58fb7ed87af3ca19701d",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/harness/RepoFilesTest.kt": {
+    "mtime": 1797445576.9492311,
+    "seen": 1797467854.1268022,
+    "ast_hash": "651c3f0015035229e5f7c1324f012af6",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/harness/SpringHarnessTest.kt": {
+    "mtime": 1797419228.059247,
+    "seen": 1797467854.1268034,
+    "ast_hash": "8a9eb1365058e73c505d7e28048c5408",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/portrait/Contracts.kt": {
+    "mtime": 1797465660.9414587,
+    "seen": 1797467854.1268048,
+    "ast_hash": "01fa6704c1be86adb5e06b54c2ea2c26",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/portrait/HttpPortraitTest.kt": {
+    "mtime": 1797427712.439109,
+    "seen": 1797467854.126806,
+    "ast_hash": "6b05f492999fd770cd11a86e8ae82b1c",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/portrait/Persona.kt": {
+    "mtime": 1797415613.9673307,
+    "seen": 1797467854.1268072,
+    "ast_hash": "3f53fbdbcdce0da92e46d3953bed5680",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/portrait/PersonasTest.kt": {
+    "mtime": 1797415613.9678307,
+    "seen": 1797467854.1268086,
+    "ast_hash": "6d4eaf0932568cd92c81921de9427129",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/portrait/PortraitClock.kt": {
+    "mtime": 1797415613.885285,
+    "seen": 1797467854.12681,
+    "ast_hash": "cb9883b4a4b439a7de3d96f2638414cd",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/portrait/RouteSamples.kt": {
+    "mtime": 1797467816.0405223,
+    "seen": 1797467854.1268115,
+    "ast_hash": "4a56d94017244887ff1692e0fd5397d6",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/portrait/SystemPortraitTest.kt": {
+    "mtime": 1797415613.9683316,
+    "seen": 1797467854.1268127,
+    "ast_hash": "e05e3dfce8fada86707e29416052ebec",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/sample/LooseFixture.kt": {
+    "mtime": 1797425138.1357396,
+    "seen": 1797467854.1268141,
+    "ast_hash": "77957b50078cd33551bb39ad91832e63",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/sample/adapters/persistence/JdbcReadFixture.kt": {
+    "mtime": 1797445576.9932327,
+    "seen": 1797467854.1268158,
+    "ast_hash": "eb3f5e0f87dd8f54ace9e60623f764c4",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/sample/adapters/web/ReadsFixture.kt": {
+    "mtime": 1797445576.9937317,
+    "seen": 1797467854.1268172,
+    "ast_hash": "b60a11934c475afeb92d60b5d0c638db",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/sample/api/ReceiptStatusFixture.kt": {
+    "mtime": 1797445576.9947302,
+    "seen": 1797467854.126819,
+    "ast_hash": "7f1ee94f3e3d94ec6b93118b56a446fd",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/sample/application/CycleFixture.kt": {
+    "mtime": 1797414444.7469728,
+    "seen": 1797467854.12682,
+    "ast_hash": "3773cfdc539c2fb8aed9c35256352809",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/sample/application/LeakFixture.kt": {
+    "mtime": 1797414444.7810202,
+    "seen": 1797467854.1268215,
+    "ast_hash": "514715edaa454df13626df239549bc8d",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/sample/application/ReadQueriesFixture.kt": {
+    "mtime": 1797445576.9947302,
+    "seen": 1797467854.1268232,
+    "ast_hash": "02354a2c4de29c5d7b795e085b8bbed0",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/sample/domain/TitleStatusFixture.kt": {
+    "mtime": 1797445576.9952333,
+    "seen": 1797467854.1268246,
+    "ast_hash": "699794faeffa2322bb6925e00d5d8913",
+    "semantic_hash": ""
+  },
+  "finance/parties-api/build.gradle.kts": {
+    "mtime": 1797445576.9987304,
+    "seen": 1797467854.126826,
+    "ast_hash": "b282e108668faf33e055b114c5d59932",
+    "semantic_hash": ""
+  },
+  "finance/parties-api/src/main/kotlin/finance/parties/api/Parties.kt": {
+    "mtime": 1797445577.0007358,
+    "seen": 1797467854.1268275,
+    "ast_hash": "706db6b9e20d42ed706e6b5c7d35821e",
+    "semantic_hash": ""
+  },
+  "finance/parties/build.gradle.kts": {
+    "mtime": 1797445577.0017378,
+    "seen": 1797467854.126829,
+    "ast_hash": "7e209afd9e24363fbc0e39175a11d1e3",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/main/kotlin/finance/parties/adapters/persistence/JdbcParties.kt": {
+    "mtime": 1797445577.0042357,
+    "seen": 1797467854.1268303,
+    "ast_hash": "5dec30e8e9e3db2a1fa5c3bf1f4d7571",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/main/kotlin/finance/parties/adapters/web/Bodies.kt": {
+    "mtime": 1797445577.0052373,
+    "seen": 1797467854.1268315,
+    "ast_hash": "f3f76b9c5059391d49feb2a42c7cca5a",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/main/kotlin/finance/parties/adapters/web/PartyController.kt": {
+    "mtime": 1797445577.0052373,
+    "seen": 1797467854.1268332,
+    "ast_hash": "ae87b9d682e4d1122f2d3be84cf9cd1f",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/main/kotlin/finance/parties/application/PartyCommands.kt": {
+    "mtime": 1797467816.0425057,
+    "seen": 1797467854.1268346,
+    "ast_hash": "baf4cde644c5d83fbf62c310ec622bd6",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/main/kotlin/finance/parties/application/PartyQuery.kt": {
+    "mtime": 1797445577.006235,
+    "seen": 1797467854.1268363,
+    "ast_hash": "1d76648550bd7091ee2188dc784026b2",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/main/kotlin/finance/parties/application/PartyRepository.kt": {
+    "mtime": 1797445577.006235,
+    "seen": 1797467854.1268377,
+    "ast_hash": "61e1b40b5d5f7b1e7618a58bcd2540b1",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/main/kotlin/finance/parties/application/PartyView.kt": {
+    "mtime": 1797445577.0067375,
+    "seen": 1797467854.126839,
+    "ast_hash": "a96518ad420f60057d45e36fe18ab294",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/main/kotlin/finance/parties/application/PublishedParties.kt": {
+    "mtime": 1797445577.0072384,
+    "seen": 1797467854.1268404,
+    "ast_hash": "dbd27f6f3e9b4d8cc6a190d3a920df38",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/main/kotlin/finance/parties/domain/Party.kt": {
+    "mtime": 1797467816.0435057,
+    "seen": 1797467854.1268418,
+    "ast_hash": "22f9b607b3b3d0c12617e427115f1e16",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/main/kotlin/finance/parties/domain/PartyDetails.kt": {
+    "mtime": 1797445577.0077367,
+    "seen": 1797467854.1268432,
+    "ast_hash": "bc5f0a037f8367fa9718b692ad564d97",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/main/kotlin/finance/parties/domain/PartyFilter.kt": {
+    "mtime": 1797445577.0082357,
+    "seen": 1797467854.1268444,
+    "ast_hash": "50a217a6180881ca7ef3dd5428b2a2f7",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/main/kotlin/finance/parties/domain/TaxDocument.kt": {
+    "mtime": 1797445577.0087364,
+    "seen": 1797467854.1268458,
+    "ast_hash": "393d733aff4ecafc0a83181d25ac3460",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/test/kotlin/finance/PartyFilterTest.kt": {
+    "mtime": 1797445577.0097358,
+    "seen": 1797467854.1268473,
+    "ast_hash": "dd3eb895a62055fc1e6fa1e4c8e3e125",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/test/kotlin/finance/PartyTest.kt": {
+    "mtime": 1797467816.0440056,
+    "seen": 1797467854.1268487,
+    "ast_hash": "1f73bbdf8dff591a8a7f84f394cd8b7e",
+    "semantic_hash": ""
+  },
+  "finance/parties/src/test/kotlin/finance/TaxDocumentTest.kt": {
+    "mtime": 1797445577.0102365,
+    "seen": 1797467854.1268501,
+    "ast_hash": "ef14c59e186ea2815758bb8b9d0ea3f7",
+    "semantic_hash": ""
+  },
+  "frontend/.prettierrc.json": {
+    "mtime": 1797418266.7204878,
+    "seen": 1797467854.1268516,
+    "ast_hash": "f049892c742980039ccb230343d80fb9",
+    "semantic_hash": ""
+  },
+  "frontend/e2e/access.spec.ts": {
+    "mtime": 1797449198.5077386,
+    "seen": 1797467854.1268528,
+    "ast_hash": "00159e4db6ebe50136500aeaa0f458b1",
+    "semantic_hash": ""
+  },
+  "frontend/e2e/demo.ts": {
+    "mtime": 1797467816.0445058,
+    "seen": 1797467854.1268542,
+    "ast_hash": "3f7b3b97db3845ae4c3b9fbb22b47aa7",
+    "semantic_hash": ""
+  },
+  "frontend/e2e/history.spec.ts": {
+    "mtime": 1797439596.2199895,
+    "seen": 1797467854.1268554,
+    "ast_hash": "dc005e0b1921c32ce4ca6c0bc2ba281f",
+    "semantic_hash": ""
+  },
+  "frontend/e2e/page-spacing.spec.ts": {
+    "mtime": 1797448912.6199214,
+    "seen": 1797467854.1268568,
+    "ast_hash": "547e2f999945d0ea4376e08809101eba",
+    "semantic_hash": ""
+  },
+  "frontend/e2e/portrait.spec.ts": {
+    "mtime": 1797465660.942458,
+    "seen": 1797467854.1268594,
+    "ast_hash": "35ef7070a8300ad62f23ab00398b2e33",
+    "semantic_hash": ""
+  },
+  "frontend/e2e/portrait/ui-portrait.json": {
+    "mtime": 1797451606.083136,
+    "seen": 1797467854.126861,
+    "ast_hash": "d08126729b5e745d7c91b502362eb41c",
+    "semantic_hash": ""
+  },
+  "frontend/e2e/user-administration.spec.ts": {
+    "mtime": 1797467816.0460052,
+    "seen": 1797467854.1268625,
+    "ast_hash": "0186438f996e08c1e05fe9b7251b729b",
+    "semantic_hash": ""
+  },
+  "frontend/eslint.config.js": {
+    "mtime": 1797465660.9429586,
+    "seen": 1797467854.126864,
+    "ast_hash": "498ee8d09820326cc2486f08565367e0",
+    "semantic_hash": ""
+  },
+  "frontend/factory-words.json": {
+    "mtime": 1797445577.0112357,
+    "seen": 1797467854.1268651,
+    "ast_hash": "5de322effaf4555448e226cc4bbaa00a",
+    "semantic_hash": ""
+  },
+  "frontend/mutation.mjs": {
+    "mtime": 1797462135.1797068,
+    "seen": 1797467854.1268666,
+    "ast_hash": "87c7dcb9e00728e6873ddd756105a4e6",
+    "semantic_hash": ""
+  },
+  "frontend/operations.config.ts": {
+    "mtime": 1797462135.1802092,
+    "seen": 1797467854.126868,
+    "ast_hash": "b93040a99eaf1db351cded80199c92e5",
+    "semantic_hash": ""
+  },
+  "frontend/operations/parties.spec.ts": {
+    "mtime": 1797462135.1802092,
+    "seen": 1797467854.1268694,
+    "ast_hash": "11de9ad5343f0859fd205f4845ca5a7b",
+    "semantic_hash": ""
+  },
+  "frontend/package.json": {
+    "mtime": 1797418266.728008,
+    "seen": 1797467854.1268709,
+    "ast_hash": "0146a51d550c53aa0264d493eccf4f90",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/package.json": {
+    "mtime": 1797418266.7290068,
+    "seen": 1797467854.1268723,
+    "ast_hash": "8f13b101b01e6f7c37feaa93fe3d014a",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/api.ts": {
+    "mtime": 1797418266.7300045,
+    "seen": 1797467854.1268735,
+    "ast_hash": "572eda4d72fa10d1bf54fa6262aa816e",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/components/AccessHistory.tsx": {
+    "mtime": 1797440962.4554262,
+    "seen": 1797467854.1268752,
+    "ast_hash": "d23c5ecfab3a3c020ce0bed9e0dea690",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/components/Credentials.tsx": {
+    "mtime": 1797445577.012236,
+    "seen": 1797467854.1268764,
+    "ast_hash": "d3db9380359a4a9d1e04aac722935de7",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/components/DeleteConfirmation.tsx": {
+    "mtime": 1797418266.732005,
+    "seen": 1797467854.1268778,
+    "ast_hash": "89c8b2c331bbcecd9dad4771a90372c2",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/components/EditorParts.tsx": {
+    "mtime": 1797447314.4483504,
+    "seen": 1797467854.1268792,
+    "ast_hash": "22a5d01eb57f6753af9a624449edf291",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/components/ModuleChecks.tsx": {
+    "mtime": 1797418266.7325072,
+    "seen": 1797467854.1268804,
+    "ast_hash": "bd4820cb818d3629581640bea945fddc",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/components/PeopleDirectory.tsx": {
+    "mtime": 1797447314.4483504,
+    "seen": 1797467854.1268818,
+    "ast_hash": "3795f3e12c84eb02cf0b77ac833c9911",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/components/PersonEditor.tsx": {
+    "mtime": 1797445577.0127366,
+    "seen": 1797467854.1268833,
+    "ast_hash": "2d436d2c4aa21067dfd93e484e2a8135",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/components/ProfileEditor.tsx": {
+    "mtime": 1797426928.638601,
+    "seen": 1797467854.1268847,
+    "ast_hash": "a611c75b6b18c1e67d8b64041c577cc2",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/components/Profiles.tsx": {
+    "mtime": 1797447314.4488504,
+    "seen": 1797467854.126886,
+    "ast_hash": "fac3464bb9eebd454ee1dcebac43c5bb",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/components/Rules.tsx": {
+    "mtime": 1797439562.2545097,
+    "seen": 1797467854.126887,
+    "ast_hash": "2b9a458ebd4aa327346b20e28460a598",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/components/UserAdministration.tsx": {
+    "mtime": 1797447314.4478507,
+    "seen": 1797467854.1268885,
+    "ast_hash": "c95d11984ca13b8e53dfb224eb495a8a",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/components/useAdministration.ts": {
+    "mtime": 1797418266.7370188,
+    "seen": 1797467854.12689,
+    "ast_hash": "20b5e3b06295fcb2bf86fbea6a4d3dba",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/components/usePeopleSearch.tsx": {
+    "mtime": 1797446421.5874553,
+    "seen": 1797467854.1268914,
+    "ast_hash": "0404384fc851dae4a1dc895a01c3cc65",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/domain/administration.ts": {
+    "mtime": 1797449976.9020383,
+    "seen": 1797467854.1268928,
+    "ast_hash": "58add5330932fbd676f8a8dd7b3d7f5d",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/domain/history.ts": {
+    "mtime": 1797449976.9020383,
+    "seen": 1797467854.126894,
+    "ast_hash": "f03e3069c14604acad4d3b63aff63dbb",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/domain/historyFields.ts": {
+    "mtime": 1797449976.9020383,
+    "seen": 1797467854.1268957,
+    "ast_hash": "14fbeebda6101e8cbb22ad9789340e50",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/src/index.ts": {
+    "mtime": 1797418266.7395203,
+    "seen": 1797467854.1268969,
+    "ast_hash": "1505c235fecf7e8c56320b996c4d998a",
+    "semantic_hash": ""
+  },
+  "frontend/packages/access/tsconfig.json": {
+    "mtime": 1797418266.740018,
+    "seen": 1797467854.1268983,
+    "ast_hash": "1050d33c2c03943ee36cfa6681ce3610",
+    "semantic_hash": ""
+  },
+  "frontend/packages/app/package.json": {
+    "mtime": 1797447160.8154845,
+    "seen": 1797467854.1268997,
+    "ast_hash": "5089436f904d0745562d9ee6a7e42ad2",
+    "semantic_hash": ""
+  },
+  "frontend/packages/app/src/AppShell.tsx": {
+    "mtime": 1797446882.5136702,
+    "seen": 1797467854.1269011,
+    "ast_hash": "ab70b03ee7ac1694a49c3a0ed3d9bc9e",
+    "semantic_hash": ""
+  },
+  "frontend/packages/app/src/CompanyWorkspace.tsx": {
+    "mtime": 1797446882.5141704,
+    "seen": 1797467854.1269026,
+    "ast_hash": "37287be5129f6adee58847297dddb47a",
+    "semantic_hash": ""
+  },
+  "frontend/packages/app/src/Notice.tsx": {
+    "mtime": 1797446882.4451678,
+    "seen": 1797467854.1269038,
+    "ast_hash": "bf3954a93e58bbe2dfbddbf63efd7056",
+    "semantic_hash": ""
+  },
+  "frontend/packages/app/src/ReloadGuard.tsx": {
+    "mtime": 1797448763.2438667,
+    "seen": 1797467854.1269054,
+    "ast_hash": "170fb3c3c12d775073753fb676d3946b",
+    "semantic_hash": ""
+  },
+  "frontend/packages/app/src/companyPreference.ts": {
+    "mtime": 1797450404.8515067,
+    "seen": 1797467854.1269066,
+    "ast_hash": "2c522a6e382e3372768274e98131db0e",
+    "semantic_hash": ""
+  },
+  "frontend/packages/app/src/main.tsx": {
+    "mtime": 1797442987.4414163,
+    "seen": 1797467854.126908,
+    "ast_hash": "e1828978bfdc0b372b78d4ad81b7dc95",
+    "semantic_hash": ""
+  },
+  "frontend/packages/app/src/menu.ts": {
+    "mtime": 1797450404.8510015,
+    "seen": 1797467854.1269095,
+    "ast_hash": "dc91e3e8ca36ede75bdb878225a2f62a",
+    "semantic_hash": ""
+  },
+  "frontend/packages/app/src/navigation.ts": {
+    "mtime": 1797450404.8510015,
+    "seen": 1797467854.1269107,
+    "ast_hash": "a19a2fd957237c98109593d13392d798",
+    "semantic_hash": ""
+  },
+  "frontend/packages/app/src/pages.tsx": {
+    "mtime": 1797446882.332778,
+    "seen": 1797467854.126912,
+    "ast_hash": "0006b0b765fd5731c1383ca70d7f83af",
+    "semantic_hash": ""
+  },
+  "frontend/packages/app/src/useAccountContext.ts": {
+    "mtime": 1797450404.850002,
+    "seen": 1797467854.1269135,
+    "ast_hash": "96a609cb7a84a695440da35e925e3ea4",
+    "semantic_hash": ""
+  },
+  "frontend/packages/app/src/vite-env.d.ts": {
+    "mtime": 1797450404.8515067,
+    "seen": 1797467854.126915,
+    "ast_hash": "8f68c27c3fc38817b2726b20e2d4f1ee",
+    "semantic_hash": ""
+  },
+  "frontend/packages/app/tsconfig.json": {
+    "mtime": 1797447160.8164852,
+    "seen": 1797467854.1269164,
+    "ast_hash": "055b72f984ac60d09ad96cd0f45ee60a",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/package.json": {
+    "mtime": 1797467816.0470057,
+    "seen": 1797467854.126933,
+    "ast_hash": "22c6a9529b12fa0fb08078e8ef85e0ba",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/api/http.ts": {
+    "mtime": 1797439426.4675777,
+    "seen": 1797467854.1269343,
+    "ast_hash": "4f5f19e77bc1884c880ac449aff86fd8",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/api/schema.d.ts": {
+    "mtime": 1797467816.0480056,
+    "seen": 1797467854.1269355,
+    "ast_hash": "5c90e8b9592cc17fbab79e75147e1e24",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/commands/tryStorage.ts": {
+    "mtime": 1797428893.8699403,
+    "seen": 1797467854.1269372,
+    "ast_hash": "3f1559f0a4bc205cdc687d2e6efe3e08",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/commands/useIdempotentCommand.ts": {
+    "mtime": 1797449705.770863,
+    "seen": 1797467854.1269386,
+    "ast_hash": "97e843a156cdc08919152486c570bf26",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/domain/decimal.ts": {
+    "mtime": 1797467816.0485055,
+    "seen": 1797467854.12694,
+    "ast_hash": "b42be6e787ffa1780164bb23a68b532d",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/domain/plural.ts": {
+    "mtime": 1797452916.1822667,
+    "seen": 1797467854.1269412,
+    "ast_hash": "f28ae164406de8dfd93dc51ed5a81ff8",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/format/dates.ts": {
+    "mtime": 1797418266.7520652,
+    "seen": 1797467854.1269424,
+    "ast_hash": "de485307bbb27411e9e1161028dad415",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/format/money.ts": {
+    "mtime": 1797418266.7525666,
+    "seen": 1797467854.126944,
+    "ast_hash": "69fa3fced11d64c695483af8b5e54373",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/navigation/routes.ts": {
+    "mtime": 1797446882.3302684,
+    "seen": 1797467854.1269464,
+    "ast_hash": "85c67e258a765738e0dd2eb11e96b6cc",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/reads/usePagedRead.tsx": {
+    "mtime": 1797452555.5133126,
+    "seen": 1797467854.1269479,
+    "ast_hash": "019e6c725cb8b4e1a7f63b7d4cccdaff",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/reads/useRead.ts": {
+    "mtime": 1797446561.723292,
+    "seen": 1797467854.126949,
+    "ast_hash": "a33261a0fce1a84ef6f41c7420287027",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/session/CompanySession.tsx": {
+    "mtime": 1797418266.7560663,
+    "seen": 1797467854.1269507,
+    "ast_hash": "0983500620557b7ecd00a2e9a8b4a451",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/ui/AmountInput.tsx": {
+    "mtime": 1797418266.7575662,
+    "seen": 1797467854.1269522,
+    "ast_hash": "e62d18dbf06a27d72fd86e0a92b6874b",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/ui/ConfirmDialog.tsx": {
+    "mtime": 1797447314.4488504,
+    "seen": 1797467854.1269534,
+    "ast_hash": "1a98af243ef72195c671d9d3666b42e4",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/ui/EntryForm.tsx": {
+    "mtime": 1797467816.0495062,
+    "seen": 1797467854.1269548,
+    "ast_hash": "c6048a482b3c1fa0968da1bd5d914767",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/ui/EntryInput.tsx": {
+    "mtime": 1797452556.3493876,
+    "seen": 1797467854.126956,
+    "ast_hash": "fb155b9b47089f870a82e99c892f729d",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/ui/ReadError.tsx": {
+    "mtime": 1797418266.7600803,
+    "seen": 1797467854.1269586,
+    "ast_hash": "b50516c8fd5d26cf4d08f80f34a12836",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/ui/StatusLine.tsx": {
+    "mtime": 1797418266.7605813,
+    "seen": 1797467854.12696,
+    "ast_hash": "b696d50e10c9f759bcbe35e44f0ae28a",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/ui/entryValues.ts": {
+    "mtime": 1797467816.050005,
+    "seen": 1797467854.126962,
+    "ast_hash": "7823ae9d5b53d1ed3c9cb964234425bb",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/ui/forms.ts": {
+    "mtime": 1797428893.8704388,
+    "seen": 1797467854.1269631,
+    "ast_hash": "3f0842554ab0ebb0a3644a436480421f",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/tsconfig.json": {
+    "mtime": 1797418266.7625813,
+    "seen": 1797467854.1269658,
+    "ast_hash": "f9805f3c7f0e960f19fdf8ad8964d681",
+    "semantic_hash": ""
+  },
+  "frontend/playwright.config.ts": {
+    "mtime": 1797427216.649431,
+    "seen": 1797467854.1269672,
+    "ast_hash": "8ce7580c3965ce0ef7a1ac0bf6f19e71",
+    "semantic_hash": ""
+  },
+  "frontend/stryker.config.json": {
+    "mtime": 1797418266.763582,
+    "seen": 1797467854.1269686,
+    "ast_hash": "410bc153c4bcbcdd89e00b16dea69246",
+    "semantic_hash": ""
+  },
+  "frontend/tests/access-layout.test.ts": {
+    "mtime": 1797439574.3046145,
+    "seen": 1797467854.12697,
+    "ast_hash": "32c383748adbc69f4d9a2732b342ee0a",
+    "semantic_hash": ""
+  },
+  "frontend/tests/account-context.test.tsx": {
+    "mtime": 1797440443.0885618,
+    "seen": 1797467854.1269715,
+    "ast_hash": "47c415b10c1dd2fe7bb71766384e9ed9",
+    "semantic_hash": ""
+  },
+  "frontend/tests/decimal-input.test.tsx": {
+    "mtime": 1797447314.446351,
+    "seen": 1797467854.126973,
+    "ast_hash": "d08693600900f83ce0e75439e0d0531e",
+    "semantic_hash": ""
+  },
+  "frontend/tests/domain-access-history.test.ts": {
+    "mtime": 1797467816.050506,
+    "seen": 1797467854.1269746,
+    "ast_hash": "f44ead5c06d28eb489faab557ce07520",
+    "semantic_hash": ""
+  },
+  "frontend/tests/domain-access.test.ts": {
+    "mtime": 1797439562.266022,
+    "seen": 1797467854.1269758,
+    "ast_hash": "8cdd72eaf7cf0c5f796cfd6124e2b7e7",
+    "semantic_hash": ""
+  },
+  "frontend/tests/entry-form.test.tsx": {
+    "mtime": 1797467816.0515058,
+    "seen": 1797467854.1269786,
+    "ast_hash": "a0eba351168c8fe10b71b5af7c486b7e",
+    "semantic_hash": ""
+  },
+  "frontend/tests/lint-rules.test.ts": {
+    "mtime": 1797465660.9439595,
+    "seen": 1797467854.12698,
+    "ast_hash": "4c4d9792cbe59af8932c8f57c417147e",
+    "semantic_hash": ""
+  },
+  "frontend/tests/navigation.test.ts": {
+    "mtime": 1797447314.4468508,
+    "seen": 1797467854.1269813,
+    "ast_hash": "79759961ac09216a40e6f20e2f6f4b34",
+    "semantic_hash": ""
+  },
+  "frontend/tests/package-graph.test.ts": {
+    "mtime": 1797418266.7695968,
+    "seen": 1797467854.1269827,
+    "ast_hash": "6ab1a8291b9dce901977f3af7f825a0e",
+    "semantic_hash": ""
+  },
+  "frontend/tests/reload-tab.test.tsx": {
+    "mtime": 1797447532.0007522,
+    "seen": 1797467854.1269853,
+    "ast_hash": "431e31dea76691c4744800e16760735d",
+    "semantic_hash": ""
+  },
+  "frontend/tests/shared.test.tsx": {
+    "mtime": 1797467816.052507,
+    "seen": 1797467854.1269865,
+    "ast_hash": "41f25e7f35506f0a360ebb219ba2b9a6",
+    "semantic_hash": ""
+  },
+  "frontend/tests/support/brokenStorage.ts": {
+    "mtime": 1797426609.5778444,
+    "seen": 1797467854.126988,
+    "ast_hash": "b1389dcd742891add77ed6bfffa2291c",
+    "semantic_hash": ""
+  },
+  "frontend/tests/support/checkNotNull.ts": {
+    "mtime": 1797418266.7715976,
+    "seen": 1797467854.1269896,
+    "ast_hash": "0de4dcb685bb37b59551d66aed6c7e9b",
+    "semantic_hash": ""
+  },
+  "frontend/tests/support/renderWithCompany.tsx": {
+    "mtime": 1797418266.7725987,
+    "seen": 1797467854.1269908,
+    "ast_hash": "00dcd5778c74a40df5183271ec5a6833",
+    "semantic_hash": ""
+  },
+  "frontend/tests/support/setup.ts": {
+    "mtime": 1797426529.1609924,
+    "seen": 1797467854.1269922,
+    "ast_hash": "8f1edcc62aede0ee31dbc0cf2882478d",
+    "semantic_hash": ""
+  },
+  "frontend/tests/tenant.test.ts": {
+    "mtime": 1797442980.966385,
+    "seen": 1797467854.1269934,
+    "ast_hash": "c217d6c409ede4a68414eee05bf7f6e1",
+    "semantic_hash": ""
+  },
+  "frontend/tests/ui.test.tsx": {
+    "mtime": 1797447314.4473498,
+    "seen": 1797467854.1269948,
+    "ast_hash": "7c74c9796d901b39aa2f990d515b5906",
+    "semantic_hash": ""
+  },
+  "frontend/tests/user-administration.test.tsx": {
+    "mtime": 1797467816.0535061,
+    "seen": 1797467854.1269963,
+    "ast_hash": "37273b9d9eed1460d07a677b578b0528",
+    "semantic_hash": ""
+  },
+  "frontend/tsconfig.json": {
+    "mtime": 1797451192.388688,
+    "seen": 1797467854.1269975,
+    "ast_hash": "9864164857e99ced4441ac1eff56972c",
+    "semantic_hash": ""
+  },
+  "frontend/tsconfig.test.json": {
+    "mtime": 1797462151.2376752,
+    "seen": 1797467854.1269991,
+    "ast_hash": "af4059a4bf50549fb871213a4838dd98",
+    "semantic_hash": ""
+  },
+  "frontend/vite.config.ts": {
+    "mtime": 1797442958.5275736,
+    "seen": 1797467854.1270003,
+    "ast_hash": "db3853cd0bbf111d6754731bf238c239",
+    "semantic_hash": ""
+  },
+  "frontend/vitest.config.ts": {
+    "mtime": 1797445577.0167477,
+    "seen": 1797467854.1270015,
+    "ast_hash": "4023197fbf75cc39e7ef234cd7946276",
+    "semantic_hash": ""
+  },
+  "gradlew": {
+    "mtime": 1797372180.6809912,
+    "seen": 1797467854.127003,
+    "ast_hash": "780b1d3e23a3b82154795f73df943a14",
+    "semantic_hash": ""
+  },
+  "infra/app-user.sh": {
+    "mtime": 1797424136.7179394,
+    "seen": 1797467854.1270046,
+    "ast_hash": "5c16369a13f56e4a861c7b0b80d5408f",
+    "semantic_hash": ""
+  },
+  "infra/realm.json": {
+    "mtime": 1797467816.0545056,
+    "seen": 1797467854.1270063,
+    "ast_hash": "aa72da390e69ba3c5c4c40e8a8e11b63",
+    "semantic_hash": ""
+  },
+  "platform/access-api/build.gradle.kts": {
+    "mtime": 1797374008.031384,
+    "seen": 1797467854.1270075,
+    "ast_hash": "2af2f42994d40357c5e6e2e86284a5e1",
+    "semantic_hash": ""
+  },
+  "platform/access-api/src/main/kotlin/finance/access/api/Authorization.kt": {
+    "mtime": 1797467816.0550058,
+    "seen": 1797467854.1270087,
+    "ast_hash": "9858d4511da38ed39d51bdcc347b31e8",
+    "semantic_hash": ""
+  },
+  "platform/access-api/src/main/kotlin/finance/access/api/Permission.kt": {
+    "mtime": 1797374008.0759065,
+    "seen": 1797467854.12701,
+    "ast_hash": "e6dd63261a402b57f68fa9241c41c46e",
+    "semantic_hash": ""
+  },
+  "platform/access/build.gradle.kts": {
+    "mtime": 1797376236.813218,
+    "seen": 1797467854.1270113,
+    "ast_hash": "4b6ad268193655b86506f9eb7720d4ac",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/directory/DirectorySettings.kt": {
+    "mtime": 1797467816.0555058,
+    "seen": 1797467854.127013,
+    "ast_hash": "5fda15bc41d4c44a25bc96522d5f4cd1",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/directory/KeycloakDirectory.kt": {
+    "mtime": 1797445577.0182478,
+    "seen": 1797467854.1270142,
+    "ast_hash": "510eb026fa1c9dfb682cf36b3e8855c1",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/persistence/JdbcAccounts.kt": {
+    "mtime": 1797445577.0187495,
+    "seen": 1797467854.1270156,
+    "ast_hash": "659b3da33de4bd8f64c3ce59b83972dc",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/persistence/JdbcAuditLog.kt": {
+    "mtime": 1797467816.0565054,
+    "seen": 1797467854.127017,
+    "ast_hash": "142c6bf8d7551063d1558d34fed32fe1",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/persistence/JdbcAuthorities.kt": {
+    "mtime": 1797418265.8294477,
+    "seen": 1797467854.1270182,
+    "ast_hash": "e8aec72f4edfe7359c29cf8145d182d2",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/persistence/JdbcCompanies.kt": {
+    "mtime": 1797376168.3996873,
+    "seen": 1797467854.12702,
+    "ast_hash": "d5aace86a2be8d89ff5196db5f7f3aca",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/persistence/JdbcPersonPolicies.kt": {
+    "mtime": 1797420828.9098713,
+    "seen": 1797467854.127021,
+    "ast_hash": "268956744eebc377d0cd781f0d4c89e0",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/persistence/JdbcProfiles.kt": {
+    "mtime": 1797418265.830956,
+    "seen": 1797467854.1270225,
+    "ast_hash": "dcacc10fbdf332d61c0324914529440c",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/persistence/JdbcTenants.kt": {
+    "mtime": 1797377483.3940704,
+    "seen": 1797467854.127024,
+    "ast_hash": "ae127b6404be0fb29d39778df77c7ab0",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/persistence/PlatformSchema.kt": {
+    "mtime": 1797376168.270071,
+    "seen": 1797467854.1270251,
+    "ast_hash": "595da55844a17bce68992698f8cbdd45",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/web/AccessWeb.kt": {
+    "mtime": 1797376236.7052069,
+    "seen": 1797467854.1270263,
+    "ast_hash": "fe444191ab7f46fadd68ef4cc16cbb1d",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/web/AdministrationController.kt": {
+    "mtime": 1797445577.0197473,
+    "seen": 1797467854.127028,
+    "ast_hash": "98930124cb8f02f1311617347fdef98f",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/web/Bodies.kt": {
+    "mtime": 1797445577.020246,
+    "seen": 1797467854.127029,
+    "ast_hash": "fef3b98dd191a24fc4efd99f6cb2f5c2",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/web/CompanyProjectionGuard.kt": {
+    "mtime": 1797425138.1367397,
+    "seen": 1797467854.1270306,
+    "ast_hash": "ac7ee9c6b4723f189d24dc07a9e02d43",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/web/DeniedRoutes.kt": {
+    "mtime": 1797420554.3264294,
+    "seen": 1797467854.127032,
+    "ast_hash": "99fccc18e2e526e9670f6b4189a7a922",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/adapters/web/TenantController.kt": {
+    "mtime": 1797376236.7417207,
+    "seen": 1797467854.1270332,
+    "ast_hash": "5b76037a894c1a0b78ae9a316f1a1409",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/application/AdministrationGate.kt": {
+    "mtime": 1797467816.060033,
+    "seen": 1797467854.127035,
+    "ast_hash": "1922b24f64d7c1887f5ab67c7384264f",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/application/AdministrationQuery.kt": {
+    "mtime": 1797418900.8116772,
+    "seen": 1797467854.127036,
+    "ast_hash": "ed6615558a634dd8bd74e77c8cb3b56f",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/application/AuthorizationService.kt": {
+    "mtime": 1797467816.0605068,
+    "seen": 1797467854.1270378,
+    "ast_hash": "2e6bbb3974a81d0e460e9f1e16a19a4b",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/application/PersonAdministrationService.kt": {
+    "mtime": 1797467816.0610063,
+    "seen": 1797467854.127039,
+    "ast_hash": "dc92c48d596efc8a43afe7ee7fe41465",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/application/PersonIdentity.kt": {
+    "mtime": 1797418265.8344555,
+    "seen": 1797467854.1270401,
+    "ast_hash": "768dc0c3b05c6c866b357c5f369de0cf",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/application/Ports.kt": {
+    "mtime": 1797467816.0620065,
+    "seen": 1797467854.1270416,
+    "ast_hash": "f30c9f5ce1b158d59cb7ca233cbecdf7",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/application/ProfileAdministrationService.kt": {
+    "mtime": 1797467816.0625064,
+    "seen": 1797467854.1270428,
+    "ast_hash": "0c27105c3dde1fe03d3b5782539cbff0",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/application/PublishedPorts.kt": {
+    "mtime": 1797418265.8374577,
+    "seen": 1797467854.1270444,
+    "ast_hash": "b1df427a9bd63ade5c57d44c3444f3a4",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/application/TenantLoginQuery.kt": {
+    "mtime": 1797425138.1387396,
+    "seen": 1797467854.1270456,
+    "ast_hash": "e577799057a69d3dd93310c3ddca060d",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/application/WorkContextQuery.kt": {
+    "mtime": 1797418265.837957,
+    "seen": 1797467854.1270475,
+    "ast_hash": "8d9bbb5f47469f0fe87940806402acc9",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/domain/Access.kt": {
+    "mtime": 1797375938.0865138,
+    "seen": 1797467854.127049,
+    "ast_hash": "ed04852543f863d8b4760f561f2a97b5",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/domain/AccessDenied.kt": {
+    "mtime": 1797418265.8384588,
+    "seen": 1797467854.1270666,
+    "ast_hash": "e25b166956a4ee134d34b582843a42a4",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/domain/AccessHistory.kt": {
+    "mtime": 1797418901.126709,
+    "seen": 1797467854.1270685,
+    "ast_hash": "84ca60c1aa533ce209ae230135d6e6f0",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/domain/AdministratorRole.kt": {
+    "mtime": 1797413879.557941,
+    "seen": 1797467854.1270697,
+    "ast_hash": "c9e70cd6de62488a2e44ceb2f210ed0f",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/domain/AuditAction.kt": {
+    "mtime": 1797375938.0855165,
+    "seen": 1797467854.1270707,
+    "ast_hash": "22d9249cf19e88bd5e593d8308d7cfe9",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/domain/Authority.kt": {
+    "mtime": 1797425138.13924,
+    "seen": 1797467854.1270726,
+    "ast_hash": "67c281764bde5b3c76899452d4b73530",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/domain/IdentityChange.kt": {
+    "mtime": 1797445577.0227473,
+    "seen": 1797467854.1270738,
+    "ast_hash": "2a4eb1dbcf6d7dffdde8084498ebd9b6",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/domain/PermissionCatalog.kt": {
+    "mtime": 1797439562.276531,
+    "seen": 1797467854.127075,
+    "ast_hash": "be6127f3bd77e7ab261fdbf1ca0ff57c",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/domain/Person.kt": {
+    "mtime": 1797467816.0630069,
+    "seen": 1797467854.1270766,
+    "ast_hash": "08057c3db166cbcd09074ccee6651093",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/domain/PersonRules.kt": {
+    "mtime": 1797375558.3391454,
+    "seen": 1797467854.1270778,
+    "ast_hash": "f9c2ec6736f8c980204556b57782b1f2",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/domain/Profile.kt": {
+    "mtime": 1797467816.0635066,
+    "seen": 1797467854.1270792,
+    "ast_hash": "baa16a1ff705545b53baf044e80a9145",
+    "semantic_hash": ""
+  },
+  "platform/access/src/main/kotlin/finance/access/domain/Tenants.kt": {
+    "mtime": 1797377483.322509,
+    "seen": 1797467854.1270807,
+    "ast_hash": "2e764866cbb5848d2e5c7b29726edecb",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/AccessFixture.kt": {
+    "mtime": 1797467816.0645058,
+    "seen": 1797467854.1270819,
+    "ast_hash": "5f0a3bc891a0bf8b2e165341715f108c",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/AccessHistoryTest.kt": {
+    "mtime": 1797445577.0262475,
+    "seen": 1797467854.1270835,
+    "ast_hash": "f3b6ed80f3eefa36206532fe123a094d",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/AccessMvc.kt": {
+    "mtime": 1797418265.8645177,
+    "seen": 1797467854.1270847,
+    "ast_hash": "cf1b1743a8b8a1c689753ea3932aa50b",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/AccessRoutesTest.kt": {
+    "mtime": 1797467816.065006,
+    "seen": 1797467854.1270862,
+    "ast_hash": "47a1b8d74d7bebed29694a2bb2d0d5fe",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/AdministrationJsonTest.kt": {
+    "mtime": 1797439562.279532,
+    "seen": 1797467854.1270876,
+    "ast_hash": "45affab13206ebc7eadf13ae55c0c0ac",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/AdministrationRulesTest.kt": {
+    "mtime": 1797467816.0655062,
+    "seen": 1797467854.1270893,
+    "ast_hash": "467a668de6da2d9651ca7d06834598a3",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/AdministratorRoleTest.kt": {
+    "mtime": 1797445577.0287478,
+    "seen": 1797467854.1270907,
+    "ast_hash": "bf156f8efd2ba956b53a0e1cd85ad30f",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/AuthorityTest.kt": {
+    "mtime": 1797439562.280529,
+    "seen": 1797467854.127092,
+    "ast_hash": "36278970ad3d9c6e070bfb001f3d64a5",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/AuthorizationServiceTest.kt": {
+    "mtime": 1797467816.0665061,
+    "seen": 1797467854.1270933,
+    "ast_hash": "809e2c613892e543146df73da313049e",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/CompanyProjectionGuardTest.kt": {
+    "mtime": 1797376643.1484768,
+    "seen": 1797467854.1270945,
+    "ast_hash": "71b5b747c17349485a429f214fc8615e",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/DenialConnectionsTest.kt": {
+    "mtime": 1797467816.0670054,
+    "seen": 1797467854.1270957,
+    "ast_hash": "381c2e883cd447953cb631c30b309958",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/DirectoryFixture.kt": {
+    "mtime": 1797445577.0317478,
+    "seen": 1797467854.1270974,
+    "ast_hash": "e7cdf41ab71805932505f654c1b98704",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/DirectoryIdentityTest.kt": {
+    "mtime": 1797467816.0675142,
+    "seen": 1797467854.1270986,
+    "ast_hash": "d50397c0fb50e82f550068bca79dee05",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/IdentityChangeTest.kt": {
+    "mtime": 1797445577.0352502,
+    "seen": 1797467854.1271002,
+    "ast_hash": "bf6b5bcd31a4aaeb2da96fea8c8c5c78",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/Inputs.kt": {
+    "mtime": 1797445577.035748,
+    "seen": 1797467854.1271014,
+    "ast_hash": "da69a83f89d8192413ec9513b4112653",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/Logged.kt": {
+    "mtime": 1797418265.8685255,
+    "seen": 1797467854.127103,
+    "ast_hash": "74691e60c6bd2f88fbdd9300a5b12273",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/PermissionRulesTest.kt": {
+    "mtime": 1797375466.7628598,
+    "seen": 1797467854.1271043,
+    "ast_hash": "890e479605f0a6c15aa21c1fd09f5252",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/PersonAdministrationTest.kt": {
+    "mtime": 1797467816.0680058,
+    "seen": 1797467854.1271057,
+    "ast_hash": "57cf63096d4ea74011bb71f7a60db833",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/ProfileAdministrationTest.kt": {
+    "mtime": 1797467816.0685043,
+    "seen": 1797467854.1271071,
+    "ast_hash": "1db68e1b50bba85a2864ac79773abfe5",
+    "semantic_hash": ""
+  },
+  "platform/access/src/test/kotlin/finance/TenantLoginsTest.kt": {
+    "mtime": 1797377463.1699517,
+    "seen": 1797467854.1271083,
+    "ast_hash": "dd49d05fed86db43701895fd2d8686d6",
+    "semantic_hash": ""
+  },
+  "platform/kernel/build.gradle.kts": {
+    "mtime": 1797372420.2406585,
+    "seen": 1797467854.1271102,
+    "ast_hash": "b42dcefd6fff159e09ac1d3981ffff50",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/main/kotlin/finance/shared/kernel/CompanyEvent.kt": {
+    "mtime": 1797372355.2141101,
+    "seen": 1797467854.1271114,
+    "ast_hash": "134866679a092ee016b2339e5a3919f6",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/main/kotlin/finance/shared/kernel/DomainError.kt": {
+    "mtime": 1797425138.1407409,
+    "seen": 1797467854.1271126,
+    "ast_hash": "07835e940adaa332379b602c19a68cb4",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/main/kotlin/finance/shared/kernel/DueDate.kt": {
+    "mtime": 1797375336.437078,
+    "seen": 1797467854.127114,
+    "ast_hash": "8bcf5ee66da85e29f27b04ca8e21030d",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/main/kotlin/finance/shared/kernel/Inputs.kt": {
+    "mtime": 1797467816.0695055,
+    "seen": 1797467854.1271152,
+    "ast_hash": "3dfa0a61d1fe3bc8e1c73643c41498ef",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/main/kotlin/finance/shared/kernel/Keyed.kt": {
+    "mtime": 1797372181.65803,
+    "seen": 1797467854.1271164,
+    "ast_hash": "1783c52be355031ab225e42bff985760",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/main/kotlin/finance/shared/kernel/Paging.kt": {
+    "mtime": 1797467816.070006,
+    "seen": 1797467854.127118,
+    "ast_hash": "0ca0a1903a11aa26dfee490a767504a0",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/main/kotlin/finance/shared/kernel/Revision.kt": {
+    "mtime": 1797467816.0710056,
+    "seen": 1797467854.1271195,
+    "ast_hash": "e0db837a70d59e907783b54488ad6a54",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/main/kotlin/finance/shared/kernel/Shown.kt": {
+    "mtime": 1797373717.9620588,
+    "seen": 1797467854.127121,
+    "ast_hash": "d202254f3c5e6e26c3e6b38f2d0e35bd",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/main/kotlin/finance/shared/kernel/Values.kt": {
+    "mtime": 1797467816.0715055,
+    "seen": 1797467854.1271222,
+    "ast_hash": "70338cb94d572c34b4b17cfbb8b67b40",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/test/kotlin/finance/DueDateTest.kt": {
+    "mtime": 1797375314.7881958,
+    "seen": 1797467854.1271236,
+    "ast_hash": "cf67309f997067783105e42ecb7023c4",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/test/kotlin/finance/KernelInputsTest.kt": {
+    "mtime": 1797467816.0720057,
+    "seen": 1797467854.127125,
+    "ast_hash": "25ccf6bbf000120d84fe625fbb4f5491",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/test/kotlin/finance/KernelValuesTest.kt": {
+    "mtime": 1797467816.072506,
+    "seen": 1797467854.1271265,
+    "ast_hash": "8870311abecae0b96503f3c2dd2fdbc8",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/test/kotlin/finance/MoneySplitTest.kt": {
+    "mtime": 1797372208.52934,
+    "seen": 1797467854.1271281,
+    "ast_hash": "c80b1835016a522b44eb5f432a2e9fd1",
+    "semantic_hash": ""
+  },
+  "platform/kernel/src/test/kotlin/finance/RevisionTest.kt": {
+    "mtime": 1797467816.073506,
+    "seen": 1797467854.1271296,
+    "ast_hash": "4dc404a88e9badbba383175187a89ffe",
+    "semantic_hash": ""
+  },
+  "platform/persistence/build.gradle.kts": {
+    "mtime": 1797373753.967175,
+    "seen": 1797467854.1271312,
+    "ast_hash": "000eba0f22176e8e4509df799ee63bf3",
+    "semantic_hash": ""
+  },
+  "platform/persistence/src/main/kotlin/finance/shared/adapters/persistence/FilteredQuery.kt": {
+    "mtime": 1797445577.0417473,
+    "seen": 1797467854.1271338,
+    "ast_hash": "deec3626496faf7f7c66718130526885",
+    "semantic_hash": ""
+  },
+  "platform/persistence/src/main/kotlin/finance/shared/adapters/persistence/Jdbc.kt": {
+    "mtime": 1797445577.0427496,
+    "seen": 1797467854.1271355,
+    "ast_hash": "95ff1b89c4ea4669044f2a23dbda4adb",
+    "semantic_hash": ""
+  },
+  "platform/persistence/src/main/kotlin/finance/shared/adapters/persistence/Migrations.kt": {
+    "mtime": 1797373879.631634,
+    "seen": 1797467854.127137,
+    "ast_hash": "e2f9a5a0e86ea991ecb3bace38e9c1f9",
+    "semantic_hash": ""
+  },
+  "platform/persistence/src/test/kotlin/finance/FilteredQueryTest.kt": {
+    "mtime": 1797445577.0432477,
+    "seen": 1797467854.1271384,
+    "ast_hash": "a0ae7bab1fc82a1b50571c9adc2996f6",
+    "semantic_hash": ""
+  },
+  "platform/persistence/src/test/kotlin/finance/MigrationsTest.kt": {
+    "mtime": 1797373753.968174,
+    "seen": 1797467854.1271396,
+    "ast_hash": "ac309f701e187b77d0fca1149e43d400",
+    "semantic_hash": ""
+  },
+  "platform/persistence/src/test/kotlin/finance/RehydratedTest.kt": {
+    "mtime": 1797445577.0437465,
+    "seen": 1797467854.1271415,
+    "ast_hash": "38a1a7d10fe3b432d5cb5aee9646f7c8",
+    "semantic_hash": ""
+  },
+  "platform/web/build.gradle.kts": {
+    "mtime": 1797373641.6435962,
+    "seen": 1797467854.1271427,
+    "ast_hash": "4d5a8fbc1628047217aa3b3fffd44398",
+    "semantic_hash": ""
+  },
+  "platform/web/src/main/kotlin/finance/shared/web/ClientAddress.kt": {
+    "mtime": 1797373641.6666389,
+    "seen": 1797467854.127144,
+    "ast_hash": "4582c75607dcdf51b549f1bdaf74ee94",
+    "semantic_hash": ""
+  },
+  "platform/web/src/main/kotlin/finance/shared/web/Readiness.kt": {
+    "mtime": 1797467816.075006,
+    "seen": 1797467854.1271455,
+    "ast_hash": "4e28283875d19aad4e10c278e97f4a5a",
+    "semantic_hash": ""
+  },
+  "platform/web/src/main/kotlin/finance/shared/web/Routes.kt": {
+    "mtime": 1797373753.9661767,
+    "seen": 1797467854.1271467,
+    "ast_hash": "05cba660eadb40568e538f6aab863cc2",
+    "semantic_hash": ""
+  },
+  "platform/web/src/main/kotlin/finance/shared/web/Security.kt": {
+    "mtime": 1797445577.0447502,
+    "seen": 1797467854.127148,
+    "ast_hash": "652d4333b5c43d5e6f9a7dc931bb7633",
+    "semantic_hash": ""
+  },
+  "platform/web/src/main/kotlin/finance/shared/web/ValueJson.kt": {
+    "mtime": 1797467816.075506,
+    "seen": 1797467854.1271496,
+    "ast_hash": "3c0c9e9c779d209e096005d0d1ffbdb0",
+    "semantic_hash": ""
+  },
+  "platform/web/src/main/kotlin/finance/shared/web/Web.kt": {
+    "mtime": 1797467816.0765057,
+    "seen": 1797467854.1271505,
+    "ast_hash": "5833dfbb42ed7c09ed076d8988fd8561",
+    "semantic_hash": ""
+  },
+  "platform/web/src/test/kotlin/finance/ReadinessTest.kt": {
+    "mtime": 1797467816.0770059,
+    "seen": 1797467854.1271522,
+    "ast_hash": "6fa721501b43ab192273e6f80b49f8f6",
+    "semantic_hash": ""
+  },
+  "platform/web/src/test/kotlin/finance/WebErrorsTest.kt": {
+    "mtime": 1797467816.0775056,
+    "seen": 1797467854.1271534,
+    "ast_hash": "22d48618b44d780ac3ab04022f93d64c",
+    "semantic_hash": ""
+  },
+  "platform/web/src/test/kotlin/finance/shared/web/ReadLimitsTest.kt": {
+    "mtime": 1797373753.9691758,
+    "seen": 1797467854.1271546,
+    "ast_hash": "2c398a92440330ceb23971d36f5e841b",
+    "semantic_hash": ""
+  },
+  "platform/web/src/test/kotlin/finance/shared/web/SecurityTest.kt": {
+    "mtime": 1797445577.04575,
+    "seen": 1797467854.1271565,
+    "ast_hash": "db233f14e7c10e8a854a458e32cc8185",
+    "semantic_hash": ""
+  },
+  "platform/web/src/test/kotlin/finance/shared/web/TenantAuthenticationTest.kt": {
+    "mtime": 1797442417.2624688,
+    "seen": 1797467854.1271577,
+    "ast_hash": "5a645e951952568d235b0e4339da3a7e",
+    "semantic_hash": ""
+  },
+  "platform/web/src/test/kotlin/finance/shared/web/TestLogin.kt": {
+    "mtime": 1797442901.484035,
+    "seen": 1797467854.127159,
+    "ast_hash": "c28fda63beb8e3c333d5ff41a5dde753",
+    "semantic_hash": ""
+  },
+  "platform/web/src/test/kotlin/finance/shared/web/ValueJsonTest.kt": {
+    "mtime": 1797467816.078506,
+    "seen": 1797467854.1271608,
+    "ast_hash": "1bd13307b9fe02b38827f4e4b00ffbd1",
+    "semantic_hash": ""
+  },
+  "scripts/acceptance.py": {
+    "mtime": 1797465660.9449575,
+    "seen": 1797467854.1271622,
+    "ast_hash": "90dbdf71afbf70996c32c4b98757e3bd",
+    "semantic_hash": ""
+  },
+  "scripts/advisories.py": {
+    "mtime": 1797424136.7269504,
+    "seen": 1797467854.1271634,
+    "ast_hash": "31f618a41070fcd672169da2050c0f75",
+    "semantic_hash": ""
+  },
+  "scripts/ai_review.py": {
+    "mtime": 1797445577.0467505,
+    "seen": 1797467854.1271648,
+    "ast_hash": "ca5ac732f34f605906133a774b0ae0e8",
+    "semantic_hash": ""
+  },
+  "scripts/behavior_map.py": {
+    "mtime": 1797445577.0472476,
+    "seen": 1797467854.1271663,
+    "ast_hash": "55c939d51e094019747f8b4e4821ce01",
+    "semantic_hash": ""
+  },
+  "scripts/cache_wrapper.py": {
+    "mtime": 1797418768.14563,
+    "seen": 1797467854.1271677,
+    "ast_hash": "8c3dad98be47d884dd5c111edb6d3d61",
+    "semantic_hash": ""
+  },
+  "scripts/catalog.py": {
+    "mtime": 1797462135.4172578,
+    "seen": 1797467854.1271694,
+    "ast_hash": "8009ec184b6bb01bcf010842f96af5fb",
+    "semantic_hash": ""
+  },
+  "scripts/check_test_results.py": {
+    "mtime": 1797418768.989371,
+    "seen": 1797467854.1271706,
+    "ast_hash": "7bbc5ebb34a644e3a800ddaa7a76002f",
+    "semantic_hash": ""
+  },
+  "scripts/common.ps1": {
+    "mtime": 1797424107.9318395,
+    "seen": 1797467854.1271718,
+    "ast_hash": "0e9769b4711a698041e4fd3a0020dd26",
+    "semantic_hash": ""
+  },
+  "scripts/coverage.py": {
+    "mtime": 1797465660.9454577,
+    "seen": 1797467854.1271732,
+    "ast_hash": "aab1d4c7b95da96f35d20fa96f598eeb",
+    "semantic_hash": ""
+  },
+  "scripts/database_compare.py": {
+    "mtime": 1797462135.4323397,
+    "seen": 1797467854.1271746,
+    "ast_hash": "2fa6acfedcb11aac69dabcdf72706145",
+    "semantic_hash": ""
+  },
+  "scripts/down.ps1": {
+    "mtime": 1797424078.725019,
+    "seen": 1797467854.127176,
+    "ast_hash": "f16ccd795c978ebed3a2eb4d88f0d46d",
+    "semantic_hash": ""
+  },
+  "scripts/inventory.py": {
+    "mtime": 1797425138.1417398,
+    "seen": 1797467854.1271775,
+    "ast_hash": "ac9c5c495c79779350d8ffe00f31e7e1",
+    "semantic_hash": ""
+  },
+  "scripts/junit.py": {
+    "mtime": 1797418768.748031,
+    "seen": 1797467854.1271787,
+    "ast_hash": "a185bfc1df607ab2907a79f3e9f5be96",
+    "semantic_hash": ""
+  },
+  "scripts/modules.py": {
+    "mtime": 1797424170.600586,
+    "seen": 1797467854.1271803,
+    "ast_hash": "97de727ed71a05d18a2d6c633cec1589",
+    "semantic_hash": ""
+  },
+  "scripts/setup.ps1": {
+    "mtime": 1797418618.985674,
+    "seen": 1797467854.1271815,
+    "ast_hash": "3332368aae73050ff930d47aeb9d6da9",
+    "semantic_hash": ""
+  },
+  "scripts/test_acceptance.py": {
+    "mtime": 1797445577.0582495,
+    "seen": 1797467854.1271832,
+    "ast_hash": "02e79e71f79ecc6c280034a5fd6b58ec",
+    "semantic_hash": ""
+  },
+  "scripts/test_advisories.py": {
+    "mtime": 1797424136.7289507,
+    "seen": 1797467854.1271844,
+    "ast_hash": "31604fff5e9f5979c200778fc81c210c",
+    "semantic_hash": ""
+  },
+  "scripts/test_ai_review.py": {
+    "mtime": 1797445577.059248,
+    "seen": 1797467854.1271858,
+    "ast_hash": "318d5806e6938228f2bc2aa06e4e03e7",
+    "semantic_hash": ""
+  },
+  "scripts/test_behavior_map.py": {
+    "mtime": 1797445577.0597472,
+    "seen": 1797467854.1271873,
+    "ast_hash": "a2f5d6327b1ddbac8db35473f51c27c3",
+    "semantic_hash": ""
+  },
+  "scripts/test_code_rules.py": {
+    "mtime": 1797465660.9464593,
+    "seen": 1797467854.1271884,
+    "ast_hash": "ba5a8724764fc748dcc52109f4438b9a",
+    "semantic_hash": ""
+  },
+  "scripts/test_coverage.py": {
+    "mtime": 1797465660.9469578,
+    "seen": 1797467854.12719,
+    "ast_hash": "123feb2f687151a2c8ba867e9fc63d04",
+    "semantic_hash": ""
+  },
+  "scripts/test_database_compare.py": {
+    "mtime": 1797418860.9974487,
+    "seen": 1797467854.1271913,
+    "ast_hash": "1c8720acef89beb0e21f241cc33d60d1",
+    "semantic_hash": ""
+  },
+  "scripts/test_infrastructure.py": {
+    "mtime": 1797467816.079006,
+    "seen": 1797467854.1271925,
+    "ast_hash": "b184d86439907271c7931bb96398b961",
+    "semantic_hash": ""
+  },
+  "scripts/test_inventory.py": {
+    "mtime": 1797425138.142239,
+    "seen": 1797467854.127194,
+    "ast_hash": "7bb0c5195f299c6b1f6d0e6a3204e818",
+    "semantic_hash": ""
+  },
+  "scripts/test_modules.py": {
+    "mtime": 1797418997.440028,
+    "seen": 1797467854.1271951,
+    "ast_hash": "bf16db08139404f0b03856ecd733de19",
+    "semantic_hash": ""
+  },
+  "scripts/test_repository.py": {
+    "mtime": 1797445577.065747,
+    "seen": 1797467854.1271968,
+    "ast_hash": "c309363a5836302da8b4cdeeb2f33a5a",
+    "semantic_hash": ""
+  },
+  "scripts/up.ps1": {
+    "mtime": 1797424078.7245178,
+    "seen": 1797467854.127198,
+    "ast_hash": "5c802f36f6a68bae4c74774913045dde",
+    "semantic_hash": ""
+  },
+  "scripts/upgrade.ps1": {
+    "mtime": 1797465660.948958,
+    "seen": 1797467854.1271994,
+    "ast_hash": "39fe0a1fe54148a0481708ff55d24f8d",
+    "semantic_hash": ""
+  },
+  "scripts/verify.ps1": {
+    "mtime": 1797462135.4499817,
+    "seen": 1797467854.1272008,
+    "ast_hash": "7fbf61dc8d7b1d92944ea18c12ba23fa",
+    "semantic_hash": ""
+  },
+  "settings.gradle.kts": {
+    "mtime": 1797445577.0662484,
+    "seen": 1797467854.1272023,
+    "ast_hash": "89580d2114f34184586430294b984178",
+    "semantic_hash": ""
+  },
+  "tools/mutation-filter/build.gradle.kts": {
+    "mtime": 1797372420.2396593,
+    "seen": 1797467854.1272037,
+    "ast_hash": "cd4109b51c7d3692425d5cc56ef21d01",
+    "semantic_hash": ""
+  },
+  "tools/mutation-filter/src/main/java/finance/mutation/PlatformNullCheckFilter.java": {
+    "mtime": 1797372420.2401586,
+    "seen": 1797467854.1272051,
+    "ast_hash": "2e6d79e606d2f4d7d7b776411a3da7d4",
+    "semantic_hash": ""
+  },
+  ".github/pull_request_template.md": {
+    "mtime": 1797445576.740113,
+    "seen": 1797467854.1272066,
+    "ast_hash": "5292deb8dff99e014a1f5d6f18624a6b",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1797467816.02399,
+    "seen": 1797467854.127208,
+    "ast_hash": "7ada44796ef60fae656a7b0cd9991f33",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1797445576.7466147,
+    "seen": 1797467854.1272092,
+    "ast_hash": "cd0f028ec1c51d9d86bc1a760798a0ce",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797445576.7476137,
+    "seen": 1797467854.127211,
+    "ast_hash": "9e9dfd7a09ea4a5039f4d93725b82595",
+    "semantic_hash": ""
+  },
+  "docs/README.md": {
+    "mtime": 1797467816.0244968,
+    "seen": 1797467854.1272123,
+    "ast_hash": "26cf83a522b027f3fe937189a63a11cd",
+    "semantic_hash": ""
+  },
+  "docs/adr/0001-leitura-por-sql-direto.md": {
+    "mtime": 1797445576.7541244,
+    "seen": 1797467854.1272137,
+    "ast_hash": "eadd47163e7dd0549475b6c39804fa1a",
+    "semantic_hash": ""
+  },
+  "docs/adr/0002-spi-na-api-do-consumidor.md": {
+    "mtime": 1797445576.7546244,
+    "seen": 1797467854.1272154,
+    "ast_hash": "358398a70d23372262f2c4de6dc8e289",
+    "semantic_hash": ""
+  },
+  "docs/adr/0003-autorizacao-por-empresa.md": {
+    "mtime": 1797445576.7551236,
+    "seen": 1797467854.1272166,
+    "ast_hash": "b73033557f307c9bc84504f2dc47dc55",
+    "semantic_hash": ""
+  },
+  "docs/adr/0004-identificadores-tipados.md": {
+    "mtime": 1797467816.0249963,
+    "seen": 1797467854.1272182,
+    "ast_hash": "1bbaea8c2b3751e989f1ba6a624410a5",
+    "semantic_hash": ""
+  },
+  "docs/adr/0005-visoes-publicadas.md": {
+    "mtime": 1797445576.8666859,
+    "seen": 1797467854.1272194,
+    "ast_hash": "66d8608bd052a944c907dcef2189ef39",
+    "semantic_hash": ""
+  },
+  "docs/adr/0006-piso-de-mutacao.md": {
+    "mtime": 1797462135.108227,
+    "seen": 1797467854.1272206,
+    "ast_hash": "e08e1ce34a167866ab128dd0acc5383c",
+    "semantic_hash": ""
+  },
+  "docs/adr/0007-dinheiro-com-duas-casas.md": {
+    "mtime": 1797445576.8701992,
+    "seen": 1797467854.127222,
+    "ast_hash": "b47f3bb93f6b814fcb5b45766f39bc68",
+    "semantic_hash": ""
+  },
+  "docs/adr/0008-login-por-cliente.md": {
+    "mtime": 1797445576.8707001,
+    "seen": 1797467854.1272233,
+    "ast_hash": "2925dc2e8028ba84c1904f227e579072",
+    "semantic_hash": ""
+  },
+  "docs/adr/0009-toda-acao-e-atomica.md": {
+    "mtime": 1797467816.025996,
+    "seen": 1797467854.127225,
+    "ast_hash": "362eb68d37a59dcbb730276f3ad77739",
+    "semantic_hash": ""
+  },
+  "docs/adr/0010-migracoes-por-modulo.md": {
+    "mtime": 1797467816.026496,
+    "seen": 1797467854.127226,
+    "ast_hash": "5edbe82ea1f66f972d8419bf312c7532",
+    "semantic_hash": ""
+  },
+  "docs/adr/0011-modulos-por-contexto.md": {
+    "mtime": 1797445576.871699,
+    "seen": 1797467854.1272275,
+    "ast_hash": "35c2beca65aa09a45f23a91034f79f17",
+    "semantic_hash": ""
+  },
+  "docs/adr/0012-harness-confere-o-comportamento.md": {
+    "mtime": 1797445576.8721986,
+    "seen": 1797467854.1272292,
+    "ast_hash": "c8e4399adb491cec81696196698f307b",
+    "semantic_hash": ""
+  },
+  "docs/adr/0013-campo-digitado-com-duas-casas.md": {
+    "mtime": 1797467816.026996,
+    "seen": 1797467854.1272304,
+    "ast_hash": "aa21d4aadefe1d2bb37efb34c2297487",
+    "semantic_hash": ""
+  },
+  "docs/adr/0014-validacao-nativa-e-so-apoio.md": {
+    "mtime": 1797445576.8727002,
+    "seen": 1797467854.127232,
+    "ast_hash": "d5713fd6cce3a3c6925a8c6684da11e6",
+    "semantic_hash": ""
+  },
+  "docs/adr/0015-sistema-separado-do-erp.md": {
+    "mtime": 1797445576.8727002,
+    "seen": 1797467854.1272335,
+    "ast_hash": "f0d27f86081d13131f62db2f9837f76a",
+    "semantic_hash": ""
+  },
+  "docs/adr/0016-base-copiada-uma-vez.md": {
+    "mtime": 1797467816.0274963,
+    "seen": 1797467854.1272354,
+    "ast_hash": "b133585bb884ff5e17eaadf61f97c097",
+    "semantic_hash": ""
+  },
+  "docs/adr/0017-lancamento-so-de-inclusao.md": {
+    "mtime": 1797445576.8737006,
+    "seen": 1797467854.1272366,
+    "ast_hash": "443b71d1573c622b131d2834be7491a3",
+    "semantic_hash": ""
+  },
+  "docs/adr/0018-negativa-gravada-na-borda-da-rota.md": {
+    "mtime": 1797445576.8737006,
+    "seen": 1797467854.127238,
+    "ast_hash": "41f08a0aa6880920eaeefc93be880d09",
+    "semantic_hash": ""
+  },
+  "docs/adr/0019-toda-empresa-mantem-um-administrador.md": {
+    "mtime": 1797445576.8742,
+    "seen": 1797467854.1272397,
+    "ast_hash": "9941af9fc534615d99eca0b6196ec2e2",
+    "semantic_hash": ""
+  },
+  "docs/adr/0020-empresa-escolhida-por-aba.md": {
+    "mtime": 1797445576.8757005,
+    "seen": 1797467854.127241,
+    "ast_hash": "cee0bc11253cb71baa9dc0884aac87c4",
+    "semantic_hash": ""
+  },
+  "docs/adr/0021-cnpj-com-letras.md": {
+    "mtime": 1797445576.8797,
+    "seen": 1797467854.1272426,
+    "ast_hash": "74c5b96e5725ccd1048c67af8034cc93",
+    "semantic_hash": ""
+  },
+  "docs/adr/README.md": {
+    "mtime": 1797445576.8802001,
+    "seen": 1797467854.1272438,
+    "ast_hash": "70838bc1e37057e9a735c5ee66013c70",
+    "semantic_hash": ""
+  },
+  "docs/como-criar-feature.md": {
+    "mtime": 1797467816.028496,
+    "seen": 1797467854.1272454,
+    "ast_hash": "26b585fa7b2edf8bfde9301adeaaa233",
+    "semantic_hash": ""
+  },
+  "docs/comportamento/README.md": {
+    "mtime": 1797462135.1093504,
+    "seen": 1797467854.1272466,
+    "ast_hash": "2cd23834731515db0d9484aed68a011c",
+    "semantic_hash": ""
+  },
+  "docs/comportamento/acesso.md": {
+    "mtime": 1797467816.0289967,
+    "seen": 1797467854.1272478,
+    "ast_hash": "9c20456e775c727b5a2dbae7a97a20b8",
+    "semantic_hash": ""
+  },
+  "docs/comportamento/parceiros.md": {
+    "mtime": 1797467816.029996,
+    "seen": 1797467854.1272495,
+    "ast_hash": "4c609a9c940501695a2b5e0ecc4e13f6",
+    "semantic_hash": ""
+  },
+  "docs/comportamento/plataforma.md": {
+    "mtime": 1797467816.0304983,
+    "seen": 1797467854.1272507,
+    "ast_hash": "24e1f86d89eb8b3b0b548f3e022d8b90",
+    "semantic_hash": ""
+  },
+  "docs/glossario.md": {
+    "mtime": 1797445576.8927245,
+    "seen": 1797467854.1272523,
+    "ast_hash": "2cde2ead7f0b89cc371d3c71e4df85b9",
+    "semantic_hash": ""
+  },
+  "docs/origem-da-base.md": {
+    "mtime": 1797467816.0324967,
+    "seen": 1797467854.1272535,
+    "ast_hash": "8fe573ae590c0ad52205a3ce25ccd99b",
+    "semantic_hash": ""
+  },
+  "docs/plano-fase-1.md": {
+    "mtime": 1797445576.8972244,
+    "seen": 1797467854.1272547,
+    "ast_hash": "fadcfde8fd739dbedd57676c76b40088",
+    "semantic_hash": ""
+  },
+  "docs/plano-fase-2.md": {
+    "mtime": 1797445576.897724,
+    "seen": 1797467854.1272564,
+    "ast_hash": "bfc03f8a86a788707ef58e80ddbea049",
+    "semantic_hash": ""
+  },
+  "docs/plano-fundacao.md": {
+    "mtime": 1797467837.3432422,
+    "seen": 1797467854.1272578,
+    "ast_hash": "3f3cfce3a7f56e22cccd3fe6cc12602a",
+    "semantic_hash": ""
+  },
+  "docs/plano-mestre.md": {
+    "mtime": 1797445576.899223,
+    "seen": 1797467854.1272593,
+    "ast_hash": "ae5a66afc6e76bbcad98b500b3689769",
+    "semantic_hash": ""
+  },
+  "docs/versoes.md": {
+    "mtime": 1797445576.903739,
+    "seen": 1797467854.1272616,
+    "ast_hash": "592827cf47120a5b50121301b6483dc7",
+    "semantic_hash": ""
+  },
+  "frontend/index.html": {
+    "mtime": 1797439703.229702,
+    "seen": 1797467854.127263,
+    "ast_hash": "91fdb097a24976241a3615897b77fc63",
+    "semantic_hash": ""
+  },
+  "frontend/login-indisponivel.html": {
+    "mtime": 1797439703.2332017,
+    "seen": 1797467854.1272643,
+    "ast_hash": "499766df5faf84c4843cfd769fc81458",
+    "semantic_hash": ""
+  },
+  "frontend/public/favicon.svg": {
+    "mtime": 1797439703.2307017,
+    "seen": 1797467854.1272657,
+    "ast_hash": "c5ae5a595baf8dc0c09c721cef020d45",
+    "semantic_hash": ""
+  },
+  "finance/app/src/test/kotlin/finance/ProtectedFieldsTest.kt": {
+    "mtime": 1797467816.0374956,
+    "seen": 1797467854.1267595,
+    "ast_hash": "ef665a6a36121ce8377c5d76779c0f67",
+    "semantic_hash": ""
+  },
+  "frontend/e2e/parties.spec.ts": {
+    "mtime": 1797467816.0450056,
+    "seen": 1797467854.126858,
+    "ast_hash": "14480a1201c8f4689bfd9243ce720163",
+    "semantic_hash": ""
+  },
+  "frontend/packages/parties/package.json": {
+    "mtime": 1797447017.4189746,
+    "seen": 1797467854.1269176,
+    "ast_hash": "d8d33f221f5e97af2c9a3008636df978",
+    "semantic_hash": ""
+  },
+  "frontend/packages/parties/src/commands.ts": {
+    "mtime": 1797447111.063354,
+    "seen": 1797467854.1269193,
+    "ast_hash": "7f2ce5c79b94693e74b52e83eec5e852",
+    "semantic_hash": ""
+  },
+  "frontend/packages/parties/src/domain/party.ts": {
+    "mtime": 1797452824.28627,
+    "seen": 1797467854.1269205,
+    "ast_hash": "0db0e19261da3cf63bc8fda0de6439e0",
+    "semantic_hash": ""
+  },
+  "frontend/packages/parties/src/index.ts": {
+    "mtime": 1797447260.02975,
+    "seen": 1797467854.1269217,
+    "ast_hash": "2be804fd8d3038a722c2828e92893673",
+    "semantic_hash": ""
+  },
+  "frontend/packages/parties/src/queries.ts": {
+    "mtime": 1797447111.0628529,
+    "seen": 1797467854.1269233,
+    "ast_hash": "5c6a83c9a0e2046ed78ef641ba290da1",
+    "semantic_hash": ""
+  },
+  "frontend/packages/parties/src/ui/NoContacts.tsx": {
+    "mtime": 1797447160.7189095,
+    "seen": 1797467854.1269245,
+    "ast_hash": "393022e242e64eef4d681af7e421a372",
+    "semantic_hash": ""
+  },
+  "frontend/packages/parties/src/ui/PartiesScreen.tsx": {
+    "mtime": 1797452553.751645,
+    "seen": 1797467854.1269257,
+    "ast_hash": "ee53119100077924e841fd1639c51ee8",
+    "semantic_hash": ""
+  },
+  "frontend/packages/parties/src/ui/PartyForm.tsx": {
+    "mtime": 1797452553.8806822,
+    "seen": 1797467854.1269271,
+    "ast_hash": "f428e17ad4f52359d86a9597118b80a5",
+    "semantic_hash": ""
+  },
+  "frontend/packages/parties/src/ui/PartyList.tsx": {
+    "mtime": 1797452701.6093466,
+    "seen": 1797467854.1269283,
+    "ast_hash": "a8f087f2cc39737b04d6e394fad888aa",
+    "semantic_hash": ""
+  },
+  "frontend/packages/parties/src/ui/PartyRecord.tsx": {
+    "mtime": 1797467816.0465055,
+    "seen": 1797467854.12693,
+    "ast_hash": "25edf0190c35f00c27b0ab259239acb1",
+    "semantic_hash": ""
+  },
+  "frontend/packages/parties/tsconfig.json": {
+    "mtime": 1797447017.419474,
+    "seen": 1797467854.1269312,
+    "ast_hash": "0d7d444fc85d8498e5768523e36e5127",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/navigation/RouteLink.tsx": {
+    "mtime": 1797446882.331273,
+    "seen": 1797467854.1269453,
+    "ast_hash": "c207b3e5765c7b545333db9d287d20df",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/ui/Feedback.tsx": {
+    "mtime": 1797446882.332281,
+    "seen": 1797467854.1269574,
+    "ast_hash": "58907ab8abc4276b8fa2b9b4c238dce2",
+    "semantic_hash": ""
+  },
+  "frontend/packages/shared/src/ui/takeLostFocus.ts": {
+    "mtime": 1797452557.4337792,
+    "seen": 1797467854.1269646,
+    "ast_hash": "63ddfea101752ae6ffa3516a7c448ff1",
+    "semantic_hash": ""
+  },
+  "frontend/tests/domain-parties.test.ts": {
+    "mtime": 1797447017.419474,
+    "seen": 1797467854.126977,
+    "ast_hash": "cade3de3dbedfc4c430bf767d0e574cd",
+    "semantic_hash": ""
+  },
+  "frontend/tests/parties.test.tsx": {
+    "mtime": 1797467816.0520065,
+    "seen": 1797467854.1269836,
+    "ast_hash": "d203633c8609625f2f90da9241048541",
+    "semantic_hash": ""
+  },
+  "platform/persistence/src/main/kotlin/finance/shared/adapters/persistence/DatabaseStatus.kt": {
+    "mtime": 1797467816.0740063,
+    "seen": 1797467854.1271324,
+    "ast_hash": "9abec99eb43f07239158d7522764ca8b",
+    "semantic_hash": ""
+  },
+  "docs/qa/fundacao-sabotagens.md": {
+    "mtime": 1797467249.7515204,
+    "seen": 1797467854.1272604,
+    "ast_hash": "78c2c2211c546f5b7ce1e5ec2b6c2eac",
+    "semantic_hash": ""
+  },
+  "frontend/package-lock.json": {
+    "mtime": 1797447174.9213152,
+    "seen": 1797467854.1272671,
+    "ast_hash": "720e6b8a81f4702f0cca2c4b62c1bafc",
+    "semantic_hash": ""
+  }
+}
