@@ -10,12 +10,6 @@ if ($Project -notmatch '^finance-check-[0-9a-f]{32}$') { throw 'Use verify.ps1' 
 if (-not $From) {
     $From = @(git for-each-ref '--format=%(refname)' refs/heads/master refs/remotes/origin/master)[-1]
     if (-not $From) { throw 'Sem a master para o ensaio: busque o histórico (git fetch origin master) ou use -From' }
-    # Só até a fundação entrar na master: tirar na Tarefa 12, depois do merge. Enquanto a master não tem pasta db/ nenhuma, o ensaio
-    # parte desta própria revisão e percorre o mesmo caminho, sem provar uma atualização entre versões diferentes.
-    if (-not (git ls-tree -r --name-only $From | Select-String -SimpleMatch '/src/main/resources/db/' -Quiet)) {
-        Write-Warning "$From NÃO TEM BANCO: o ensaio parte de HEAD e compara esta revisão com ela mesma"
-        $From = 'HEAD'
-    }
 }
 Write-Host "Ensaio de atualização a partir de $From ($(git rev-parse --short "$From^{commit}"))"
 Invoke-Isolated {

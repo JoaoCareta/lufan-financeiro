@@ -48,6 +48,6 @@ As mensagens também mudaram. A tela e o log do CI mostravam só a linha do test
 
 ## O que saber
 
-- **Ensaio de atualização.** A `master` ainda não tem banco, e por isso o ensaio do dia a dia compara a revisão com ela mesma e avisa disso. A prova usou uma base que já tem a V1: `upgrade.ps1 -From c2610a4`. Até a fundação entrar na `master`, uma V1 editada e já commitada só é pega assim.
+- **Ensaio de atualização.** A prova partiu de uma revisão que já tinha a V1, com `upgrade.ps1 -From c2610a4`, porque a `master` ainda não tinha banco. Com a fundação na `master`, o ensaio do dia a dia parte dela, e pega sozinho a V1 editada.
 - **Mutação.** O Pitest roda toda noite no CI, e não a cada push. A condição invertida é pega antes, pelo teste de unidade.
 - **Dinheiro no front.** A regra depende do nome da variável. Um nome de dinheiro que ela não conhece passa: quem criar um acrescenta em `MONEY_NAME`, no `eslint.config.js`.
