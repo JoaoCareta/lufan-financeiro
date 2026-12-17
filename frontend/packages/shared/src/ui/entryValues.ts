@@ -44,7 +44,7 @@ const refusal = (field: EntryField, text: string): EntryRefusal => ({
   text: field.label + ": " + text,
 });
 
-/** O primeiro valor em reais recusado, e o motivo: casas a mais, como o servidor diz, fora do formato ou abaixo do mínimo. */
+/** O primeiro valor em reais recusado, e o motivo: casas a mais, fora do formato ou abaixo do mínimo. */
 export function decimalRefusal(fields: readonly EntryField[], raw: Raw): EntryRefusal | null {
   for (const field of fields.filter((f) => f.kind === "money")) {
     const text = raw[field.name];

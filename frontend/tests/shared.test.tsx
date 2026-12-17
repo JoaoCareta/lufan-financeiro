@@ -61,7 +61,7 @@ describe("decimal", () => {
     const long = ["1000000000000", "1.000.000.000.000", "1000000000000,00"];
     for (const bad of [...doubtful, ...broken, ...long]) expect(parseDecimal(bad), bad).toBeNull();
   });
-  test("o número bem formado com mais de 2 casas recebe a mesma recusa do servidor", () => {
+  test("o número bem formado com mais de 2 casas recebe uma recusa própria", () => {
     expect(TYPED_DECIMALS_REFUSAL).toBe("Informe no máximo 2 casas decimais.");
     for (const extra of ["0,125", " 1,0001 ", "1.234,567", "123456789012,123"])
       expect(hasExtraPlaces(extra), extra).toBe(true);

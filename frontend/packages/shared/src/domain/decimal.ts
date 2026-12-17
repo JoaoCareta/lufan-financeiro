@@ -1,7 +1,7 @@
-/** Casas de todo decimal digitado, o `Limits.TYPED_SCALE` do servidor. */
+/** Casas de todo decimal digitado, as mesmas do `moneyText` do servidor. */
 const TYPED_DIGITS = 2;
 
-/** A recusa do decimal com mais de duas casas, com o texto do servidor e o ponto final que ele acrescenta. */
+/** A recusa do decimal com mais de duas casas. */
 export const TYPED_DECIMALS_REFUSAL = "Informe no máximo 2 casas decimais.";
 
 /** Dígitos inteiros que o servidor aceita. */

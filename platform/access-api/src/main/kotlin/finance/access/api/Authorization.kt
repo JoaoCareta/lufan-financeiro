@@ -17,8 +17,8 @@ import java.util.UUID
 @Retention(AnnotationRetention.RUNTIME)
 annotation class RequiresAction(vararg val actions: Permission)
 
-/** Concessão vigente da conta na empresa, com o nome da pessoa para o histórico da operação. */
-data class CompanyAccess(val company: CompanyId, val group: GroupId, val actor: Actor, val actorName: String)
+/** Concessão vigente da conta na empresa. */
+data class CompanyAccess(val company: CompanyId, val group: GroupId, val actor: Actor)
 
 /**
  * Handler que projeta cada campo devolvido pelo [RecordScope] da pessoa.

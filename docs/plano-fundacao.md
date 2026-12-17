@@ -219,7 +219,7 @@ enum class CompanyModule(override val key: String) : Keyed { ADMINISTRATION("adm
 annotation class RequiresAction(vararg val actions: Permission)
 annotation class CompanyRoutes(val module: CompanyModule)
 annotation class ScopedProjection
-data class CompanyAccess(val company: CompanyId, val group: GroupId, val actor: Actor, val actorName: String)
+data class CompanyAccess(val company: CompanyId, val group: GroupId, val actor: Actor)
 class RecordScope(val group: GroupId, val granted: Boolean, private val fieldPermission: (String) -> Boolean) {
     fun allowsField(field: Permission): Boolean
 }

@@ -18,7 +18,6 @@
     "./session/CompanySession": "./src/session/CompanySession.tsx",
     "./ui/AmountInput": "./src/ui/AmountInput.tsx",
     "./ui/ConfirmDialog": "./src/ui/ConfirmDialog.tsx",
-    "./ui/EntryArea": "./src/ui/EntryArea.tsx",
     "./ui/EntryForm": "./src/ui/EntryForm.tsx",
     "./ui/Feedback": "./src/ui/Feedback.tsx",
     "./ui/ReadError": "./src/ui/ReadError.tsx",

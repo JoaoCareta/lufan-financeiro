@@ -37,11 +37,11 @@ class AccessRoutesTest {
         @ScopedProjection
         @RequiresAction(Permission.PARTIES_OPEN)
         @GetMapping("/api/companies/{company}/parties")
-        fun names(access: CompanyAccess) = listOf(access.actorName, access.company.value)
+        fun where(access: CompanyAccess) = listOf(access.group.value, access.company.value)
 
         @ScopedProjection
         @GetMapping("/api/companies/{company}/unguarded")
-        fun unguarded(access: CompanyAccess) = access.actorName
+        fun unguarded(access: CompanyAccess) = access.company.value
     }
 
     private val mvc = AccessMvc(access, Parties::class.java)
@@ -131,7 +131,7 @@ class AccessRoutesTest {
 
     @Test fun theGrantReachesTheHandlerThatAsksForIt() {
         signIn(reader)
-        assertEquals(200 to """["Leitor","matriz"]""", call("GET", "/api/companies/matriz/parties"))
+        assertEquals(200 to """["grupo","matriz"]""", call("GET", "/api/companies/matriz/parties"))
         assertEquals(403 to "", call("GET", "/api/companies/filial/parties"))
         val failure = runCatching { call("GET", "/api/companies/matriz/unguarded") }.exceptionOrNull()
         assertTrue("Handler sem @RequiresAction" in generateSequence(failure) { it.cause }.last().message.orEmpty())

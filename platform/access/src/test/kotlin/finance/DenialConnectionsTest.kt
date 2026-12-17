@@ -38,7 +38,7 @@ class DenialConnectionsTest {
         @ScopedProjection
         @RequiresAction(Permission.PARTIES_OPEN)
         @GetMapping("/api/companies/{company}/parties")
-        fun open(access: CompanyAccess) = access.actorName
+        fun open(access: CompanyAccess) = access.company.value
     }
 
     @AfterEach fun signOut() = mvc.signOut()
