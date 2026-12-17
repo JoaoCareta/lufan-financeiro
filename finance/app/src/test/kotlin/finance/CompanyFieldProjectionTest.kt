@@ -77,7 +77,7 @@ class CompanyFieldProjectionTest @Autowired constructor(val mvc: MockMvc, val db
         db.allow(company, account, Permission.PARTIES_OPEN)
         for (shown in listOf(read(account)["items"].single(), read(account, "/$party"))) {
             assertEquals("Papelaria", shown["name"].stringValue())
-            assertEquals(open, filled(shown), "campo à mostra sem a permissão dos contatos: falta o `takeIf { seesContacts }`")
+            assertEquals(open, filled(shown), "precisam da permissão dos contatos e saíram sem ela: ${filled(shown) - open}")
         }
         db.allow(company, account, Permission.PARTIES_CONTACTS)
         for (shown in listOf(read(account)["items"].single(), read(account, "/$party"))) {

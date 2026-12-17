@@ -475,9 +475,11 @@ class HarnessSelfTest {
             val b = "delete from audit where at<utc_timestamp(6)-interval 1 minute"
             val c = "select id from t where id=? limit ${'$'}{Caps.ROWS} offset ${'$'}offset"
             val d = "Informe até 100 itens"
+            val e = "select id from t limit " +
+                "50"
         """.trimIndent()
         assertEquals(
-            listOf("SqlFixture.kt: 160", "SqlFixture.kt: 9223372036854775807", "SqlFixture.kt: interval 1"),
+            listOf("SqlFixture.kt: 160", "SqlFixture.kt: 9223372036854775807", "SqlFixture.kt: interval 1", "SqlFixture.kt: 50"),
             BoundariesTest.sqlNumbersHaveNames(listOf(file("SqlFixture.kt", text))),
         )
     }
@@ -757,22 +759,32 @@ class HarnessSelfTest {
         assertTrue(QueryChecks.scans(QueryChecks.Plan("a", "ALL", null), reused))
     }
 
-    /** Vale o nome em qualquer lugar do comando: depois de vírgula, entre crases e com o banco na frente também. */
+    /**
+     * Vale o nome em qualquer lugar do comando: depois de vírgula, entre crases, com o banco na frente e no texto partido pelo `+`.
+     * A mensagem com verbo de SQL e nome de tabela alheia reprova de propósito: mensagem do sistema é em português.
+     */
     @Test fun onlyTheOwnerQueriesItsTables() {
         fun violations(code: String) = TableOwnershipTest.onlyTheOwnerQueriesItsTables(
             listOf(file("QueryFixture.kt", "package finance.parties.adapters.persistence\n\n$code\n")),
         )
-        for (sql in listOf(
+        val whole = listOf(
             "select id from account",
             "select p.id from party p,account a where a.id=p.id",
             "select id from `account`",
             "select id from finance.Account",
             " left join account a on a.id=p.id",
             "delete from account where id=?",
-        )) {
-            val expected = listOf("QueryFixture.kt cita account, que é de access: peça o dado pela `api` de access")
-            assertEquals(expected, violations("val sql = \"$sql\""), sql)
-        }
+            "cannot update account",
+        ).map { "\"$it\"" }
+        val raw = "\"".repeat(3)
+        val split = listOf(
+            "\"select id from \" + \"account\"",
+            "\"select id from \" +\n    \"account where id=?\"",
+            "\"select id from \" + // A conta.\n    \"account\"",
+            "${raw}select id from $raw + ${raw}account$raw",
+        )
+        val refusal = listOf("QueryFixture.kt cita account, que é de access: peça o dado pela `api` de access")
+        assertEquals(emptyList<String>(), (whole + split).filter { violations("val sql = $it") != refusal })
         val own = "/** Como `select id from account`. */\nval sql = \"select account_id from party\"\nval key = \"account\""
         assertEquals(emptyList<String>(), violations(own))
     }

@@ -8,6 +8,7 @@ object KotlinText {
     private val literal = Regex("\"\"\"[\\s\\S]*?\"\"\"|\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)'")
     private val blockComment = Regex("""/\*[\s\S]*?\*/""")
     private val lineComment = Regex("""//[^\n]*""")
+    private val literalOrComment = Regex("${literal.pattern}|${blockComment.pattern}|${lineComment.pattern}")
 
     /** O código sem comentários e com cada texto entre aspas vazio; as quebras de linha ficam, para as linhas baterem. */
     fun code(text: String): String {
@@ -19,9 +20,24 @@ object KotlinText {
     /** Os textos entre aspas de [text] (com as aspas), na ordem. */
     fun literals(text: String): Sequence<MatchResult> = literal.findAll(text)
 
-    /** Os textos entre aspas fora dos comentários (o KDoc cita textos de tela sem que o código os monte). */
-    fun codeLiterals(text: String): List<String> = Regex("${literal.pattern}|${blockComment.pattern}|${lineComment.pattern}")
-        .findAll(text).map { it.value }.filter { it.startsWith('"') }.toList()
+    /**
+     * Os textos entre aspas fora dos comentários (o KDoc cita textos de tela sem que o código os monte). Os ligados por `+` valem
+     * como um só, porque o ktlint quebra a linha ali; um valor no meio (`"a" + b + "c"`) os separa.
+     */
+    fun codeLiterals(text: String): List<String> {
+        val found = mutableListOf<String>()
+        var between = ""
+        var end = 0
+        for (match in literalOrComment.findAll(text)) {
+            between += text.substring(end, match.range.first)
+            end = match.range.last + 1
+            if (!match.value.startsWith('"')) continue
+            val continues = between.trim() == "+" && found.isNotEmpty()
+            found += if (continues) found.removeLast().trimEnd('"') + match.value.trimStart('"') else match.value
+            between = ""
+        }
+        return found
+    }
 
     /** O texto entre o [open] (um `{` ou `(`) em [at] e o fechamento que o equilibra, sem os dois. */
     fun enclosed(code: String, at: Int, open: Char = code[at]): String {

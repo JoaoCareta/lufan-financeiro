@@ -23,7 +23,7 @@ Feito em 16/12/2026, sobre o commit `c2610a4`. Sem sabotagem nenhuma, a verifica
 | Uma tabela nova que só cresce veio sem gatilho | `LedgerTest`, `ledgersAreAppendOnly` | O nome do gatilho que falta e um modelo para copiar |
 | Uma migração de acesso alterou a tabela `party` | `TableOwnershipTest`, `onlyTheOwnerChangesItsTables` | `V4__platform_party_login.sql cita party, que é de parties` |
 | Um campo novo do pedido ficou fora do contrato da API | `ContractTest`, `everyRequestBodyHasTheFieldsOfItsClass` | A rota, a classe e os dois conjuntos de campos |
-| O documento do parceiro saiu para quem não pode vê-lo | `CompanyFieldProjectionTest` | `campo à mostra sem a permissão dos contatos: falta o takeIf { seesContacts }` |
+| O documento do parceiro saiu para quem não pode vê-lo | `CompanyFieldProjectionTest` | `precisam da permissão dos contatos e saíram sem ela: [document]` |
 | `@Suppress` no Kotlin | `BoundariesTest`, `lintIsNeverSilenced` | O arquivo e a anotação |
 | `!!` no Kotlin | `BoundariesTest`, `noNotNullAssertion` | `JdbcParties.kt:50: troque o !! por checkNotNull, com a mensagem, ou por one(...) numa consulta` |
 | `eslint-disable` no front | ESLint | O comentário não tem efeito, e o erro que ele tentava esconder aparece |
@@ -38,7 +38,7 @@ Feito em 16/12/2026, sobre o commit `c2610a4`. Sem sabotagem nenhuma, a verifica
 | Erro que passava | Por que passava | Como ficou |
 |---|---|---|
 | Lista sem o filtro da empresa | O `TenantIsolationTest` só conferia rotas com um id no caminho. Quem pegava a lista eram os testes de Parceiros, e a de um módulo novo dependia de alguém lembrar | Um teste novo lê todas as listas, as de hoje e as que vierem, com os dois clientes. Ele também pegou o mesmo erro em pessoas, perfis e histórico |
-| Tabela de outro módulo depois de uma vírgula (`from party p,account a`) | A regra só olhava a palavra logo depois de `from` ou `join` | Vale o nome em qualquer lugar do comando |
+| Tabela de outro módulo depois de uma vírgula (`from party p,account a`) ou num texto partido (`"select id from " + "account"`) | A regra só olhava a palavra logo depois de `from` ou `join`, e um texto de cada vez | Vale o nome em qualquer lugar do comando, e os textos ligados por `+` contam como um só |
 | `!!` depois de uma chave (`firstOrNull { … }!!`) | A regra só conhecia letra, parêntese e colchete antes do `!!` | A chave entrou na regra |
 | Conta com principal ou multa no front (`principal + fine`) | A regra reconhece dinheiro pelo nome da variável, e esses dois faltavam | Os dois nomes entraram |
 
