@@ -15,7 +15,7 @@ describe("a prévia das parcelas dá o mesmo que o servidor", () => {
 
   test("uma parcela é o valor inteiro, na data escolhida", () => {
     expect(lines("1.234,5", 1, "2027-08-10")).toEqual(["2027-08-10 1234.50"]);
-    expect(lines("999.999.999.999,99", 1, "2027-08-10")).toEqual(["2027-08-10 999999999999.99"]);
+    expect(lines("100.000.000.000,00", 1, "2027-08-10")).toEqual(["2027-08-10 100000000000.00"]);
   });
 
   test("o mês curto usa o último dia dele, também no ano bissexto e na virada do ano", () => {
@@ -37,6 +37,11 @@ describe("enquanto não dá para calcular, não há prévia", () => {
       expect(installmentPreview(total, 1, "2027-01-31"), total).toBeNull();
     expect(installmentPreview("0,59", 60, "2027-01-31")).toBeNull();
     expect(lines("0,60", 60, "2027-01-31")?.at(-1)).toBe("2031-12-31 0.01");
+  });
+
+  test("o valor acima do teto do servidor, mesmo que cada parcela caiba nele", () => {
+    for (const total of ["100.000.000.000,01", "999.999.999.999,99"])
+      expect(installmentPreview(total, 60, "2027-01-31"), total).toBeNull();
   });
 
   test("o número de parcelas fora de 1 a 60", () => {

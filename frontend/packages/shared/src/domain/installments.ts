@@ -3,6 +3,8 @@ import { parseDecimal } from "./decimal";
 
 /** Os limites do servidor, que é quem decide: fora deles o lançamento seria recusado. */
 const MAX_PARTS = 60;
+/** O `Caps.DOCUMENT`, em centavos: R$ 100 bilhões. */
+const MAX_TOTAL = 10_000_000_000_000n;
 const FIRST_DUE = "2000-01-01";
 const LAST_DUE = "2100-12-31";
 
@@ -39,7 +41,7 @@ export function installmentPreview(
   const cents = minorUnits(decimal);
   const part = cents / BigInt(parts);
   const last = parts - 1;
-  if (part === 0n || monthly(first, last) > LAST_DUE) return null;
+  if (part === 0n || cents > MAX_TOTAL || monthly(first, last) > LAST_DUE) return null;
   return Array.from({ length: parts }, (_, index) => ({
     dueDate: monthly(first, index),
     amount: decimalText(index === last ? part + (cents % BigInt(parts)) : part),
