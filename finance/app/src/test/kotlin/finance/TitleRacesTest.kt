@@ -31,18 +31,21 @@ class TitleRacesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTempla
     private lateinit var kinds: List<Kind>
 
     /** Uma natureza: o começo da rota dela e o que um título dela cita. */
-    private class Kind(val route: String, val party: UUID, val account: UUID)
+    private class Kind(val route: String, val role: String, val party: UUID, val account: UUID)
+
+    private fun kind(route: String, role: String, nature: String, name: String) =
+        Kind(route, role, db.addParty(company, name, role), db.addChartAccount(company, nature, name))
 
     @BeforeEach fun company() {
         db.createGroup(company)
         db.createCompany(company, company)
         db.createAccount(company, "Financeiro", writer)
-        db.join(company, writer, *Permission.entries.filter { it.module in setOf("payables", "receivables") }.toTypedArray())
-        kinds = listOf(
-            Kind("payables", db.addParty(company, "Papelaria", "supplier"), db.addChartAccount(company, "expense", "Aluguel")),
-            Kind("receivables", db.addParty(company, "Cliente", "customer"), db.addChartAccount(company, "revenue", "Vendas")),
-        )
+        db.join(company, writer, *Permission.entries.filter { it.module in MODULES }.toTypedArray())
+        kinds = kinds("Título")
     }
+
+    private fun kinds(name: String) =
+        listOf(kind("payables", "supplier", "expense", name), kind("receivables", "customer", "revenue", name))
 
     private fun command(method: HttpMethod, route: String, body: Map<String, Any?>) =
         Command(method, "/api/companies/$company/$route", json.writeValueAsString(body))
@@ -131,7 +134,65 @@ class TitleRacesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTempla
         }
     }
 
+    private fun deactivateParty(kind: Kind) = command(
+        HttpMethod.PUT,
+        "parties/${kind.party}",
+        mapOf("name" to "Inativo", "roles" to listOf(kind.role), "active" to false, "revision" to 1) +
+            listOf("document", "email", "phone", "address").associateWith { null },
+    )
+
+    private fun deactivateAccount(kind: Kind) = command(
+        HttpMethod.PUT,
+        "chart/accounts/${kind.account}",
+        mapOf(
+            "groupId" to db.one("select group_id from chart_account where id=?", UUID::class.java, kind.account),
+            "code" to null,
+            "name" to "Inativa",
+            "active" to false,
+            "revision" to 1,
+        ),
+    )
+
+    /**
+     * Quem chega primeiro vence: o lançamento é recusado, ou já estava gravado quando o parceiro ou a conta deixou de valer. A ordem das
+     * duas gravações é a do histórico.
+     */
+    @Test
+    @Tag("concurrency")
+    @Races(
+        "POST /api/companies/{company}/payables",
+        "POST /api/companies/{company}/receivables",
+        "PUT /api/companies/{company}/parties/{id}",
+        "PUT /api/companies/{company}/chart/accounts/{id}",
+    )
+    fun noTitleIsIssuedToAnInactivePartyOrAccount() {
+        val rivals = listOf(
+            Triple(::deactivateParty, "parties.deactivate", "Escolha um parceiro ativo."),
+            Triple(::deactivateAccount, "chart.account.deactivate", "Escolha uma conta ativa do plano."),
+        )
+        for ((deactivate, action, refusal) in rivals + rivals) {
+            for (kind in kinds("$action ${UUID.randomUUID()}")) {
+                val last = db.one("select coalesce(max(id),0) from access_audit", Long::class.java)
+                val (closed, issued) = mvc.raceAnswers(Demo.token(writer), deactivate(kind), issue(kind))
+                assertEquals(200, closed.status)
+                val lines = db.queryForList(
+                    "select action from access_audit where company_id=? and id>? order by id",
+                    String::class.java,
+                    company,
+                    last,
+                )
+                if (issued.status == 200) {
+                    assertEquals(listOf("titles.issue", action), lines, NO_LOCK)
+                } else {
+                    val error = json.readTree(issued.getContentAsString(Charsets.UTF_8))["error"].stringValue()
+                    assertEquals(Triple(400, refusal, listOf(action)), Triple(issued.status, error, lines))
+                }
+            }
+        }
+    }
+
     private companion object {
+        val MODULES = setOf("payables", "receivables", "parties", "chart")
         const val STALE = "Este cadastro mudou; recarregue antes de salvar."
         const val NO_LOCK = "o segundo pedido não esperou o primeiro: o comando trava a empresa com `companies.lock` antes de ler"
     }
