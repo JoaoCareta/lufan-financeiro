@@ -269,12 +269,14 @@ class TitlesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate, 
 
     @Test fun thePagesCoverEveryTitleOnce() {
         repeat(101) { issue(payable("description" to "Título $it", "amount" to "1.00")) }
+        // Depois do vencimento em que a primeira página para: o id destes não segue o do último dela.
+        repeat(5) { issue(payable("description" to "Depois $it", "dueDate" to "2027-02-0${it + 1}", "amount" to "1.00")) }
         val first = get("payables").body()
         val second = get("payables?after=${text(first, "next")}").body()
-        assertEquals(listOf(100, 1), listOf(first, second).map { it["items"].size() })
-        assertEquals(101, listOf(first, second).flatMap { it["items"].values() }.map { text(it, "id") }.toSet().size)
+        assertEquals(listOf(100, 6), listOf(first, second).map { it["items"].size() })
+        assertEquals(106, listOf(first, second).flatMap { it["items"].values() }.map { text(it, "id") }.toSet().size)
         assertEquals(true, second["next"].isNull)
-        for (page in listOf(first, second)) assertEquals("101.00", text(page["totals"], "amount"))
+        for (page in listOf(first, second)) assertEquals("106.00", text(page["totals"], "amount"))
     }
 
     /** Entre as duas empresas são sempre dias diferentes: o que vence hoje numa já venceu na outra. */
