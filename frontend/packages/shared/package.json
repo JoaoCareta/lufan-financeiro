@@ -22,6 +22,7 @@
     "./ui/EntryForm": "./src/ui/EntryForm.tsx",
     "./ui/Feedback": "./src/ui/Feedback.tsx",
     "./ui/ReadError": "./src/ui/ReadError.tsx",
+    "./ui/SituationCommand": "./src/ui/SituationCommand.tsx",
     "./ui/StatusLine": "./src/ui/StatusLine.tsx",
     "./ui/base.css": "./src/ui/base.css",
     "./ui/entryValues": "./src/ui/entryValues.ts",
