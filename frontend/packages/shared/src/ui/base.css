@@ -391,6 +391,7 @@ select {
 }
 .confirm-dialog :is(h3, p) {
   flex-basis: 100%;
+  min-width: 0;
   margin: 0;
 }
 /*
