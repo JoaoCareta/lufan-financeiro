@@ -1,4 +1,4 @@
-import React, { Fragment, useId } from "react";
+import React, { Fragment, useId, useState } from "react";
 import { todayIn } from "../format/dates";
 import { amountText } from "../format/money";
 import { useTimeZone } from "../session/CompanySession";
@@ -21,7 +21,7 @@ type InputProps = {
 
 export type InvalidHandler = React.FormEventHandler<HTMLInputElement | HTMLSelectElement>;
 
-/** Um envio pendente com valor que saiu das opções continua visível e reenviável. */
+/** O valor que saiu das opções, pela busca ou num envio pendente, continua na lista, com o último nome que teve nela. */
 function EntrySelect({
   options,
   value,
@@ -32,17 +32,49 @@ function EntrySelect({
     value: string;
   }
 >) {
-  const missing = value !== "" && !options.some((o) => o.value === value);
+  const [chosen, setChosen] = useState({ value, label: value });
+  const listed = options.find((o) => o.value === chosen.value);
+  if (listed && listed.label !== chosen.label) setChosen({ value: listed.value, label: listed.label });
+  const missing = chosen.value !== "" && !listed;
   return (
-    <select {...select} defaultValue={value}>
+    <select
+      {...select}
+      value={chosen.value}
+      onChange={({ target }) => setChosen({ value: target.value, label: target.value })}
+    >
       <option value="">Selecione</option>
-      {missing && <option value={value}>{value}</option>}
+      {missing && <option value={chosen.value}>{chosen.label}</option>}
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
         </option>
       ))}
     </select>
+  );
+}
+
+/** A busca de um campo não é dado dele: não tem `name`, não envia pelo Enter e não conta como mudança do formulário. */
+function EntrySearch({ label, value, change, hint }: Readonly<NonNullable<EntryField["search"]>>) {
+  const hintId = useId();
+  return (
+    <div className="entry-search">
+      <label>
+        {label}
+        <input
+          type="search"
+          value={value}
+          aria-describedby={hintId}
+          onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+          onChange={(e) => {
+            e.stopPropagation();
+            change(e.target.value);
+          }}
+        />
+      </label>
+      <p id={hintId}>
+        <output>{hint}</output>
+      </p>
+    </div>
   );
 }
 
@@ -125,6 +157,7 @@ function EntryInput({ field, stored, refusal, onInvalid }: Readonly<InputProps>)
   };
   return (
     <div>
+      {field.search && <EntrySearch {...field.search} />}
       {field.several ? (
         <Checks field={field} value={value} common={common} />
       ) : (

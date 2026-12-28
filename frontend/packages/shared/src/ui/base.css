@@ -273,6 +273,13 @@ legend + * {
 .entry-form > p:has(> output) {
   margin: 0.75rem 0 0;
 }
+/* A busca fica acima da lista que ela muda, no mesmo campo. */
+.entry-search {
+  margin-bottom: 0.75rem;
+}
+.entry-search > p:has(> output) {
+  margin: 0.3rem 0 0;
+}
 details > summary {
   width: fit-content;
   max-width: 100%;

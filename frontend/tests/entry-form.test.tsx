@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, expectTypeOf, test, vi } from "vitest";
 import { ApiError } from "../packages/shared/src/api/http";
@@ -374,6 +374,60 @@ describe("o cadastro que outra pessoa mudou", () => {
     form([note], stale());
     await send();
     expect(screen.queryByRole("button", { name: "Recarregar cadastro" })).toBeNull();
+  });
+});
+
+describe("a busca de um campo", () => {
+  const accounts = [
+    { value: "a", label: "Caixa" },
+    { value: "b", label: "Banco" },
+  ];
+  /** A tela que busca as opções: no lugar do servidor, só o nome que contém o texto. */
+  function Searching({ submit }: Readonly<{ submit: Form["submit"] }>) {
+    const [value, change] = useState("");
+    const options = accounts.filter(({ label }) => label.includes(value));
+    const hint = options.length > 1 ? "Há mais contas: busque pelo nome." : undefined;
+    const search = { label: "Buscar pelo nome", value, change, hint };
+    const fields = [{ ...choice, options, search }, note];
+    return <EntryForm command="test.entry" label="Registrar" fields={fields} submit={submit} confirmed={vi.fn()} />;
+  }
+  const open = (submit: Form["submit"] = vi.fn()) => renderWithCompany(<Searching submit={submit} />, { api: vi.fn() });
+  const chosen = () => screen.getByLabelText<HTMLSelectElement>("Conta").selectedOptions[0].textContent;
+  const listed = () => screen.getAllByRole("option").map((option) => option.textContent);
+
+  test("a opção escolhida continua na lista, com o nome, quando a busca muda as opções", async () => {
+    open();
+    expect(listed()).toEqual(["Selecione", "Caixa", "Banco"]);
+    fill("Conta", "a");
+    fill("Buscar pelo nome", "Ban");
+    expect([chosen(), listed()]).toEqual(["Caixa", ["Selecione", "Caixa", "Banco"]]);
+    fill("Conta", "b");
+    expect([chosen(), listed()]).toEqual(["Banco", ["Selecione", "Banco"]]);
+    fill("Buscar pelo nome", "nada");
+    expect([chosen(), listed()]).toEqual(["Banco", ["Selecione", "Banco"]]);
+  });
+
+  test("Enter na busca não envia o formulário", () => {
+    open();
+    // O jsdom não envia pelo Enter: o que se confere é que a tecla não chega ao navegador, e que as outras chegam.
+    expect(["Enter", "a"].map((key) => fireEvent.keyDown(field("Buscar pelo nome"), { key }))).toEqual([false, true]);
+  });
+
+  test("a busca não vai no envio", async () => {
+    const submit = vi.fn().mockResolvedValue({});
+    open(submit);
+    const hint = screen.getByText("Há mais contas: busque pelo nome.");
+    expect(field("Buscar pelo nome").getAttribute("aria-describedby")).toBe(hint.closest("p")?.id);
+    await send();
+    expect(screen.getByText("Conta: escolha uma opção.")).toBeTruthy();
+    fill("Buscar pelo nome", "Ban");
+    // Buscar não muda o que se envia: a recusa do campo continua valendo.
+    expect(screen.getByText("Conta: escolha uma opção.")).toBeTruthy();
+    expect(screen.queryByText("Há mais contas: busque pelo nome.")).toBeNull();
+    fill("Conta", "b");
+    await send();
+    expect(submit.mock.calls).toEqual([[expect.any(String), { account: "b", note: "" }]]);
+    expect(chosen()).toBe("Selecione");
   });
 });
 

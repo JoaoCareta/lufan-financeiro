@@ -303,6 +303,9 @@ ui|tests/domain-parties.test.ts#filtro da lista > o pedido leva só o que foi pr
 ui|tests/domain-parties.test.ts#filtro da lista > vale quando algo foi escolhido ou digitado; só espaços não contam
 ui|tests/domain-parties.test.ts#o documento aparece com a pontuação, com letras quando houver
 ui|tests/domain-parties.test.ts#os papéis e a situação saem em português, na ordem do servidor
+ui|tests/entry-form.test.tsx#a busca de um campo > Enter na busca não envia o formulário
+ui|tests/entry-form.test.tsx#a busca de um campo > a busca não vai no envio
+ui|tests/entry-form.test.tsx#a busca de um campo > a opção escolhida continua na lista, com o nome, quando a busca muda as opções
 ui|tests/entry-form.test.tsx#a chave é uma só até o servidor confirmar, também depois de uma recusa, e o formulário seguinte leva outra
 ui|tests/entry-form.test.tsx#a escolha múltipla vai como lista, e o campo opcional diz que é
 ui|tests/entry-form.test.tsx#a nova tentativa apaga a mensagem da anterior enquanto grava: só fica a da última ação

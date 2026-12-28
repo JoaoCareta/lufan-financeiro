@@ -15,6 +15,8 @@ export type EntryField = {
   options?: readonly { value: string; label: string }[];
   /** Com `options`: caixas de marcar, no lugar da lista. O valor é um texto só, separado por vírgula, e o servidor recebe a lista. */
   several?: boolean;
+  /** Com `options`: uma busca acima da lista, que muda as opções no servidor. */
+  search?: { label: string; value: string; change: (text: string) => void; hint?: string };
   maxLength?: number;
   defaultValue?: string;
   /** Campo que pode ficar vazio, e diz isso no nome: vazio segue como texto vazio. */
