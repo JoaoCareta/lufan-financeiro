@@ -27,6 +27,7 @@ import java.util.UUID
 
 private const val ADMINISTRATION = "/api/companies/{company}/administration"
 private const val PARTIES = "/api/companies/{company}/parties"
+private const val CHART = "/api/companies/{company}/chart"
 
 /**
  * Cada resposta da API, e cada corpo que ela aceita, cabe no esquema que o `docs/openapi.json` declara, sem campo a mais. Toda rota do contrato, que o
@@ -185,6 +186,46 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         )) {
             call(method, route, 401, by = null, id = id, body = request)
             call(method, route, 403, by = Demo.ungranted, id = id, body = request)
+        }
+    }
+
+    @Test fun theChartMatchesItsSchemas() {
+        val group = mapOf("requestId" to UUID.randomUUID(), "nature" to "expense", "name" to "Contrato")
+        val groupId = call(HttpMethod.POST, "$CHART/groups", 200, body = group)["id"].stringValue()
+        call(HttpMethod.POST, "$CHART/groups", 400, body = group + ("name" to ""))
+        call(HttpMethod.POST, "$CHART/groups", 409, body = group + ("name" to "Outro"))
+        val account = mapOf("requestId" to UUID.randomUUID(), "groupId" to groupId, "code" to "con-1", "name" to "Contrato")
+        val accountId = call(HttpMethod.POST, "$CHART/accounts", 200, body = account)["id"].stringValue()
+        call(
+            HttpMethod.POST,
+            "$CHART/accounts",
+            200,
+            body =
+            account + mapOf("requestId" to UUID.randomUUID(), "code" to null, "name" to "Sem"),
+        )
+        call(HttpMethod.POST, "$CHART/accounts", 400, body = account + ("code" to "a_b"))
+        call(HttpMethod.POST, "$CHART/accounts", 409, body = account + ("name" to "Outra"))
+        call(HttpMethod.GET, CHART, 200)
+        val groupEdit = mapOf("name" to "Contratos", "active" to true, "revision" to 1)
+        val accountEdit = account - "requestId" + mapOf("active" to false, "revision" to 1)
+        for ((route, id, edit) in listOf(
+            Triple("$CHART/groups/{id}", groupId, groupEdit),
+            Triple("$CHART/accounts/{id}", accountId, accountEdit),
+        )) {
+            call(HttpMethod.PUT, route, 200, id = id, body = edit)
+            call(HttpMethod.PUT, route, 400, id = id, body = edit - "active")
+            call(HttpMethod.PUT, route, 404, id = UUID.randomUUID().toString(), body = edit)
+            call(HttpMethod.PUT, route, 409, id = id, body = edit + ("name" to "Outra"))
+        }
+        for ((method, route) in listOf(
+            HttpMethod.GET to CHART,
+            HttpMethod.POST to "$CHART/groups",
+            HttpMethod.PUT to "$CHART/groups/{id}",
+            HttpMethod.POST to "$CHART/accounts",
+            HttpMethod.PUT to "$CHART/accounts/{id}",
+        )) {
+            call(method, route, 401, by = null, id = groupId, body = groupEdit)
+            call(method, route, 403, by = Demo.ungranted, id = groupId, body = groupEdit)
         }
     }
 

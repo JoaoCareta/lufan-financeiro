@@ -110,6 +110,13 @@ class KernelInputsTest {
         assertEquals("cafe conta", Text.key(" Caf\u00E9 CONTA\u200B "))
     }
 
+    @Test fun aNameHasUpTo160Characters() {
+        assertEquals("n".repeat(160), Text.name(" " + "n".repeat(160)))
+        for (bad in listOf("", " \u200B", "n".repeat(161))) {
+            assertEquals("Informe um nome de até 160 caracteres", assertThrows<DomainError.Invalid> { Text.name(bad) }.message)
+        }
+    }
+
     @Test fun loginsAreLowercaseAsciiOnly() {
         for (ok in listOf("ana", "ana.silva", "op_01", "a-b", "x".repeat(Login.MIN), "x".repeat(Login.MAX))) assertTrue(Login.valid(ok), ok)
         for (bad in listOf(

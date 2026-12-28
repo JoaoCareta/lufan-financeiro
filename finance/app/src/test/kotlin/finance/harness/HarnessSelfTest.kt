@@ -6,6 +6,7 @@ import finance.LedgerTest
 import finance.MigrationLayoutTest
 import finance.PermissionKeysTest
 import finance.ProtectedFieldsTest
+import finance.RecentUpgradeTest
 import finance.TableOwnershipTest
 import finance.VocabularyTest
 import finance.access.adapters.persistence.JdbcLoopFixture
@@ -1016,6 +1017,20 @@ class HarnessSelfTest {
             listOf(":finance:parties-api tem 260 linhas", "Long.kt tem 251 linhas"),
             ModuleGraphTest.contractsAndFilesStaySmall(modules).sorted(),
         )
+    }
+
+    /** O ensaio aceita o direito novo, e só ele: o que some, o trocado por outro e a tabela com outra contagem reprovam. */
+    @Test fun theUpgradeOnlyAddsRights() {
+        val open = "access_profile_right {profile_id=1, permission_key=parties.open}"
+        val contacts = "access_profile_right {profile_id=1, permission_key=parties.data.contacts}"
+        val added = "access_profile_right {profile_id=1, permission_key=chart.open}"
+        val before = listOf("party=10", open, contacts)
+        assertEquals(emptyList<String>(), RecentUpgradeTest.lost(before, listOf("party=10", "chart_group=7", open, added, contacts)))
+        assertEquals(listOf(contacts), RecentUpgradeTest.lost(before, listOf("party=10", open)))
+        assertEquals(listOf(contacts), RecentUpgradeTest.lost(before, listOf("party=10", open, added)))
+        for (rows in listOf("party=9", "party=11")) {
+            assertEquals(listOf("party=10"), RecentUpgradeTest.lost(before, listOf(rows, open, contacts)))
+        }
     }
 
     /** Vale para a permissão e para a ação do histórico, de qualquer prefixo que o back conhece. */

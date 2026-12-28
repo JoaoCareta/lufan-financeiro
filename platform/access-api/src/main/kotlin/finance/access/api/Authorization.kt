@@ -32,6 +32,7 @@ annotation class ScopedProjection
 enum class CompanyModule(override val key: String) : Keyed {
     ADMINISTRATION("administration"),
     PARTIES("parties"),
+    CHART("chart"),
     ;
 
     override fun toString() = key

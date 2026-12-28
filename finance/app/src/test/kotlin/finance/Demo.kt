@@ -40,6 +40,12 @@ object Demo {
     /** Um fornecedor de [COMPANY], com documento e contatos. */
     val party: UUID = UUID.fromString("00000000-0000-4000-8000-000000000201")
 
+    /** Um grupo de receitas de [COMPANY] com contas. */
+    val chartGroup: UUID = UUID.fromString("00000000-0000-4000-8000-000000000301")
+
+    /** Uma conta do [chartGroup]. */
+    val chartAccount: UUID = UUID.fromString("00000000-0000-4000-8000-000000000311")
+
     /** O emissor dos dois grupos, o mesmo que a aplicação recebe. */
     val issuer: String by lazy { checkNotNull(System.getenv("FINANCE_DEMO_ISSUER")) { "FINANCE_DEMO_ISSUER ausente" } }
 

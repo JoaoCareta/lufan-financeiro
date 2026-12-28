@@ -118,14 +118,15 @@ class AuthorityTest {
         assertEquals(
             listOf(
                 EffectiveModule("parties", Shown.Granted(listOf("Consultar"))),
+                EffectiveModule("chart", Shown.Granted(emptyList())),
                 EffectiveModule("admin", Shown.Granted(emptyList())),
             ),
             contactless.summary(),
         )
         assertEquals(
-            listOf(listOf("Consultar", "Cadastrar e alterar"), listOf("Administrar pessoas")),
+            List(2) { listOf("Consultar", "Cadastrar e alterar") } + listOf(listOf("Administrar pessoas")),
             administrator.summary().map { it.access.actions },
         )
-        assertEquals(listOf(true, false), contactless.summary().map { it.granted })
+        assertEquals(listOf(true, false, false), contactless.summary().map { it.granted })
     }
 }

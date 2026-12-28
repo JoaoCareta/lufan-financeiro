@@ -16,6 +16,15 @@ finance.access.domain.TenantLogin
 finance.access.domain.WorkContext
   {"accountId":"169ba6e8-bfb6-3f58-8285-609c1ece2f48","companies":[{"id":"value-a","name":"name-a","groupName":"groupName-a","timeZone":"timeZone-a","actions":["parties.open"]}]}
   {"accountId":"9b74a53c-59b1-3c12-8538-60962ef8c7c0","companies":[{"id":"value-b","name":"name-b","groupName":"groupName-b","timeZone":"timeZone-b","actions":["admin.open"]}]}
+finance.chart.application.ChartAccountView
+  {"id":"97eec02a-aeb3-3880-b313-add2d2f40d3e","groupId":"5d265379-c2ff-348a-898f-223302a1dbbc","code":"code-a","name":"name-a","active":true,"revision":7}
+  {"id":"b881c66d-25f8-363d-aec2-8f1468006b1f","groupId":"d7ba709d-d842-3354-b4ef-95076394b793","code":"code-b","name":"name-b","active":false,"revision":3}
+finance.chart.application.ChartGroupView
+  {"id":"97eec02a-aeb3-3880-b313-add2d2f40d3e","nature":"revenue","name":"name-a","active":true,"revision":7}
+  {"id":"b881c66d-25f8-363d-aec2-8f1468006b1f","nature":"expense","name":"name-b","active":false,"revision":3}
+finance.chart.application.ChartView
+  {"groups":[{"group":{"id":"97eec02a-aeb3-3880-b313-add2d2f40d3e","nature":"revenue","name":"name-a","active":true,"revision":7},"accounts":[{"id":"97eec02a-aeb3-3880-b313-add2d2f40d3e","groupId":"5d265379-c2ff-348a-898f-223302a1dbbc","code":"code-a","name":"name-a","active":true,"revision":7}]}]}
+  {"groups":[{"group":{"id":"b881c66d-25f8-363d-aec2-8f1468006b1f","nature":"expense","name":"name-b","active":false,"revision":3},"accounts":[{"id":"b881c66d-25f8-363d-aec2-8f1468006b1f","groupId":"d7ba709d-d842-3354-b4ef-95076394b793","code":"code-b","name":"name-b","active":false,"revision":3}]}]}
 finance.parties.application.PartyView
   {"id":"97eec02a-aeb3-3880-b313-add2d2f40d3e","name":"name-a","roles":["customer"],"document":"document-a","email":"email-a","phone":"phone-a","address":"address-a","active":true,"revision":7}
   {"id":"b881c66d-25f8-363d-aec2-8f1468006b1f","name":"name-b","roles":["employee"],"document":"document-b","email":"email-b","phone":"phone-b","address":"address-b","active":false,"revision":3}
