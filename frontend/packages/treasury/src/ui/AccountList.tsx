@@ -78,13 +78,15 @@ function ListCommands({ accounts }: Readonly<{ accounts: FinancialAccount[] }>) 
 
 function AccountTable({ accounts, ...outcome }: Readonly<{ accounts: FinancialAccount[] } & Outcome>) {
   const { balances, writes } = useTreasuryRights();
+  // A coluna segue o que veio, e não a permissão: retirada agora há pouco, a tela ainda não sabe.
+  const known = accounts.some(({ balance }) => balance !== null);
   return (
     <div className="table-scroll" role="region" aria-label="Contas" tabIndex={0}>
       <table>
         <thead>
           <tr>
             <th scope="col">Nome</th>
-            {balances && (
+            {known && (
               <th scope="col" className="amount">
                 Saldo
               </th>

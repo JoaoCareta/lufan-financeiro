@@ -60,7 +60,7 @@ function accountFields(account?: FinancialAccount) {
       label: "Saldo inicial",
       kind: "money",
       defaultValue: start.opening,
-      cited: /^Informe o saldo inicial/,
+      cited: /^Informe o saldo inicial|^Zere o saldo/,
     },
     {
       name: "overdrawn",

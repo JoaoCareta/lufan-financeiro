@@ -194,6 +194,14 @@ describe("contas", () => {
     expect(read()).toEqual(["treasury/accounts"]);
   });
 
+  test("com a permissão dos saldos retirada antes de a tela saber, nenhuma coluna troca de lugar", async () => {
+    const hidden = demo.items.map((account) => ({ ...account, opening: null, balance: null }));
+    await open(LIST, () => ({ items: hidden, total: null }), READS);
+    expect((await rows("Contas"))[0]).toHaveLength(3);
+    const headers = screen.getAllByRole("columnheader").map((header) => header.textContent);
+    expect(headers).toEqual(["Nome", "Onde está", "Situação"]);
+  });
+
   test.each(["account", "account&accountId=c1", "transfer", "reversal&accountId=c1&transferId=t1"])(
     "quem só consulta não vê comando nem abre o formulário pelo endereço: %s",
     async (form) => {
@@ -318,6 +326,7 @@ describe("cadastro de conta", () => {
     ["Informe uma data entre 01/01/2000 e hoje.", "Data do saldo inicial"],
     ["O saldo inicial não pode ser depois do primeiro movimento.", "Data do saldo inicial"],
     ["Informe o saldo inicial com até duas casas decimais.", "Saldo inicial"],
+    ["Zere o saldo antes de inativar a conta.", "Saldo inicial"],
   ])('a recusa "%s" aparece no campo %s', async (message, label) => {
     await open(LIST + "&accountId=c1&form=account", ({ method }) =>
       method === "PUT" ? refuse(409, message) : undefined,
