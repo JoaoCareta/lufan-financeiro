@@ -564,7 +564,7 @@ describe("as opções de parceiro para outra tela", () => {
     );
   }
   const shown = () => JSON.parse(checkNotNull(screen.getByRole("status").textContent, "opções")) as unknown;
-  const reading = { options: null, more: false, failed: false };
+  const reading = { options: null, more: false, failed: false, refusal: null };
   /** O servidor, que responde a cada leitura pelo papel pedido; [asked] guarda o que foi pedido. */
   function server(answer: (role: string, search: string | null) => { items: object[]; next: string | null }) {
     const asked: string[] = [];
@@ -595,7 +595,7 @@ describe("as opções de parceiro para outra tela", () => {
   test.each(["supplier", "employee"])("diz que há mais quando a leitura de %s tem página seguinte", async (longer) => {
     const { api } = server((role) => ({ items: [papelaria], next: role === longer ? "c" : null }));
     renderWithCompany(<Options roles={["supplier", "employee"]} />, { api, actions: ["parties.open"] });
-    await waitFor(() => expect(shown()).toEqual({ options: [option(papelaria)], more: true, failed: false }));
+    await waitFor(() => expect(shown()).toEqual({ ...reading, options: [option(papelaria)], more: true }));
   });
 
   test("a busca vai ao servidor depois de uma pausa, e as opções anteriores ficam até a resposta", async () => {
@@ -626,6 +626,22 @@ describe("as opções de parceiro para outra tela", () => {
     await waitFor(() => expect(shown()).toEqual({ ...reading, failed: true }));
     up = true;
     await click("Tentar novamente");
+    await waitFor(() => expect(shown()).toEqual({ ...reading, options: [option(papelaria)] }));
+  });
+
+  test("a busca que o servidor recusa traz o motivo, e não uma lista vazia; a seguinte volta a trazer opções", async () => {
+    const refusal = "Busque com até 100 caracteres.";
+    const { api } = server((_, search) => {
+      if ((search ?? "").length > 100) throw new ApiError(400, refusal);
+      return page(papelaria);
+    });
+    const roles: Roles = ["supplier", "employee"];
+    const view = renderWithCompany(<Options roles={roles} search={"m".repeat(101)} />, {
+      api,
+      actions: ["parties.open"],
+    });
+    await waitFor(() => expect(shown()).toEqual({ ...reading, failed: true, refusal }));
+    view.rerender(<Options roles={roles} search="pap" />);
     await waitFor(() => expect(shown()).toEqual({ ...reading, options: [option(papelaria)] }));
   });
 

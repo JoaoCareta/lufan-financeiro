@@ -4,11 +4,13 @@ import type { Party, PartyRole } from "../domain/party";
 import { partyListPath } from "../queries";
 
 type PartyOptions = {
-  /** `null` enquanto nenhuma resposta chegou, quando a leitura falha e para quem não consulta Parceiros. */
+  /** `null` enquanto nenhuma resposta chegou, quando a leitura falha ou é recusada e para quem não consulta Parceiros. */
   options: { value: string; label: string }[] | null;
   /** Há parceiros além destes: só a busca os alcança. */
   more: boolean;
   failed: boolean;
+  /** Na falha, o motivo que o servidor deu, como a busca longa demais. Sem ele, vale tentar de novo. */
+  refusal: string | null;
   reload: () => void;
 };
 
@@ -24,7 +26,9 @@ export function usePartyOptions(roles: readonly [PartyRole, PartyRole?], search:
   const first = usePagedRead<Party>(api, path(roles[0]));
   const second = usePagedRead<Party>(api, path(roles[1]));
   const lists = roles[1] ? [first, second] : [first];
-  const read = lists.flatMap(({ items }) => (Array.isArray(items) ? [items] : []));
+  const refusal = lists.find((list) => list.refusal !== null)?.refusal ?? null;
+  // A leitura recusada vem com a lista vazia, que não quer dizer que ninguém foi encontrado.
+  const read = lists.flatMap(({ items }) => (Array.isArray(items) && refusal === null ? [items] : []));
   const names = new Map(read.flat().map(({ id, name }) => [id, name]));
   const options = [...names]
     .map(([value, label]) => ({ value, label }))
@@ -32,7 +36,8 @@ export function usePartyOptions(roles: readonly [PartyRole, PartyRole?], search:
   return {
     options: read.length === lists.length ? options : null,
     more: lists.some(({ more }) => more),
-    failed: lists.some(({ items }) => items === "error"),
+    failed: refusal !== null || lists.some(({ items }) => items === "error"),
+    refusal,
     reload: () => lists.forEach((list) => list.reload()),
   };
 }
