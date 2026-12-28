@@ -135,6 +135,7 @@ e2e|parties.spec.ts#o cadastro que mudou enquanto se editava avisa, e recarregar
 e2e|parties.spec.ts#quem não vê os contatos consulta o parceiro sem eles, e a tela diz por quê
 e2e|portrait.spec.ts#retrato das telas por perfil
 e2e|titles.spec.ts#lança em 3 vezes, liquida em parte, confere o caixa, estorna e cancela uma parcela
+e2e|titles.spec.ts#quem só consulta vê as contas a pagar e a receber sem nenhum comando
 e2e|treasury.spec.ts#cria duas contas, transfere com a resposta perdida no caminho, confere os saldos e o extrato, e estorna
 e2e|treasury.spec.ts#quem não vê os saldos lê os nomes das contas sem os valores, e a tela diz por quê
 e2e|user-administration.spec.ts#a pessoa com perfil entra só com o que ele concede e, excluída, perde o acesso com a tela aberta
