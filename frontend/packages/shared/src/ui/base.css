@@ -510,6 +510,10 @@ td > small {
 .filters > button {
   align-self: end;
 }
+/* Numa linha só dele: ao lado de um filtro, o aviso o esticaria. */
+.filters > .read-error {
+  flex-basis: 100%;
+}
 /* A região calada só espera o que anunciar: não abre um vão entre os outros blocos. */
 p[aria-live]:empty {
   position: absolute;

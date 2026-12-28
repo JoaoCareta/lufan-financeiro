@@ -20,14 +20,18 @@ const joined = (...parts: (string | null)[]) => parts.filter((part) => part !== 
 /** A conta como se lê: o código, quando há, e o nome. */
 export const accountText = ({ code, name }: Pick<ChartAccount, "code" | "name">) => joined(code, name);
 
-/** As contas utilizáveis da natureza: elas e os grupos delas estão ativos. */
-export const accountOptions = (branches: ChartBranch[], nature: Nature) =>
+/** As contas utilizáveis da natureza: elas e os grupos delas estão ativos. Com [all], também as outras, marcadas. */
+export const accountOptions = (branches: ChartBranch[], nature: Nature, all = false) =>
   branches
-    .filter(({ group }) => group.active && group.nature === nature)
+    .filter(({ group }) => group.nature === nature)
     .flatMap(({ group, accounts }) =>
       accounts
-        .filter(({ active }) => active)
-        .map(({ id, code, name }) => ({ value: id, label: joined(code, group.name, name) })),
+        .map((account) => ({ ...account, usable: group.active && account.active }))
+        .filter(({ usable }) => all || usable)
+        .map(({ id, code, name, usable }) => ({
+          value: id,
+          label: joined(code, group.name, name) + (usable ? "" : " (inativa)"),
+        })),
     );
 
 /** Os grupos em que uma conta entra: os ativos. A que já está em [current] só vai para outro da mesma natureza, ou fica nele. */

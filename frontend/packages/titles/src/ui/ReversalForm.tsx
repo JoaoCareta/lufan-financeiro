@@ -3,9 +3,7 @@ import { useApi, useTimeZone } from "@finance/shared/session/CompanySession";
 import { EntryForm } from "@finance/shared/ui/EntryForm";
 import { reverseSettlement } from "../commands";
 import { reversalEffect, settlementText, type Settlement } from "../domain/settlement";
-import type { Title, TitleDetails, TitleKind } from "../domain/title";
-
-const MAX_REASON = 500;
+import { MAX_REASON, type Title, type TitleDetails, type TitleKind } from "../domain/title";
 
 type Props = {
   kind: TitleKind;

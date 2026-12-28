@@ -503,8 +503,8 @@ describe("situação", () => {
 });
 
 describe("as opções de conta para outra tela", () => {
-  function Options() {
-    const { reload, ...rest } = useAccountOptions("expense");
+  function Options({ all }: Readonly<{ all?: boolean }>) {
+    const { reload, ...rest } = useAccountOptions("expense", all);
     return (
       <>
         <output>{JSON.stringify(rest)}</output>
@@ -523,6 +523,17 @@ describe("as opções de conta para outra tela", () => {
     expect(read()).toEqual({ options: null, failed: false });
     await waitFor(() => expect(read()).toEqual({ options, failed: false }));
     expect(api.mock.calls).toEqual([["chart", "GET", undefined, expect.any(AbortSignal)]]);
+  });
+
+  test("para um filtro, a inativa e a de grupo inativo também vêm, marcadas", async () => {
+    renderWithCompany(<Options all />, { api: async () => demo, actions: ["chart.open"] });
+    await waitFor(() => expect(read()).toMatchObject({ failed: false }));
+    const labels = (read() as { options: { label: string }[] }).options.map(({ label }) => label);
+    expect(labels).toEqual([
+      "9.01 · Despesas antigas · Frete (inativa)",
+      "2.02 · Despesas fixas · Aluguel",
+      "Despesas fixas · Conta Antiga (inativa)",
+    ]);
   });
 
   test("a leitura que falha diz isso, e a nova tentativa traz as opções", async () => {

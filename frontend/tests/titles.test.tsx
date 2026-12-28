@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { describe, expect, test, vi } from "vitest";
 import { AppShell } from "../packages/app/src/AppShell";
 import { todayIn } from "../packages/shared/src/format/dates";
+import { checkNotNull } from "./support/checkNotNull";
 
 const today = todayIn("America/Sao_Paulo");
 const customer = { id: "p1", name: "Cliente Modelo", active: true };
@@ -306,8 +307,99 @@ describe("lista", () => {
     expect(await rows("Lista de títulos")).toHaveLength(3);
   });
 
-  test("o período recusado marca as datas, e não a busca", async () => {
-    const text = "A data inicial não pode ser posterior à data final.";
+  test("a segunda página continua as linhas, e os totais são os de todo o filtro", async () => {
+    const { read } = await open(PAY, ({ path }) => {
+      if (path === "payables?status=open") return { ...page, items: [first, second], next: "c1" };
+      return path === "payables?status=open&after=c1" ? { ...page, items: [lone] } : undefined;
+    });
+    expect(await rows("Lista de títulos")).toHaveLength(2);
+    const totals = { Títulos: "3", "Valor total": "R$ 100,00", "Saldo em aberto": "R$ 80,00" };
+    expect(details()).toMatchObject(totals);
+    await click("Mostrar mais");
+    await screen.findByRole("link", { name: "Internet" });
+    expect((await rows("Lista de títulos")).map(([, description]) => description)).toEqual([
+      "Venda parceladaNF 2001",
+      "Venda parceladaNF 2001",
+      "Internet",
+    ]);
+    expect(details()).toMatchObject(totals);
+    expect(screen.queryByRole("button", { name: "Mostrar mais" })).toBeNull();
+    expect(read("payables").map(({ path }) => path)).toEqual(["payables?status=open", "payables?status=open&after=c1"]);
+  });
+
+  /** Lê de novo o filtro que diz [message]. */
+  const retry = async (message: string) => {
+    const alert = checkNotNull((await screen.findByText(message)).closest<HTMLElement>("[role=alert]"), message);
+    await act(async () => void fireEvent.click(within(alert).getByRole("button", { name: "Tentar novamente" })));
+    await waitFor(() => expect(screen.queryByText(message)).toBeNull());
+    expect(document.activeElement).toBe(await field("Buscar por descrição ou documento"));
+  };
+
+  test("os filtros de parceiro e de conta que não carregam dizem isso, cada um com nova tentativa", async () => {
+    let up = false;
+    await open(RECEIVE, ({ path }) => (/^(parties|chart)/.test(path) && !up ? refuse(503) : undefined));
+    expect(await rows("Lista de títulos")).toHaveLength(3);
+    await screen.findByText("Plano de contas indisponível.");
+    up = true;
+    await retry("Lista de parceiros indisponível.");
+    expect(await options("Cliente")).toContain("Cliente Modelo");
+    await retry("Plano de contas indisponível.");
+    expect(await options("Conta do plano")).toContain("1.1 · Receitas · Venda de produtos");
+  });
+
+  test("o parceiro e a conta escolhidos continuam à vista quando a leitura falha, e depois de tentar de novo", async () => {
+    let up = true;
+    const { read } = await open(RECEIVE, ({ path }) =>
+      /^(parties|chart)/.test(path) && !up ? refuse(503) : undefined,
+    );
+    const chosen = async (label: string) => (await field(label)).selectedOptions[0].text;
+    const asked = () => read("receivables?").at(-1)?.path;
+    await screen.findByRole("option", { name: "Cliente Modelo" });
+    await screen.findByRole("option", { name: "1.1 · Receitas · Venda de produtos" });
+    await fill({ Cliente: "p1", "Conta do plano": "a1" });
+    await waitFor(() => expect(asked()).toBe("receivables?status=open&party=p1&account=a1"));
+    up = false;
+    await follow("Internet");
+    await follow("Voltar à lista");
+    await screen.findByText("Plano de contas indisponível.");
+    expect(await chosen("Cliente")).toBe("Cliente Modelo");
+    expect(await chosen("Conta do plano")).toBe("1.1 · Receitas · Venda de produtos");
+    up = true;
+    await retry("Plano de contas indisponível.");
+    expect(await chosen("Conta do plano")).toBe("1.1 · Receitas · Venda de produtos");
+    expect(asked()).toBe("receivables?status=open&party=p1&account=a1");
+    // Desfaz com os parceiros ainda fora do ar.
+    await type("Cliente", "");
+    await waitFor(() => expect(asked()).toBe("receivables?status=open&account=a1"));
+    expect(await chosen("Cliente")).toBe("Todos");
+  });
+
+  test("os filtros oferecem também o parceiro e a conta inativos, marcados; o lançamento, não", async () => {
+    const gone = { ...customer, id: "p3", name: "Cliente Antigo", active: false };
+    const [revenue, expense] = chart.groups;
+    const closed = { ...account, id: "a3", code: null, name: "Venda antiga", active: false };
+    const groups = [{ ...revenue, accounts: [...revenue.accounts, closed] }, expense];
+    const { read } = await open(RECEIVE, ({ path }) => {
+      if (path === "chart") return { groups };
+      if (!path.startsWith("parties")) return undefined;
+      return path.includes("active=true") ? undefined : { ...parties, items: [...parties.items, gone] };
+    });
+    await screen.findByRole("option", { name: "Cliente Antigo (inativo)" });
+    await screen.findByRole("option", { name: "Receitas · Venda antiga (inativa)" });
+    await fill({ Cliente: "p3", "Conta do plano": "a3" });
+    await waitFor(() => expect(read("receivables").at(-1)?.path).toBe("receivables?status=open&party=p3&account=a3"));
+    await click("Lançar conta a receber");
+    await screen.findByRole("option", { name: "Cliente Modelo" });
+    await screen.findByRole("option", { name: "1.1 · Receitas · Venda de produtos" });
+    expect(screen.queryByRole("option", { name: /inativ/ })).toBeNull();
+  });
+
+  test.each([
+    "A data inicial não pode ser posterior à data final.",
+    "Informe um vencimento entre 2000 e 2100.",
+    // O ano de cinco dígitos, que o navegador aceita e o servidor não lê como data.
+    "Dados inválidos.",
+  ])("o período recusado marca as datas, e não a busca: %s", async (text) => {
     await open(PAY, ({ path }) => (path.includes("from=") ? refuse(400, text) : undefined));
     await rows("Lista de títulos");
     await type("Vence de", "2026-12-31");
@@ -316,6 +408,16 @@ describe("lista", () => {
     expect((await field("Vence até")).getAttribute("aria-invalid")).toBe("true");
     expect((await field("Buscar por descrição ou documento")).getAttribute("aria-invalid")).toBe("false");
     expect(screen.queryByText("Nenhum título encontrado com estes filtros.")).toBeNull();
+  });
+
+  test("a busca recusada marca a busca, e não as datas", async () => {
+    const text = "Busque com até 100 caracteres.";
+    await open(PAY, ({ path }) => (path.startsWith("payables?search=") ? refuse(400, text) : undefined));
+    await rows("Lista de títulos");
+    await type("Buscar por descrição ou documento", "longa");
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect((await field("Buscar por descrição ou documento")).getAttribute("aria-invalid")).toBe("true");
+    expect((await field("Vence de")).getAttribute("aria-invalid")).toBe("false");
   });
 });
 
@@ -828,7 +930,7 @@ describe("liquidação", () => {
     ["Escolha uma conta da empresa.", "Conta"],
     ["Informe o principal de até R$ 33,33.", "Principal"],
     ["Informe juros, multa e desconto com até duas casas decimais.", "Juros"],
-    ["O desconto precisa ser menor que o total.", "Desconto"],
+    ["O desconto precisa ser menor que a soma do principal, dos juros e da multa.", "Desconto"],
     ["Meio de pagamento desconhecido.", "Meio de pagamento"],
   ])('a recusa "%s" aparece no campo %s', async (message, label) => {
     await open(
@@ -861,6 +963,23 @@ describe("liquidação", () => {
     await waitFor(() => expect(details()).toMatchObject({ Situação: "Liquidado", Saldo: "R$ 0,00" }));
     expect(screen.queryByRole("button", { name: /Liquidar|Reenviar/ })).toBeNull();
     expect(sent()).toHaveLength(1);
+  });
+
+  test("o título cancelado com o formulário aberto não mostra mais saldo, e o que foi digitado continua", async () => {
+    let sentOnce = false;
+    const gone = record({ ...first, status: "cancelled", overdue: false, cancellation: "Lançado em dobro" });
+    await open(address, ({ path, method }) => {
+      if (method === "GET") return path === "receivables/t1" && sentOnce ? gone : undefined;
+      sentOnce = true;
+      return refuse(409, "Este título foi cancelado.");
+    });
+    await ready();
+    await fill({ Conta: "c1", "Meio de pagamento": "pix", Principal: "20,00" });
+    await click("Liquidar");
+    expect(await screen.findByText("Operação recusada. Este título foi cancelado.")).toBeTruthy();
+    expect(screen.queryByText(/^Saldo do título/)).toBeNull();
+    expect((await field("Principal")).value).toBe("20,00");
+    expect(screen.getByRole("button", { name: "Recarregar cadastro" })).toBeTruthy();
   });
 
   test("quem saiu antes da resposta também fica sabendo que a liquidação não foi registrada", async () => {

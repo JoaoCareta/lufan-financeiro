@@ -37,6 +37,10 @@ const KINDS = ["payables", "receivables"] as const;
 const SETTLED_ON = "2026-12-01";
 /** Os lançamentos da base: 2.500 transferências, cada uma com os dois lados. */
 const TRANSFERS = 2500;
+/** Os títulos da base, todos a pagar e em aberto: a lista a pagar é a longa, e a a receber, a curta. */
+const OPEN_TITLES = 5000;
+/** A descrição do que veio da base. */
+const SEEDED = "Carga da base";
 
 const cents = (values: string[]) => values.reduce((sum, value) => sum + minorUnits(value), 0n);
 const cashOf = ({ principal, interest, fine, discount }: Schemas["CreateSettlement"]) =>
@@ -47,19 +51,27 @@ const inOrder = <T>(rows: T[]) => rows.map((row) => String(row)).sort();
 test.describe.configure({ mode: "serial", timeout: LIMIT_MILLIS });
 
 // Por SQL, e não pela API: são milhares de comandos em fila na trava da empresa. São transferências, e não liquidações, porque cada
-// uma se completa em duas tabelas da Tesouraria: nenhum título deixa de bater com o caixa por causa delas.
+// uma se completa em duas tabelas da Tesouraria: nenhum título deixa de bater com o caixa por causa delas. Os títulos da base não têm
+// liquidação nenhuma, e por isso o saldo de cada um é o valor: também não mexem no caixa.
 test.beforeAll(async () => {
   const transfers = `insert into treasury_transfer
       (company_id, id, from_account_id, to_account_id, occurred_on, amount, description, request_id)
     select 'matriz', uuid(), if(seq % 2, '${BANK}', '${CASH}'), if(seq % 2, '${CASH}', '${BANK}'),
-      date_add('2026-10-01', interval seq % 60 day), 1 + seq % 997 / 100, 'Carga da base', uuid()
+      date_add('2026-10-01', interval seq % 60 day), 1 + seq % 997 / 100, '${SEEDED}', uuid()
     from seq_1_to_${TRANSFERS}`;
   const side = (account: string, sign: string) =>
     `select company_id, uuid(), ${account}, occurred_on, ${sign}amount, description, id
-    from treasury_transfer where description = 'Carga da base'`;
+    from treasury_transfer where description = '${SEEDED}'`;
   const movements = `insert into cash_movement (company_id, id, account_id, occurred_on, amount, description, transfer_id)
     ${side("from_account_id", "-")} union all ${side("to_account_id", "")}`;
-  await database(`mariadb -u root finance -e "start transaction; ${transfers}; ${movements}; commit"`);
+  const { partyId, accountId } = PLANS.payables;
+  const titles = `insert into title
+      (company_id, id, plan_id, installment, installments, kind, party_id, account_id, description, competence, due_date,
+      amount, balance, revision)
+    select 'matriz', uuid(), uuid(), 1, 1, 'payable', '${partyId}', '${accountId}', '${SEEDED}', '2026-10-01',
+      date_add('2026-10-01', interval seq % 180 day), 1 + seq % 997 / 100, 1 + seq % 997 / 100, 1
+    from seq_1_to_${OPEN_TITLES}`;
+  await database(`mariadb -u root finance -e "start transaction; ${transfers}; ${movements}; ${titles}; commit"`);
 });
 
 /** A API recusou o comando: diferente do que ficou sem resposta, reenviar não muda nada. */
@@ -74,7 +86,8 @@ class Books {
   /** Quanto cada pedido da carga esperou a resposta, em ms. */
   readonly times = {
     "liquidação e estorno": [] as number[],
-    lista: [] as number[],
+    "lista a pagar": [] as number[],
+    "lista a receber": [] as number[],
     extrato: [] as number[],
     saldos: [] as number[],
   };
@@ -184,7 +197,9 @@ class Books {
   /** O que uma pessoa lê enquanto as outras liquidam: a lista, os saldos e o extrato, que traz tudo o que já se confirmou. */
   async readAlong() {
     const before = [...this.settled.values()].map(({ id }) => id);
-    for (const kind of KINDS) await this.call(kind, undefined, this.times.lista);
+    // Como a tela abre: os títulos em aberto, com os totais.
+    await this.call("payables?status=open", undefined, this.times["lista a pagar"]);
+    await this.call("receivables?status=open", undefined, this.times["lista a receber"]);
     await this.call("treasury/accounts", undefined, this.times.saldos);
     const lines = [];
     for (const account of [BANK, CASH]) {
@@ -193,18 +208,19 @@ class Books {
     expect(lines.map(({ id }) => id)).toEqual(expect.arrayContaining(before));
   }
 
-  /** A ficha de todos os títulos da empresa, também os que não são desta rodada. */
-  private async records() {
+  /** A ficha de cada um dos [ids] da natureza, oito por vez. */
+  private async records(kind: Kind, ids: string[]) {
     const records: (TitleRecord & { kind: Kind })[] = [];
-    for (const kind of KINDS) {
-      const titles = await this.pages<Schemas["Title"]>(kind, {});
-      while (titles.length > 0) {
-        const some = titles.splice(0, 8).map(({ id }) => this.call<TitleRecord>(`${kind}/${id}`));
-        records.push(...(await Promise.all(some)).map((record) => ({ ...record, kind })));
-      }
+    for (let from = 0; from < ids.length; from += 8) {
+      const some = ids.slice(from, from + 8).map((id) => this.call<TitleRecord>(`${kind}/${id}`));
+      records.push(...(await Promise.all(some)).map((record) => ({ ...record, kind })));
     }
     return records;
   }
+
+  /** Os títulos daqui, de uma natureza. */
+  private ids = (kind: Kind) =>
+    this.titles.filter((title) => title.startsWith(kind)).map((title) => title.split("/")[1]);
 
   /** As liquidações que a API mostra nos títulos daqui: o id, o título, os valores, a conta e se foi estornada. */
   private own(records: TitleRecord[]) {
@@ -228,13 +244,31 @@ class Books {
 
   /** Nada do que se confirmou se perdeu. O que ficou sem resposta pode estar gravado ou não. */
   async expectTheConfirmed() {
-    const found = this.own(await this.records()).map((row) => row.split(",")[0]);
+    const records = [];
+    for (const kind of KINDS) records.push(...(await this.records(kind, this.ids(kind))));
+    const found = this.own(records).map((row) => row.split(",")[0]);
     expect(found).toEqual(expect.arrayContaining([...this.settled.values()].map(({ id }) => id)));
   }
 
   /** Cada confirmada uma vez, e nada mais. Os títulos, as liquidações, o caixa e os saldos da empresa contam a mesma história. */
   async expectBooksToAgree() {
-    const records = await this.records();
+    // Todos os títulos da empresa passam pela conferência. Os da base, que ninguém liquida, pela lista: a ficha de cada um levaria
+    // minutos. Uma liquidação perdida num deles mudaria o saldo aqui, ou sobraria no caixa logo abaixo.
+    const records = [];
+    const seeded = [];
+    for (const kind of KINDS) {
+      const titles = await this.pages<Schemas["Title"]>(kind, {});
+      const touched = titles.filter(({ description }) => description !== SEEDED);
+      records.push(
+        ...(await this.records(
+          kind,
+          touched.map(({ id }) => id),
+        )),
+      );
+      seeded.push(...titles.filter(({ description }) => description === SEEDED));
+    }
+    expect(seeded).toHaveLength(OPEN_TITLES);
+    expect(seeded.filter(({ amount, balance }) => amount !== balance)).toEqual([]);
     expect(this.own(records).sort()).toEqual(this.expected().sort());
 
     // O que falta em cada título é o valor menos o principal das liquidações de pé.
@@ -287,7 +321,7 @@ class Books {
   }
 }
 
-test("com 5.000 lançamentos na base, liquidações e leituras simultâneas respondem no prazo, e os livros batem", async ({
+test("com 5.000 lançamentos e 5.000 títulos na base, liquidações e leituras simultâneas respondem no prazo, e os livros batem", async ({
   page,
 }) => {
   const books = await Books.opened(page);

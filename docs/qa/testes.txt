@@ -126,7 +126,7 @@ e2e|operations/parties.spec.ts#a parada forçada da API não perde cadastro conf
 e2e|operations/parties.spec.ts#leituras e cadastros simultâneos respondem no prazo, e cada leitura traz todo cadastro já confirmado
 e2e|operations/parties.spec.ts#o banco refeito do zero com a cópia volta igual, e o reenvio de um pedido antigo não duplica
 e2e|operations/titles.spec.ts#a parada forçada da API não perde liquidação confirmada, e o reenvio das que ficaram sem resposta não dobra nenhuma
-e2e|operations/titles.spec.ts#com 5.000 lançamentos na base, liquidações e leituras simultâneas respondem no prazo, e os livros batem
+e2e|operations/titles.spec.ts#com 5.000 lançamentos e 5.000 títulos na base, liquidações e leituras simultâneas respondem no prazo, e os livros batem
 e2e|operations/titles.spec.ts#o banco refeito com a cópia tirada no meio das liquidações volta com os livros batendo, e o reenvio não dobra nenhuma
 e2e|page-spacing.spec.ts#as telas de acesso separam o título do conteúdo e cabem no celular
 e2e|page-spacing.spec.ts#as telas de cadastro separam o título do conteúdo e cabem no celular, com os campos na largura toda
@@ -344,6 +344,7 @@ ui|tests/account-context.test.tsx#só a mudança das permissões remonta a empre
 ui|tests/account-context.test.tsx#trocar a empresa em outra aba do navegador não troca a desta nem apaga o que foi digitado
 ui|tests/chart.test.tsx#as opções de conta para outra tela > a conta de grupo inativo não é oferecida
 ui|tests/chart.test.tsx#as opções de conta para outra tela > a leitura que falha diz isso, e a nova tentativa traz as opções
+ui|tests/chart.test.tsx#as opções de conta para outra tela > para um filtro, a inativa e a de grupo inativo também vêm, marcadas
 ui|tests/chart.test.tsx#as opções de conta para outra tela > quem não consulta o Plano de contas não lê nada
 ui|tests/chart.test.tsx#cadastro > a conta entra num grupo ativo, e o código em branco vai nulo
 ui|tests/chart.test.tsx#cadastro > a recusa "A conta só muda para um grupo da mesma natureza." ao gravar uma conta aparece no campo Grupo
@@ -429,6 +430,7 @@ ui|tests/domain-chart.test.ts#a conta leva o código na frente, quando há
 ui|tests/domain-chart.test.ts#a conta nova entra em qualquer grupo ativo, com a natureza dita
 ui|tests/domain-chart.test.ts#as naturezas saem em português, com as receitas antes
 ui|tests/domain-chart.test.ts#os caminhos levam o id codificado
+ui|tests/domain-chart.test.ts#para um filtro, a inativa e a de grupo inativo também são oferecidas, marcadas
 ui|tests/domain-chart.test.ts#só a conta ativa de grupo ativo da natureza é oferecida, na ordem do servidor
 ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > 100,00 em 3 de 31/01: a diferença dos centavos fica na última, e o dia 31 volta depois de fevereiro
 ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > o mês curto usa o último dia dele, também no ano bissexto e na virada do ano
@@ -537,6 +539,7 @@ ui|tests/parties.test.tsx#as opções de parceiro para outra tela > de dois pap�
 ui|tests/parties.test.tsx#as opções de parceiro para outra tela > de um papel, lê só os ativos dele
 ui|tests/parties.test.tsx#as opções de parceiro para outra tela > diz que há mais quando a leitura de employee tem página seguinte
 ui|tests/parties.test.tsx#as opções de parceiro para outra tela > diz que há mais quando a leitura de supplier tem página seguinte
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > para um filtro, lê também os inativos, marcados
 ui|tests/parties.test.tsx#as opções de parceiro para outra tela > quem não consulta Parceiros não lê nada
 ui|tests/parties.test.tsx#as opções de parceiro para outra tela > uma leitura que falha diz isso, e a nova tentativa traz as opções
 ui|tests/parties.test.tsx#cadastro > Cancelar volta à lista sem gravar nem perguntar
@@ -692,7 +695,7 @@ ui|tests/titles.test.tsx#liquidação > a recusa "Informe juros, multa e descont
 ui|tests/titles.test.tsx#liquidação > a recusa "Informe o principal de até R$ 33,33." aparece no campo Principal
 ui|tests/titles.test.tsx#liquidação > a recusa "Informe uma data entre 01/01/2000 e hoje." aparece no campo Data
 ui|tests/titles.test.tsx#liquidação > a recusa "Meio de pagamento desconhecido." aparece no campo Meio de pagamento
-ui|tests/titles.test.tsx#liquidação > a recusa "O desconto precisa ser menor que o total." aparece no campo Desconto
+ui|tests/titles.test.tsx#liquidação > a recusa "O desconto precisa ser menor que a soma do principal, dos juros e da multa." aparece no campo Desconto
 ui|tests/titles.test.tsx#liquidação > depois de liquidar, a Tesouraria lê de novo os saldos e o extrato
 ui|tests/titles.test.tsx#liquidação > estornar pede data e motivo, e a liquidação continua no histórico, marcada
 ui|tests/titles.test.tsx#liquidação > no estorno, a recusa "Informe o motivo com até 500 caracteres." aparece no campo Motivo
@@ -702,6 +705,7 @@ ui|tests/titles.test.tsx#liquidação > o principal acima do saldo é recusado n
 ui|tests/titles.test.tsx#liquidação > o principal acima do saldo é recusado no campo, e a tela sem a leitura, mantém o saldo lido
 ui|tests/titles.test.tsx#liquidação > o principal começa com o saldo, e a prévia mostra o que passa pelo caixa
 ui|tests/titles.test.tsx#liquidação > o que se paga sai do caixa
+ui|tests/titles.test.tsx#liquidação > o título cancelado com o formulário aberto não mostra mais saldo, e o que foi digitado continua
 ui|tests/titles.test.tsx#liquidação > quem chega depois de o título ser liquidado vê a ficha de agora e o aviso, e não um formulário sem saída
 ui|tests/titles.test.tsx#liquidação > quem não liquida não vê os botões
 ui|tests/titles.test.tsx#liquidação > quem saiu antes da resposta também fica sabendo que a liquidação não foi registrada
@@ -709,13 +713,20 @@ ui|tests/titles.test.tsx#liquidação > sem consultar a Tesouraria, a tela diz o
 ui|tests/titles.test.tsx#liquidação > sem conta ativa, ou com a Tesouraria fora do ar, o formulário diz isso
 ui|tests/titles.test.tsx#liquidação > sem resposta, o reenvio leva a mesma chave, mesmo com o título já liquidado
 ui|tests/titles.test.tsx#lista > a busca de parceiro recusada diz o motivo junto dela
+ui|tests/titles.test.tsx#lista > a busca recusada marca a busca, e não as datas
 ui|tests/titles.test.tsx#lista > a leitura que falha diz isso, sem total nenhum, e tenta de novo
+ui|tests/titles.test.tsx#lista > a segunda página continua as linhas, e os totais são os de todo o filtro
 ui|tests/titles.test.tsx#lista > abre nos títulos em aberto, com os totais do filtro: ?page=payables
 ui|tests/titles.test.tsx#lista > abre nos títulos em aberto, com os totais do filtro: ?page=receivables
 ui|tests/titles.test.tsx#lista > com filtro que não acha nada, limpar volta aos títulos em aberto
 ui|tests/titles.test.tsx#lista > o cancelado continua com o valor, mas sem saldo
-ui|tests/titles.test.tsx#lista > o período recusado marca as datas, e não a busca
+ui|tests/titles.test.tsx#lista > o parceiro e a conta escolhidos continuam à vista quando a leitura falha, e depois de tentar de novo
+ui|tests/titles.test.tsx#lista > o período recusado marca as datas, e não a busca: A data inicial não pode ser posterior à data final.
+ui|tests/titles.test.tsx#lista > o período recusado marca as datas, e não a busca: Dados inválidos.
+ui|tests/titles.test.tsx#lista > o período recusado marca as datas, e não a busca: Informe um vencimento entre 2000 e 2100.
 ui|tests/titles.test.tsx#lista > o vencido é dito por texto, e não só pela cor
+ui|tests/titles.test.tsx#lista > os filtros de parceiro e de conta que não carregam dizem isso, cada um com nova tentativa
+ui|tests/titles.test.tsx#lista > os filtros oferecem também o parceiro e a conta inativos, marcados; o lançamento, não
 ui|tests/titles.test.tsx#lista > os filtros vão ao servidor e continuam quando se volta da ficha
 ui|tests/titles.test.tsx#lista > quem não está entre os primeiros parceiros é achado pela busca do filtro, e o escolhido não some
 ui|tests/titles.test.tsx#lista > sem consultar Parceiros nem o Plano de contas, a lista fica sem os filtros deles
