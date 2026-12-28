@@ -365,6 +365,13 @@ ui|tests/package-graph.test.ts#pacotes do front > seguem D1 a D5
 ui|tests/parties.test.tsx#a resposta que chega depois > de quem já abriu outro parceiro não tira a tela nem o que se digita
 ui|tests/parties.test.tsx#a resposta que chega depois > de quem já trocou de empresa não abre na empresa nova o parceiro da outra
 ui|tests/parties.test.tsx#a resposta que chega depois > durante o envio, Cancelar espera: ele não desfaz o que já foi
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > a busca vai ao servidor depois de uma pausa, e as opções anteriores ficam até a resposta
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > de dois papéis, junta em ordem alfabética, e quem tem os dois aparece uma vez
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > de um papel, lê só os ativos dele
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > diz que há mais quando a leitura de employee tem página seguinte
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > diz que há mais quando a leitura de supplier tem página seguinte
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > quem não consulta Parceiros não lê nada
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > uma leitura que falha diz isso, e a nova tentativa traz as opções
 ui|tests/parties.test.tsx#cadastro > Cancelar volta à lista sem gravar nem perguntar
 ui|tests/parties.test.tsx#cadastro > a falta do papel aparece nos papéis
 ui|tests/parties.test.tsx#cadastro > a recusa "CPF ou CNPJ inválido." aparece no campo CPF ou CNPJ, e o que foi digitado fica

@@ -81,7 +81,7 @@ export function usePagedRead<T extends { id: string }>(api: ApiClient, path: str
   const { items, rest } = visible({ failed, refusal }, before, path === null ? null : last);
   const follow = () => last && setAsked({ list, before: last.items, cursor: last.page.next ?? undefined });
   const nav = <ListNav refusal={refusal} rest={rest} loading={loading} more={failed ? reload : follow} />;
-  return { items, loading, refusal, reload, nav };
+  return { items, more: rest === "more", loading, refusal, reload, nav };
 }
 
 /** O valor só muda depois de [ms] sem novas mudanças: a busca digitada não consulta a cada tecla. */

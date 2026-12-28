@@ -1,7 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { AppShell } from "../packages/app/src/AppShell";
+import { usePartyOptions } from "../packages/parties/src";
+import { ApiError } from "../packages/shared/src/api/http";
 import { checkNotNull } from "./support/checkNotNull";
+import { renderWithCompany } from "./support/renderWithCompany";
 
 const papelaria = {
   id: "p1",
@@ -541,5 +544,95 @@ describe("situação", () => {
     current = { ...papelaria, name: "Papelaria da Outra Pessoa", revision: 4 };
     await click("Recarregar cadastro");
     expect(await screen.findByRole("heading", { level: 2, name: "Papelaria da Outra Pessoa" })).toBeTruthy();
+  });
+});
+
+describe("as opções de parceiro para outra tela", () => {
+  type Roles = Parameters<typeof usePartyOptions>[0];
+  const option = ({ id, name }: { id: string; name: string }) => ({ value: id, label: name });
+  const zelia = { ...angela, id: "p3", name: "Zélia Exemplo", roles: ["employee"] };
+
+  function Options({ roles, search = "" }: Readonly<{ roles: Roles; search?: string }>) {
+    const { reload, ...rest } = usePartyOptions(roles, search);
+    return (
+      <>
+        <output>{JSON.stringify(rest)}</output>
+        <button type="button" onClick={reload}>
+          Tentar novamente
+        </button>
+      </>
+    );
+  }
+  const shown = () => JSON.parse(checkNotNull(screen.getByRole("status").textContent, "opções")) as unknown;
+  const reading = { options: null, more: false, failed: false };
+  /** O servidor, que responde a cada leitura pelo papel pedido; [asked] guarda o que foi pedido. */
+  function server(answer: (role: string, search: string | null) => { items: object[]; next: string | null }) {
+    const asked: string[] = [];
+    const api = async (path: string) => {
+      asked.push(path);
+      const asking = new URLSearchParams(path.split("?")[1]);
+      return answer(checkNotNull(asking.get("role"), "papel"), asking.get("search"));
+    };
+    return { asked, api };
+  }
+  const page = (...items: object[]) => ({ items, next: null as string | null });
+
+  test("de um papel, lê só os ativos dele", async () => {
+    const { asked, api } = server(() => page(papelaria));
+    renderWithCompany(<Options roles={["customer"]} />, { api, actions: ["parties.open"] });
+    expect(shown()).toEqual(reading);
+    await waitFor(() => expect(shown()).toEqual({ ...reading, options: [option(papelaria)] }));
+    expect(asked).toEqual(["parties?role=customer&active=true"]);
+  });
+
+  test("de dois papéis, junta em ordem alfabética, e quem tem os dois aparece uma vez", async () => {
+    const { asked, api } = server((role) => (role === "supplier" ? page(papelaria, zelia) : page(angela, zelia)));
+    renderWithCompany(<Options roles={["supplier", "employee"]} />, { api, actions: ["parties.open"] });
+    await waitFor(() => expect(shown()).toEqual({ ...reading, options: [angela, papelaria, zelia].map(option) }));
+    expect(asked).toEqual(["parties?role=supplier&active=true", "parties?role=employee&active=true"]);
+  });
+
+  test.each(["supplier", "employee"])("diz que há mais quando a leitura de %s tem página seguinte", async (longer) => {
+    const { api } = server((role) => ({ items: [papelaria], next: role === longer ? "c" : null }));
+    renderWithCompany(<Options roles={["supplier", "employee"]} />, { api, actions: ["parties.open"] });
+    await waitFor(() => expect(shown()).toEqual({ options: [option(papelaria)], more: true, failed: false }));
+  });
+
+  test("a busca vai ao servidor depois de uma pausa, e as opções anteriores ficam até a resposta", async () => {
+    let answer: () => void = () => undefined;
+    const { asked, api } = server((_, search) => page(search ? zelia : papelaria));
+    const slow = async (path: string) => {
+      const read = await api(path);
+      if (path.includes("search=")) await new Promise<void>((done) => (answer = done));
+      return read;
+    };
+    const view = renderWithCompany(<Options roles={["employee"]} />, { api: slow, actions: ["parties.open"] });
+    await waitFor(() => expect(shown()).toEqual({ ...reading, options: [option(papelaria)] }));
+    for (const search of ["z", "zé"]) view.rerender(<Options roles={["employee"]} search={search} />);
+    await waitFor(() => expect(asked).toHaveLength(2));
+    expect(new URLSearchParams(asked[1].split("?")[1]).get("search")).toBe("zé");
+    expect(shown()).toEqual({ ...reading, options: [option(papelaria)] });
+    await act(async () => answer());
+    expect(shown()).toEqual({ ...reading, options: [option(zelia)] });
+  });
+
+  test("uma leitura que falha diz isso, e a nova tentativa traz as opções", async () => {
+    let up = false;
+    const { api } = server((role) => {
+      if (role === "employee" && !up) throw new ApiError(503);
+      return page(papelaria);
+    });
+    renderWithCompany(<Options roles={["supplier", "employee"]} />, { api, actions: ["parties.open"] });
+    await waitFor(() => expect(shown()).toEqual({ ...reading, failed: true }));
+    up = true;
+    await click("Tentar novamente");
+    await waitFor(() => expect(shown()).toEqual({ ...reading, options: [option(papelaria)] }));
+  });
+
+  test("quem não consulta Parceiros não lê nada", async () => {
+    const { asked, api } = server(() => page(papelaria));
+    renderWithCompany(<Options roles={["supplier", "employee"]} />, { api, actions: ["parties.write"] });
+    await act(async () => undefined);
+    expect([asked, shown()]).toEqual([[], reading]);
   });
 });
