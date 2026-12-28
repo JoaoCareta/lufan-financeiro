@@ -61,12 +61,24 @@ function ListNav({ refusal, rest, loading, more }: Readonly<NavProps>) {
   );
 }
 
+/** A página que se pede da lista [list], e o que já veio antes dela. */
+function useCursor<T>(list: string) {
+  const first = { list, before: [] as T[], cursor: undefined as string | undefined };
+  const [asked, setAsked] = useState(first);
+  // Senão, voltar a um filtro anterior continuaria da última página que ele mostrou.
+  if (asked.list !== list) setAsked(first);
+  const { before, cursor } = asked.list === list ? asked : first;
+  const ask = (read: T[], next: string | null) => setAsked({ list, before: read, cursor: next ?? undefined });
+  return { before, cursor, ask, restart: () => setAsked(first) };
+}
+
 /**
  * Lê uma lista paginada por cursor, que cresce por "Mostrar mais". Filtro novo, ou um comando confirmado ([refreshKey]),
  * começa da primeira página. Enquanto uma resposta não chega ([loading]), a lista anterior continua na tela: o campo digitado
- * não some. O filtro que o servidor recusa deixa a lista vazia, com o motivo ([refusal]) no [nav]. O registro que mudou de
- * página entre uma leitura e outra aparece uma vez, como veio na última. [page] é a última página recebida, com o que ela
- * traz além dos itens; é nula quando não há nenhuma, ou quando a lista foi recusada ou falhou.
+ * não some. O filtro que o servidor recusa deixa a lista vazia, com o motivo ([refusal]) no [nav]; a página seguinte que ele
+ * recusa, só a faz começar de novo da primeira. O registro que mudou de página entre uma leitura e outra aparece uma vez, como
+ * veio na última. [page] é a última página recebida, com o que ela traz além dos itens; é nula quando não há nenhuma, ou quando
+ * a lista foi recusada ou falhou.
  */
 export function usePagedRead<T extends { id: string }, P extends Page<T> = Page<T>>(
   api: ApiClient,
@@ -74,12 +86,10 @@ export function usePagedRead<T extends { id: string }, P extends Page<T> = Page<
   refreshKey = 0,
 ) {
   const list = path + "#" + refreshKey;
-  const first = { list, before: [] as T[], cursor: undefined as string | undefined };
-  const [asked, setAsked] = useState(first);
-  // Senão, voltar a um filtro anterior continuaria da última página que ele mostrou.
-  if (asked.list !== list) setAsked(first);
-  const { before, cursor } = asked.list === list ? asked : first;
+  const { before, cursor, ask, restart } = useCursor<T>(list);
   const { value, refusal, reload } = useRead<P>(api, path && withCursor(path, cursor), refreshKey);
+  // A página seguinte que o servidor não aceita mais: a lista recomeça da primeira, que não tem cursor para ser recusado.
+  if (refusal !== null && cursor !== undefined) restart();
   const [last, setLast] = useState<Shown<T, P> | null>(null);
 
   const failed = value === "error";
@@ -89,7 +99,7 @@ export function usePagedRead<T extends { id: string }, P extends Page<T> = Page<
   }
   const loading = path !== null && value === null;
   const { items, page, rest } = visible({ failed, refusal }, before.length > 0, path === null ? null : last);
-  const follow = () => last && setAsked({ list, before: last.items, cursor: last.page.next ?? undefined });
+  const follow = () => last && ask(last.items, last.page.next);
   const nav = <ListNav refusal={refusal} rest={rest} loading={loading} more={failed ? reload : follow} />;
   return { items, page, more: rest === "more", loading, refusal, reload, nav };
 }

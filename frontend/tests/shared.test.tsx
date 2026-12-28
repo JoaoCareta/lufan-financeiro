@@ -433,6 +433,27 @@ describe("leituras", () => {
     expect(result.current.page).toBeNull();
   });
 
+  test("a página seguinte recusada recomeça a lista da primeira, sem apagar o que estava na tela", async () => {
+    const asked: string[] = [];
+    const api = ((path: string) => {
+      asked.push(path);
+      if (path.includes("after=")) return Promise.reject(new ApiError(400, "Página inválida"));
+      return Promise.resolve({ items: [{ id: "leitura " + asked.length }], next: "c" });
+    }) as unknown as ApiClient;
+    const { result } = renderHook(() => usePagedRead<{ id: string }>(api, "list"));
+    await waitFor(() => expect(result.current.items).toEqual([{ id: "leitura 1" }]));
+    const seen: unknown[] = [];
+    const nav = render(<>{result.current.nav}</>);
+    act(() => nav.getByRole("button", { name: "Mostrar mais" }).click());
+    await waitFor(() => {
+      seen.push(result.current.items);
+      expect(result.current.items).toEqual([{ id: "leitura 3" }]);
+    });
+    expect(seen).not.toContainEqual([]);
+    expect([result.current.refusal, result.current.more, result.current.loading]).toEqual([null, true, false]);
+    expect(asked).toEqual(["list", "list?after=c", "list"]);
+  });
+
   /** Uma lista de duas páginas por filtro; [held] guarda o que ainda não respondeu. */
   function pages() {
     const asked: string[] = [];
