@@ -17,3 +17,6 @@ export function formatDate(civil: string): string {
   const [year, month, day] = civil.split("-");
   return day && /^\d{4}-\d{2}-\d{2}$/.test(civil) ? day + "/" + month + "/" + year : civil;
 }
+
+/** Mês `2027-01` como a interface mostra: `01/2027`. Outros textos passam sem mudança. */
+export const formatMonth = (month: string) => month.replace(/^(\d{4})-(\d{2})$/, "$2/$1");

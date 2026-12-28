@@ -6,6 +6,8 @@ import { AmountInput } from "./AmountInput";
 import type { EntryField, EntryRefusal, Raw } from "./entryValues";
 
 const FIRST_DAY = "2000-01-01";
+/** O mês do contrato, para o navegador que não tem o campo de mês e o mostra como texto. */
+const MONTH_PATTERN = "[0-9]{4}-[0-9]{2}";
 
 type InputProps = {
   field: EntryField;
@@ -71,7 +73,18 @@ function Control({ field, value, common }: Readonly<ControlProps>) {
   // O inteiro usa o teclado numérico; os demais seguem o tipo do campo.
   const type = field.kind === "integer" ? "number" : (field.kind ?? "text");
   const step = type === "number" ? "1" : undefined;
-  return <input {...common} {...bounds} type={type} step={step} inputMode={field.inputMode} defaultValue={value} />;
+  const pattern = type === "month" ? MONTH_PATTERN : undefined;
+  return (
+    <input
+      {...common}
+      {...bounds}
+      type={type}
+      step={step}
+      pattern={pattern}
+      inputMode={field.inputMode}
+      defaultValue={value}
+    />
+  );
 }
 
 /** As opções de um campo `several`. Nenhuma marcada não é barrada aqui: quem diz se pode é o servidor. */

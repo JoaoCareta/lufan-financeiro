@@ -12,6 +12,7 @@ const date: EntryField = { name: "date", label: "Data", kind: "date" };
 const count: EntryField = { name: "installments", label: "Parcelas", kind: "integer", min: "1", max: "3" };
 const amount: EntryField = { name: "amount", label: "Valor", kind: "money", min: "0.01" };
 const note: EntryField = { name: "note", label: "Observação", maxLength: 5, optional: true };
+const month: EntryField = { name: "competence", label: "Competência", kind: "month" };
 const choice: EntryField = { name: "account", label: "Conta", options: [{ value: "a", label: "Caixa" }] };
 const days: EntryField = {
   name: "days",
@@ -145,7 +146,13 @@ test("o campo barrado pelo navegador sai como frase da tela, marcado e com o foc
 });
 
 describe("recusa do campo antes de enviar", () => {
-  const none = { valueMissing: false, rangeOverflow: false, rangeUnderflow: false, stepMismatch: false };
+  const none = {
+    valueMissing: false,
+    rangeOverflow: false,
+    rangeUnderflow: false,
+    stepMismatch: false,
+    patternMismatch: false,
+  };
   const missing = { ...none, valueMissing: true };
 
   test("diz o que falta, com o nome do campo", () => {
@@ -153,6 +160,7 @@ describe("recusa do campo antes de enviar", () => {
     expect(boundsRefusal(count, missing)?.text).toBe("Parcelas: informe um número.");
     expect(boundsRefusal(amount, missing)?.text).toBe("Valor: informe um valor.");
     expect(boundsRefusal(note, missing)?.text).toBe("Observação: informe um texto.");
+    expect(boundsRefusal(month, missing)?.text).toBe("Competência: informe um mês.");
     expect(boundsRefusal(choice, missing)?.text).toBe("Conta: escolha uma opção.");
   });
 
@@ -161,6 +169,7 @@ describe("recusa do campo antes de enviar", () => {
     const under = { ...none, rangeUnderflow: true };
     expect(boundsRefusal(date, over, "2000-01-01", "2026-12-12")?.text).toBe("Data: informe uma data até 12/12/2026.");
     expect(boundsRefusal(date, under, "2000-01-01")?.text).toBe("Data: informe uma data a partir de 01/01/2000.");
+    expect(boundsRefusal(month, over, "", "2027-01")?.text).toBe("Competência: informe um mês até 01/2027.");
     expect(boundsRefusal(count, over, "1", "3")?.text).toBe("Parcelas: informe um número até 3.");
     expect(boundsRefusal(count, under, "1", "3")?.text).toBe("Parcelas: informe um número a partir de 1.");
     expect(boundsRefusal(count, { ...none, stepMismatch: true })?.text).toBe("Parcelas: informe um número inteiro.");
@@ -180,6 +189,32 @@ describe("recusa do campo antes de enviar", () => {
     expect(textRefusal([note], { note: "   " })).toBeNull();
     expect(textRefusal([note], { note: "123456" })?.text).toBe("Observação: até 5 caracteres; o texto tem 6.");
   });
+});
+
+test("o mês vai no formato do contrato", async () => {
+  const submit = vi.fn(async () => undefined);
+  form([month], submit);
+  expect(field("Competência").type).toBe("month");
+  fill("Competência", "2027-01");
+  await send();
+  expect(submit.mock.lastCall).toEqual([expect.any(String), { competence: "2027-01" }]);
+});
+
+test("num navegador sem campo de mês, o texto fora do formato diz como escrever", async () => {
+  const submit = vi.fn(async () => undefined);
+  form([month], submit);
+  // O navegador sem campo de mês o trata como texto, e pedir `month` de novo, como o React faz a cada mudança, não adianta.
+  field("Competência").type = "text";
+  Object.defineProperty(field("Competência"), "type", { get: () => "text", set: () => undefined });
+  fill("Competência", "1/2027");
+  await send();
+  const refusal = screen.getByText("Competência: informe o mês como 2027-01.");
+  expect(field("Competência").getAttribute("aria-describedby")).toBe(refusal.id);
+  expect(document.activeElement).toBe(field("Competência"));
+  expect(submit).not.toHaveBeenCalled();
+  fill("Competência", "2027-01");
+  await send();
+  expect(submit.mock.lastCall).toEqual([expect.any(String), { competence: "2027-01" }]);
 });
 
 test("o texto longo demais é recusado pela tela, sem ser cortado nem enviado", async () => {

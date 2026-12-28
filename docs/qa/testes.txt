@@ -313,11 +313,13 @@ ui|tests/entry-form.test.tsx#a resposta que chega depois de sair do formulário 
 ui|tests/entry-form.test.tsx#a revisão lida vai com o envio pendente: a leitura mais nova não a troca debaixo do que foi digitado
 ui|tests/entry-form.test.tsx#com o armazenamento bloqueado, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
 ui|tests/entry-form.test.tsx#com o armazenamento cheio, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
+ui|tests/entry-form.test.tsx#num navegador sem campo de mês, o texto fora do formato diz como escrever
 ui|tests/entry-form.test.tsx#o cadastro que outra pessoa mudou > o comando sem campos recarrega na hora; outra recusa, ou quem não sabe recarregar, não oferece
 ui|tests/entry-form.test.tsx#o cadastro que outra pessoa mudou > oferece recarregar, e só troca o que foi digitado depois de perguntar
 ui|tests/entry-form.test.tsx#o campo barrado pelo navegador sai como frase da tela, marcado e com o foco, até mudar
 ui|tests/entry-form.test.tsx#o comando com pergunta só vai depois da confirmação, e o reenvio não pergunta de novo
 ui|tests/entry-form.test.tsx#o envio que voltou com a tela e foi recusado mantém o que foi digitado; o confirmado limpa
+ui|tests/entry-form.test.tsx#o mês vai no formato do contrato
 ui|tests/entry-form.test.tsx#o rascunho guardado em outro formato não volta à tela
 ui|tests/entry-form.test.tsx#o texto longo demais é recusado pela tela, sem ser cortado nem enviado
 ui|tests/entry-form.test.tsx#o tipo do que se envia acompanha cada campo, e o da lista que não diz os campos aceita qualquer um deles

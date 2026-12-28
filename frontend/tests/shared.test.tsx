@@ -15,7 +15,7 @@ import {
 import { forgetAllCommands, useIdempotentCommand } from "../packages/shared/src/commands/useIdempotentCommand";
 import { hasExtraPlaces, parseDecimal, TYPED_DECIMALS_REFUSAL } from "../packages/shared/src/domain/decimal";
 import { counted, pluralOf } from "../packages/shared/src/domain/plural";
-import { formatDate, formatDateTime, todayIn } from "../packages/shared/src/format/dates";
+import { formatDate, formatDateTime, formatMonth, todayIn } from "../packages/shared/src/format/dates";
 import { amountText, minorUnits, money } from "../packages/shared/src/format/money";
 import { RouteLink } from "../packages/shared/src/navigation/RouteLink";
 import { toSearch, type Route } from "../packages/shared/src/navigation/routes";
@@ -87,6 +87,8 @@ describe("datas no fuso da empresa", () => {
     expect(formatDateTime("2026-11-29T02:30:05Z", "America/Sao_Paulo", true)).toBe("28/11/2026, 23:30:05");
     expect(formatDate("2026-12-01")).toBe("01/12/2026");
     for (const other of ["2026-12", "amanhã", "26-12-01", "a-b-c"]) expect(formatDate(other)).toBe(other);
+    expect(formatMonth("2027-01")).toBe("01/2027");
+    for (const other of ["", "2027-01-31", "1/2027", "27-01"]) expect(formatMonth(other)).toBe(other);
   });
 });
 

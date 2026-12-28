@@ -1,15 +1,15 @@
 import { hasExtraPlaces, parseDecimal, TYPED_DECIMALS_REFUSAL } from "../domain/decimal";
-import { formatDate } from "../format/dates";
+import { formatDate, formatMonth } from "../format/dates";
 import { amountText } from "../format/money";
 
 /**
  * Campo de formulário com a conversão central: `integer` vira número, `money` vira o decimal canônico (o contrato usa texto
- * para valores) e os demais seguem como texto.
+ * para valores) e os demais seguem como texto; o de `month` é `aaaa-MM`.
  */
 export type EntryField = {
   name: string;
   label: string;
-  kind?: "text" | "integer" | "money" | "date";
+  kind?: "text" | "integer" | "money" | "date" | "month";
   min?: string;
   max?: string;
   options?: readonly { value: string; label: string }[];
@@ -84,23 +84,25 @@ export function textRefusal(fields: readonly EntryField[], raw: Raw): EntryRefus
 }
 
 /**
- * O que o navegador barra pelo `required`, `min` e `max` do campo, dito pela tela: a bolha dele não marca o campo nem diz a
+ * O que o navegador barra pelo `required`, `min`, `max` e, no mês, `pattern` do campo, dito pela tela: a bolha dele não marca o campo nem diz a
  * data ou o número que cabe. Sem violação, ou com outra (formato), não há recusa.
  */
 export function boundsRefusal(
   field: EntryField,
-  v: Pick<ValidityState, "valueMissing" | "rangeOverflow" | "rangeUnderflow" | "stepMismatch">,
+  v: Pick<ValidityState, "valueMissing" | "rangeOverflow" | "rangeUnderflow" | "stepMismatch" | "patternMismatch">,
   min = "",
   max = "",
 ): EntryRefusal | null {
-  const date = field.kind === "date";
-  const shown = (bound: string) => (date ? formatDate(bound) : bound);
-  const what = { date: "uma data", money: "um valor", integer: "um número", text: "um texto" }[field.kind ?? "text"];
+  const kind = field.kind ?? "text";
+  const shown = { date: formatDate, month: formatMonth, money: String, integer: String, text: String }[kind];
+  const what = { date: "uma data", month: "um mês", money: "um valor", integer: "um número", text: "um texto" }[kind];
   const reasons: [boolean, string][] = [
     [v.valueMissing, field.options ? "escolha uma opção" : "informe " + what],
     [v.rangeOverflow, "informe " + what + " até " + shown(max)],
     [v.rangeUnderflow, "informe " + what + " a partir de " + shown(min)],
     [v.stepMismatch, "informe " + what + " inteiro"],
+    // Só acontece no navegador sem campo de mês, que o mostra como texto.
+    [kind === "month" && v.patternMismatch, "informe o mês como 2027-01"],
   ];
   const text = reasons.find(([violated]) => violated)?.[1];
   return text ? refusal(field, text + ".") : null;
