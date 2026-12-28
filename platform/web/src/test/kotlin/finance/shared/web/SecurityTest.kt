@@ -34,6 +34,12 @@ private const val REALMS = "https://login.example/realms/"
 private const val SECRET = "detalhe interno"
 
 /**
+ * Quanto o teste espera por uma resposta. O login mudo gasta de propósito os 4 segundos da API, e uma máquina ocupada soma os dela. Fica
+ * abaixo dos 30 segundos que o login seguraria sem o limite da API: com eles, o teste reprova.
+ */
+private val PATIENCE = Duration.ofSeconds(25)
+
+/**
  * O que a API responde a quem chega com e sem token, num servidor de verdade: o MockMvc não faz o repasse da falha para `/error`.
  * O 401 encerra a sessão na tela e leva junto o que a pessoa digitou, então só o token recusado pode recebê-lo.
  */
@@ -84,7 +90,7 @@ class SecurityTest @Autowired constructor(@param:Value("\${local.server.port}") 
     }
 
     private fun get(path: String, token: String? = null): HttpResponse<String> {
-        val request = HttpRequest.newBuilder(URI("http://localhost:$port$path")).timeout(Duration.ofSeconds(10))
+        val request = HttpRequest.newBuilder(URI("http://localhost:$port$path")).timeout(PATIENCE)
         token?.let { request.header("Authorization", "Bearer $it") }
         return HttpClient.newHttpClient().use { it.send(request.build(), HttpResponse.BodyHandlers.ofString()) }
     }
