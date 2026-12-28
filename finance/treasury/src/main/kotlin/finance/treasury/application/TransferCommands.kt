@@ -55,7 +55,7 @@ class TransferCommands(
         val today = calendar.today(company)
         val reversal = original.reverse(UUID.randomUUID(), date, today, cash.reversed(company, id))
         cash.create(company, reversal, request)
-        cash.create(company, reversal.undo(cash.movementsOf(company, id), today, ::newMovement))
+        cash.create(company, reversal.undo(cash.movementsOf(company, id), ::newMovement))
         return done(access, AuditedOperation.TREASURY_TRANSFER_REVERSE, reversal, id)
     }
 
