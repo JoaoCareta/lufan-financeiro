@@ -251,6 +251,9 @@ ui|tests/account-context.test.tsx#com o armazenamento do navegador cheio, a empr
 ui|tests/account-context.test.tsx#fechar a tela cancela a leitura do contexto em andamento e deixa de ouvir o navegador
 ui|tests/account-context.test.tsx#o 401 de um pedido relê o contexto, e quem perdeu o acesso perde a tela aberta
 ui|tests/account-context.test.tsx#o 403 de um pedido relê o contexto, e quem perdeu o acesso perde a tela aberta
+ui|tests/account-context.test.tsx#o aviso do envio recusado depois de sair do formulário > continua na tela quando as permissões mudam
+ui|tests/account-context.test.tsx#o aviso do envio recusado depois de sair do formulário > continua na tela quando o próprio 403 mostra que a permissão foi tirada
+ui|tests/account-context.test.tsx#o aviso do envio recusado depois de sair do formulário > só aparece na empresa dele, também quando a resposta chega com outra aberta
 ui|tests/account-context.test.tsx#o servidor fora do ar na releitura mantém a empresa aberta e o que foi digitado
 ui|tests/account-context.test.tsx#recarregar a aba mantém a empresa dela, e só a aba nova abre a última escolhida no navegador
 ui|tests/account-context.test.tsx#sem rede, a empresa continua na tela, e o primeiro acesso avisa em português
@@ -304,6 +307,7 @@ ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o se
 ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > uma parcela é o valor inteiro, na data escolhida
 ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > a data que não existe, e o vencimento antes de 2000 ou depois de 2100
 ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > o número de parcelas fora de 1 a 60
+ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > o valor acima do teto do servidor, mesmo que cada parcela caiba nele
 ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > o valor que não se lê, ou que não alcança um centavo por parcela
 ui|tests/domain-parties.test.ts#filtro da lista > o pedido leva só o que foi preenchido
 ui|tests/domain-parties.test.ts#filtro da lista > vale quando algo foi escolhido ou digitado; só espaços não contam
@@ -365,6 +369,7 @@ ui|tests/package-graph.test.ts#pacotes do front > seguem D1 a D5
 ui|tests/parties.test.tsx#a resposta que chega depois > de quem já abriu outro parceiro não tira a tela nem o que se digita
 ui|tests/parties.test.tsx#a resposta que chega depois > de quem já trocou de empresa não abre na empresa nova o parceiro da outra
 ui|tests/parties.test.tsx#a resposta que chega depois > durante o envio, Cancelar espera: ele não desfaz o que já foi
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > a busca que o servidor recusa traz o motivo, e não uma lista vazia; a seguinte volta a trazer opções
 ui|tests/parties.test.tsx#as opções de parceiro para outra tela > a busca vai ao servidor depois de uma pausa, e as opções anteriores ficam até a resposta
 ui|tests/parties.test.tsx#as opções de parceiro para outra tela > de dois papéis, junta em ordem alfabética, e quem tem os dois aparece uma vez
 ui|tests/parties.test.tsx#as opções de parceiro para outra tela > de um papel, lê só os ativos dele

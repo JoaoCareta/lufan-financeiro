@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { useState } from "react";
 import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { CompanyWorkspace } from "../packages/app/src/CompanyWorkspace";
+import { CompanyWorkspace, type CompanyNotice } from "../packages/app/src/CompanyWorkspace";
 import { fromSearch, useRoute } from "../packages/app/src/navigation";
 import {
   ApiError,
@@ -186,9 +187,19 @@ test("o aviso da empresa fica na tela nova até ser fechado", async () => {
   const company = { id: "matriz", name: "Matriz", groupName: "Grupo", timeZone: "America/Sao_Paulo" };
   const actions: Action[] = ["parties.open", "parties.write", "admin.open"];
   function Opened() {
+    const [notice, setNotice] = useState<CompanyNotice | null>(null);
     const { route, navigate, replace } = useRoute();
     const session = { company: { ...company, actions }, accountId: "a", api, navigate };
-    return <CompanyWorkspace session={session} route={route} redirect={replace} controls={() => null} />;
+    return (
+      <CompanyWorkspace
+        session={session}
+        route={route}
+        redirect={replace}
+        controls={() => null}
+        notice={notice}
+        setNotice={setNotice}
+      />
+    );
   }
   window.history.replaceState(null, "", "/?page=parties&editing=true");
   const view = render(<Opened />);
@@ -210,10 +221,12 @@ test("o aviso da empresa fica na tela nova até ser fechado", async () => {
   await press("Parceiros");
   expect(title().textContent).toBe("Parceiros");
   expect(view.getByRole("alert").textContent).toContain(text);
+  const focus = vi.spyOn(HTMLElement.prototype, "focus");
   await press("Fechar aviso");
   expect(view.queryByRole("alert")).toBeNull();
-  // O botão saiu da tela com o foco: ele vai para o título, e não para o começo da página.
+  // O botão saiu da tela com o foco: ele vai para o título, sem rolar até lá quem está no meio de uma lista.
   expect(document.activeElement).toBe(title());
+  expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
 });
 
 describe("comando idempotente", () => {

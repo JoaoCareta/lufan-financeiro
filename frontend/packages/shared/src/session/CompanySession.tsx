@@ -19,7 +19,7 @@ export type CompanySession = {
   /** Cliente já prefixado com a empresa. */
   api: ApiClient;
   navigate: Navigate;
-  /** Mostra um aviso que sobrevive à troca de tela: fica até ser fechado ou até o seguinte. */
+  /** Mostra um aviso nesta empresa. Ele sobrevive à troca de tela: fica até ser fechado ou até o seguinte. */
   notify: (text: string) => void;
 };
 
