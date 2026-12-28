@@ -308,6 +308,8 @@ ui|tests/entry-form.test.tsx#a escolha múltipla vai como lista, e o campo opcio
 ui|tests/entry-form.test.tsx#a nova tentativa apaga a mensagem da anterior enquanto grava: só fica a da última ação
 ui|tests/entry-form.test.tsx#a recusa que cita um campo aparece junto dele, marcado e com o foco, até ele mudar; o que foi digitado fica
 ui|tests/entry-form.test.tsx#a recusa sem texto do servidor orienta a conferir os dados e a permissão
+ui|tests/entry-form.test.tsx#a resposta que chega depois de sair do formulário > a confirmação que chega depois de sair não avisa
+ui|tests/entry-form.test.tsx#a resposta que chega depois de sair do formulário > a recusa que chega depois de sair do formulário avisa com o nome dele e o motivo
 ui|tests/entry-form.test.tsx#a revisão lida vai com o envio pendente: a leitura mais nova não a troca debaixo do que foi digitado
 ui|tests/entry-form.test.tsx#com o armazenamento bloqueado, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
 ui|tests/entry-form.test.tsx#com o armazenamento cheio, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
@@ -318,6 +320,7 @@ ui|tests/entry-form.test.tsx#o comando com pergunta só vai depois da confirmaç
 ui|tests/entry-form.test.tsx#o envio que voltou com a tela e foi recusado mantém o que foi digitado; o confirmado limpa
 ui|tests/entry-form.test.tsx#o rascunho guardado em outro formato não volta à tela
 ui|tests/entry-form.test.tsx#o texto longo demais é recusado pela tela, sem ser cortado nem enviado
+ui|tests/entry-form.test.tsx#o tipo do que se envia acompanha cada campo, e o da lista que não diz os campos aceita qualquer um deles
 ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > diz o que cabe, com a data em português; sem violação, não há recusa
 ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > diz o que falta, com o nome do campo
 ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > o texto só com espaços é recusado quando obrigatório, e o longo diz quanto tem
@@ -426,6 +429,7 @@ ui|tests/shared.test.tsx#leituras > o filtro novo volta à primeira página e ma
 ui|tests/shared.test.tsx#leituras > o registro que mudou de página entre uma leitura e outra aparece uma vez, como está agora
 ui|tests/shared.test.tsx#leituras > refresh mantém o valor na tela até a nova leitura; reload volta a consultar
 ui|tests/shared.test.tsx#leituras > voltar a um filtro anterior começa da primeira página, e não da última que ele mostrou
+ui|tests/shared.test.tsx#o aviso da empresa fica na tela nova até ser fechado
 ui|tests/shared.test.tsx#o redirecionamento atrasado não desfaz a tela que o menu abriu
 ui|tests/shared.test.tsx#porta para o servidor > a mensagem do domínio vem só do corpo do contrato; o corpo padrão do servidor usa o texto da tela
 ui|tests/shared.test.tsx#porta para o servidor > o pedido leva o token e o corpo, dentro da empresa, e a resposta vazia vira indefinido
