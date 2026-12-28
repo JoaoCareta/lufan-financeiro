@@ -163,7 +163,7 @@ function EntryInput({ field, value, refusal, onInvalid }: Readonly<InputProps>) 
         <label>
           <span>
             {field.label}
-            {field.optional && <small> (opcional)</small>}
+            {field.optional && <small> ({field.optional === true ? "opcional" : field.optional})</small>}
           </span>
           <Control field={field} value={value} common={common} />
         </label>

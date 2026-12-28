@@ -15,6 +15,7 @@
     { "path": "packages/app" },
     { "path": "packages/chart" },
     { "path": "packages/parties" },
-    { "path": "packages/shared" }
+    { "path": "packages/shared" },
+    { "path": "packages/treasury" }
   ]
 }

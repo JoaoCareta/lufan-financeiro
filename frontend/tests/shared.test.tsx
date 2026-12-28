@@ -630,7 +630,7 @@ describe("estilo", () => {
 
   test("toda tabela rola na própria caixa e a célula não parte palavra", () => {
     expect(flat("shared/src/ui/base.css")).toContain(
-      "td, th { text-align: left; vertical-align: top; padding: 0.65rem 0.85rem; border-bottom: 1px solid var(--edge); overflow-wrap: normal; }",
+      "td, th { text-align: left; vertical-align: baseline; padding: 0.65rem 0.85rem; border-bottom: 1px solid var(--edge); overflow-wrap: normal; }",
     );
     const tables = files(".tsx").filter((file) => read(file).includes("<table"));
     expect(tables.length).toBeGreaterThan(0);

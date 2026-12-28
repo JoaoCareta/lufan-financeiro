@@ -134,6 +134,8 @@ e2e|parties.spec.ts#com o formulário alterado, o Voltar, o menu e a troca de em
 e2e|parties.spec.ts#o cadastro que mudou enquanto se editava avisa, e recarregar mostra o que está gravado
 e2e|parties.spec.ts#quem não vê os contatos consulta o parceiro sem eles, e a tela diz por quê
 e2e|portrait.spec.ts#retrato das telas por perfil
+e2e|treasury.spec.ts#cria duas contas, transfere com a resposta perdida no caminho, confere os saldos e o extrato, e estorna
+e2e|treasury.spec.ts#quem não vê os saldos lê os nomes das contas sem os valores, e a tela diz por quê
 e2e|user-administration.spec.ts#a pessoa com perfil entra só com o que ele concede e, excluída, perde o acesso com a tela aberta
 e2e|user-administration.spec.ts#um administrador cadastra outro, que entra, deixa o papel com a tela aberta e recebe senha nova
 integration|finance.AccessDecisionsTest#anUnknownAccountOrOneOutsideTheCompanyIsRefused
@@ -289,6 +291,7 @@ ui|tests/chart.test.tsx#cadastro > com o login fora do ar, o que foi digitado fi
 ui|tests/chart.test.tsx#cadastro > dois cliques em Salvar mandam um pedido só; o grupo novo aparece, com o aviso
 ui|tests/chart.test.tsx#edição > a conta de um grupo inativo é editada sem sair dele
 ui|tests/chart.test.tsx#edição > a conta manda o cadastro inteiro, com a situação e a revisão lidas, e só muda para grupo da mesma natureza
+ui|tests/chart.test.tsx#edição > a edição sem resposta se confirma no reenvio de quem saiu e voltou, com a revisão lida antes dela
 ui|tests/chart.test.tsx#edição > o cadastro que outra pessoa mudou se recarrega, depois de perguntar: account&id=a2
 ui|tests/chart.test.tsx#edição > o cadastro que outra pessoa mudou se recarrega, depois de perguntar: group&id=g2
 ui|tests/chart.test.tsx#edição > o endereço de um cadastro que não existe diz isso e leva de volta: account
@@ -371,6 +374,13 @@ ui|tests/domain-parties.test.ts#filtro da lista > o pedido leva só o que foi pr
 ui|tests/domain-parties.test.ts#filtro da lista > vale quando algo foi escolhido ou digitado; só espaços não contam
 ui|tests/domain-parties.test.ts#o documento aparece com a pontuação, com letras quando houver
 ui|tests/domain-parties.test.ts#os papéis e a situação saem em português, na ordem do servidor
+ui|tests/domain-treasury.test.ts#a inativa só aparece com os inativos ou com saldo, mesmo negativo; só a ativa recebe lançamento
+ui|tests/domain-treasury.test.ts#a saída leva o sinal, e a entrada, não
+ui|tests/domain-treasury.test.ts#cada tipo de conta tem nome, e a conta em banco diz a agência e o número que tem
+ui|tests/domain-treasury.test.ts#o efeito do estorno diz para que lado o valor volta
+ui|tests/domain-treasury.test.ts#o saldo inicial vira o valor sem sinal e a situação dele
+ui|tests/domain-treasury.test.ts#os caminhos levam só o período que há
+ui|tests/domain-treasury.test.ts#só a transferência que não é estorno nem foi estornada se estorna, e a linha diz o que ela é
 ui|tests/entry-form.test.tsx#a busca de um campo > Enter na busca não envia o formulário
 ui|tests/entry-form.test.tsx#a busca de um campo > a busca não vai no envio
 ui|tests/entry-form.test.tsx#a busca de um campo > a opção escolhida continua na lista, com o nome, quando a busca muda as opções
@@ -508,6 +518,7 @@ ui|tests/shared.test.tsx#leituras > Mostrar mais junta a página seguinte à lis
 ui|tests/shared.test.tsx#leituras > a página seguinte que falha não tira a lista da tela, e a nova tentativa lê só ela
 ui|tests/shared.test.tsx#leituras > a recusa com o motivo do servidor guarda o motivo; a lista paginada fica de pé, vazia e com o aviso
 ui|tests/shared.test.tsx#leituras > a resposta atrasada de um caminho anterior, boa ou ruim, é descartada
+ui|tests/shared.test.tsx#leituras > a última página traz o que vem além dos itens, e some com a recusa e com a falha da primeira
 ui|tests/shared.test.tsx#leituras > o filtro novo volta à primeira página e mantém a lista na tela até a resposta
 ui|tests/shared.test.tsx#leituras > o registro que mudou de página entre uma leitura e outra aparece uma vez, como está agora
 ui|tests/shared.test.tsx#leituras > refresh mantém o valor na tela até a nova leitura; reload volta a consultar
@@ -539,6 +550,69 @@ ui|tests/tenant.test.ts#quando o login não abre, a página avisa que ele está 
 ui|tests/tenant.test.ts#quando o servidor não responde em 10 s, a página avisa e abre sozinha quando ele volta
 ui|tests/tenant.test.ts#quando o servidor responde com erro, a página avisa e abre sozinha quando ele volta
 ui|tests/tenant.test.ts#sair esquece os comandos guardados e volta ao endereço da página
+ui|tests/treasury.test.tsx#as opções de conta para outra tela > quem não consulta a Tesouraria não lê nada
+ui|tests/treasury.test.tsx#as opções de conta para outra tela > só as ativas são oferecidas, e a leitura que falha tenta de novo
+ui|tests/treasury.test.tsx#cadastro de conta > a conta com saldo não se inativa, e a zerada pergunta antes e se reativa
+ui|tests/treasury.test.tsx#cadastro de conta > a edição começa com o que está gravado e manda o cadastro inteiro, com a situação e a revisão lidas
+ui|tests/treasury.test.tsx#cadastro de conta > a edição sem resposta se confirma no reenvio de quem saiu e voltou, com a revisão lida antes dela
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Dados bancários são só de conta em banco." aparece no campo Banco
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Informe agência e conta com até 20 caracteres." aparece no campo Agência
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Informe o banco com até 80 caracteres." aparece no campo Banco
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Informe o saldo inicial com até duas casas decimais." aparece no campo Saldo inicial
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Informe um nome de até 160 caracteres." aparece no campo Nome
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Informe uma data entre 01/01/2000 e hoje." aparece no campo Data do saldo inicial
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Já existe uma conta com este nome." aparece no campo Nome
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "O saldo inicial não pode ser depois do primeiro movimento." aparece no campo Data do saldo inicial
+ui|tests/treasury.test.tsx#cadastro de conta > o cadastro que outra pessoa mudou se recarrega, depois de perguntar
+ui|tests/treasury.test.tsx#cadastro de conta > o endereço de uma conta que não existe diz isso e leva de volta
+ui|tests/treasury.test.tsx#cadastro de conta > o saldo inicial negativo vai com overdrawn, e dois cliques mandam um pedido só
+ui|tests/treasury.test.tsx#contas > a conta inativa com saldo aparece mesmo com os inativos escondidos, e a zerada, só quando a pessoa pede
+ui|tests/treasury.test.tsx#contas > a leitura que falha não mostra saldo nenhum e tenta de novo
+ui|tests/treasury.test.tsx#contas > cada permissão mostra só os comandos dela: treasury.transfer
+ui|tests/treasury.test.tsx#contas > cada permissão mostra só os comandos dela: treasury.write
+ui|tests/treasury.test.tsx#contas > com menos de duas contas ativas não há o que transferir
+ui|tests/treasury.test.tsx#contas > mostra o saldo de cada conta e o total
+ui|tests/treasury.test.tsx#contas > o saldo negativo tem o sinal, e não só a cor
+ui|tests/treasury.test.tsx#contas > quem grava mas teve os saldos negados não abre formulário nem vê comando: account
+ui|tests/treasury.test.tsx#contas > quem grava mas teve os saldos negados não abre formulário nem vê comando: reversal&accountId=c1&transferId=t1
+ui|tests/treasury.test.tsx#contas > quem grava mas teve os saldos negados não abre formulário nem vê comando: transfer
+ui|tests/treasury.test.tsx#contas > quem só consulta não vê comando nem abre o formulário pelo endereço: account
+ui|tests/treasury.test.tsx#contas > quem só consulta não vê comando nem abre o formulário pelo endereço: account&accountId=c1
+ui|tests/treasury.test.tsx#contas > quem só consulta não vê comando nem abre o formulário pelo endereço: reversal&accountId=c1&transferId=t1
+ui|tests/treasury.test.tsx#contas > quem só consulta não vê comando nem abre o formulário pelo endereço: transfer
+ui|tests/treasury.test.tsx#contas > sem nenhuma conta, a tela diz isso: [ 'treasury.open', …(1) ]
+ui|tests/treasury.test.tsx#contas > sem nenhuma conta, a tela diz isso: [ 'treasury.open', …(3) ]
+ui|tests/treasury.test.tsx#contas > sem ver os saldos, a lista diz que falta a permissão e não abre o extrato
+ui|tests/treasury.test.tsx#contas > só com inativas zeradas, a lista diz por que está vazia
+ui|tests/treasury.test.tsx#estorno > a recusa "Esta transferência já foi estornada." lê de novo o extrato quando a pessoa pede
+ui|tests/treasury.test.tsx#estorno > a recusa "Informe uma data entre 01/01/2000 e hoje." aparece no campo da data
+ui|tests/treasury.test.tsx#estorno > a recusa "O estorno não pode ser anterior ao movimento." aparece no campo da data
+ui|tests/treasury.test.tsx#estorno > a recusa "Um estorno não pode ser estornado." lê de novo o extrato quando a pessoa pede
+ui|tests/treasury.test.tsx#estorno > a transferência estornada não oferece outro estorno, nem o estorno, nem o que não é transferência
+ui|tests/treasury.test.tsx#estorno > cancelar volta ao extrato sem perder as páginas já lidas
+ui|tests/treasury.test.tsx#estorno > pede a data e diz o efeito, e volta ao extrato do mesmo período com o que mudou
+ui|tests/treasury.test.tsx#estorno > sem resposta, o reenvio leva a mesma chave; o extrato fora do ar não esconde o formulário
+ui|tests/treasury.test.tsx#extrato > a leitura que falha não mostra saldo nenhum e tenta de novo
+ui|tests/treasury.test.tsx#extrato > mostra saldo anterior, corrente e final, e a página seguinte continua a conta
+ui|tests/treasury.test.tsx#extrato > mudar o período não é um cadastro por salvar: sair não pergunta nada
+ui|tests/treasury.test.tsx#extrato > o período escolhido vai no endereço e na leitura; os campos começam com o que valeu
+ui|tests/treasury.test.tsx#extrato > o período recusado diz o motivo no filtro: A data inicial não pode ser posterior à data final.
+ui|tests/treasury.test.tsx#extrato > o período recusado diz o motivo no filtro: Informe um período entre 2000 e 2100.
+ui|tests/treasury.test.tsx#extrato > o período recusado diz o motivo no filtro: O período máximo é de 1 ano.
+ui|tests/treasury.test.tsx#extrato > o período recusado diz o motivo no filtro: O período é anterior ao saldo inicial da conta.
+ui|tests/treasury.test.tsx#extrato > sem movimento no período, diz isso e mantém os saldos
+ui|tests/treasury.test.tsx#transferência > a recusa "A conta Informe uma data está inativa." aparece no campo De qual conta
+ui|tests/treasury.test.tsx#transferência > a recusa "A data é anterior ao saldo inicial da conta Escolha do Valor." aparece no campo Data
+ui|tests/treasury.test.tsx#transferência > a recusa "Escolha duas contas diferentes." aparece no campo Para qual conta
+ui|tests/treasury.test.tsx#transferência > a recusa "Escolha uma conta da empresa." aparece no campo De qual conta
+ui|tests/treasury.test.tsx#transferência > a recusa "Informe um valor maior que zero, com até duas casas decimais." aparece no campo Valor
+ui|tests/treasury.test.tsx#transferência > a recusa "Informe uma data entre 01/01/2000 e hoje." aparece no campo Data
+ui|tests/treasury.test.tsx#transferência > a recusa "Informe uma descrição de até 160 caracteres." aparece no campo Descrição
+ui|tests/treasury.test.tsx#transferência > a resposta que chega depois não tira a pessoa da tela que ela abriu
+ui|tests/treasury.test.tsx#transferência > começa com a data de hoje, só oferece as contas ativas e volta à lista com os saldos novos
+ui|tests/treasury.test.tsx#transferência > o valor zero é recusado antes de enviar
+ui|tests/treasury.test.tsx#transferência > para a mesma conta é recusada antes de enviar
+ui|tests/treasury.test.tsx#transferência > sem resposta, o reenvio de quem saiu e voltou leva a mesma chave
 ui|tests/ui.test.tsx#a tela proibida aberta pelo endereço troca o endereço pelo da tela que abriu
 ui|tests/ui.test.tsx#menu pelas permissões > a rota sem permissão vira a primeira liberada, ou nenhuma
 ui|tests/ui.test.tsx#menu pelas permissões > cada item aparece só com a permissão que o abre, e Permissões fica por último

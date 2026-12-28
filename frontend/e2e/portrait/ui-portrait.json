@@ -3,9 +3,31 @@
     "menu": [
       "Parceiros",
       "Permissões",
-      "Plano de contas"
+      "Plano de contas",
+      "Tesouraria"
     ],
     "pages": {
+      "treasury": {
+        "headings": [
+          "Tesouraria"
+        ],
+        "texts": [
+          "Saldo total:"
+        ],
+        "buttons": [
+          "Cadastrar conta"
+        ],
+        "columns": [
+          "Ações",
+          "Nome",
+          "Onde está",
+          "Saldo",
+          "Situação"
+        ],
+        "fields": [
+          "Mostrar inativas"
+        ]
+      },
       "parties": {
         "headings": [
           "Parceiros"
@@ -75,9 +97,28 @@
   "consulta": {
     "menu": [
       "Parceiros",
-      "Plano de contas"
+      "Plano de contas",
+      "Tesouraria"
     ],
     "pages": {
+      "treasury": {
+        "headings": [
+          "Tesouraria"
+        ],
+        "texts": [
+          "Saldo total:"
+        ],
+        "buttons": [],
+        "columns": [
+          "Nome",
+          "Onde está",
+          "Saldo",
+          "Situação"
+        ],
+        "fields": [
+          "Mostrar inativas"
+        ]
+      },
       "parties": {
         "headings": [
           "Parceiros"
@@ -114,9 +155,27 @@
   "cadastro": {
     "menu": [
       "Parceiros",
-      "Plano de contas"
+      "Plano de contas",
+      "Tesouraria"
     ],
     "pages": {
+      "treasury": {
+        "headings": [
+          "Tesouraria"
+        ],
+        "texts": [
+          "Sem permissão para ver saldos e extratos."
+        ],
+        "buttons": [],
+        "columns": [
+          "Nome",
+          "Onde está",
+          "Situação"
+        ],
+        "fields": [
+          "Mostrar inativas"
+        ]
+      },
       "parties": {
         "headings": [
           "Parceiros"
@@ -171,9 +230,31 @@
     "menu": [
       "Parceiros",
       "Permissões",
-      "Plano de contas"
+      "Plano de contas",
+      "Tesouraria"
     ],
     "pages": {
+      "treasury": {
+        "headings": [
+          "Tesouraria"
+        ],
+        "texts": [
+          "Saldo total:"
+        ],
+        "buttons": [
+          "Cadastrar conta"
+        ],
+        "columns": [
+          "Ações",
+          "Nome",
+          "Onde está",
+          "Saldo",
+          "Situação"
+        ],
+        "fields": [
+          "Mostrar inativas"
+        ]
+      },
       "parties": {
         "headings": [
           "Parceiros"

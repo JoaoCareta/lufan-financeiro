@@ -68,6 +68,9 @@ SCENARIOS = {
         "tesouraria-em-corrida": ("finance.TreasuryRacesTest", [
             "oneRequestSentTwiceMovesTheCashOnce", "twoReversalsLeaveOne", "anInactiveAccountNeverGetsATransfer",
             "twoEditsOfOneRevisionLeaveOne"]),
+        "telas-da-tesouraria": ("treasury.spec.ts", [
+            "cria duas contas, transfere com a resposta perdida no caminho, confere os saldos e o extrato, e estorna",
+            "quem não vê os saldos lê os nomes das contas sem os valores, e a tela diz por quê"]),
     },
     # O que vale para a aplicação inteira.
     "shared": {

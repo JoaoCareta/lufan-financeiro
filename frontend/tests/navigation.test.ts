@@ -53,4 +53,15 @@ test("o endereço leva só os parâmetros preenchidos da página aberta", () => 
   expect(reopened("?page=chart&form=account&id=a1&outro=1")).toBe("?page=chart&form=account&id=a1");
   expect(reopened("?page=chart&form=group&id=")).toBe("?page=chart&form=group");
   expect(reopened("?page=chart&form=outro&id=a1")).toBe("?page=chart");
+  const statement = "?page=treasury&accountId=c1&from=2026-11-01&until=2026-11-30";
+  expect(reopened(statement + "&transferId=t1&form=outro")).toBe(statement);
+  expect(reopened(statement + "&form=reversal")).toBe(statement);
+  expect(reopened(statement + "&form=reversal&transferId=t1")).toBe(
+    "?page=treasury&accountId=c1&form=reversal&transferId=t1&from=2026-11-01&until=2026-11-30",
+  );
+  expect(reopened("?page=treasury&from=2026-11-01&form=reversal&transferId=t1")).toBe("?page=treasury");
+  expect(reopened("?page=treasury&form=account&accountId=c1&from=2026-11-01")).toBe(
+    "?page=treasury&form=account&accountId=c1",
+  );
+  expect(reopened("?page=treasury&form=transfer&accountId=c1")).toBe("?page=treasury&form=transfer");
 });

@@ -15,6 +15,15 @@ const parsers: Record<Page, (text: Read) => Route> = {
     const form = text("form");
     return form === "group" || form === "account" ? { page: "chart", form, id: text("id") } : { page: "chart" };
   },
+  treasury: (text) => {
+    const [accountId, form, transferId] = [text("accountId"), text("form"), text("transferId")];
+    if (form === "transfer") return { page: "treasury", form };
+    if (form === "account") return { page: "treasury", form, accountId };
+    if (!accountId) return { page: "treasury" };
+    const period = { from: text("from"), until: text("until") };
+    if (form === "reversal" && transferId) return { page: "treasury", accountId, form, transferId, ...period };
+    return { page: "treasury", accountId, ...period };
+  },
   access: () => ({ page: "access" }),
 };
 

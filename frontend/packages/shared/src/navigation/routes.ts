@@ -7,6 +7,15 @@ export type Route =
   | { page: "parties"; partyId?: string; editing?: true }
   // `form` é o formulário aberto: o do registro `id` ou, sem ele, o de um novo.
   | { page: "chart"; form?: "group" | "account"; id?: string }
+  // `accountId` sozinho é o extrato dela, no período `from` a `until`; com `form`, a conta que se edita ou a do estorno.
+  | {
+      page: "treasury";
+      accountId?: string;
+      form?: "account" | "transfer" | "reversal";
+      transferId?: string;
+      from?: string;
+      until?: string;
+    }
   | { page: "access" };
 
 export type Page = Route["page"];
