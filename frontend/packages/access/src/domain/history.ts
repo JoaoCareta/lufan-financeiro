@@ -22,6 +22,8 @@ const historyLabels: Record<string, string> = {
   "treasury.opening.change": "Mudou o saldo inicial",
   "treasury.transfer.create": "Transferiu entre contas",
   "treasury.transfer.reverse": "Estornou transferência",
+  "titles.issue": "Lançou título",
+  "titles.edit": "Editou título",
   "titles.cancel": "Cancelou título",
 };
 

@@ -120,6 +120,15 @@ class TitlesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate, 
 
     private fun count() = db.one("select count(*) from title where company_id=?", Int::class.java, company)
 
+    /** O que o histórico diz do [title], na ordem, com quem fez. */
+    private fun history(title: String) = db.queryForList(
+        "select concat(action,' ',reason) from access_audit where company_id=? and target=? and actor=? order by id",
+        String::class.java,
+        company,
+        "$company/$title",
+        writer.toString(),
+    )
+
     private fun facts() = events.stream(TitlesChanged::class.java).toList()
 
     private fun tree(value: Any) = json.valueToTree<JsonNode>(value)
@@ -302,16 +311,33 @@ class TitlesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate, 
         val said = listOf("status", "cancellation", "amount").map { text(cancelled["title"], it) }
         assertEquals(listOf("cancelled", "Lançado em dobro", "100.00"), said)
         assertEquals(cancelled, post("payables/$title/cancellation", cancellation).body())
-        val history = db.queryForList(
-            "select concat(action,' ',reason) from access_audit where company_id=? and target=?",
-            String::class.java,
-            company,
-            "$company/$title",
-        )
-        assertEquals(listOf("titles.cancel Revisão 2"), history)
+        assertEquals(listOf("titles.issue Revisão 1", "titles.cancel Revisão 2"), history(title))
         assertEquals(2, facts().size)
         post("payables/$title/cancellation", cancellation + ("reason" to "Outro")).refuses(409, GONE)
         put("payables/$title", edit("revision" to 2)).refuses(409, GONE)
+    }
+
+    /** Uma linha por pedido: a do parcelamento fica na primeira parcela e diz quantas são. */
+    @Test fun issuingAndEditingEnterTheHistoryOnce() {
+        val (single, plan) = payable() to payable("installments" to 3)
+        val title = issue(single)
+        val first = post("payables", plan).body()
+        for (request in listOf(single, plan)) post("payables", request).body()
+        val change = edit("amount" to "90.00")
+        repeat(2) { put("payables/$title", change).body() }
+        assertEquals(listOf("titles.issue Revisão 1", "titles.edit Revisão 2"), history(title))
+        val installments = first["installments"].values().map { history(text(it, "id")) }
+        assertEquals(listOf(listOf("titles.issue 3 parcelas"), emptyList(), emptyList()), installments)
+    }
+
+    @Test fun aRefusedIssueOrEditLeavesNoHistory() {
+        val title = issue(payable())
+        val foreign = db.addParty(sibling, "Papelaria", "supplier")
+        post("payables", payable("partyId" to foreign)).refuses(400, "Escolha um parceiro ativo.")
+        put("payables/$title", edit("partyId" to foreign)).refuses(400, "Escolha um parceiro ativo.")
+        put("payables/$title", edit("revision" to 2)).refuses(409, STALE)
+        val lines = db.one("select count(*) from access_audit where company_id=?", Int::class.java, company)
+        assertEquals(1 to listOf("titles.issue Revisão 1"), lines to history(title))
     }
 
     /** O título que mudou depois de lido não se cancela às cegas. */

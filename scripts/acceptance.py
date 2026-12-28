@@ -74,7 +74,8 @@ SCENARIOS = {
             "aPlanIsIssuedReadAndEdited", "aLostAnswerIsRepeatedAfterASettlement", "theSameRequestWithOtherDataConflicts",
             "aPartyOrAnAccountOfAnotherCompanyIsRefused", "anInactivePartyStaysReadableAndIsRefusedInANewTitle",
             "aTitleOfTheOtherKindDoesNotExist", "whoOnlySeesReceivablesIsRefusedAtPayables", "theListFiltersAndTotals",
-            "overdueFollowsTheDayOfTheCompany", "cancellingTwiceEntersTheHistoryOnce"]),
+            "overdueFollowsTheDayOfTheCompany", "cancellingTwiceEntersTheHistoryOnce",
+            "issuingAndEditingEnterTheHistoryOnce", "aRefusedIssueOrEditLeavesNoHistory", "thePagesCoverEveryTitleOnce"]),
         "titulos-em-corrida": ("finance.TitleRacesTest", [
             "oneRequestSentTwiceIssuesOnce", "twoEditsOfOneRevisionLeaveOne", "aCancellationAndAnEditNeverBothHold"]),
     },

@@ -72,6 +72,8 @@ enum class AuditedOperation(override val key: String) : Keyed {
     TREASURY_OPENING_CHANGE("treasury.opening.change"),
     TREASURY_TRANSFER_CREATE("treasury.transfer.create"),
     TREASURY_TRANSFER_REVERSE("treasury.transfer.reverse"),
+    TITLE_ISSUE("titles.issue"),
+    TITLE_EDIT("titles.edit"),
     TITLE_CANCEL("titles.cancel"),
     ;
 

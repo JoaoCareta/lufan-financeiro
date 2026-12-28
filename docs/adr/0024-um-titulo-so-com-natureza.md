@@ -14,6 +14,7 @@ Uma conta a pagar e uma a receber têm os mesmos dados, as mesmas parcelas e as 
 - **A revisão conta as edições e o cancelamento, e a liquidação não.** Assim o reenvio do lançamento continua reconhecível depois que uma parcela foi liquidada.
 - **A situação não é gravada.** Ela sai do saldo e do motivo do cancelamento. O vencido também não: depende do dia da empresa, e vai na resposta como `overdue`.
 - **O cancelamento leva a revisão lida.** Quem cancela não derruba uma edição que não viu.
+- **Lançar, editar e cancelar entram no histórico, uma linha por pedido.** A do parcelamento fica na primeira parcela e diz quantas são: a tabela não guarda autor, e quem lançou não se recupera depois.
 
 ## Consequências
 
@@ -22,4 +23,4 @@ Uma conta a pagar e uma a receber têm os mesmos dados, as mesmas parcelas e as 
 - O reenvio do lançamento depois que uma parcela foi editada ou cancelada é recusado com 409, porque já não descreve o que está gravado.
 - As parcelas não se editam nem se cancelam juntas: cada uma é um título.
 
-Quem mantém: `TitlesTest.aTitleOfTheOtherKindDoesNotExist`, `TitlesTest.whoOnlySeesReceivablesIsRefusedAtPayables`, `TitlesTest.aLostAnswerIsRepeatedAfterASettlement`, `InstallmentPlanTest.aReplayRebuildsTheSamePlan` e `TitleRacesTest.aCancellationAndAnEditNeverBothHold`.
+Quem mantém: `TitlesTest.aTitleOfTheOtherKindDoesNotExist`, `TitlesTest.whoOnlySeesReceivablesIsRefusedAtPayables`, `TitlesTest.aLostAnswerIsRepeatedAfterASettlement`, `TitlesTest.issuingAndEditingEnterTheHistoryOnce`, `InstallmentPlanTest.aReplayRebuildsTheSamePlan` e `TitleRacesTest.aCancellationAndAnEditNeverBothHold`.
