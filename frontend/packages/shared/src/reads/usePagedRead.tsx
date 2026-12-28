@@ -13,18 +13,23 @@ function withCursor(path: string, cursor: string | undefined) {
 }
 
 /** A última resposta, com os itens das páginas anteriores a ela. */
-type Shown<T> = { page: Page<T>; items: T[] };
+type Shown<T, P> = { page: P; items: T[] };
 
 /** O que vem abaixo da lista: o botão que pede a página seguinte, ele de novo quando ela falha ou o fim. */
 type Rest = "more" | "failed" | "end" | null;
 
 /** O que fica na tela: nada na recusa, as páginas que já estavam nela quando a seguinte falha ou a última resposta. */
-function visible<T>(result: { failed: boolean; refusal: string | null }, before: T[], last: Shown<T> | null) {
-  const grown = before.length > 0;
-  if (result.refusal !== null) return { items: [] as T[], rest: null };
-  if (result.failed) return { items: grown ? before : ("error" as const), rest: grown ? ("failed" as const) : null };
-  if (last?.page.next) return { items: last.items, rest: "more" as const };
-  return { items: last?.items ?? null, rest: grown ? ("end" as const) : null };
+function visible<T, P extends Page<T>>(
+  result: { failed: boolean; refusal: string | null },
+  grown: boolean,
+  last: Shown<T, P> | null,
+) {
+  if (result.refusal !== null) return { items: [] as T[], page: null, rest: null };
+  if (result.failed && !grown) return { items: "error" as const, page: null, rest: null };
+  if (!last) return { items: null, page: null, rest: null };
+  if (result.failed) return { ...last, rest: "failed" as const };
+  if (last.page.next) return { ...last, rest: "more" as const };
+  return { ...last, rest: grown ? ("end" as const) : null };
 }
 
 /** Sem rolar: as linhas novas entram onde o botão estava, e o fim fica abaixo delas. */
@@ -60,17 +65,22 @@ function ListNav({ refusal, rest, loading, more }: Readonly<NavProps>) {
  * Lê uma lista paginada por cursor, que cresce por "Mostrar mais". Filtro novo, ou um comando confirmado ([refreshKey]),
  * começa da primeira página. Enquanto uma resposta não chega ([loading]), a lista anterior continua na tela: o campo digitado
  * não some. O filtro que o servidor recusa deixa a lista vazia, com o motivo ([refusal]) no [nav]. O registro que mudou de
- * página entre uma leitura e outra aparece uma vez, como veio na última.
+ * página entre uma leitura e outra aparece uma vez, como veio na última. [page] é a última página recebida, com o que ela
+ * traz além dos itens; é nula quando não há nenhuma, ou quando a lista foi recusada ou falhou.
  */
-export function usePagedRead<T extends { id: string }>(api: ApiClient, path: string | null, refreshKey = 0) {
+export function usePagedRead<T extends { id: string }, P extends Page<T> = Page<T>>(
+  api: ApiClient,
+  path: string | null,
+  refreshKey = 0,
+) {
   const list = path + "#" + refreshKey;
   const first = { list, before: [] as T[], cursor: undefined as string | undefined };
   const [asked, setAsked] = useState(first);
   // Senão, voltar a um filtro anterior continuaria da última página que ele mostrou.
   if (asked.list !== list) setAsked(first);
   const { before, cursor } = asked.list === list ? asked : first;
-  const { value, refusal, reload } = useRead<Page<T>>(api, path && withCursor(path, cursor), refreshKey);
-  const [last, setLast] = useState<Shown<T> | null>(null);
+  const { value, refusal, reload } = useRead<P>(api, path && withCursor(path, cursor), refreshKey);
+  const [last, setLast] = useState<Shown<T, P> | null>(null);
 
   const failed = value === "error";
   if (!failed && value && value !== last?.page) {
@@ -78,10 +88,10 @@ export function usePagedRead<T extends { id: string }>(api: ApiClient, path: str
     setLast({ page: value, items: [...before.filter(({ id }) => !read.has(id)), ...value.items] });
   }
   const loading = path !== null && value === null;
-  const { items, rest } = visible({ failed, refusal }, before, path === null ? null : last);
+  const { items, page, rest } = visible({ failed, refusal }, before.length > 0, path === null ? null : last);
   const follow = () => last && setAsked({ list, before: last.items, cursor: last.page.next ?? undefined });
   const nav = <ListNav refusal={refusal} rest={rest} loading={loading} more={failed ? reload : follow} />;
-  return { items, more: rest === "more", loading, refusal, reload, nav };
+  return { items, page, more: rest === "more", loading, refusal, reload, nav };
 }
 
 /** O valor só muda depois de [ms] sem novas mudanças: a busca digitada não consulta a cada tecla. */

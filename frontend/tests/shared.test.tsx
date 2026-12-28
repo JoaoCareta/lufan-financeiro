@@ -20,7 +20,7 @@ import { formatDate, formatDateTime, formatMonth, todayIn } from "../packages/sh
 import { amountText, minorUnits, money } from "../packages/shared/src/format/money";
 import { RouteLink } from "../packages/shared/src/navigation/RouteLink";
 import { toSearch, type Route } from "../packages/shared/src/navigation/routes";
-import { usePagedRead } from "../packages/shared/src/reads/usePagedRead";
+import { usePagedRead, type Page } from "../packages/shared/src/reads/usePagedRead";
 import { useRead } from "../packages/shared/src/reads/useRead";
 import { useCompanySession, usePermission, type Action } from "../packages/shared/src/session/CompanySession";
 import { formText } from "../packages/shared/src/ui/forms";
@@ -404,6 +404,33 @@ describe("leituras", () => {
     expect(render(<>{paged.result.current.nav}</>).getByRole("alert").textContent).toBe("Confira o período.");
     const failed = renderHook(() => usePagedRead<{ id: string }>(refuse(503), "list"));
     await waitFor(() => expect(failed.result.current.items).toBe("error"));
+  });
+
+  test("a última página traz o que vem além dos itens, e some com a recusa e com a falha da primeira", async () => {
+    type Line = { id: string };
+    type Statement = Page<Line> & { closing: string };
+    const answers: Record<string, () => Promise<Statement>> = {
+      ok: async () => ({ items: [{ id: "1" }], next: "c", closing: "10.00" }),
+      "ok?after=c": async () => ({ items: [{ id: "2" }], next: null, closing: "12.00" }),
+      recusada: () => Promise.reject(new ApiError(400, "Confira o período.")),
+      falha: () => Promise.reject(new ApiError(503)),
+    };
+    const api = ((path: string) => answers[path]()) as unknown as ApiClient;
+    const { result, rerender } = renderHook(({ path }) => usePagedRead<Line, Statement>(api, path), {
+      initialProps: { path: "ok" as string | null },
+    });
+    expect(result.current.page).toBeNull();
+    await waitFor(() => expect(result.current.page?.closing).toBe("10.00"));
+    const nav = render(<>{result.current.nav}</>);
+    act(() => nav.getByRole("button", { name: "Mostrar mais" }).click());
+    // Como os itens, a página anterior fica na tela até a resposta.
+    expect(result.current.page?.closing).toBe("10.00");
+    await waitFor(() => expect(result.current.page?.closing).toBe("12.00"));
+    for (const path of ["recusada", "ok", "falha", "ok", null]) {
+      rerender({ path });
+      await waitFor(() => expect(result.current.page?.closing).toBe(path === "ok" ? "10.00" : undefined));
+    }
+    expect(result.current.page).toBeNull();
   });
 
   /** Uma lista de duas páginas por filtro; [held] guarda o que ainda não respondeu. */
