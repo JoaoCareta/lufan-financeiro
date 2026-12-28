@@ -350,6 +350,20 @@ test("o comando com pergunta só vai depois da confirmação, e o reenvio não p
   expect(submit).toHaveBeenCalledTimes(2);
 });
 
+test("o formulário que cancela um registro dá outro nome a quem desiste, nele e na pergunta", async () => {
+  const [submit, cancel] = [vi.fn(), vi.fn()];
+  const ask = { title: "Cancelar o título?", text: "Ele deixa de contar nos totais." };
+  form([note], submit, { label: "Cancelar título", ask, cancel, dismiss: "Voltar" });
+  expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull();
+  await send("Cancelar título");
+  const dialog = within(screen.getByRole("dialog"));
+  expect(dialog.queryByRole("button", { name: "Cancelar" })).toBeNull();
+  await act(async () => void fireEvent.click(dialog.getByRole("button", { name: "Voltar" })));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await send("Voltar");
+  expect([submit.mock.calls.length, cancel.mock.calls.length]).toEqual([0, 1]);
+});
+
 describe("o cadastro que outra pessoa mudou", () => {
   const stale = () => vi.fn().mockRejectedValue(new ApiError(409, "Este cadastro mudou; recarregue antes de salvar."));
 

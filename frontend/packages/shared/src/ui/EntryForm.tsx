@@ -3,6 +3,7 @@ import { refusalDetail, Status, type ApiError } from "../api/http";
 import { useIdempotentCommand } from "../commands/useIdempotentCommand";
 import { useCommandKey, useCompanySession } from "../session/CompanySession";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { EntryActions, ReloadQuestion } from "./EntryActions";
 import { EntryFields, type InvalidHandler } from "./EntryInput";
 import {
   boundsRefusal,
@@ -45,6 +46,8 @@ type Props<R, F extends readonly EntryField[]> = {
   reload?: () => void;
   /** Desiste do formulário. Espera o envio terminar, porque não o desfaz. */
   cancel?: () => void;
+  /** O botão que desiste, no formulário e na pergunta. Muda onde "Cancelar" se confunde com o comando. */
+  dismiss?: string;
 };
 
 /** A mensagem da última ação: a de um campo ([name]) sai junto dele, e a de um cadastro mudado ([stale]) oferece recarregar. */
@@ -82,23 +85,6 @@ function EntryMessage({ message, reload }: Readonly<{ message: Message; reload?:
   );
 }
 
-type ActionsProps = { label: string; primary: boolean; busy: boolean; cancel?: () => void };
-
-function EntryActions({ label, primary, busy, cancel }: Readonly<ActionsProps>) {
-  return (
-    <div className="row">
-      <button type="submit" className={primary ? "primary" : undefined} disabled={busy}>
-        {label}
-      </button>
-      {cancel && (
-        <button type="button" disabled={busy} onClick={cancel}>
-          Cancelar
-        </button>
-      )}
-    </div>
-  );
-}
-
 /** Mantém os campos enviados e a identidade do comando entre recargas até o servidor confirmar. */
 export function EntryForm<R, const F extends readonly EntryField[]>({
   command,
@@ -111,6 +97,7 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
   preview,
   reload,
   cancel,
+  dismiss,
 }: Readonly<Props<R, F>>) {
   const { notify } = useCompanySession();
   const { pending, saved, busy, ...sender } = useIdempotentCommand<Intent>(
@@ -197,7 +184,13 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
           onInvalid={explain}
         />
         {preview?.({ ...startEntry(fields, start.values), ...typed })}
-        <EntryActions label={pending ? "Reenviar" : label} primary={hasVisibleFields} busy={busy} cancel={cancel} />
+        <EntryActions
+          label={pending ? "Reenviar" : label}
+          primary={hasVisibleFields}
+          busy={busy}
+          cancel={cancel}
+          dismiss={dismiss}
+        />
         <EntryMessage
           message={message}
           reload={reload && (() => (hasVisibleFields ? setAsking("reload") : reload()))}
@@ -207,24 +200,14 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
         <ConfirmDialog
           title={ask.title}
           confirm={label}
-          cancel="Cancelar"
+          cancel={dismiss}
           onConfirm={() => void send()}
           close={() => setAsking(null)}
         >
           {ask.text}
         </ConfirmDialog>
       )}
-      {asking === "reload" && reload && (
-        <ConfirmDialog
-          title="Recarregar o cadastro?"
-          confirm="Recarregar e descartar"
-          cancel="Continuar editando"
-          onConfirm={reload}
-          close={() => setAsking(null)}
-        >
-          O que você digitou será trocado pelo que está gravado agora.
-        </ConfirmDialog>
-      )}
+      {asking === "reload" && reload && <ReloadQuestion reload={reload} close={() => setAsking(null)} />}
     </>
   );
 }
