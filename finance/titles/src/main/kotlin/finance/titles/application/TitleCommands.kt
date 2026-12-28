@@ -38,6 +38,8 @@ class TitleCommands(
     fun issue(access: CompanyAccess, kind: TitleKind, request: UUID, total: TitleDetails, installments: Int): TitleRecordView {
         val company = access.company
         companies.lock(company)
+        // O único 409 deste comando é o do pedido que já lançou: a tela, ao recebê-lo, avisa que a primeira tentativa foi gravada. Outra
+        // recusa com 409 aqui tornaria o aviso falso.
         replayedCreation(titles.issuedBy(company, request).ifEmpty { null }) { InstallmentPlan.replays(it, kind, total, installments) }
             ?.let { return records.of(company, it.first()) }
         names.require(company, kind, total, prior = null)
