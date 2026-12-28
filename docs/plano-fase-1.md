@@ -78,7 +78,7 @@ finance/chart-api, finance/chart           contexto chart: ChartGroup, ChartAcco
 finance/treasury-api, finance/treasury     contexto treasury: FinancialAccount, Movement, Transfer, Statement
 finance/titles-api, finance/titles         contexto titles: Title, InstallmentPlan, Settlement
 finance/app/src/main/resources/db/finance  V2 chart, V3 treasury, V4 e V5 titles
-finance/app/src/main/resources/seed/demo   V3 chart, V4 treasury, V5 titles
+finance/app/src/main/resources/seed/demo   V3 chart, V5 treasury, V7 titles; V4, V6 e V8, os direitos de cada um
 frontend/packages/{chart,treasury,titles}  um pacote por contexto
 docs/adr                                   0022 a 0025
 docs/comportamento                         plano-de-contas.md, tesouraria.md, titulos.md
@@ -271,7 +271,7 @@ Menu, na ordem final: Contas a pagar, Contas a receber, Tesouraria, Parceiros, P
 ### Tarefa 4: tesouraria, do domínio à rota
 
 **Arquivos**
-- Criar: `finance/treasury-api/src/main/kotlin/finance/treasury/api/Treasury.kt`; em `finance/treasury`, `domain/{FinancialAccount,Opening,Movement,Transfer,Statement}.kt`, `application/{AccountCommands,TransferCommands,CashLedger,TreasuryQuery,TreasuryRepository,TreasuryViews,PublishedAccounts}.kt`, `adapters/persistence/{JdbcAccounts,JdbcCash}.kt`, `adapters/web/{Bodies,TreasuryController}.kt`; `V3__treasury_create_accounts_and_movements.sql`; `seed/demo/V4__demo_treasury.sql`; `docs/comportamento/tesouraria.md`; `docs/adr/0023-caixa-por-lancamento.md`.
+- Criar: `finance/treasury-api/src/main/kotlin/finance/treasury/api/Treasury.kt`; em `finance/treasury`, `domain/{FinancialAccount,Opening,Movement,Transfer,Statement}.kt`, `application/{AccountCommands,TransferCommands,CashLedger,TreasuryQuery,TreasuryRepository,TreasuryViews,PublishedAccounts}.kt`, `adapters/persistence/{JdbcAccounts,JdbcCash}.kt`, `adapters/web/{Bodies,TreasuryController}.kt`; `V3__treasury_create_accounts_and_movements.sql`; `seed/demo/V5__demo_treasury.sql`, `V6__access_demo_treasury_rights.sql`; `docs/comportamento/tesouraria.md`; `docs/adr/0023-caixa-por-lancamento.md`.
 - Testes: `finance/treasury/src/test/kotlin/finance/{FinancialAccountTest,StatementTest,TransferTest}.kt`; em `finance/app`, `TreasuryTest.kt`, `TreasuryFieldsTest.kt`, `TreasuryRacesTest.kt`.
 
 **Interfaces que produz**
@@ -490,7 +490,7 @@ export function useFinancialAccountOptions(): { options: { value: string; label:
 ### Tarefa 6: títulos, lançar e consultar
 
 **Arquivos**
-- Criar: `finance/titles-api/src/main/kotlin/finance/titles/api/Titles.kt`; em `finance/titles`, `domain/{Title,TitleDetails,InstallmentPlan,Classification,TitleFilter}.kt`, `application/{TitleCommands,TitleQuery,TitleRepository,TitleViews,TitleNames}.kt`, `adapters/persistence/JdbcTitles.kt`, `adapters/web/{Bodies,PayableController,ReceivableController}.kt`; `V4__titles_create_title.sql`; `seed/demo/V5__demo_titles.sql`; `docs/comportamento/titulos.md`; `docs/adr/0024-um-titulo-so-com-natureza.md`.
+- Criar: `finance/titles-api/src/main/kotlin/finance/titles/api/Titles.kt`; em `finance/titles`, `domain/{Title,TitleDetails,InstallmentPlan,Classification,TitleFilter}.kt`, `application/{TitleCommands,TitleQuery,TitleRepository,TitleViews,TitleNames}.kt`, `adapters/persistence/JdbcTitles.kt`, `adapters/web/{Bodies,PayableController,ReceivableController}.kt`; `V4__titles_create_title.sql`; `seed/demo/V7__demo_titles.sql`, `V8__access_demo_title_rights.sql`; `docs/comportamento/titulos.md`; `docs/adr/0024-um-titulo-so-com-natureza.md`.
 - Alterar: `FilteredQuery.kt`, `LedgerTest.EDITABLE` (`title`), `DomainJsonContractTest.Sample` (`YearMonth`).
 - Testes: `finance/titles/src/test/kotlin/finance/{TitleTest,InstallmentPlanTest,ClassificationTest,TitleFilterTest}.kt`; em `finance/app`, `TitlesTest.kt` e `TitleRacesTest.kt`; `ValueJsonTest.kt`.
 
@@ -637,7 +637,7 @@ O cursor da lista é `due_date~id`, com a condição `t.due_date>=? and (t.due_d
 
 **Arquivos**
 - Criar: em `finance/titles`, `domain/Settlement.kt`, `application/{SettlementCommands,SettlementRepository}.kt`, `adapters/persistence/JdbcSettlements.kt`; `V5__titles_create_settlement.sql`; `docs/adr/0025-liquidacao-e-caixa-na-mesma-transacao.md`.
-- Alterar: `Title.kt`, `TitleViews.kt`, `Bodies.kt`, os dois controllers, `seed/demo/V5__demo_titles.sql`.
+- Alterar: `Title.kt`, `TitleViews.kt`, `Bodies.kt`, os dois controllers, `seed/demo/V7__demo_titles.sql`.
 - Testes: `finance/titles/src/test/kotlin/finance/SettlementTest.kt`; em `finance/app`, `SettlementsTest.kt` e `SettlementRacesTest.kt`.
 
 **Interfaces que consome:** `Cash.record`, `Cash.reverse` e `FinancialAccounts.summaries` (Tarefa 4); `Title` (Tarefa 6).
