@@ -9,7 +9,7 @@ Num sistema financeiro, a pergunta que sempre volta é "quem mudou isto, e o que
 ## Decisão
 
 - **Lançamento é tabela em que só se inclui.** A correção é outra linha, o estorno. Quem garante é o banco: cada uma tem dois gatilhos, `<tabela>_append_only_update` e `<tabela>_append_only_delete`, que recusam a mudança venha ela de onde vier.
-- Hoje são duas: `access_audit`, o histórico de acessos, e `removed_record`, o registro do que foi excluído. No histórico, só o contador de negativas repetidas cresce. Toda tabela que cresce com o uso nasce com a mesma regra, como nascerão as liquidações e os movimentos de conta. A que tem linha que muda, como o cadastro de parceiros, é marcada como editável.
+- Hoje são seis: `access_audit`, o histórico de acessos; `removed_record`, o registro do que foi excluído; `treasury_transfer` e `cash_movement`, as transferências e os movimentos de conta; `title_settlement` e `title_settlement_reversal`, as liquidações e os estornos delas. No histórico, só o contador de negativas repetidas cresce. Toda tabela que cresce com o uso nasce com a mesma regra. A que tem linha que muda, como o cadastro de parceiros, é marcada como editável.
 - **Vencido é conta, não coluna.** A leitura compara o vencimento com o dia de hoje no fuso da empresa. Nenhuma coluna, valor ou chave guarda a situação.
 - **Consulta não grava.** Abrir uma tela nunca muda um dado.
 

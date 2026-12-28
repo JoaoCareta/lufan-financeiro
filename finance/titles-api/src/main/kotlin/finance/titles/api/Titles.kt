@@ -18,5 +18,5 @@ enum class TitleKind(override val key: String) : Keyed {
     override fun toString() = key
 }
 
-/** Um título da empresa foi lançado, alterado ou cancelado. */
+/** Um título da empresa foi lançado, alterado, cancelado ou liquidado, ou teve uma liquidação estornada. */
 data class TitlesChanged(override val company: CompanyId) : CompanyEvent

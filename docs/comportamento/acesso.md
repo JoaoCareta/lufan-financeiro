@@ -63,7 +63,7 @@ A permissão é concedida por empresa, num perfil ou numa regra da pessoa. Ela s
 | Tesouraria | `treasury.open` | nenhum | Consultar | nenhuma | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
 | Tesouraria | `treasury.write` | nenhum | Cadastrar e alterar contas | a consulta e os saldos | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` `TreasuryFieldsTest#balancesLeaveOnlyForWhoMaySeeThem()` |
 | Tesouraria | `treasury.transfer` | nenhum | Transferir e estornar | a consulta e os saldos | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` `TreasuryFieldsTest#balancesLeaveOnlyForWhoMaySeeThem()` |
-| Tesouraria | nenhuma | `treasury.data.balances` | Saldos e extrato: o saldo inicial, o atual, o total e os lançamentos de cada conta | a consulta | `TreasuryFieldsTest#balancesLeaveOnlyForWhoMaySeeThem()` |
+| Tesouraria | nenhuma | `treasury.data.balances` | Saldos e extrato: o saldo inicial, o atual, o total e os lançamentos de cada conta. O extrato mostra a descrição dos títulos liquidados, também a quem não consulta contas a pagar nem a receber | a consulta | `TreasuryFieldsTest#balancesLeaveOnlyForWhoMaySeeThem()` |
 | Contas a pagar | `payables.open` | nenhum | Consultar | nenhuma | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
 | Contas a pagar | `payables.write` | nenhum | Lançar, alterar e cancelar | a consulta | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
 | Contas a pagar | `payables.settle` | nenhum | Liquidar e estornar | a consulta | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |

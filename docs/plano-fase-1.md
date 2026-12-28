@@ -17,7 +17,7 @@
 - Valem as do [plano da fundação](plano-fundacao.md): código em inglês, telas e mensagens em português; nenhuma supressão de lint; arquivo Kotlin e módulo `-api` até 250 linhas, arquivo do front até 200; 90% de cobertura de linhas e desvios por módulo; 90% de mutação do domínio; teste primeiro; commit em uma frase no presente, sem prefixo.
 - Nenhum teste parametrizado no Kotlin: o inventário perde o nome do método.
 - Todo comando trava a empresa (`CompanyLock.lock`) antes da primeira leitura que decide, usa `Isolation.READ_COMMITTED`, grava, audita e só então publica o fato. A repetição não grava, não audita e não publica.
-- Numa rota com `{id}`, o registro que não existe responde 404 antes de qualquer outra regra: é o que esconde o de outra empresa.
+- Numa rota com `{id}`, o registro que não existe responde 404 antes de qualquer outra regra: é o que esconde o de outra empresa. Antes dele vem só a forma do corpo: um `PUT` com corpo inválido responde 400 sem procurar o registro, exista ele ou não, e por isso não revela nada.
 - Dinheiro chega como texto, vira `Money` por `moneyText` e sai como texto com duas casas. Conta de saldo, só no domínio: `application` não subtrai, e `R$` só aparece pelo `Caps.amount`.
 - Lançamento (`treasury_transfer`, `cash_movement`, `title_settlement`, `title_settlement_reversal`) só aceita inclusão, com os dois gatilhos na migração que cria a tabela e sem chave estrangeira em cascata.
 - Nenhum cadastro é excluído: inativa. "Vencido" nunca é gravado nem é chave de enum: é o booleano `overdue`, calculado com o dia da empresa.
