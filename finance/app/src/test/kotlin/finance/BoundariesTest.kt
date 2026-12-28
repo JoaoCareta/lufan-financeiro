@@ -714,10 +714,10 @@ class BoundariesTest {
         fun debitsHaveACeiling(files: List<File>): List<String> = files.filter { ".adapters.persistence" in RepoFiles.packageOf(it) }
             .flatMap { file ->
                 val text = file.readText().replace("\r\n", "\n")
-                KotlinText.literals(text).filter { "update" in it.value.lowercase() }.flatMap { sql ->
-                    debit.findAll(sql.value).map { it.groupValues[1] }.filter { column ->
-                        !Regex("""\b$column\s*>=\s*\?""").containsMatchIn(sql.value) || !counted(text, sql.range.first)
-                    }.map { "${file.name}: ${sql.value.lines().first().trim()}" }
+                KotlinText.joinedLiterals(text).filter { (sql) -> "update" in sql.lowercase() }.flatMap { (sql, at) ->
+                    debit.findAll(sql).map { it.groupValues[1] }.filter { column ->
+                        !Regex("""\b$column\s*>=\s*\?""").containsMatchIn(sql) || !counted(text, at)
+                    }.map { "${file.name}: ${sql.lines().first().trim()}" }
                 }.distinct() + signedDelta.findAll(text).map { "${file.name}: ${it.groupValues[1]} recebe delta com sinal" }
             }
 

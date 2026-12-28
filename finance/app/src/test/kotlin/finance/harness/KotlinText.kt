@@ -17,15 +17,16 @@ object KotlinText {
         return lineComment.replace(blockComment.replace(noStrings, blank), "")
     }
 
-    /** Os textos entre aspas de [text] (com as aspas), na ordem. */
-    fun literals(text: String): Sequence<MatchResult> = literal.findAll(text)
+    /** Os textos de [joinedLiterals], sem a posição. */
+    fun codeLiterals(text: String): List<String> = joinedLiterals(text).map { it.first }
 
     /**
-     * Os textos entre aspas fora dos comentários (o KDoc cita textos de tela sem que o código os monte). Os ligados por `+` valem
-     * como um só, porque o ktlint quebra a linha ali; um valor no meio (`"a" + b + "c"`) os separa.
+     * Os textos entre aspas (com as aspas) fora dos comentários (o KDoc cita textos de tela sem que o código os monte), cada um com
+     * a posição onde começa. Os ligados por `+` valem como um só, na posição do primeiro, porque o ktlint quebra a linha ali; um
+     * valor no meio (`"a" + b + "c"`) os separa.
      */
-    fun codeLiterals(text: String): List<String> {
-        val found = mutableListOf<String>()
+    fun joinedLiterals(text: String): List<Pair<String, Int>> {
+        val found = mutableListOf<Pair<String, Int>>()
         var between = ""
         var end = 0
         for (match in literalOrComment.findAll(text)) {
@@ -33,7 +34,11 @@ object KotlinText {
             end = match.range.last + 1
             if (!match.value.startsWith('"')) continue
             val continues = between.trim() == "+" && found.isNotEmpty()
-            found += if (continues) found.removeLast().trimEnd('"') + match.value.trimStart('"') else match.value
+            found += if (continues) {
+                found.removeLast().let { (first, at) -> first.trimEnd('"') + match.value.trimStart('"') to at }
+            } else {
+                match.value to match.range.first
+            }
             between = ""
         }
         return found

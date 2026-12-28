@@ -559,6 +559,21 @@ class HarnessSelfTest {
 
             fun right(db: JdbcTemplate) = db.update("update title set pending=pending-? where id=? and pending>=?", 1, 2, 1) == 1
 
+            fun split(db: JdbcTemplate) = db.update(
+                "update title set " +
+                    "parts=parts-? where id=?",
+                1,
+                2,
+            ) == 1
+
+            fun joined(db: JdbcTemplate) = db.update(
+                "update title set parts=parts-? " +
+                    "where id=? and parts>=?",
+                1,
+                2,
+                1,
+            ) == 1
+
             fun shift(db: JdbcTemplate, delta: Int, paidChange: Long) =
                 db.update("update title set parts=parts+?,paid=paid+? where id=?", delta, paidChange, 1)
         """.trimIndent()
@@ -566,6 +581,7 @@ class HarnessSelfTest {
             listOf(
                 "DebitFixture.kt: \"update title set pending=pending-? where company_id=?\"",
                 "DebitFixture.kt: \"update title set pending = pending - ? where company_id=? and pending >= ?\"",
+                "DebitFixture.kt: \"update title set parts=parts-? where id=?\"",
                 "DebitFixture.kt: shift recebe delta com sinal",
             ),
             BoundariesTest.debitsHaveACeiling(listOf(file("DebitFixture.kt", text))),
