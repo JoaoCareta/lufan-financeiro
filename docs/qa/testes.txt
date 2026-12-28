@@ -397,6 +397,7 @@ ui|tests/domain-parties.test.ts#filtro da lista > vale quando algo foi escolhido
 ui|tests/domain-parties.test.ts#o documento aparece com a pontuação, com letras quando houver
 ui|tests/domain-parties.test.ts#os papéis e a situação saem em português, na ordem do servidor
 ui|tests/domain-treasury.test.ts#a inativa só aparece com os inativos ou com saldo, mesmo negativo; só a ativa recebe lançamento
+ui|tests/domain-treasury.test.ts#a página continua o extrato quando o saldo anterior dela é o da linha logo antes
 ui|tests/domain-treasury.test.ts#a saída leva o sinal, e a entrada, não
 ui|tests/domain-treasury.test.ts#cada tipo de conta tem nome, e a conta em banco diz a agência e o número que tem
 ui|tests/domain-treasury.test.ts#o efeito do estorno diz para que lado o valor volta
@@ -538,6 +539,7 @@ ui|tests/shared.test.tsx#estilo > todo seletor de classe tem quem o use
 ui|tests/shared.test.tsx#estilo > todo texto se lê sobre todo fundo, e a borda do campo se vê no cartão
 ui|tests/shared.test.tsx#leituras > Mostrar mais junta a página seguinte à lista, e some na última
 ui|tests/shared.test.tsx#leituras > a página seguinte que falha não tira a lista da tela, e a nova tentativa lê só ela
+ui|tests/shared.test.tsx#leituras > a página seguinte recusada recomeça a lista da primeira, sem apagar o que estava na tela
 ui|tests/shared.test.tsx#leituras > a recusa com o motivo do servidor guarda o motivo; a lista paginada fica de pé, vazia e com o aviso
 ui|tests/shared.test.tsx#leituras > a resposta atrasada de um caminho anterior, boa ou ruim, é descartada
 ui|tests/shared.test.tsx#leituras > a última página traz o que vem além dos itens, e some com a recusa e com a falha da primeira
@@ -585,6 +587,7 @@ ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Informe um nome de até
 ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Informe uma data entre 01/01/2000 e hoje." aparece no campo Data do saldo inicial
 ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Já existe uma conta com este nome." aparece no campo Nome
 ui|tests/treasury.test.tsx#cadastro de conta > a recusa "O saldo inicial não pode ser depois do primeiro movimento." aparece no campo Data do saldo inicial
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Zere o saldo antes de inativar a conta." aparece no campo Saldo inicial
 ui|tests/treasury.test.tsx#cadastro de conta > o cadastro que outra pessoa mudou se recarrega, depois de perguntar
 ui|tests/treasury.test.tsx#cadastro de conta > o endereço de uma conta que não existe diz isso e leva de volta
 ui|tests/treasury.test.tsx#cadastro de conta > o saldo inicial negativo vai com overdrawn, e dois cliques mandam um pedido só
@@ -592,6 +595,7 @@ ui|tests/treasury.test.tsx#contas > a conta inativa com saldo aparece mesmo com 
 ui|tests/treasury.test.tsx#contas > a leitura que falha não mostra saldo nenhum e tenta de novo
 ui|tests/treasury.test.tsx#contas > cada permissão mostra só os comandos dela: treasury.transfer
 ui|tests/treasury.test.tsx#contas > cada permissão mostra só os comandos dela: treasury.write
+ui|tests/treasury.test.tsx#contas > com a permissão dos saldos retirada antes de a tela saber, nenhuma coluna troca de lugar
 ui|tests/treasury.test.tsx#contas > com menos de duas contas ativas não há o que transferir
 ui|tests/treasury.test.tsx#contas > mostra o saldo de cada conta e o total
 ui|tests/treasury.test.tsx#contas > o saldo negativo tem o sinal, e não só a cor
@@ -617,12 +621,14 @@ ui|tests/treasury.test.tsx#estorno > sem resposta, o reenvio leva a mesma chave;
 ui|tests/treasury.test.tsx#extrato > a leitura que falha não mostra saldo nenhum e tenta de novo
 ui|tests/treasury.test.tsx#extrato > mostra saldo anterior, corrente e final, e a página seguinte continua a conta
 ui|tests/treasury.test.tsx#extrato > mudar o período não é um cadastro por salvar: sair não pergunta nada
+ui|tests/treasury.test.tsx#extrato > o movimento gravado entre duas páginas faz o extrato recomeçar da primeira, e a tela diz isso
 ui|tests/treasury.test.tsx#extrato > o período escolhido vai no endereço e na leitura; os campos começam com o que valeu
 ui|tests/treasury.test.tsx#extrato > o período recusado diz o motivo no filtro: A data inicial não pode ser posterior à data final.
 ui|tests/treasury.test.tsx#extrato > o período recusado diz o motivo no filtro: Informe um período entre 2000 e 2100.
 ui|tests/treasury.test.tsx#extrato > o período recusado diz o motivo no filtro: O período máximo é de 1 ano.
 ui|tests/treasury.test.tsx#extrato > o período recusado diz o motivo no filtro: O período é anterior ao saldo inicial da conta.
 ui|tests/treasury.test.tsx#extrato > sem movimento no período, diz isso e mantém os saldos
+ui|tests/treasury.test.tsx#quem desiste do estorno sem resposta e o abre de novo reenvia com a mesma chave
 ui|tests/treasury.test.tsx#transferência > a recusa "A conta Informe uma data está inativa." aparece no campo De qual conta
 ui|tests/treasury.test.tsx#transferência > a recusa "A data é anterior ao saldo inicial da conta Escolha do Valor." aparece no campo Data
 ui|tests/treasury.test.tsx#transferência > a recusa "Escolha duas contas diferentes." aparece no campo Para qual conta
