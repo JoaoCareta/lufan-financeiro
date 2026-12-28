@@ -1031,11 +1031,15 @@ class HarnessSelfTest {
         val contacts = "access_profile_right {profile_id=1, permission_key=parties.data.contacts}"
         val added = "access_profile_right {profile_id=1, permission_key=chart.open}"
         val before = listOf("party=10", open, contacts)
-        assertEquals(emptyList<String>(), RecentUpgradeTest.lost(before, listOf("party=10", "chart_group=7", open, added, contacts)))
-        assertEquals(listOf(contacts), RecentUpgradeTest.lost(before, listOf("party=10", open)))
-        assertEquals(listOf(contacts), RecentUpgradeTest.lost(before, listOf("party=10", open, added)))
+        assertEquals(emptyList<String>(), RecentUpgradeTest.changed(before, listOf("party=10", "chart_group=7", open, added, contacts)))
+        assertEquals(listOf(contacts), RecentUpgradeTest.changed(before, listOf("party=10", open)))
+        assertEquals(listOf(contacts), RecentUpgradeTest.changed(before, listOf("party=10", open, added)))
         for (rows in listOf("party=9", "party=11")) {
-            assertEquals(listOf("party=10"), RecentUpgradeTest.lost(before, listOf(rows, open, contacts)))
+            assertEquals(listOf("party=10"), RecentUpgradeTest.changed(before, listOf(rows, open, contacts)))
+        }
+        // O direito que já existia, dado a mais um perfil ou a uma pessoa, alarga o acesso de quem não o tinha.
+        for (widened in listOf(contacts.replace("profile_id=1", "profile_id=2"), "person_rule {permission_key=parties.open}")) {
+            assertEquals(listOf(widened), RecentUpgradeTest.changed(before, before + added + widened))
         }
     }
 
