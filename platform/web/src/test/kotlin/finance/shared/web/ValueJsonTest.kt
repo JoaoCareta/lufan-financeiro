@@ -11,6 +11,7 @@ import tools.jackson.core.exc.StreamConstraintsException
 import tools.jackson.core.json.JsonFactory
 import tools.jackson.databind.DatabindException
 import tools.jackson.databind.json.JsonMapper
+import java.time.YearMonth
 
 /** Valores do núcleo no JSON e no texto mostrado, e os limites da leitura do JSON. */
 @Tag("unit")
@@ -19,6 +20,16 @@ class ValueJsonTest {
 
     @Test fun moneyTravelsAsDecimalText() {
         assertEquals("""{"amount":"10.00"}""", json.writeValueAsString(mapOf("amount" to Money.ofCents(1000))))
+    }
+
+    /** A competência é um mês, sem dia, e tem de ir e voltar igual ao que o contrato diz. */
+    @Test fun aMonthTravelsAsYearAndMonth() {
+        val month = YearMonth.of(2027, 1)
+        assertEquals("\"2027-01\"", json.writeValueAsString(month))
+        assertEquals(month, json.readValue("\"2027-01\"", YearMonth::class.java))
+        for (bad in listOf("\"2027-13\"", "\"1/2027\"", "202701")) {
+            assertThrows<DatabindException>(bad) { json.readValue(bad, YearMonth::class.java) }
+        }
     }
 
     @Test fun shownTextIsWrittenInPortugueseByTheWebLayer() {

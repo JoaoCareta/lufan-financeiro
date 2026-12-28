@@ -9,6 +9,7 @@ import finance.shared.kernel.DomainError
 import finance.shared.kernel.GroupId
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.hasItem
+import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -148,7 +149,7 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
             post("/api/companies/$other/administration/people", person(UUID.randomUUID(), "maria")).answers(403)
         }
         get(path).answers(200).andExpect {
-            jsonPath("$.modules[*].id") { value(contains("parties", "chart", "treasury", "admin")) }
+            jsonPath("$.modules[*].id") { value(contains("parties", "chart", "treasury", "payables", "receivables", "admin")) }
             jsonPath("$.people") { doesNotExist() }
         }
         get("$path/people").andExpect { jsonPath("$.items[?(@.id == '$admin' && @.administrator == true)]") { isNotEmpty() } }
@@ -172,8 +173,8 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         get("$path/people?after=x").answers(400)
         get("$path/people/${ids.first()}").answers(200).andExpect {
             jsonPath("$.name") { value("Zz~Página 001") }
-            jsonPath("$.effective[*].access") { value(contains("Sem acesso", "Sem acesso", "Sem acesso", "Sem acesso")) }
-            jsonPath("$.effective[*].granted") { value(contains(false, false, false, false)) }
+            jsonPath("$.effective[?(@.access == 'Sem acesso' && @.granted == false)]") { value(hasSize<Any>(6)) }
+            jsonPath("$.effective") { value(hasSize<Any>(6)) }
         }
         get("$path/people/${UUID.randomUUID()}").answers(404, "Pessoa não encontrada.")
     }

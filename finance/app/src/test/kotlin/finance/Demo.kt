@@ -59,6 +59,26 @@ object Demo {
     /** A saída da [transfer] na [financialAccount]. */
     val transferMovement = MovementId(UUID.fromString("00000000-0000-4000-8000-000000000441"))
 
+    /** Um cliente de [COMPANY]. */
+    val customer: UUID = UUID.fromString("00000000-0000-4000-8000-000000000202")
+
+    /** Uma conta de despesa do plano de [COMPANY]. */
+    val expenseAccount: UUID = UUID.fromString("00000000-0000-4000-8000-000000000315")
+
+    /** Um título a pagar de [COMPANY], à [party], que venceu na véspera do dia dos retratos. */
+    val payable: UUID = UUID.fromString("00000000-0000-4000-8000-000000000501")
+
+    /** A primeira das três parcelas que o [customer] deve a [COMPANY]. */
+    val receivable: UUID = UUID.fromString("00000000-0000-4000-8000-000000000503")
+
+    /** Um título a pagar de [COMPANY] liquidado em parte, pela [payableSettlement]. */
+    val settledPayable: UUID = UUID.fromString("00000000-0000-4000-8000-000000000506")
+    val payableSettlement: UUID = UUID.fromString("00000000-0000-4000-8000-000000000521")
+
+    /** Um título a receber de [COMPANY] liquidado inteiro, pela [receivableSettlement]. */
+    val settledReceivable: UUID = UUID.fromString("00000000-0000-4000-8000-000000000507")
+    val receivableSettlement: UUID = UUID.fromString("00000000-0000-4000-8000-000000000522")
+
     /** O emissor dos dois grupos, o mesmo que a aplicação recebe. */
     val issuer: String by lazy { checkNotNull(System.getenv("FINANCE_DEMO_ISSUER")) { "FINANCE_DEMO_ISSUER ausente" } }
 

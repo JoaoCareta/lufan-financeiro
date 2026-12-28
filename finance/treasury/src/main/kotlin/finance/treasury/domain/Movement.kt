@@ -53,7 +53,7 @@ class Movement private constructor(private val entry: CashEntry, val transfer: U
         fun record(entry: CashEntry, account: FinancialAccount, today: LocalDate): Movement {
             BusinessDate.of(entry.date, today)
             account.requireEntry(entry.date)
-            return Movement(entry.copy(amount = positive(entry.amount), description = describe(entry.description)), null, null)
+            return Movement(entry.copy(amount = positive(entry.amount), description = Text.description(entry.description)), null, null)
         }
 
         /** Um dos lados da [transfer], que já conferiu a data, as contas, o valor e a descrição. */
@@ -79,8 +79,6 @@ class Movement private constructor(private val entry: CashEntry, val transfer: U
     }
 }
 
-private const val MOVEMENT_DESCRIPTION_MAX = 160
-
 private const val NO_AMOUNT = "Informe um valor maior que zero, com até duas casas decimais"
 
 /** O valor digitado de um lançamento. */
@@ -90,9 +88,6 @@ internal fun positive(amount: Money): Money {
     ensure(amount > Money.ZERO) { NO_AMOUNT }
     return amount
 }
-
-internal fun describe(raw: String): String =
-    Text.of(raw, MOVEMENT_DESCRIPTION_MAX) { "Informe uma descrição de até $MOVEMENT_DESCRIPTION_MAX caracteres" }
 
 /** O que vale para o estorno de um lançamento e para o de uma transferência, feitos no dia [original]. */
 internal fun requireReversible(isReversal: Boolean, original: LocalDate, date: LocalDate, today: LocalDate) {

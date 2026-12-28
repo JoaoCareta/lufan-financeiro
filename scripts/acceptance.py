@@ -72,11 +72,30 @@ SCENARIOS = {
             "cria duas contas, transfere com a resposta perdida no caminho, confere os saldos e o extrato, e estorna",
             "quem não vê os saldos lê os nomes das contas sem os valores, e a tela diz por quê"]),
     },
+    "titles": {
+        "titulos": ("finance.TitlesTest", [
+            "aPlanIsIssuedReadAndEdited", "aLostAnswerIsRepeatedAfterASettlement", "theSameRequestWithOtherDataConflicts",
+            "aPartyOrAnAccountOfAnotherCompanyIsRefused", "anInactivePartyStaysReadableAndIsRefusedInANewTitle",
+            "aTitleOfTheOtherKindDoesNotExist", "whoOnlySeesReceivablesIsRefusedAtPayables", "theListFiltersAndTotals",
+            "overdueFollowsTheDayOfTheCompany", "cancellingTwiceEntersTheHistoryOnce",
+            "issuingAndEditingEnterTheHistoryOnce", "aRefusedIssueOrEditLeavesNoHistory", "thePagesCoverEveryTitleOnce"]),
+        "titulos-em-corrida": ("finance.TitleRacesTest", [
+            "oneRequestSentTwiceIssuesOnce", "twoEditsOfOneRevisionLeaveOne", "aCancellationAndAnEditNeverBothHold"]),
+        "liquidacao": ("finance.SettlementsTest", [
+            "aPayableLeavesTheCashAndAReceivableEnters", "aRefusalOfTheTreasuryLeavesNothingBehind",
+            "theReversalReopensTheTitleAndReturnsTheCash", "aRepeatedSettlementCountsOnce",
+            "aLostAnswerIsRepeatedAfterTheBalanceIsGone", "aSettledTitleKeepsItsAmountAndIsNotCancelled",
+            "aSettlementOfAnotherTitleDoesNotExist", "settlingNeedsItsOwnPermission", "theLedgersRefuseUpdateAndDelete"]),
+        "liquidacao-em-corrida": ("finance.SettlementRacesTest", [
+            "twoSettlementsNeverPassTheBalance", "oneRequestSentTwiceCountsOnce", "aSettlementAndACancellationNeverBothHold",
+            "twoReversalsLeaveOne"]),
+        "livros-que-batem": ("finance.SettlementsTest", ["theBooksAgree"]),
+    },
     # O que vale para a aplicação inteira.
     "shared": {
         "contrato-da-api": ("finance.ResponseContractTest", [
             "theOpenRoutesMatchTheirSchemas", "theAdministrationMatchesItsSchemas", "thePartiesMatchTheirSchemas",
-            "theChartMatchesItsSchemas", "theTreasuryMatchesItsSchemas"]),
+            "theChartMatchesItsSchemas", "theTreasuryMatchesItsSchemas", "theTitlesMatchTheirSchemas"]),
         "atualizacao-do-banco": ("finance.RecentUpgradeTest", [
             "migratesTheRecentInstallationToTheCurrentSchema", "keepsEveryRecordOfTheRecentInstallation",
             "readsEveryCompanyAfterTheUpgrade"]),

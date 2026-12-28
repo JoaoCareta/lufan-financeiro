@@ -22,6 +22,11 @@ const historyLabels: Record<string, string> = {
   "treasury.opening.change": "Mudou o saldo inicial",
   "treasury.transfer.create": "Transferiu entre contas",
   "treasury.transfer.reverse": "Estornou transferência",
+  "titles.issue": "Lançou título",
+  "titles.edit": "Editou título",
+  "titles.cancel": "Cancelou título",
+  "titles.settle": "Liquidou título",
+  "titles.settlement.reverse": "Estornou liquidação",
 };
 
 /** A ação como a tela a diz; a que nem a tela nem o catálogo conhecem aparece como foi gravada. */

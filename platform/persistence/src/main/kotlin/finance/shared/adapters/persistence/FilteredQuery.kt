@@ -39,6 +39,9 @@ class FilteredQuery(select: String, vararg first: Any) {
 
     private fun pattern(text: String) = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
 
+    /** A mesma consulta sem página, para os totais. */
+    fun whole(): Pair<String, Array<Any>> = sql.toString() to args.toTypedArray()
+
     /** O texto e os argumentos, com ` order by [order] limit ?` e o [limit] por último. */
     fun page(order: String, limit: Int): Pair<String, Array<Any>> = "$sql order by $order limit ?" to (args + limit).toTypedArray()
 

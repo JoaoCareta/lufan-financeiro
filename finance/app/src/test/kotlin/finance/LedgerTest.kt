@@ -38,7 +38,7 @@ class LedgerTest {
 
     companion object {
         /** Tabelas de [TableOwnershipTest.grows] em que a linha pode mudar, como a que tem um estado. As outras são lançamentos. */
-        private val EDITABLE = setOf("party", "party_role")
+        private val EDITABLE = setOf("party", "party_role", "title")
 
         /** O único gatilho que recusa sob condição: a negativa repetida soma na linha que já existe (`AuditTrailTest`). */
         private const val DENIAL_COUNTER = "access_audit_append_only_update"

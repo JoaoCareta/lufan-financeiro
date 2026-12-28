@@ -13,6 +13,8 @@ dependencies {
     implementation(project(":finance:chart"))
     implementation(project(":finance:treasury-api"))
     implementation(project(":finance:treasury"))
+    implementation(project(":finance:titles-api"))
+    implementation(project(":finance:titles"))
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")

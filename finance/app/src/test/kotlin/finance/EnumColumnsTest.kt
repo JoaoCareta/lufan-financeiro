@@ -6,6 +6,8 @@ import finance.access.domain.Decision
 import finance.chart.api.Nature
 import finance.parties.api.PartyRole
 import finance.shared.kernel.Keyed
+import finance.titles.api.TitleKind
+import finance.titles.domain.PaymentMethod
 import finance.treasury.domain.AccountKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -23,6 +25,8 @@ class EnumColumnsTest @Autowired constructor(private val db: JdbcTemplate) {
     private val expected = mapOf(
         "chart_group.nature" to keys(Nature.entries),
         "financial_account.kind" to keys(AccountKind.entries),
+        "title.kind" to keys(TitleKind.entries),
+        "title_settlement.method" to keys(PaymentMethod.entries),
         "party_role.role" to keys(PartyRole.entries),
         "person_rule.decision" to keys(Decision.entries),
         "access_audit.result" to setOf(AUDIT_ALLOWED, AUDIT_DENIED),
