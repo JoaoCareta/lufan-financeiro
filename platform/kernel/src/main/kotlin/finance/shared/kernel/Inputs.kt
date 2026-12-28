@@ -46,6 +46,7 @@ object BusinessDate {
  */
 object Text {
     private const val LONGEST_NAME = 160
+    private const val LONGEST_DESCRIPTION = 160
     private val invisible = Regex("""[\p{Cc}\p{Cf}]""")
     private val outsideOrdinals = Regex("[^ªº]+")
 
@@ -61,6 +62,9 @@ object Text {
 
     /** Nome de um cadastro. */
     fun name(raw: String): String = of(raw, LONGEST_NAME) { "Informe um nome de até $LONGEST_NAME caracteres" }
+
+    /** O que um lançamento é, numa linha. */
+    fun description(raw: String): String = of(raw, LONGEST_DESCRIPTION) { "Informe uma descrição de até $LONGEST_DESCRIPTION caracteres" }
 
     /** Texto opcional já limpo: em branco, ou só com o que ninguém vê, é um campo sem valor. */
     fun optional(raw: String?): String? = raw?.let(::clean)?.ifEmpty { null }

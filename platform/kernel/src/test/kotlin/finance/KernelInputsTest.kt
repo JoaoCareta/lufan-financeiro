@@ -110,6 +110,14 @@ class KernelInputsTest {
         assertEquals("cafe conta", Text.key(" Caf\u00E9 CONTA\u200B "))
     }
 
+    @Test fun aDescriptionHasUpTo160Characters() {
+        assertEquals("d".repeat(160), Text.description(" " + "d".repeat(160)))
+        for (bad in listOf("", " ", "d".repeat(161))) {
+            val refused = assertThrows<DomainError.Invalid> { Text.description(bad) }
+            assertEquals("Informe uma descrição de até 160 caracteres", refused.message)
+        }
+    }
+
     @Test fun aNameHasUpTo160Characters() {
         assertEquals("n".repeat(160), Text.name(" " + "n".repeat(160)))
         for (bad in listOf("", " \u200B", "n".repeat(161))) {

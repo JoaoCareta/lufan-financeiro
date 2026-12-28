@@ -2,6 +2,7 @@ package finance.treasury.domain
 
 import finance.shared.kernel.BusinessDate
 import finance.shared.kernel.Money
+import finance.shared.kernel.Text
 import finance.shared.kernel.ensure
 import finance.shared.kernel.ensureNoConflict
 import finance.treasury.api.CashEntry
@@ -65,7 +66,7 @@ data class TransferDraft private constructor(
     companion object {
         fun of(from: FinancialAccountId, to: FinancialAccountId, date: LocalDate, amount: Money, description: String): TransferDraft {
             ensure(from != to) { "Escolha duas contas diferentes" }
-            return TransferDraft(from, to, date, positive(amount), describe(description))
+            return TransferDraft(from, to, date, positive(amount), Text.description(description))
         }
     }
 }
