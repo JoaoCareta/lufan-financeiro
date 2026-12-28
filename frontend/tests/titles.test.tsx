@@ -327,22 +327,51 @@ describe("lista", () => {
     expect(read("payables").map(({ path }) => path)).toEqual(["payables?status=open", "payables?status=open&after=c1"]);
   });
 
+  /** Lê de novo o filtro que diz [message]. */
+  const retry = async (message: string) => {
+    const alert = checkNotNull((await screen.findByText(message)).closest<HTMLElement>("[role=alert]"), message);
+    await act(async () => void fireEvent.click(within(alert).getByRole("button", { name: "Tentar novamente" })));
+    await waitFor(() => expect(screen.queryByText(message)).toBeNull());
+    expect(document.activeElement).toBe(await field("Buscar por descrição ou documento"));
+  };
+
   test("os filtros de parceiro e de conta que não carregam dizem isso, cada um com nova tentativa", async () => {
     let up = false;
     await open(RECEIVE, ({ path }) => (/^(parties|chart)/.test(path) && !up ? refuse(503) : undefined));
     expect(await rows("Lista de títulos")).toHaveLength(3);
-    const retry = async (message: string) => {
-      const alert = checkNotNull((await screen.findByText(message)).closest<HTMLElement>("[role=alert]"), message);
-      await act(async () => void fireEvent.click(within(alert).getByRole("button", { name: "Tentar novamente" })));
-      await waitFor(() => expect(screen.queryByText(message)).toBeNull());
-      expect(document.activeElement).toBe(await field("Buscar por descrição ou documento"));
-    };
     await screen.findByText("Plano de contas indisponível.");
     up = true;
     await retry("Lista de parceiros indisponível.");
     expect(await options("Cliente")).toContain("Cliente Modelo");
     await retry("Plano de contas indisponível.");
     expect(await options("Conta do plano")).toContain("1.1 · Receitas · Venda de produtos");
+  });
+
+  test("o parceiro e a conta escolhidos continuam à vista quando a leitura falha, e depois de tentar de novo", async () => {
+    let up = true;
+    const { read } = await open(RECEIVE, ({ path }) =>
+      /^(parties|chart)/.test(path) && !up ? refuse(503) : undefined,
+    );
+    const chosen = async (label: string) => (await field(label)).selectedOptions[0].text;
+    const asked = () => read("receivables?").at(-1)?.path;
+    await screen.findByRole("option", { name: "Cliente Modelo" });
+    await screen.findByRole("option", { name: "1.1 · Receitas · Venda de produtos" });
+    await fill({ Cliente: "p1", "Conta do plano": "a1" });
+    await waitFor(() => expect(asked()).toBe("receivables?status=open&party=p1&account=a1"));
+    up = false;
+    await follow("Internet");
+    await follow("Voltar à lista");
+    await screen.findByText("Plano de contas indisponível.");
+    expect(await chosen("Cliente")).toBe("Cliente Modelo");
+    expect(await chosen("Conta do plano")).toBe("1.1 · Receitas · Venda de produtos");
+    up = true;
+    await retry("Plano de contas indisponível.");
+    expect(await chosen("Conta do plano")).toBe("1.1 · Receitas · Venda de produtos");
+    expect(asked()).toBe("receivables?status=open&party=p1&account=a1");
+    // Desfaz com os parceiros ainda fora do ar.
+    await type("Cliente", "");
+    await waitFor(() => expect(asked()).toBe("receivables?status=open&account=a1"));
+    expect(await chosen("Cliente")).toBe("Todos");
   });
 
   test("os filtros oferecem também o parceiro e a conta inativos, marcados; o lançamento, não", async () => {

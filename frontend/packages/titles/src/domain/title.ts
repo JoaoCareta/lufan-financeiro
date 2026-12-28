@@ -97,11 +97,11 @@ export type TitleFilter = {
   status: string;
   from: string;
   until: string;
-  /** O nome do escolhido fica com ele: a busca pode tirá-lo das opções. */
+  /** O nome do escolhido fica com ele, aqui e na conta: a busca pode tirá-lo das opções, e a leitura delas pode falhar. */
   party: Option;
   /** Só muda as opções de [party], e não a lista. */
   partySearch: string;
-  account: string;
+  account: Option;
 };
 export type Option = { value: string; label: string };
 const NONE: Option = { value: "", label: "" };
@@ -122,13 +122,14 @@ export const OPEN_TITLES: TitleFilter = {
   until: "",
   party: NONE,
   partySearch: "",
-  account: "",
+  account: NONE,
 };
 
 /** O filtro como a consulta o leva, só com o que foi preenchido. */
 export function filterQuery({ status, party, search, from, until, account }: TitleFilter): string {
   const situation = status === OVERDUE ? { status: "open", overdue: "true" } : { status };
-  const chosen = Object.entries({ search: search.trim(), ...situation, from, until, party: party.value, account });
+  const cited = { party: party.value, account: account.value };
+  const chosen = Object.entries({ search: search.trim(), ...situation, from, until, ...cited });
   return new URLSearchParams(chosen.filter(([, value]) => value !== "")).toString();
 }
 
@@ -139,6 +140,9 @@ export const withChosen = (options: Option[] | null, chosen?: Option): Option[] 
   const read = options ?? [];
   return !chosen?.value || read.some(({ value }) => value === chosen.value) ? read : [chosen, ...read];
 };
+
+/** A opção de [value], com o nome; em branco, nenhuma. */
+export const optionOf = (options: Option[], value: string): Option => options.find((o) => o.value === value) ?? NONE;
 
 /** O parceiro que o título já cita. */
 export const partyOption = (party: Title["party"]): Option =>

@@ -4,7 +4,7 @@ import { usePartyOptions } from "@finance/parties";
 import { usePermission } from "@finance/shared/session/CompanySession";
 import { FilterSelect } from "@finance/shared/ui/FilterSelect";
 import { ReadError } from "@finance/shared/ui/ReadError";
-import { kinds, statusOptions, withChosen, type TitleFilter, type TitleKind } from "../domain/title";
+import { kinds, optionOf, statusOptions, withChosen, type TitleFilter, type TitleKind } from "../domain/title";
 
 type Change = { filter: TitleFilter; change: (part: Partial<TitleFilter>) => void };
 type Props = Change & {
@@ -93,7 +93,7 @@ function PartyFilter({ kind, filter, change, retry }: Readonly<ReadFilter>) {
         label={party}
         options={offered}
         value={filter.party.value}
-        choose={(value) => change({ party: offered.find((o) => o.value === value) ?? { value: "", label: "" } })}
+        choose={(value) => change({ party: optionOf(offered, value) })}
       />
       {failed && refusal === null && <ReadError message="Lista de parceiros indisponível." retry={retry(reload)} />}
     </>
@@ -102,14 +102,15 @@ function PartyFilter({ kind, filter, change, retry }: Readonly<ReadFilter>) {
 
 function AccountFilter({ kind, filter, change, retry }: Readonly<ReadFilter>) {
   const { options, failed, reload } = useAccountOptions(kinds[kind].nature, true);
+  const offered = withChosen(options, filter.account);
   return (
     <>
       <FilterSelect
         label="Conta do plano"
         all="Todas"
-        options={options ?? []}
-        value={filter.account}
-        choose={(account) => change({ account })}
+        options={offered}
+        value={filter.account.value}
+        choose={(value) => change({ account: optionOf(offered, value) })}
       />
       {failed && <ReadError message="Plano de contas indisponível." retry={retry(reload)} />}
     </>

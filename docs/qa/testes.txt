@@ -720,6 +720,7 @@ ui|tests/titles.test.tsx#lista > abre nos títulos em aberto, com os totais do f
 ui|tests/titles.test.tsx#lista > abre nos títulos em aberto, com os totais do filtro: ?page=receivables
 ui|tests/titles.test.tsx#lista > com filtro que não acha nada, limpar volta aos títulos em aberto
 ui|tests/titles.test.tsx#lista > o cancelado continua com o valor, mas sem saldo
+ui|tests/titles.test.tsx#lista > o parceiro e a conta escolhidos continuam à vista quando a leitura falha, e depois de tentar de novo
 ui|tests/titles.test.tsx#lista > o período recusado marca as datas, e não a busca: A data inicial não pode ser posterior à data final.
 ui|tests/titles.test.tsx#lista > o período recusado marca as datas, e não a busca: Dados inválidos.
 ui|tests/titles.test.tsx#lista > o período recusado marca as datas, e não a busca: Informe um vencimento entre 2000 e 2100.

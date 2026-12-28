@@ -165,7 +165,7 @@ describe("filtro", () => {
       until: "2026-11-30",
       party: { value: "p1", label: "Cliente Modelo" },
       partySearch: "cli",
-      account: "a1",
+      account: { value: "a1", label: "1.1 · Venda de produtos" },
     };
     expect(filterQuery(full)).toBe("search=nf+1&status=settled&from=2026-11-01&until=2026-11-30&party=p1&account=a1");
   });
