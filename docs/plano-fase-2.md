@@ -1,6 +1,6 @@
 # Fase 2, gestão: plano de implementação
 
-> **Revisto em 28/12/2026** pelo código da fase 1 (plano de contas, tesouraria e títulos). Começa quando a fase 1 fechar.
+> **Revisto em 28/12/2026** pelo código da fase 1 (plano de contas, tesouraria e títulos). Não começou: o dono parou na fase 1 e diz quando esta começa.
 
 > **Para quem executa:** use superpowers:subagent-driven-development, tarefa por tarefa. Os passos usam caixas (`- [ ]`) para acompanhar.
 
