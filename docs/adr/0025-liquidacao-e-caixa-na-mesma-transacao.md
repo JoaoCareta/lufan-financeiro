@@ -22,4 +22,4 @@ Liquidar um título muda duas coisas que têm donos diferentes: o saldo do títu
 - Uma liquidação errada se corrige com o estorno e outra liquidação, e o extrato mostra as três.
 - O estorno devolve dinheiro também à conta já inativa, como o de uma transferência ([ADR 0023](0023-caixa-por-lancamento.md)).
 
-Quem mantém: `SettlementsTest.theBooksAgree`, `SettlementsTest.aRefusalOfTheTreasuryLeavesNothingBehind`, `SettlementsTest.theLedgersRefuseUpdateAndDelete`, `SettlementRacesTest.twoSettlementsNeverPassTheBalance`, `BoundariesTest.debitsHaveACeiling` e `PortContractTest.theCashJoinsTheTransactionOfTheCaller`.
+Quem mantém: `SettlementsTest.theBooksAgree`, `SettlementsTest.aRefusalOfTheTreasuryLeavesNothingBehind`, `SettlementsTest.aFailureAfterTheCashUndoesEverything`, `SettlementsTest.theLedgersRefuseUpdateAndDelete`, `SettlementRacesTest.twoSettlementsNeverPassTheBalance`, `BoundariesTest.debitsHaveACeiling` e `PortContractTest.theCashJoinsTheTransactionOfTheCaller`.

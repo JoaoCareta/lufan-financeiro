@@ -46,6 +46,7 @@ O [mapa de comportamento](comportamento/README.md) é conferido no fim da verifi
 | [Glossário](glossario.md) | O nome de cada coisa, igual na tela e no código |
 | [Mapa de comportamento](comportamento/README.md) | O que o sistema faz hoje, e o que prova |
 | [Sabotagens da fundação](qa/fundacao-sabotagens.md) | Que erro cada conferência automática já provou que barra |
+| [Sabotagens da fase 1](qa/fase-1-sabotagens.md) | O mesmo, para títulos, liquidação e caixa |
 | [Exemplo da fase 2](qa/fase-2-exemplo.md) | Que números o DRE, o fluxo de caixa e o painel têm de mostrar, com a conta de cada um |
 | [Decisões de arquitetura](adr/README.md) | Por que é assim |
 | [Catálogo de versões](versoes.md) | Que bibliotecas usamos, em que versão, e o manual de cada uma |

@@ -4,6 +4,7 @@ import finance.access.api.Permission
 import finance.shared.adapters.persistence.one
 import finance.shared.kernel.CompanyId
 import finance.titles.api.TitlesChanged
+import jakarta.servlet.ServletException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.assertThrows
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.context.ConfigurableApplicationContext
 import org.springframework.dao.DataAccessException
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
@@ -24,6 +26,8 @@ import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.request
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.event.TransactionPhase
+import org.springframework.transaction.event.TransactionalApplicationListener
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.ObjectMapper
 import java.sql.SQLException
@@ -33,6 +37,7 @@ private const val STALE = "Este cadastro mudou; recarregue antes de salvar."
 private const val GONE = "Este título foi cancelado."
 private const val REVERSED = "Esta liquidação já foi estornada."
 private const val MISSING = "Liquidação não encontrada."
+private const val FAILURE = "Falha de teste"
 
 /**
  * Liquidar e estornar pela rota, com o título e o caixa conferidos juntos. Cada teste abre um grupo com duas empresas, e na primeira um
@@ -45,6 +50,9 @@ private const val MISSING = "Liquidação não encontrada."
 class SettlementsTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate, val json: ObjectMapper) {
     @Autowired
     lateinit var events: ApplicationEvents
+
+    @Autowired
+    lateinit var context: ConfigurableApplicationContext
 
     private val company = "liquida-${UUID.randomUUID()}"
     private val sibling = "$company-b"
@@ -199,6 +207,62 @@ class SettlementsTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTempl
         assertEquals(listOf(0, 0, 0) to 2, counts() to facts().size)
     }
 
+    /**
+     * O dinheiro já foi gravado quando a falha vem, e nada fica: nem o movimento, nem a liquidação, nem o saldo, nem o histórico, nem o
+     * fato. Falham, uma por vez, cada gravação depois da do caixa e o último passo antes de confirmar. Sem transação de teste: quem
+     * desfaz é a do comando.
+     */
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    fun aFailureAfterTheCashUndoesEverything() {
+        val delivered = mutableListOf<Any>()
+        listening(TransactionPhase.AFTER_COMMIT, delivered::add) {
+            for (title in listOf(payable, receivable)) {
+                undoes("$title/settlements", settlement("60"), "title_settlement", delivered)
+                val route = "$title/settlements/${last(get(title))}/reversal"
+                undoes(route, reversal(), "title_settlement_reversal", delivered)
+            }
+        }
+    }
+
+    /** Cada falha deixa tudo como estava, e o mesmo pedido, sem ela, vale: quem falhou foi o passo, e não o pedido. */
+    private fun undoes(route: String, body: Map<String, Any?>, ledger: String, delivered: MutableList<Any>) {
+        val title = route.substringBefore("/settlements")
+        fun books() = listOf(get(title), counts(), history(title), closing(), delivered.toList())
+        fun fails(step: String, before: List<Any>) {
+            val failure = assertThrows<ServletException>(step) { post(route, body) }
+            assertTrue(failure.rootCause?.message.orEmpty().contains(FAILURE), "$step: $failure")
+            assertEquals(before, books(), step)
+        }
+        val before = books()
+        for (step in listOf("insert on $ledger", "update on title", "insert on access_audit")) {
+            schemaOwner().execute(
+                "create trigger settlement_test_failure before $step for each row " +
+                    "if new.company_id='$company' then signal sqlstate '45000' set message_text='$FAILURE'; end if",
+            )
+            try {
+                fails(step, before)
+            } finally {
+                schemaOwner().execute("drop trigger settlement_test_failure")
+            }
+        }
+        listening(TransactionPhase.BEFORE_COMMIT, { error(FAILURE) }) { fails("antes de confirmar", before) }
+        post(route, body).body()
+        assertEquals(before.last(), delivered.dropLast(1))
+        assertEquals(TitlesChanged(CompanyId(company)), delivered.last())
+    }
+
+    /** Durante o [block], quem publica um fato chama o [listener] na [phase] da transação. */
+    private fun listening(phase: TransactionPhase, listener: (Any) -> Unit, block: () -> Unit) {
+        val added = TransactionalApplicationListener.forPayload(phase, listener)
+        context.addApplicationListener(added)
+        try {
+            block()
+        } finally {
+            context.removeApplicationListener(added)
+        }
+    }
+
     @Test fun theSettlementIsRefusedByWhatItSays() {
         val route = "$payable/settlements"
         val balance = "Informe o principal de até R$ 100,00."
@@ -239,6 +303,16 @@ class SettlementsTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTempl
             assertEquals(steps, history(title).drop(1))
         }
         assertEquals(6, facts().size)
+    }
+
+    /** A conta inativada depois da liquidação recebe o dinheiro de volta, e a chave de um estorno não estorna outra liquidação. */
+    @Test fun aReversalReachesAnInactiveAccountAndItsKeyServesOneSettlement() {
+        val (first, second) = List(2) { last(settle(payable, "30", "date" to "2026-01-2$it")) }
+        db.update("update financial_account set active=false where company_id=? and id=?", company, bank)
+        val request = reversal()
+        assertEquals("open 70.00", state(post("$payable/settlements/$first/reversal", request).body()))
+        post("$payable/settlements/$second/reversal", request).refuses(409, STALE)
+        assertEquals(listOf(2, 1, 3), counts())
     }
 
     @Test fun aRepeatedSettlementCountsOnce() {
