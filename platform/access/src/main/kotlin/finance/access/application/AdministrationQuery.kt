@@ -1,5 +1,6 @@
 package finance.access.application
 
+import finance.access.api.RecordNames
 import finance.access.domain.AdminPerson
 import finance.access.domain.AuditPage
 import finance.access.domain.DirectoryView
@@ -24,6 +25,7 @@ class AdministrationQuery(
     private val profiles: ProfileRepository,
     private val authorization: AuthorizationService,
     private val audit: AuditLog,
+    private val records: RecordNames,
 ) {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     fun view(actor: Actor, company: CompanyId): DirectoryView {
@@ -49,6 +51,7 @@ class AdministrationQuery(
         val group = authorization.requireAdmin(actor, company)
         val page = AuditPage.of(audit.history(group, company, before, AuditPage.ENTRIES + 1))
         val cited = citedIds(page.entries)
-        return page.copy(names = audit.removedProfiles(company, cited).mapValues { Shown.Plain(it.value) } + accounts.names(group, cited))
+        val plain = audit.removedProfiles(company, cited) + records.names(company, cited)
+        return page.copy(names = plain.mapValues { Shown.Plain(it.value) } + accounts.names(group, cited))
     }
 }

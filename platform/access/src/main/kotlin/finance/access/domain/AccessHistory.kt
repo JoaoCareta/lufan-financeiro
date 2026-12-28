@@ -38,8 +38,8 @@ data class AuditEntry(
 )
 
 /**
- * Página do histórico, da mais recente para a mais antiga; [next] pede a seguinte. [names] dá o nome das pessoas que o alvo
- * ou o motivo citam pelo id, inclusive as removidas, e o dos perfis já excluídos, que a tela não acha mais no diretório.
+ * Página do histórico, da mais recente para a mais antiga; [next] pede a seguinte. [names] dá o nome das pessoas e dos registros que
+ * o alvo ou o motivo citam pelo id, inclusive das pessoas removidas, e o dos perfis já excluídos, que a tela não acha mais no diretório.
  */
 data class AuditPage(val entries: List<AuditEntry>, val next: Long?, val names: Map<UUID, Shown> = emptyMap()) {
     companion object {

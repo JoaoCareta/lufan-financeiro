@@ -3257,7 +3257,7 @@ export interface components {
              * @description Pede a página seguinte; nulo na última.
              */
             next: number | null;
-            /** @description Nome de cada pessoa que o alvo ou o motivo citam pelo id, e o dos perfis já excluídos. */
+            /** @description Nome de cada pessoa e de cada registro (parceiro, conta, título, transferência) que o alvo ou o motivo citam pelo id, e o dos perfis já excluídos. O de uma liquidação é a data dela. */
             names: {
                 [key: string]: string;
             };

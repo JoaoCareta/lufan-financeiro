@@ -15,7 +15,7 @@ Os termos da tela, em português, e o nome no código, em inglês. Um termo novo
 | Permissão | `Permission` | Acesso | Ação de um módulo (`parties.write`) ou campo protegido (`parties.data.contacts`). |
 | Campo protegido | `Permission`, `RecordScope` | Acesso | Dado que só sai do servidor para quem tem a permissão dele. |
 | Administrador | `administrator` | Acesso | Pode tudo na empresa, e toda empresa tem ao menos um. |
-| Histórico | `access_audit`, `OperationAudit` | Acesso | O registro de quem fez ou tentou fazer o quê. Só recebe linhas novas. |
+| Histórico | `access_audit`, `OperationAudit`, `RecordNames` | Acesso | O registro de quem fez ou tentou fazer o quê. Só recebe linhas novas. Guarda o id do que foi tocado, e a tela mostra o nome de hoje (`RecordNames`). |
 | Revisão | `revision`, `requireRevision` | Todos | Quantas vezes o cadastro foi gravado. Quem edita manda a que leu; se já é outra, a edição é recusada em vez de desfazer a da outra pessoa. |
 | Chave do pedido | `requestId` | Todos | Identifica um envio da tela. O reenvio leva a mesma chave e devolve o primeiro resultado, sem criar outro registro. |
 | Fato | `CompanyEvent` | Todos | O que aconteceu numa empresa, avisado aos outros contextos depois que a gravação se confirma. |

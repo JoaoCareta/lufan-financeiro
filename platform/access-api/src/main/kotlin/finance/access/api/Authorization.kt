@@ -87,6 +87,23 @@ fun interface OperationAudit {
     fun record(actor: Actor, operation: AuditedOperation, company: CompanyId, id: UUID, detail: String)
 }
 
+/**
+ * O detalhe `chave=antes → depois;...` dos [fields] que mudaram, cada um com a chave, o valor de antes e o de depois. O `%` e o `;` do
+ * texto vão codificados. Vazio quando nenhum mudou. A tela do histórico põe o rótulo da chave e o formato do valor.
+ */
+fun changedFields(fields: List<Triple<String, Any, Any>>): String = fields.filter { (_, before, after) -> before != after }
+    .joinToString(";") { (key, before, after) -> "$key=${encoded(before)} → ${encoded(after)}" }
+
+private fun encoded(value: Any) = value.toString().replace("%", "%25").replace(";", "%3B")
+
+/**
+ * O nome dos registros de um contexto, para o histórico, que guarda só o id. O contexto que audita uma operação implementa esta porta e
+ * responde a todos os [names] de uma página numa consulta só. O id que não é dele, ou que é de outra empresa, fica fora da resposta.
+ */
+fun interface RecordNames {
+    fun names(company: CompanyId, ids: Set<UUID>): Map<UUID, String>
+}
+
 /** Bloqueio da linha da empresa, que serializa comandos sem outra linha natural para bloquear (como a chave de um pedido). */
 fun interface CompanyLock {
     fun lock(company: CompanyId)

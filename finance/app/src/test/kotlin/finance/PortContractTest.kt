@@ -9,6 +9,7 @@ import finance.access.api.CompanyDirectory
 import finance.access.api.CompanyLock
 import finance.access.api.OperationAudit
 import finance.access.api.Permission
+import finance.access.api.RecordNames
 import finance.chart.api.ChartAccountId
 import finance.chart.api.ChartAccountSummary
 import finance.chart.api.ChartAccounts
@@ -66,6 +67,7 @@ class PortContractTest @Autowired constructor(
     private val charts: ChartAccounts,
     private val cash: Cash,
     private val accounts: FinancialAccounts,
+    private val records: RecordNames,
     private val db: JdbcTemplate,
 ) {
     private val company = CompanyId("contrato-${UUID.randomUUID()}")
@@ -112,6 +114,26 @@ class PortContractTest @Autowired constructor(
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     fun recordingAnOperationOutsideATransactionIsRefused() {
         assertThrows<IllegalTransactionStateException> { record() }
+    }
+
+    /**
+     * O histórico guarda só o id: cada contexto dá o nome dos registros dele, e a parcela diz qual é. O registro de outra empresa e o
+     * que não existe ficam sem nome.
+     */
+    @Test fun everyContextNamesItsRecordsForTheHistory() {
+        val own = mapOf(
+            Demo.party to "Papelaria Modelo",
+            Demo.chartGroup to "Receita operacional",
+            Demo.chartAccount to "Vendas",
+            Demo.financialAccount to "Banco Modelo",
+            Demo.transfer to "Reforço do caixa",
+            Demo.payable to "Material de escritório",
+            Demo.receivable to "Venda parcelada (1 de 3)",
+            Demo.payableSettlement to "de 20/11/2026",
+        )
+        assertEquals(own, records.names(CompanyId(Demo.COMPANY), own.keys + UUID.randomUUID()))
+        assertEquals(emptyMap<UUID, String>(), records.names(CompanyId(Demo.OTHER_COMPANY), own.keys))
+        assertEquals(emptyMap<UUID, String>(), records.names(CompanyId(Demo.COMPANY), emptySet()))
     }
 
     /** Até o fim do comando, nenhum outro trava a empresa. */
