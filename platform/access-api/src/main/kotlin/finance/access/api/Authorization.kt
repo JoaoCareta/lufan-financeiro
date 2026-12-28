@@ -34,6 +34,8 @@ enum class CompanyModule(override val key: String) : Keyed {
     PARTIES("parties"),
     CHART("chart"),
     TREASURY("treasury"),
+    PAYABLES("payables"),
+    RECEIVABLES("receivables"),
     ;
 
     override fun toString() = key
@@ -70,6 +72,7 @@ enum class AuditedOperation(override val key: String) : Keyed {
     TREASURY_OPENING_CHANGE("treasury.opening.change"),
     TREASURY_TRANSFER_CREATE("treasury.transfer.create"),
     TREASURY_TRANSFER_REVERSE("treasury.transfer.reverse"),
+    TITLE_CANCEL("titles.cancel"),
     ;
 
     override fun toString() = key

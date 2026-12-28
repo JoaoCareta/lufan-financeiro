@@ -34,3 +34,11 @@ Os termos da tela, em português, e o nome no código, em inglês. Um termo novo
 | Transferência | `Transfer` | Tesouraria | Dinheiro que passa de uma conta financeira para outra da mesma empresa: dois movimentos, que não são receita nem despesa. |
 | Estorno | `reverse`, `reverses` | Tesouraria | O movimento contrário que desfaz outro, com a data em que foi feito. O original fica como estava, tem um estorno só, e o estorno não se estorna. |
 | Extrato | `StatementPeriod`, `StatementEntry` | Tesouraria | Os movimentos de uma conta financeira num período, com o saldo depois de cada um. |
+| Título | `Title`, `TitleId` | Títulos | Uma parcela a pagar ou a receber, com vencimento, valor e saldo. A natureza dela (`TitleKind`) não muda. |
+| A pagar | `PAYABLE`, `payables` | Títulos | O título que a empresa deve, a um fornecedor, a um colaborador ou a ninguém cadastrado. Entra numa conta de despesa. |
+| A receber | `RECEIVABLE`, `receivables` | Títulos | O título que um cliente deve à empresa. Entra numa conta de receita. |
+| Parcela | `Installment`, `InstallmentPlan` | Títulos | Um dos títulos de um mesmo lançamento, de 1 a 60, um por mês. As parcelas têm em comum o `plan_id`. |
+| Competência | `competence` | Títulos | O mês a que a receita ou a despesa pertence, mesmo que o dinheiro entre ou saia em outro. |
+| Vencimento | `dueDate` | Títulos | O dia em que o título deve ser liquidado. |
+| Vencido | `overdue`, `Title.isOverdue` | Títulos | O título em aberto com vencimento antes do dia corrente da empresa. Não é uma situação gravada. |
+| Cancelado | `CANCELLED`, `cancellation` | Títulos | O título que deixou de valer, com o motivo. Continua no cadastro, não se altera e não soma nos totais. |

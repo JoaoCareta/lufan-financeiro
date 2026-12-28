@@ -29,6 +29,8 @@ private const val ADMINISTRATION = "/api/companies/{company}/administration"
 private const val PARTIES = "/api/companies/{company}/parties"
 private const val CHART = "/api/companies/{company}/chart"
 private const val TREASURY = "/api/companies/{company}/treasury"
+private const val PAYABLES = "/api/companies/{company}/payables"
+private const val RECEIVABLES = "/api/companies/{company}/receivables"
 
 /**
  * Cada resposta da API, e cada corpo que ela aceita, cabe no esquema que o `docs/openapi.json` declara, sem campo a mais. Toda rota do contrato, que o
@@ -265,6 +267,43 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         )) {
             call(method, route, 401, by = null, id = accountId, body = edit)
             call(method, route, 403, by = Demo.ungranted, id = accountId, body = edit)
+        }
+    }
+
+    /** As duas naturezas têm as mesmas rotas, com os mesmos esquemas. */
+    @Test fun theTitlesMatchTheirSchemas() {
+        for (titles in listOf(PAYABLES, RECEIVABLES)) {
+            val request = checkNotNull(RouteSamples.body("POST", titles)).let { json.readValue<Map<String, Any?>>(it) }
+            val whole = request + mapOf("requestId" to UUID.randomUUID(), "document" to "NF 1", "note" to "Sala 2", "installments" to 2)
+            val issued = call(HttpMethod.POST, titles, 200, body = whole)["title"]["id"].stringValue()
+            call(HttpMethod.POST, titles, 200, body = request + ("requestId" to UUID.randomUUID()))
+            call(HttpMethod.POST, titles, 400, body = request + mapOf("requestId" to UUID.randomUUID(), "installments" to 0))
+            call(HttpMethod.POST, titles, 409, body = whole + ("amount" to "11.00"))
+            call(HttpMethod.GET, titles, 200, by = Demo.reader)
+            call(HttpMethod.GET, titles, 400, query = "?status=x")
+            val (title, cancellation) = "$titles/{id}" to "$titles/{id}/cancellation"
+            call(HttpMethod.GET, title, 200, id = issued)
+            val edit = whole - "requestId" - "installments" + ("revision" to 1)
+            call(HttpMethod.PUT, title, 200, id = issued, body = edit + ("amount" to "12.00"))
+            call(HttpMethod.PUT, title, 400, id = issued, body = edit - "revision")
+            call(HttpMethod.PUT, title, 409, id = issued, body = edit)
+            val reason = mapOf("reason" to "Lançado em dobro", "revision" to 2)
+            call(HttpMethod.POST, cancellation, 400, id = issued, body = reason + ("reason" to " "))
+            call(HttpMethod.POST, cancellation, 200, id = issued, body = reason)
+            call(HttpMethod.POST, cancellation, 409, id = issued, body = reason + ("reason" to "Outro"))
+            for ((method, route) in listOf(HttpMethod.GET to title, HttpMethod.PUT to title, HttpMethod.POST to cancellation)) {
+                call(method, route, 404, id = UUID.randomUUID().toString(), body = edit + reason)
+            }
+            for ((method, route) in listOf(
+                HttpMethod.GET to titles,
+                HttpMethod.POST to titles,
+                HttpMethod.GET to title,
+                HttpMethod.PUT to title,
+                HttpMethod.POST to cancellation,
+            )) {
+                call(method, route, 401, by = null, id = issued, body = edit)
+                call(method, route, 403, by = Demo.ungranted, id = issued, body = edit)
+            }
         }
     }
 

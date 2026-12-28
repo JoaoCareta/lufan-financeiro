@@ -514,7 +514,7 @@ class Title {
     val status: TitleStatus
     fun isOverdue(today: LocalDate): Boolean
     fun change(edit: TitleEdit): Title
-    fun cancel(reason: String): Title
+    fun cancel(reason: String, revision: Int): Title
 }
 object InstallmentPlan {
     /** [total] traz o valor inteiro e o primeiro vencimento; todas as parcelas levam a mesma competência. */
@@ -554,7 +554,7 @@ A `revision` conta as edições e o cancelamento. Liquidar e estornar não a mud
 | `POST` | `payables.write` | `requestId`, `installments` e os detalhes; devolve a ficha da primeira parcela |
 | `GET /{id}` | `payables.open` | `{title, installments, settlements}`: as parcelas do mesmo `plan_id` e as liquidações |
 | `PUT /{id}` | `payables.write` | todos os detalhes e a `revision`; muda só esta parcela |
-| `POST /{id}/cancellation` | `payables.write` | `reason` |
+| `POST /{id}/cancellation` | `payables.write` | `reason` e a `revision` lida |
 
 `overdue=true` mostra só os em aberto com vencimento antes de hoje; sem ele, ou com `false`, não filtra. O cancelado conta em `count` e não soma em `amount` nem em `balance`. Módulos `PAYABLES("payables")`, "Contas a pagar", e `RECEIVABLES("receivables")`, "Contas a receber", cada um com `open`, `write` e `settle`, sem campo protegido; as duas últimas exigem a primeira. Auditoria: `TITLE_CANCEL("titles.cancel")`, "Cancelou título", com "Revisão n" no detalhe: o motivo pode citar uma pessoa.
 
@@ -627,7 +627,7 @@ O cursor da lista é `due_date~id`, com a condição `t.due_date>=? and (t.due_d
 | `TitleRacesTest`, com `@Races` nas 6 rotas de comando | a mesma chave lança uma vez; duas edições da revisão 1, 200 e 409; cancelar correndo com editar deixa um dos dois, nunca os dois |
 
 - [ ] **Passo 4:** implementar. As parcelas entram com `batchUpdate`; a página busca os nomes com uma chamada a `Parties` e uma a `ChartAccounts`.
-- [ ] **Passo 5:** demonstração em `matriz`: a pagar `0501` 250,00 da Papelaria, vencimento 30/11/2026; `0502` 120,00, vencimento 01/12/2026; `0506` 400,00, vencimento 20/12/2026; `0508` cancelado. A receber, do Cliente Exemplo: `0503`, `0504` e `0505`, 100,00 em 3 de 30/11/2026; `0507` 800,00, vencimento 15/11/2026. `filial` e `outra`: um de cada natureza. O perfil "Consulta" ganha `payables.open` e `receivables.open`. Amostras: `0501` e `0503`.
+- [ ] **Passo 5:** demonstração em `matriz`: a pagar `0501` 250,00 da Papelaria, vencimento 30/11/2026; `0502` 120,00, vencimento 01/12/2026; `0506` 400,00, vencimento 20/12/2026; `0508` cancelado. A receber, do Cliente Exemplo: `0503`, `0504` e `0505`, 100,00 em 3 de 30/11/2026; `0507` 800,00, vencimento 15/11/2026. `outra`: um de cada natureza. `filial`: só um a pagar, porque não tem cliente. O perfil "Consulta" ganha `payables.open` e `receivables.open`. Amostras: `0501` e `0503`.
 - [ ] **Passo 6:** ADR 0024: um título com natureza, dois módulos de permissão e dois controllers, em vez de dois contextos iguais; o parcelamento é a chave do pedido. Glossário: Título, A pagar, A receber, Parcela, Competência, Vencimento, Vencido, Cancelado. Mapa e cenários `titulos` e `titulos-em-corrida`.
 - [ ] **Passo 7:** `Fast`, `Integration` e `Portraits -Update` verdes. No retrato de 01/12/2026, `0501` está vencido e `0502` não. Commit: `Contas a pagar e a receber são o mesmo título, com natureza e parcelas`.
 

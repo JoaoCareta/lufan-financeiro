@@ -99,7 +99,8 @@ class AuthorizationServiceTest {
         val query = access.query
         val profile = access.profileService.createProfile(boss, matriz, null, profileInput("Consulta", rights = setOf("parties.open")))
         assertEquals(listOf(profile), query.view(boss, matriz).profiles)
-        assertEquals(listOf("parties", "chart", "treasury", "admin"), query.view(boss, matriz).modules.map { it.id })
+        val modules = listOf("parties", "chart", "treasury", "payables", "receivables", "admin")
+        assertEquals(modules, query.view(boss, matriz).modules.map { it.id })
         assertEquals(listOf("Leitor"), query.people(boss, matriz, " Lei ", null).items.map { it.name })
         assertEquals(listOf("Consultar"), query.person(boss, matriz, readerId).effective.first().access.actions)
         denied { query.view(reader, matriz) }

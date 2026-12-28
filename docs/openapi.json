@@ -705,6 +705,316 @@
           "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
+    },
+    "/api/companies/{company}/payables": {
+      "get": {
+        "summary": "Contas a pagar, por vencimento, em páginas de até 100",
+        "description": "Os totais são de tudo o que o filtro acha, e não só da página.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string", "maxLength": 100},
+            "description": "Busca na descrição e no documento"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {"$ref": "#/components/schemas/TitleStatus"},
+            "description": "Só os títulos nesta situação"
+          },
+          {
+            "name": "overdue",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "boolean"},
+            "description": "Só os em aberto que venceram antes de hoje (true); sem ele, ou com false, não filtra"
+          },
+          {"name": "from", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}, "description": "Primeiro vencimento"},
+          {"name": "until", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}, "description": "Último vencimento"},
+          {"name": "party", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}, "description": "Só os deste parceiro"},
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string", "format": "uuid"},
+            "description": "Só os desta conta do plano"
+          },
+          {"name": "after", "in": "query", "required": false, "schema": {"type": "string"}, "description": "Cursor next da página anterior"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de títulos, com os totais do filtro",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitlePage"}}}
+          },
+          "400": {
+            "description": "Busca, situação, período ou página inválida",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige consultar as contas a pagar"},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      },
+      "post": {
+        "summary": "Lançar uma conta a pagar, em uma ou mais parcelas",
+        "description": "Cada parcela é um título. Devolve a ficha da primeira. O mesmo pedido enviado de novo devolve as parcelas que já lançou, também quando uma delas já foi liquidada.",
+        "parameters": [{"name": "company", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateTitle"}}}},
+        "responses": {
+          "200": {
+            "description": "A ficha da primeira parcela",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitleRecord"}}}
+          },
+          "400": {
+            "description": "Campo inválido, parceiro que não é fornecedor ou colaborador ativo da empresa ou conta que não é de despesa ativa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige lançar, alterar e cancelar as contas a pagar"},
+          "409": {
+            "description": "Pedido já usado com outros dados",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/payables/{id}": {
+      "get": {
+        "summary": "Ficha de uma conta a pagar, com as parcelas do mesmo lançamento",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "responses": {
+          "200": {"description": "Ficha do título", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitleRecord"}}}},
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige consultar as contas a pagar"},
+          "404": {
+            "description": "Título não encontrado nesta natureza, na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      },
+      "put": {
+        "summary": "Alterar uma conta a pagar",
+        "description": "Muda só esta parcela, com todos os dados. O parceiro e a conta que o título já citava continuam aceitos, mesmo inativos.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateTitle"}}}},
+        "responses": {
+          "200": {"description": "Ficha alterada", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitleRecord"}}}},
+          "400": {
+            "description": "Campo, parceiro ou conta inválida",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige lançar, alterar e cancelar as contas a pagar"},
+          "404": {
+            "description": "Título não encontrado nesta natureza, na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "409": {
+            "description": "Revisão antiga, título cancelado ou valor mudado com liquidação de pé",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/payables/{id}/cancellation": {
+      "post": {
+        "summary": "Cancelar uma conta a pagar",
+        "description": "O título continua no cadastro, com o motivo, e deixa de somar nos totais. O cancelamento enviado de novo com o mesmo motivo devolve a ficha.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CancelTitle"}}}},
+        "responses": {
+          "200": {
+            "description": "Ficha do título cancelado",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitleRecord"}}}
+          },
+          "400": {
+            "description": "Motivo em branco ou longo demais",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige lançar, alterar e cancelar as contas a pagar"},
+          "404": {
+            "description": "Título não encontrado nesta natureza, na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "409": {
+            "description": "Revisão antiga, título já cancelado com outro motivo ou com liquidação de pé",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/receivables": {
+      "get": {
+        "summary": "Contas a receber, por vencimento, em páginas de até 100",
+        "description": "Os totais são de tudo o que o filtro acha, e não só da página.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string", "maxLength": 100},
+            "description": "Busca na descrição e no documento"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {"$ref": "#/components/schemas/TitleStatus"},
+            "description": "Só os títulos nesta situação"
+          },
+          {
+            "name": "overdue",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "boolean"},
+            "description": "Só os em aberto que venceram antes de hoje (true); sem ele, ou com false, não filtra"
+          },
+          {"name": "from", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}, "description": "Primeiro vencimento"},
+          {"name": "until", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}, "description": "Último vencimento"},
+          {"name": "party", "in": "query", "required": false, "schema": {"type": "string", "format": "uuid"}, "description": "Só os deste parceiro"},
+          {
+            "name": "account",
+            "in": "query",
+            "required": false,
+            "schema": {"type": "string", "format": "uuid"},
+            "description": "Só os desta conta do plano"
+          },
+          {"name": "after", "in": "query", "required": false, "schema": {"type": "string"}, "description": "Cursor next da página anterior"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Página de títulos, com os totais do filtro",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitlePage"}}}
+          },
+          "400": {
+            "description": "Busca, situação, período ou página inválida",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige consultar as contas a receber"},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      },
+      "post": {
+        "summary": "Lançar uma conta a receber, em uma ou mais parcelas",
+        "description": "Cada parcela é um título. Devolve a ficha da primeira. O mesmo pedido enviado de novo devolve as parcelas que já lançou, também quando uma delas já foi liquidada.",
+        "parameters": [{"name": "company", "in": "path", "required": true, "schema": {"type": "string"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateTitle"}}}},
+        "responses": {
+          "200": {
+            "description": "A ficha da primeira parcela",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitleRecord"}}}
+          },
+          "400": {
+            "description": "Campo inválido, parceiro que não é cliente ativo da empresa ou conta que não é de receita ativa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige lançar, alterar e cancelar as contas a receber"},
+          "409": {
+            "description": "Pedido já usado com outros dados",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/receivables/{id}": {
+      "get": {
+        "summary": "Ficha de uma conta a receber, com as parcelas do mesmo lançamento",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "responses": {
+          "200": {"description": "Ficha do título", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitleRecord"}}}},
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige consultar as contas a receber"},
+          "404": {
+            "description": "Título não encontrado nesta natureza, na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      },
+      "put": {
+        "summary": "Alterar uma conta a receber",
+        "description": "Muda só esta parcela, com todos os dados. O parceiro e a conta que o título já citava continuam aceitos, mesmo inativos.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateTitle"}}}},
+        "responses": {
+          "200": {"description": "Ficha alterada", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitleRecord"}}}},
+          "400": {
+            "description": "Campo, parceiro ou conta inválida",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige lançar, alterar e cancelar as contas a receber"},
+          "404": {
+            "description": "Título não encontrado nesta natureza, na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "409": {
+            "description": "Revisão antiga, título cancelado ou valor mudado com liquidação de pé",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/receivables/{id}/cancellation": {
+      "post": {
+        "summary": "Cancelar uma conta a receber",
+        "description": "O título continua no cadastro, com o motivo, e deixa de somar nos totais. O cancelamento enviado de novo com o mesmo motivo devolve a ficha.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CancelTitle"}}}},
+        "responses": {
+          "200": {
+            "description": "Ficha do título cancelado",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitleRecord"}}}
+          },
+          "400": {
+            "description": "Motivo em branco ou longo demais",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige lançar, alterar e cancelar as contas a receber"},
+          "404": {
+            "description": "Título não encontrado nesta natureza, na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "409": {
+            "description": "Revisão antiga, título já cancelado com outro motivo ou com liquidação de pé",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
     }
   },
   "components": {
@@ -802,7 +1112,7 @@
       "PermissionKey": {
         "type": "string",
         "description": "Chave do catálogo de permissões: `<módulo>.<ação>` ou `<módulo>.data.<campo>`.",
-        "enum": ["parties.open", "parties.write", "parties.data.contacts", "chart.open", "chart.write", "treasury.open", "treasury.write", "treasury.transfer", "treasury.data.balances", "admin.open"]
+        "enum": ["parties.open", "parties.write", "parties.data.contacts", "chart.open", "chart.write", "treasury.open", "treasury.write", "treasury.transfer", "treasury.data.balances", "payables.open", "payables.write", "payables.settle", "receivables.open", "receivables.write", "receivables.settle", "admin.open"]
       },
       "DirectoryProfile": {
         "type": "object",
@@ -1216,6 +1526,200 @@
         "properties": {
           "requestId": {"type": "string", "format": "uuid", "description": "Chave do pedido, gerada na tela: uma por estorno, e a mesma no reenvio."},
           "date": {"type": "string", "format": "date", "description": "Do dia da transferência até hoje."}
+        }
+      },
+      "TitleStatus": {
+        "type": "string",
+        "description": "Em aberto, liquidado ou cancelado. O vencido continua `open`: quem o diz é `overdue`.",
+        "enum": ["open", "settled", "cancelled"]
+      },
+      "TitlePage": {
+        "type": "object",
+        "required": ["items", "next", "totals"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/Title"}},
+          "next": {"type": "string", "nullable": true, "description": "Cursor da próxima página; nulo na última."},
+          "totals": {"$ref": "#/components/schemas/TitleTotals"}
+        }
+      },
+      "TitleTotals": {
+        "type": "object",
+        "required": ["count", "amount", "balance"],
+        "properties": {
+          "count": {"type": "integer", "minimum": 0, "description": "Quantos títulos o filtro acha, em todas as páginas, com os cancelados."},
+          "amount": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "A soma dos valores, sem os cancelados."},
+          "balance": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O que falta liquidar, sem os cancelados."}
+        }
+      },
+      "Title": {
+        "type": "object",
+        "required": [
+          "id",
+          "installment",
+          "installments",
+          "party",
+          "account",
+          "description",
+          "document",
+          "note",
+          "competence",
+          "dueDate",
+          "amount",
+          "balance",
+          "status",
+          "overdue",
+          "cancellation",
+          "revision"
+        ],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "installment": {"type": "integer", "minimum": 1, "description": "O número desta parcela."},
+          "installments": {"type": "integer", "minimum": 1, "maximum": 60, "description": "Quantas parcelas o lançamento tem."},
+          "party": {
+            "type": "object",
+            "required": ["id", "name", "active"],
+            "properties": {"id": {"type": "string", "format": "uuid"}, "name": {"type": "string"}, "active": {"type": "boolean"}},
+            "nullable": true,
+            "description": "O parceiro, também quando já inativo. Nulo no título a pagar sem parceiro."
+          },
+          "account": {
+            "type": "object",
+            "required": ["id", "code", "name", "usable"],
+            "properties": {
+              "id": {"type": "string", "format": "uuid"},
+              "code": {"type": "string", "nullable": true},
+              "name": {"type": "string"},
+              "usable": {"type": "boolean", "description": "Ela e o grupo dela estão ativos."}
+            },
+            "description": "A conta do plano, também quando já inativa."
+          },
+          "description": {"type": "string", "minLength": 1, "maxLength": 160},
+          "document": {"type": "string", "maxLength": 60, "nullable": true},
+          "note": {"type": "string", "maxLength": 500, "nullable": true},
+          "competence": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "description": "Mês de competência, como `2027-01`: aquele a que a receita ou a despesa pertence. De 2000 a 2100."
+          },
+          "dueDate": {"type": "string", "format": "date"},
+          "amount": {"$ref": "#/components/schemas/Money"},
+          "balance": {
+            "type": "string",
+            "pattern": "^-?[0-9]+[.][0-9]{2}$",
+            "description": "O que falta liquidar. Menor que o valor quando há liquidação de pé."
+          },
+          "status": {"$ref": "#/components/schemas/TitleStatus"},
+          "overdue": {"type": "boolean", "description": "Em aberto e com vencimento antes do dia corrente da empresa."},
+          "cancellation": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true,
+            "description": "O motivo do cancelamento; nulo no que não foi cancelado."
+          },
+          "revision": {"type": "integer", "minimum": 1, "description": "Conta as edições e o cancelamento. A liquidação não a muda."}
+        }
+      },
+      "TitleRecord": {
+        "type": "object",
+        "required": ["title", "installments"],
+        "properties": {
+          "title": {"$ref": "#/components/schemas/Title"},
+          "installments": {
+            "type": "array",
+            "items": {"$ref": "#/components/schemas/TitleInstallment"},
+            "description": "As parcelas do mesmo lançamento, na ordem, com o próprio título."
+          }
+        }
+      },
+      "TitleInstallment": {
+        "type": "object",
+        "required": ["id", "installment", "dueDate", "amount", "balance", "status", "overdue"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "installment": {"type": "integer", "minimum": 1},
+          "dueDate": {"type": "string", "format": "date"},
+          "amount": {"$ref": "#/components/schemas/Money"},
+          "balance": {"$ref": "#/components/schemas/Money"},
+          "status": {"$ref": "#/components/schemas/TitleStatus"},
+          "overdue": {"type": "boolean"}
+        }
+      },
+      "CreateTitle": {
+        "type": "object",
+        "required": ["requestId", "installments", "accountId", "description", "competence", "dueDate", "amount"],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Escolhido pela tela, um por lançamento: o reenvio do mesmo pedido leva o mesmo."
+          },
+          "installments": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60,
+            "description": "Parcelas mensais. A diferença dos centavos fica na última."
+          },
+          "partyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Obrigatório no título a receber, que exige um cliente. No título a pagar, um fornecedor, um colaborador ou nenhum."
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Conta ativa do plano: de receita no título a receber, de despesa no título a pagar."
+          },
+          "description": {"type": "string", "minLength": 1, "maxLength": 160},
+          "document": {"type": "string", "maxLength": 60, "nullable": true},
+          "note": {"type": "string", "maxLength": 500, "nullable": true},
+          "competence": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "description": "Mês de competência, como `2027-01`: aquele a que a receita ou a despesa pertence. De 2000 a 2100."
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "description": "O primeiro vencimento. As outras parcelas vencem no mesmo dia dos meses seguintes, ou no último dia do mês mais curto."
+          },
+          "amount": {"$ref": "#/components/schemas/MoneyInput"}
+        }
+      },
+      "UpdateTitle": {
+        "type": "object",
+        "required": ["partyId", "accountId", "description", "document", "note", "competence", "dueDate", "amount", "revision"],
+        "properties": {
+          "partyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Obrigatório no título a receber, que exige um cliente. No título a pagar, um fornecedor, um colaborador ou nenhum."
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Conta ativa do plano: de receita no título a receber, de despesa no título a pagar."
+          },
+          "description": {"type": "string", "minLength": 1, "maxLength": 160},
+          "document": {"type": "string", "maxLength": 60, "nullable": true},
+          "note": {"type": "string", "maxLength": 500, "nullable": true},
+          "competence": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+            "description": "Mês de competência, como `2027-01`: aquele a que a receita ou a despesa pertence. De 2000 a 2100."
+          },
+          "dueDate": {"type": "string", "format": "date"},
+          "amount": {"$ref": "#/components/schemas/MoneyInput"},
+          "revision": {"type": "integer", "minimum": 1, "description": "A revisão lida."}
+        }
+      },
+      "CancelTitle": {
+        "type": "object",
+        "required": ["reason", "revision"],
+        "properties": {
+          "reason": {"type": "string", "minLength": 1, "maxLength": 500},
+          "revision": {"type": "integer", "minimum": 1, "description": "A revisão lida: o título que mudou depois não se cancela às cegas."}
         }
       }
     }

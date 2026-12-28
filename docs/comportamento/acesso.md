@@ -64,6 +64,12 @@ A permissão é concedida por empresa, num perfil ou numa regra da pessoa. Ela s
 | Tesouraria | `treasury.write` | nenhum | Cadastrar e alterar contas | a consulta e os saldos | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` `TreasuryFieldsTest#balancesLeaveOnlyForWhoMaySeeThem()` |
 | Tesouraria | `treasury.transfer` | nenhum | Transferir e estornar | a consulta e os saldos | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` `TreasuryFieldsTest#balancesLeaveOnlyForWhoMaySeeThem()` |
 | Tesouraria | nenhuma | `treasury.data.balances` | Saldos e extrato: o saldo inicial, o atual, o total e os lançamentos de cada conta | a consulta | `TreasuryFieldsTest#balancesLeaveOnlyForWhoMaySeeThem()` |
+| Contas a pagar | `payables.open` | nenhum | Consultar | nenhuma | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
+| Contas a pagar | `payables.write` | nenhum | Lançar, alterar e cancelar | a consulta | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
+| Contas a pagar | `payables.settle` | nenhum | Liquidar e estornar | a consulta | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
+| Contas a receber | `receivables.open` | nenhum | Consultar | nenhuma | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
+| Contas a receber | `receivables.write` | nenhum | Lançar, alterar e cancelar | a consulta | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
+| Contas a receber | `receivables.settle` | nenhum | Liquidar e estornar | a consulta | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
 | Permissões | `admin.open` | nenhum | Administrar pessoas. Só o papel de administrador a dá; perfil e regra pessoal não | o papel de administrador | `AuthorityTest#nobodyElseReachesTheAdministrationNotEvenByAPersonalRule()` `user-administration.test.tsx › administrar pessoas não é permissão de perfil nem de pessoa` |
 
 ### Login e cliente

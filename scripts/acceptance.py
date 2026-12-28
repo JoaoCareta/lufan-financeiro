@@ -69,11 +69,20 @@ SCENARIOS = {
             "oneRequestSentTwiceMovesTheCashOnce", "twoReversalsLeaveOne", "anInactiveAccountNeverGetsATransfer",
             "twoEditsOfOneRevisionLeaveOne"]),
     },
+    "titles": {
+        "titulos": ("finance.TitlesTest", [
+            "aPlanIsIssuedReadAndEdited", "aLostAnswerIsRepeatedAfterASettlement", "theSameRequestWithOtherDataConflicts",
+            "aPartyOrAnAccountOfAnotherCompanyIsRefused", "anInactivePartyStaysReadableAndIsRefusedInANewTitle",
+            "aTitleOfTheOtherKindDoesNotExist", "whoOnlySeesReceivablesIsRefusedAtPayables", "theListFiltersAndTotals",
+            "overdueFollowsTheDayOfTheCompany", "cancellingTwiceEntersTheHistoryOnce"]),
+        "titulos-em-corrida": ("finance.TitleRacesTest", [
+            "oneRequestSentTwiceIssuesOnce", "twoEditsOfOneRevisionLeaveOne", "aCancellationAndAnEditNeverBothHold"]),
+    },
     # O que vale para a aplicação inteira.
     "shared": {
         "contrato-da-api": ("finance.ResponseContractTest", [
             "theOpenRoutesMatchTheirSchemas", "theAdministrationMatchesItsSchemas", "thePartiesMatchTheirSchemas",
-            "theChartMatchesItsSchemas", "theTreasuryMatchesItsSchemas"]),
+            "theChartMatchesItsSchemas", "theTreasuryMatchesItsSchemas", "theTitlesMatchTheirSchemas"]),
         "atualizacao-do-banco": ("finance.RecentUpgradeTest", [
             "migratesTheRecentInstallationToTheCurrentSchema", "keepsEveryRecordOfTheRecentInstallation",
             "readsEveryCompanyAfterTheUpgrade"]),

@@ -1,6 +1,7 @@
 package finance.portrait
 
 import finance.Demo
+import java.util.UUID
 
 /** O que cada rota que aponta um registro precisa para ser chamada, vindo do `seed/demo`. */
 object RouteSamples {
@@ -75,7 +76,22 @@ object RouteSamples {
             mapOf("id" to Demo.transfer.toString()),
             """{"requestId":"00000000-0000-4000-8000-000000000498","date":"2026-11-28"}""",
         ),
-    )
+    ) + titles("payables", Demo.payable, Demo.party, Demo.expenseAccount) +
+        titles("receivables", Demo.receivable, Demo.customer, Demo.chartAccount)
+
+    /** As rotas de títulos são as mesmas nas duas naturezas: muda o que cada uma cita. */
+    private fun titles(module: String, title: UUID, party: UUID, account: UUID): Map<String, Sample> {
+        val path = "/api/companies/{company}/$module"
+        val id = mapOf("id" to title.toString())
+        val details = """"partyId":"$party","accountId":"$account","description":"Intruso","document":null,"note":null,""" +
+            """"competence":"2026-11","dueDate":"2026-11-30","amount":"10.00""""
+        return mapOf(
+            path to Sample(emptyMap(), """{"requestId":"00000000-0000-4000-8000-000000000599","installments":1,$details}"""),
+            "$path/{id}" to Sample(id, """{$details,"revision":1}"""),
+            "$path/{id}/cancellation" to Sample(id, """{"reason":"Intruso","revision":1}"""),
+        )
+    }
+
     private val variable = Regex("""\{(\w+)}""")
 
     private fun variables(path: String) = variable.findAll(path).map { it.groupValues[1] }.filter { it != "company" }.toSet()

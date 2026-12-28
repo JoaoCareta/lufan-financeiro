@@ -38,6 +38,12 @@ class AdministrationJsonTest {
 
     private fun uuid(n: Int) = UUID.fromString("00000000-0000-0000-0000-%012d".format(n))
 
+    /** Os dois módulos de títulos são iguais, menos no nome. */
+    private fun titles(id: String, name: String) =
+        """{"id":"$id","name":"$name","actions":[{"key":"$id.open","label":"Consultar","requires":[]},""" +
+            """{"key":"$id.write","label":"Lançar, alterar e cancelar","requires":["$id.open"]},""" +
+            """{"key":"$id.settle","label":"Liquidar e estornar","requires":["$id.open"]}],"fields":[]},"""
+
     @Test fun theWorkContextTravelsWithEachCompanyAndWhatHoldsInIt() {
         val reader = Authority(uuid(1), GroupId("grupo"), administrator = false, personal = listOf(open, write), profile = emptySet())
         val company = CompanyEntry(CompanyId("matriz"), "Matriz", "Grupo", "America/Manaus").openedBy(reader)
@@ -67,6 +73,7 @@ class AdministrationJsonTest {
                 """{"key":"treasury.transfer","label":"Transferir e estornar",""" +
                 """"requires":["treasury.open","treasury.data.balances"]}],""" +
                 """"fields":[{"key":"treasury.data.balances","label":"Saldos e extrato","requires":["treasury.open"]}]},""" +
+                titles("payables", "Contas a pagar") + titles("receivables", "Contas a receber") +
                 """{"id":"admin","name":"Permissões","actions":[{"key":"admin.open","label":"Administrar pessoas","requires":[]}],""" +
                 """"fields":[]}],"profiles":[{"id":"${uuid(3)}","name":"Líder","description":"Escritório","rights":["parties.open"],""" +
                 """"revision":2,"members":5}]}""",
