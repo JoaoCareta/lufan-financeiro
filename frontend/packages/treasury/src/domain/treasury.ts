@@ -49,6 +49,15 @@ export const openingValues = (opening: string) => ({
 /** O valor do movimento, com o sinal na saída. */
 export const signedAmount = ({ flow, amount }: StatementLine) => money(flow === "outflow" ? "-" + amount : amount);
 
+/**
+ * A página recebida continua as [lines] da tela, que já a incluem: o saldo anterior dela é o da linha logo antes. Quando não é,
+ * alguém gravou um movimento entre uma leitura e outra.
+ */
+export function continuesStatement(lines: StatementLine[], { items, previous }: Statement) {
+  const before = lines.slice(0, lines.length - items.length).at(-1);
+  return before === undefined || before.balance === previous;
+}
+
 /** Só a transferência se estorna aqui, uma vez, e o estorno não se estorna. */
 export const canReverse = (line: StatementLine): line is StatementLine & { transferId: string } =>
   line.transferId !== null && line.reversesId === null && line.reversedById === null;

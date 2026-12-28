@@ -3,12 +3,14 @@ import { formatDate } from "@finance/shared/format/dates";
 import { money } from "@finance/shared/format/money";
 import { RouteLink } from "@finance/shared/navigation/RouteLink";
 import type { Route } from "@finance/shared/navigation/routes";
-import { usePagedRead } from "@finance/shared/reads/usePagedRead";
-import { useApi, useCompanySession } from "@finance/shared/session/CompanySession";
+import type { usePagedRead } from "@finance/shared/reads/usePagedRead";
+import { useCompanySession } from "@finance/shared/session/CompanySession";
 import { ReadError } from "@finance/shared/ui/ReadError";
+import { StatusLine } from "@finance/shared/ui/StatusLine";
 import { canReverse, lineText, signedAmount, type Statement, type StatementLine } from "../domain/treasury";
-import { statementPath, type Period } from "../queries";
+import type { Period } from "../queries";
 import { ReversalForm } from "./ReversalForm";
+import { useStatement } from "./useStatement";
 import { useTreasuryRights } from "./useTreasuryRights";
 
 type Props = {
@@ -22,17 +24,12 @@ type Props = {
 /** O extrato de uma conta num período, do dia mais antigo para o mais novo, e o estorno das transferências dele. */
 export function StatementView({ accountId, period, reversing, saved }: Readonly<Props>) {
   const { navigate } = useCompanySession();
-  const [version, setVersion] = useState(0);
-  const list = usePagedRead<StatementLine, Statement>(useApi(), statementPath(accountId, period), version);
-  const { items, page } = list;
-  const lines = Array.isArray(items) ? items : [];
-  // O saldo anterior de uma página seguinte é o do meio da lista: o do período é o da primeira, a única que tem todas as linhas.
-  const [first, setFirst] = useState<Statement | null>(null);
-  if (page && page !== first && page.items.length === lines.length) setFirst(page);
+  const { list, lines, first, updated, ...statement } = useStatement(accountId, period);
+  const { page } = list;
   const here: Extract<Route, { page: "treasury" }> = { page: "treasury", accountId, ...period };
   const close = () => navigate(here, true);
   const readAgain = () => {
-    setVersion(version + 1);
+    statement.readAgain();
     close();
   };
   if (reversing !== undefined)
@@ -61,6 +58,12 @@ export function StatementView({ accountId, period, reversing, saved }: Readonly<
       />
       {page && first && <Balances page={page} previous={first.previous} />}
       <Lines list={list} reverse={(transferId) => navigate({ ...here, form: "reversal", transferId })} />
+      {/* Junto do botão que pediu a página: é onde a pessoa está quando a lista recomeça. */}
+      {updated && (
+        <StatusLine>
+          O extrato mudou enquanto você o lia. Ele foi atualizado e recomeça do primeiro movimento.
+        </StatusLine>
+      )}
       {list.nav}
     </>
   );

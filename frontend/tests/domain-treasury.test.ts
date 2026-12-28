@@ -3,6 +3,7 @@ import {
   accountOptions,
   bankText,
   canReverse,
+  continuesStatement,
   kindOptions,
   lineText,
   openingValues,
@@ -10,6 +11,7 @@ import {
   shownAccounts,
   signedAmount,
   type FinancialAccount,
+  type Statement,
   type StatementLine,
 } from "../packages/treasury/src/domain/treasury";
 import { financialAccountPath, statementPath, transferReversalPath } from "../packages/treasury/src/queries";
@@ -106,4 +108,14 @@ test("os caminhos levam só o período que há", () => {
   expect(statementPath("c1", { from: "2026-11-01", until: "2026-11-30" })).toBe(
     "treasury/accounts/c1/statement?from=2026-11-01&until=2026-11-30",
   );
+});
+
+test("a página continua o extrato quando o saldo anterior dela é o da linha logo antes", () => {
+  const page = (previous: string, items: StatementLine[]) => ({ previous, items }) as Statement;
+  const [first, second, third] = ["1.00", "2.00", "3.00"].map((balance, id) => ({ ...line, id: "m" + id, balance }));
+  expect(continuesStatement([first, second], page("9.00", [first, second]))).toBe(true);
+  expect(continuesStatement([first, second, third], page("2.00", [third]))).toBe(true);
+  expect(continuesStatement([first, second, third], page("1.00", [second, third]))).toBe(true);
+  expect(continuesStatement([first, second, third], page("1.00", [third]))).toBe(false);
+  expect(continuesStatement([first, second, third], page("2.50", [third]))).toBe(false);
 });

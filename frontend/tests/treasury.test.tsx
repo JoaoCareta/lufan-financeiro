@@ -457,6 +457,38 @@ describe("extrato", () => {
     ]);
   });
 
+  test("o movimento gravado entre duas páginas faz o extrato recomeçar da primeira, e a tela diz isso", async () => {
+    // Outra pessoa grava uma entrada de 50,00 com data anterior, depois da primeira página.
+    const late = { ...received, id: "m0", date: "2026-11-05", amount: "50.00", balance: "5050.00", transferId: null };
+    let recorded = false;
+    const { read } = await open(LIST + "&accountId=c1", ({ path }) => {
+      const [before, after] = recorded ? ["4550.00", "4650.00"] : ["4500.00", "4600.00"];
+      if (path.includes("after="))
+        return { ...statement, previous: before, items: [{ ...received, balance: after }], closing: after };
+      const items = [...(recorded ? [late] : []), { ...sent500, balance: before }];
+      return { ...statement, items, next: "c", closing: after };
+    });
+    await rows("Movimentos");
+    recorded = true;
+    await click("Mostrar mais");
+    const updated = "O extrato mudou enquanto você o lia. Ele foi atualizado e recomeça do primeiro movimento.";
+    expect((await screen.findByText(updated)).closest("output")).toBeTruthy();
+    const path = "treasury/accounts/c1/statement";
+    expect(read()).toEqual([path, path + "?after=c", path]);
+    await waitFor(async () =>
+      expect((await rows("Movimentos")).map((row) => row[3])).toEqual(["R$ 5.050,00", "R$ 4.550,00"]),
+    );
+    await click("Mostrar mais");
+    expect(await screen.findByText("Fim da lista.")).toBeTruthy();
+    expect((await rows("Movimentos")).at(-1)?.[3]).toBe("R$ 4.650,00");
+    expect(details()).toMatchObject({ "Saldo anterior": "R$ 5.000,00", "Saldo final": "R$ 4.650,00" });
+    expect(read()).toHaveLength(4);
+    // O aviso é desta leitura: outro período começa sem ele.
+    await type("De", "2026-10-01");
+    await click("Mostrar período");
+    await waitFor(() => expect(screen.queryByText(updated)).toBeNull());
+  });
+
   test("o período escolhido vai no endereço e na leitura; os campos começam com o que valeu", async () => {
     const { read } = await open(LIST + "&accountId=c1");
     await screen.findByRole("region", { name: "Movimentos" });
@@ -694,7 +726,7 @@ describe("estorno", () => {
   test("cancelar volta ao extrato sem perder as páginas já lidas", async () => {
     const { read } = await open(LIST + "&accountId=c1", ({ path }) =>
       path.includes("after=")
-        ? { ...statement, items: [{ ...received, transferId: "t2" }] }
+        ? { ...statement, previous: "4500.00", items: [{ ...received, transferId: "t2" }] }
         : { ...statement, next: "c" },
     );
     await click("Mostrar mais");
@@ -721,6 +753,23 @@ describe("estorno", () => {
     const [first, second] = sent("POST").map((call) => call.body);
     expect(second).toEqual(first);
   });
+});
+
+test("quem desiste do estorno sem resposta e o abre de novo reenvia com a mesma chave", async () => {
+  const { sent } = await open(LIST + "&accountId=c1", lostAnswer());
+  await click("Estornar Reforço do caixa");
+  await type("Data do estorno", "2026-11-28");
+  await confirm("Estornar transferência");
+  expect(await screen.findByText(/Resultado pendente/)).toBeTruthy();
+  await click("Cancelar");
+  await rows("Movimentos");
+  await click("Estornar Reforço do caixa");
+  expect((await field("Data do estorno")).value).toBe("2026-11-28");
+  await click("Reenviar");
+  expect(await screen.findByText("Transferência estornada.")).toBeTruthy();
+  const [first, second] = sent("POST").map((call) => call.body);
+  expect(first).toMatchObject({ requestId: expect.any(String), date: "2026-11-28" });
+  expect(second).toEqual(first);
 });
 
 describe("as opções de conta para outra tela", () => {
