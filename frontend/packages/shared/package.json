@@ -9,6 +9,7 @@
     "./commands/tryStorage": "./src/commands/tryStorage.ts",
     "./commands/useIdempotentCommand": "./src/commands/useIdempotentCommand.ts",
     "./domain/installments": "./src/domain/installments.ts",
+    "./domain/settlementCash": "./src/domain/settlementCash.ts",
     "./domain/plural": "./src/domain/plural.ts",
     "./format/dates": "./src/format/dates.ts",
     "./format/money": "./src/format/money.ts",
