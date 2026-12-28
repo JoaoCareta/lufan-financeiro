@@ -1,3 +1,4 @@
+import { formatDate } from "@finance/shared/format/dates";
 import { moduleOptions, type AccessModule } from "./administration";
 import { FIELDS, historyFields } from "./historyFields";
 
@@ -54,8 +55,8 @@ export function historyResult(result: string, occurrences: number): string {
 }
 
 /**
- * O que troca ids por nomes no histórico: a empresa, o diretório e o que o servidor nomeia ([cited]): as pessoas citadas e
- * os perfis que já não estão no diretório.
+ * O que troca ids por nomes no histórico: a empresa, o diretório e o que o servidor nomeia ([cited]): as pessoas e os registros
+ * citados e os perfis que já não estão no diretório.
  */
 export type HistoryNames = {
   company: string;
@@ -74,6 +75,8 @@ const words: Record<string, string> = {
 const ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 const ONLY_ID = new RegExp("^" + ID.source + "$");
 const ARROW = " → ";
+/** A data que o servidor grava no meio do motivo: `Data 2026-01-20`. */
+const DATE = /\b\d{4}-\d{2}-\d{2}\b/g;
 
 function named(token: string, names: HistoryNames): string {
   const profile = names.profiles.find((p) => p.id === token);
@@ -98,13 +101,18 @@ export function historyTarget(target: string, names: HistoryNames): string {
 }
 
 /**
- * O motivo como a tela mostra: a alteração do cadastro em campos ([historyFields]) e a troca (`allow → deny`,
- * `- → {perfil}`) em palavras e nomes.
+ * O motivo como a tela mostra: a alteração do cadastro em campos ([historyFields]), a troca (`allow → deny`,
+ * `- → {perfil}`) em palavras e nomes, e a data no formato da tela.
  */
 export function historyReason(reason: string, names: HistoryNames): string {
   if (FIELDS.test(reason)) return historyFields(reason, (token) => named(token, names));
   return reason
     .split(ARROW)
-    .map((side) => phrase(side, names))
+    .map((side) =>
+      phrase(
+        side.replace(DATE, (date) => formatDate(date)),
+        names,
+      ),
+    )
     .join(ARROW);
 }

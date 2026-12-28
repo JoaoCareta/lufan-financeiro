@@ -88,7 +88,9 @@ As duas naturezas têm as mesmas rotas. Os corpos e as respostas estão em [`ope
 | Quem lança não liquida, e quem liquida uma natureza não liquida a outra | 403 sem corpo | `SettlementsTest#settlingNeedsItsOwnPermission()` |
 | O caixa e os títulos dizem o mesmo: o que as liquidações e os estornos movimentaram, e o valor menos o saldo de cada título | — | `SettlementsTest#theBooksAgree()` |
 
-As permissões dos dois módulos estão no catálogo, em `acesso.md`. Entram no histórico o lançamento (`titles.issue`), a edição (`titles.edit`) e o cancelamento (`titles.cancel`), com a revisão. O lançamento em parcelas tem uma linha só, na primeira, com a quantidade delas. A liquidação (`titles.settle`) e o estorno dela (`titles.settlement.reverse`) entram no título, com o id da liquidação. O valor não vai no detalhe, e o motivo fica só no título, porque pode citar uma pessoa.
+As permissões dos dois módulos estão no catálogo, em `acesso.md`. Entram no histórico o lançamento (`titles.issue`), a edição (`titles.edit`) e o cancelamento (`titles.cancel`), com a revisão. A edição que muda o valor leva, no lugar dela, o de antes e o novo: ela grava por cima. O lançamento em parcelas tem uma linha só, na primeira, com a quantidade delas. A liquidação (`titles.settle`) e o estorno dela (`titles.settlement.reverse`) entram no título, com o id da liquidação, que a tela troca pela data dela. O valor da liquidação não vai no detalhe, e o motivo fica só no título, porque pode citar uma pessoa.
+
+A ficha mostra o nome da conta financeira de cada liquidação, e se ela está ativa, também a quem não tem `treasury.open`. O saldo e o extrato dela, não.
 
 ## Fatos publicados
 

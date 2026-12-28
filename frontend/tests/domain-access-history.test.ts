@@ -20,11 +20,18 @@ const modules: AccessModule[] = [
 ];
 const PERSON = "1433ce95-2b48-43dd-849f-b083b9b135ef";
 const PROFILE = "7a1b6a52-9f0e-4b6e-8f3c-0d1e2f3a4b5c";
+const TITLE = "5b2f1c3d-7e8a-4b9c-8d0e-1f2a3b4c5d6e";
+const SETTLEMENT = "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a";
 const GONE = "0c9d8e7f-1a2b-4c3d-9e8f-7a6b5c4d3e2f";
 const UNKNOWN = "ffffffff-1a2b-4c3d-9e8f-7a6b5c4d3e2f";
 const names: HistoryNames = {
   company: "matriz",
-  cited: { [PERSON]: "Bia", [GONE]: "Perfil antigo" },
+  cited: {
+    [PERSON]: "Bia",
+    [GONE]: "Perfil antigo",
+    [TITLE]: "Aluguel (2 de 3)",
+    [SETTLEMENT]: "de 20/01/2026",
+  },
   profiles: [{ id: PROFILE, name: "Cadastro" }],
   modules,
 };
@@ -105,8 +112,21 @@ test("a alteração do cadastro sai em campos, com vazio, tipo de acesso e perfi
   expect(historyReason(`profile=${GONE} → ${UNKNOWN}`, names)).toBe(`Perfil: Perfil antigo → ${UNKNOWN}`);
 });
 
+test("a operação de negócio diz o registro pelo nome, e o detalhe, em português", () => {
+  expect(historyTarget(`matriz/${TITLE}`, names)).toBe("Aluguel (2 de 3)");
+  expect(historyReason(`Liquidação ${SETTLEMENT}`, names)).toBe("Liquidação de 20/01/2026");
+  expect(historyReason("Data 2026-01-20", names)).toBe("Data 20/01/2026");
+  expect(historyReason("opening=1234.50 → -80.00;openedOn=2026-01-10 → 2026-01-09", names)).toBe(
+    "Saldo inicial: R$\u00a01.234,50 → -R$\u00a080,00 · Data do saldo inicial: 10/01/2026 → 09/01/2026",
+  );
+  expect(historyReason("amount=100.00 → 90.00", names)).toBe("Valor: R$\u00a0100,00 → R$\u00a090,00");
+});
+
 test("o que a tela não conhece na alteração aparece como foi gravado", () => {
   expect(historyReason("phone=1 → 2;observação", names)).toBe("phone: 1 → 2 · observação");
   expect(historyReason("administrator=talvez → true", names)).toBe("Tipo de acesso: talvez → Administrador");
   expect(historyReason("name=allow → deny", names)).toBe("Nome: allow → deny");
+  expect(historyReason("amount=muito → 90.5;openedOn=ontem → ", names)).toBe(
+    "Valor: muito → 90.5 · Data do saldo inicial: ontem → (vazio)",
+  );
 });
