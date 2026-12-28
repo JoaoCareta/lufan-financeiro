@@ -1,20 +1,22 @@
 import { hasExtraPlaces, parseDecimal, TYPED_DECIMALS_REFUSAL } from "../domain/decimal";
-import { formatDate } from "../format/dates";
+import { formatDate, formatMonth } from "../format/dates";
 import { amountText } from "../format/money";
 
 /**
  * Campo de formulário com a conversão central: `integer` vira número, `money` vira o decimal canônico (o contrato usa texto
- * para valores) e os demais seguem como texto.
+ * para valores) e os demais seguem como texto; o de `month` é `aaaa-MM`.
  */
 export type EntryField = {
   name: string;
   label: string;
-  kind?: "text" | "integer" | "money" | "date";
+  kind?: "text" | "integer" | "money" | "date" | "month";
   min?: string;
   max?: string;
   options?: readonly { value: string; label: string }[];
   /** Com `options`: caixas de marcar, no lugar da lista. O valor é um texto só, separado por vírgula, e o servidor recebe a lista. */
   several?: boolean;
+  /** Com `options`: uma busca acima da lista, que muda as opções no servidor. */
+  search?: { label: string; value: string; change: (text: string) => void; hint?: string };
   maxLength?: number;
   defaultValue?: string;
   /** Campo que pode ficar vazio, e diz isso no nome: vazio segue como texto vazio. */
@@ -26,18 +28,51 @@ export type EntryField = {
   /** Reconhece a recusa do servidor que fala deste campo, para ela aparecer junto dele. */
   cited?: RegExp;
 };
-type ValueOf<F> = F extends { several: true; options: readonly { value: infer V }[] }
-  ? V[]
-  : F extends { kind: "integer" }
-    ? F extends { optional: true }
-      ? number | ""
-      : number
-    : string;
+/** A lista tipada só como `EntryField[]` não sabe os nomes nem os tipos: o valor pode ser qualquer um deles. */
+type ValueOf<F extends EntryField> = string extends F["name"]
+  ? string | number | string[]
+  : F extends { several: true; options: readonly { value: infer V }[] }
+    ? V[]
+    : F extends { kind: "integer" }
+      ? F extends { optional: true }
+        ? number | ""
+        : number
+      : string;
 /** O que o envio recebe, pelo nome de cada campo. */
 export type EntryValues<F extends readonly EntryField[]> = { [K in F[number] as K["name"]]: ValueOf<K> };
 /** O campo recusado, para marcá-lo, e o motivo. */
 export type EntryRefusal = { name: string; text: string };
 export type Raw = Record<string, string>;
+/** O envio: a chave do pedido e o texto de cada campo. */
+export type Intent = { id: string; values: Raw };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Só volta a ser enviado o que tem o formato deste formulário: a chave e um texto para cada campo. */
+export function intentParser(fields: readonly EntryField[]) {
+  return (raw: unknown): Intent | null => {
+    if (!isRecord(raw) || typeof raw.id !== "string" || !/^[a-f0-9-]{36}$/i.test(raw.id)) return null;
+    const { id, values } = raw;
+    if (!isRecord(values) || !fields.every((f) => typeof values[f.name] === "string")) return null;
+    return { id, values: Object.fromEntries(fields.map((f) => [f.name, String(values[f.name])])) };
+  };
+}
+
+/** O texto de cada campo; o de várias escolhas junta as marcadas por vírgula. */
+export function readEntry(form: HTMLFormElement, fields: readonly EntryField[]): Raw {
+  const data = new FormData(form);
+  return Object.fromEntries(fields.map((f) => [f.name, data.getAll(f.name).join()]));
+}
+
+/** Com o que o campo começa: o texto do envio pendente ([stored]) ou o valor gravado, como se escreve nele. */
+export function startText({ name, kind, defaultValue = "" }: EntryField, stored?: Raw): string {
+  return stored?.[name] ?? (kind === "money" ? amountText(defaultValue) : defaultValue);
+}
+
+/** O mesmo que [readEntry], antes de qualquer mudança. */
+export const startEntry = (fields: readonly EntryField[], stored?: Raw): Raw =>
+  Object.fromEntries(fields.map((f) => [f.name, startText(f, stored)]));
 
 const refusal = (field: EntryField, text: string): EntryRefusal => ({
   name: field.name,
@@ -81,23 +116,25 @@ export function textRefusal(fields: readonly EntryField[], raw: Raw): EntryRefus
 }
 
 /**
- * O que o navegador barra pelo `required`, `min` e `max` do campo, dito pela tela: a bolha dele não marca o campo nem diz a
- * data ou o número que cabe. Sem violação, ou com outra (formato), não há recusa.
+ * O que o navegador barra pelo `required`, `min`, `max` e, no mês, `pattern` do campo, dito pela tela: a bolha dele não
+ * marca o campo nem diz a data ou o número que cabe. Sem violação, ou com outra (formato), não há recusa.
  */
 export function boundsRefusal(
   field: EntryField,
-  v: Pick<ValidityState, "valueMissing" | "rangeOverflow" | "rangeUnderflow" | "stepMismatch">,
+  v: Pick<ValidityState, "valueMissing" | "rangeOverflow" | "rangeUnderflow" | "stepMismatch" | "patternMismatch">,
   min = "",
   max = "",
 ): EntryRefusal | null {
-  const date = field.kind === "date";
-  const shown = (bound: string) => (date ? formatDate(bound) : bound);
-  const what = { date: "uma data", money: "um valor", integer: "um número", text: "um texto" }[field.kind ?? "text"];
+  const kind = field.kind ?? "text";
+  const shown = { date: formatDate, month: formatMonth, money: String, integer: String, text: String }[kind];
+  const what = { date: "uma data", month: "um mês", money: "um valor", integer: "um número", text: "um texto" }[kind];
   const reasons: [boolean, string][] = [
     [v.valueMissing, field.options ? "escolha uma opção" : "informe " + what],
     [v.rangeOverflow, "informe " + what + " até " + shown(max)],
     [v.rangeUnderflow, "informe " + what + " a partir de " + shown(min)],
     [v.stepMismatch, "informe " + what + " inteiro"],
+    // Só acontece no navegador sem campo de mês, que o mostra como texto.
+    [kind === "month" && v.patternMismatch, "informe o mês como 2027-01"],
   ];
   const text = reasons.find(([violated]) => violated)?.[1];
   return text ? refusal(field, text + ".") : null;

@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { useState } from "react";
 import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { CompanyWorkspace, type CompanyNotice } from "../packages/app/src/CompanyWorkspace";
 import { fromSearch, useRoute } from "../packages/app/src/navigation";
 import {
   ApiError,
@@ -14,13 +16,13 @@ import {
 import { forgetAllCommands, useIdempotentCommand } from "../packages/shared/src/commands/useIdempotentCommand";
 import { hasExtraPlaces, parseDecimal, TYPED_DECIMALS_REFUSAL } from "../packages/shared/src/domain/decimal";
 import { counted, pluralOf } from "../packages/shared/src/domain/plural";
-import { formatDate, formatDateTime, todayIn } from "../packages/shared/src/format/dates";
+import { formatDate, formatDateTime, formatMonth, todayIn } from "../packages/shared/src/format/dates";
 import { amountText, minorUnits, money } from "../packages/shared/src/format/money";
 import { RouteLink } from "../packages/shared/src/navigation/RouteLink";
 import { toSearch, type Route } from "../packages/shared/src/navigation/routes";
 import { usePagedRead } from "../packages/shared/src/reads/usePagedRead";
 import { useRead } from "../packages/shared/src/reads/useRead";
-import { useCompanySession, usePermission } from "../packages/shared/src/session/CompanySession";
+import { useCompanySession, usePermission, type Action } from "../packages/shared/src/session/CompanySession";
 import { formText } from "../packages/shared/src/ui/forms";
 import { brokenStorage } from "./support/brokenStorage";
 import { renderWithCompany } from "./support/renderWithCompany";
@@ -86,6 +88,8 @@ describe("datas no fuso da empresa", () => {
     expect(formatDateTime("2026-11-29T02:30:05Z", "America/Sao_Paulo", true)).toBe("28/11/2026, 23:30:05");
     expect(formatDate("2026-12-01")).toBe("01/12/2026");
     for (const other of ["2026-12", "amanhã", "26-12-01", "a-b-c"]) expect(formatDate(other)).toBe(other);
+    expect(formatMonth("2027-01")).toBe("01/2027");
+    for (const other of ["", "2027-01-31", "1/2027", "27-01"]) expect(formatMonth(other)).toBe(other);
   });
 });
 
@@ -173,6 +177,56 @@ describe("rotas na URL", () => {
     fireEvent.click(link);
     expect(view.navigate.mock.calls).toEqual([[to]]);
   });
+});
+
+test("o aviso da empresa fica na tela nova até ser fechado", async () => {
+  const refusals: ((error: ApiError) => void)[] = [];
+  // Só a recusa responde: as leituras das telas ficam em curso.
+  const api = ((_path: string, method?: string) =>
+    new Promise((_, fail) => method === "POST" && refusals.push(fail))) as unknown as ApiClient;
+  const company = { id: "matriz", name: "Matriz", groupName: "Grupo", timeZone: "America/Sao_Paulo" };
+  const actions: Action[] = ["parties.open", "parties.write", "admin.open"];
+  function Opened() {
+    const [notice, setNotice] = useState<CompanyNotice | null>(null);
+    const { route, navigate, replace } = useRoute();
+    const session = { company: { ...company, actions }, accountId: "a", api, navigate };
+    return (
+      <CompanyWorkspace
+        session={session}
+        route={route}
+        redirect={replace}
+        controls={() => null}
+        notice={notice}
+        setNotice={setNotice}
+      />
+    );
+  }
+  window.history.replaceState(null, "", "/?page=parties&editing=true");
+  const view = render(<Opened />);
+  const press = (name: string) => act(async () => view.getByRole("button", { name }).click());
+  const title = () => view.getByRole("heading", { level: 1 });
+  /** Envia e sai antes da resposta. */
+  const sendAndLeave = async () => {
+    fireEvent.change(view.getByLabelText("Nome"), { target: { value: "Cliente Novo" } });
+    await press("Salvar parceiro");
+    await press("Permissões");
+    await press("Sair e descartar");
+  };
+  await sendAndLeave();
+  await act(async () => refusals[0](new ApiError(409, "Já existe um parceiro com este documento.")));
+  const text = "Novo parceiro: operação recusada. Já existe um parceiro com este documento.";
+  expect(view.getByRole("alert").textContent).toContain(text);
+  // Quem já faz outra coisa não perde o foco para o aviso.
+  expect(view.getByRole("alert").contains(document.activeElement)).toBe(false);
+  await press("Parceiros");
+  expect(title().textContent).toBe("Parceiros");
+  expect(view.getByRole("alert").textContent).toContain(text);
+  const focus = vi.spyOn(HTMLElement.prototype, "focus");
+  await press("Fechar aviso");
+  expect(view.queryByRole("alert")).toBeNull();
+  // O botão saiu da tela com o foco: ele vai para o título, sem rolar até lá quem está no meio de uma lista.
+  expect(document.activeElement).toBe(title());
+  expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
 });
 
 describe("comando idempotente", () => {

@@ -1,16 +1,19 @@
-import React, { Fragment, useId } from "react";
+import React, { Fragment, useId, useState } from "react";
 import { todayIn } from "../format/dates";
-import { amountText } from "../format/money";
 import { useTimeZone } from "../session/CompanySession";
 import { AmountInput } from "./AmountInput";
-import type { EntryField, EntryRefusal, Raw } from "./entryValues";
+import { startText, type EntryField, type EntryRefusal, type Raw } from "./entryValues";
 
 const FIRST_DAY = "2000-01-01";
+/** O mês do contrato, para o navegador que não tem o campo de mês e o mostra como texto. */
+const MONTH_PATTERN = "[0-9]{4}-(0[1-9]|1[0-2])";
+/** A opção escolhida que ainda não esteve na lista: só o valor dela é conhecido, e ele não diz nada a quem lê. */
+const UNNAMED = "Opção já escolhida";
 
 type InputProps = {
   field: EntryField;
-  /** O valor do envio pendente. */
-  stored?: string;
+  /** Com o que o campo começa. */
+  value: string;
   /** Por que o campo foi recusado, dito junto dele. */
   refusal?: string;
   /** O navegador recusou o campo (vazio, `min`, `max` ou formato) antes do envio. */
@@ -19,7 +22,7 @@ type InputProps = {
 
 export type InvalidHandler = React.FormEventHandler<HTMLInputElement | HTMLSelectElement>;
 
-/** Um envio pendente com valor que saiu das opções continua visível e reenviável. */
+/** O valor que saiu das opções, pela busca ou num envio pendente, continua na lista, com o último nome que teve nela. */
 function EntrySelect({
   options,
   value,
@@ -30,17 +33,49 @@ function EntrySelect({
     value: string;
   }
 >) {
-  const missing = value !== "" && !options.some((o) => o.value === value);
+  const [chosen, setChosen] = useState({ value, label: UNNAMED });
+  const listed = options.find((o) => o.value === chosen.value);
+  if (listed && listed.label !== chosen.label) setChosen({ value: listed.value, label: listed.label });
+  const missing = chosen.value !== "" && !listed;
   return (
-    <select {...select} defaultValue={value}>
+    <select
+      {...select}
+      value={chosen.value}
+      onChange={({ target }) => setChosen({ value: target.value, label: UNNAMED })}
+    >
       <option value="">Selecione</option>
-      {missing && <option value={value}>{value}</option>}
+      {missing && <option value={chosen.value}>{chosen.label}</option>}
       {options.map((o) => (
         <option key={o.value} value={o.value}>
           {o.label}
         </option>
       ))}
     </select>
+  );
+}
+
+/** A busca de um campo não é dado dele: não tem `name`, não envia pelo Enter e não conta como mudança do formulário. */
+function EntrySearch({ label, value, change, hint }: Readonly<NonNullable<EntryField["search"]>>) {
+  const hintId = useId();
+  return (
+    <div className="entry-search">
+      <label>
+        {label}
+        <input
+          type="search"
+          value={value}
+          aria-describedby={hintId}
+          onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+          onChange={(e) => {
+            e.stopPropagation();
+            change(e.target.value);
+          }}
+        />
+      </label>
+      <p id={hintId}>
+        <output>{hint}</output>
+      </p>
+    </div>
   );
 }
 
@@ -71,7 +106,18 @@ function Control({ field, value, common }: Readonly<ControlProps>) {
   // O inteiro usa o teclado numérico; os demais seguem o tipo do campo.
   const type = field.kind === "integer" ? "number" : (field.kind ?? "text");
   const step = type === "number" ? "1" : undefined;
-  return <input {...common} {...bounds} type={type} step={step} inputMode={field.inputMode} defaultValue={value} />;
+  const pattern = type === "month" ? MONTH_PATTERN : undefined;
+  return (
+    <input
+      {...common}
+      {...bounds}
+      type={type}
+      step={step}
+      pattern={pattern}
+      inputMode={field.inputMode}
+      defaultValue={value}
+    />
+  );
 }
 
 /** As opções de um campo `several`. Nenhuma marcada não é barrada aqui: quem diz se pode é o servidor. */
@@ -99,10 +145,8 @@ function Checks({ field, value, common }: Readonly<ControlProps>) {
 }
 
 /** Um campo com o nome dele e, recusado, o motivo logo abaixo. */
-function EntryInput({ field, stored, refusal, onInvalid }: Readonly<InputProps>) {
+function EntryInput({ field, value, refusal, onInvalid }: Readonly<InputProps>) {
   const refusalId = useId();
-  const initial = field.defaultValue ?? "";
-  const value = stored ?? (field.kind === "money" ? amountText(initial) : initial);
   const common = {
     name: field.name,
     required: !field.optional,
@@ -112,6 +156,7 @@ function EntryInput({ field, stored, refusal, onInvalid }: Readonly<InputProps>)
   };
   return (
     <div>
+      {field.search && <EntrySearch {...field.search} />}
       {field.several ? (
         <Checks field={field} value={value} common={common} />
       ) : (
@@ -145,13 +190,12 @@ type FieldsProps = {
 /** Os campos de um formulário. Com outro [start], começam de novo. */
 export function EntryFields({ title, fields, start, disabled, refusal, onInvalid }: Readonly<FieldsProps>) {
   const shown = fields.filter((f) => !f.hidden);
-  const initial = (f: EntryField) => start.values?.[f.name];
   return (
     <Fragment key={start.id}>
       {fields
         .filter((f) => f.hidden)
         .map((f) => (
-          <input key={f.name} type="hidden" name={f.name} defaultValue={initial(f) ?? f.defaultValue} />
+          <input key={f.name} type="hidden" name={f.name} defaultValue={startText(f, start.values)} />
         ))}
       {shown.length > 0 && (
         <fieldset disabled={disabled}>
@@ -160,7 +204,7 @@ export function EntryFields({ title, fields, start, disabled, refusal, onInvalid
             <EntryInput
               key={f.name}
               field={f}
-              stored={initial(f)}
+              value={startText(f, start.values)}
               refusal={refusal.name === f.name ? refusal.text : undefined}
               onInvalid={onInvalid}
             />

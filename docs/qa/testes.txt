@@ -263,6 +263,9 @@ ui|tests/account-context.test.tsx#com o armazenamento do navegador cheio, a empr
 ui|tests/account-context.test.tsx#fechar a tela cancela a leitura do contexto em andamento e deixa de ouvir o navegador
 ui|tests/account-context.test.tsx#o 401 de um pedido relê o contexto, e quem perdeu o acesso perde a tela aberta
 ui|tests/account-context.test.tsx#o 403 de um pedido relê o contexto, e quem perdeu o acesso perde a tela aberta
+ui|tests/account-context.test.tsx#o aviso do envio recusado depois de sair do formulário > continua na tela quando as permissões mudam
+ui|tests/account-context.test.tsx#o aviso do envio recusado depois de sair do formulário > continua na tela quando o próprio 403 mostra que a permissão foi tirada
+ui|tests/account-context.test.tsx#o aviso do envio recusado depois de sair do formulário > só aparece na empresa dele, também quando a resposta chega com outra aberta
 ui|tests/account-context.test.tsx#o servidor fora do ar na releitura mantém a empresa aberta e o que foi digitado
 ui|tests/account-context.test.tsx#recarregar a aba mantém a empresa dela, e só a aba nova abre a última escolhida no navegador
 ui|tests/account-context.test.tsx#sem rede, a empresa continua na tela, e o primeiro acesso avisa em português
@@ -311,25 +314,42 @@ ui|tests/domain-access.test.ts#regra pessoal > a regra decide; sem ela, vale o p
 ui|tests/domain-access.test.ts#regra pessoal > grava só a diferença para o perfil
 ui|tests/domain-access.test.ts#regra pessoal > o perfil concede só o que está nele, e só o escolhido
 ui|tests/domain-access.test.ts#regra pessoal > troca só a regra da própria permissão, e sem decisão a remove
+ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > 100,00 em 3 de 31/01: a diferença dos centavos fica na última, e o dia 31 volta depois de fevereiro
+ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > o mês curto usa o último dia dele, também no ano bissexto e na virada do ano
+ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > uma parcela é o valor inteiro, na data escolhida
+ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > a data que não existe, e o vencimento antes de 2000 ou depois de 2100
+ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > o número de parcelas fora de 1 a 60
+ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > o valor acima do teto do servidor, mesmo que cada parcela caiba nele
+ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > o valor que não se lê, ou que não alcança um centavo por parcela
 ui|tests/domain-parties.test.ts#filtro da lista > o pedido leva só o que foi preenchido
 ui|tests/domain-parties.test.ts#filtro da lista > vale quando algo foi escolhido ou digitado; só espaços não contam
 ui|tests/domain-parties.test.ts#o documento aparece com a pontuação, com letras quando houver
 ui|tests/domain-parties.test.ts#os papéis e a situação saem em português, na ordem do servidor
+ui|tests/entry-form.test.tsx#a busca de um campo > Enter na busca não envia o formulário
+ui|tests/entry-form.test.tsx#a busca de um campo > a busca não vai no envio
+ui|tests/entry-form.test.tsx#a busca de um campo > a opção escolhida continua na lista, com o nome, quando a busca muda as opções
 ui|tests/entry-form.test.tsx#a chave é uma só até o servidor confirmar, também depois de uma recusa, e o formulário seguinte leva outra
 ui|tests/entry-form.test.tsx#a escolha múltipla vai como lista, e o campo opcional diz que é
 ui|tests/entry-form.test.tsx#a nova tentativa apaga a mensagem da anterior enquanto grava: só fica a da última ação
+ui|tests/entry-form.test.tsx#a prévia > a prévia acompanha o que se digita
+ui|tests/entry-form.test.tsx#a prévia > com o envio pendente, a prévia é a do que foi enviado
 ui|tests/entry-form.test.tsx#a recusa que cita um campo aparece junto dele, marcado e com o foco, até ele mudar; o que foi digitado fica
 ui|tests/entry-form.test.tsx#a recusa sem texto do servidor orienta a conferir os dados e a permissão
+ui|tests/entry-form.test.tsx#a resposta que chega depois de sair do formulário > a confirmação que chega depois de sair não avisa
+ui|tests/entry-form.test.tsx#a resposta que chega depois de sair do formulário > a recusa que chega depois de sair do formulário avisa com o nome dele e o motivo
 ui|tests/entry-form.test.tsx#a revisão lida vai com o envio pendente: a leitura mais nova não a troca debaixo do que foi digitado
 ui|tests/entry-form.test.tsx#com o armazenamento bloqueado, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
 ui|tests/entry-form.test.tsx#com o armazenamento cheio, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
+ui|tests/entry-form.test.tsx#num navegador sem campo de mês, o texto fora do formato diz como escrever
 ui|tests/entry-form.test.tsx#o cadastro que outra pessoa mudou > o comando sem campos recarrega na hora; outra recusa, ou quem não sabe recarregar, não oferece
 ui|tests/entry-form.test.tsx#o cadastro que outra pessoa mudou > oferece recarregar, e só troca o que foi digitado depois de perguntar
 ui|tests/entry-form.test.tsx#o campo barrado pelo navegador sai como frase da tela, marcado e com o foco, até mudar
 ui|tests/entry-form.test.tsx#o comando com pergunta só vai depois da confirmação, e o reenvio não pergunta de novo
 ui|tests/entry-form.test.tsx#o envio que voltou com a tela e foi recusado mantém o que foi digitado; o confirmado limpa
+ui|tests/entry-form.test.tsx#o mês vai no formato do contrato
 ui|tests/entry-form.test.tsx#o rascunho guardado em outro formato não volta à tela
 ui|tests/entry-form.test.tsx#o texto longo demais é recusado pela tela, sem ser cortado nem enviado
+ui|tests/entry-form.test.tsx#o tipo do que se envia acompanha cada campo, e o da lista que não diz os campos aceita qualquer um deles
 ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > diz o que cabe, com a data em português; sem violação, não há recusa
 ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > diz o que falta, com o nome do campo
 ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > o texto só com espaços é recusado quando obrigatório, e o longo diz quanto tem
@@ -361,6 +381,14 @@ ui|tests/package-graph.test.ts#pacotes do front > seguem D1 a D5
 ui|tests/parties.test.tsx#a resposta que chega depois > de quem já abriu outro parceiro não tira a tela nem o que se digita
 ui|tests/parties.test.tsx#a resposta que chega depois > de quem já trocou de empresa não abre na empresa nova o parceiro da outra
 ui|tests/parties.test.tsx#a resposta que chega depois > durante o envio, Cancelar espera: ele não desfaz o que já foi
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > a busca que o servidor recusa traz o motivo, e não uma lista vazia; a seguinte volta a trazer opções
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > a busca vai ao servidor depois de uma pausa, e as opções anteriores ficam até a resposta
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > de dois papéis, junta em ordem alfabética, e quem tem os dois aparece uma vez
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > de um papel, lê só os ativos dele
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > diz que há mais quando a leitura de employee tem página seguinte
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > diz que há mais quando a leitura de supplier tem página seguinte
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > quem não consulta Parceiros não lê nada
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > uma leitura que falha diz isso, e a nova tentativa traz as opções
 ui|tests/parties.test.tsx#cadastro > Cancelar volta à lista sem gravar nem perguntar
 ui|tests/parties.test.tsx#cadastro > a falta do papel aparece nos papéis
 ui|tests/parties.test.tsx#cadastro > a recusa "CPF ou CNPJ inválido." aparece no campo CPF ou CNPJ, e o que foi digitado fica
@@ -438,6 +466,7 @@ ui|tests/shared.test.tsx#leituras > o filtro novo volta à primeira página e ma
 ui|tests/shared.test.tsx#leituras > o registro que mudou de página entre uma leitura e outra aparece uma vez, como está agora
 ui|tests/shared.test.tsx#leituras > refresh mantém o valor na tela até a nova leitura; reload volta a consultar
 ui|tests/shared.test.tsx#leituras > voltar a um filtro anterior começa da primeira página, e não da última que ele mostrou
+ui|tests/shared.test.tsx#o aviso da empresa fica na tela nova até ser fechado
 ui|tests/shared.test.tsx#o redirecionamento atrasado não desfaz a tela que o menu abriu
 ui|tests/shared.test.tsx#porta para o servidor > a mensagem do domínio vem só do corpo do contrato; o corpo padrão do servidor usa o texto da tela
 ui|tests/shared.test.tsx#porta para o servidor > o pedido leva o token e o corpo, dentro da empresa, e a resposta vazia vira indefinido

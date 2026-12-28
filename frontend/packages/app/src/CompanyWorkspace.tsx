@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { companyClient } from "@finance/shared/api/http";
 import { toSearch, type Page, type Route } from "@finance/shared/navigation/routes";
 import { CompanySessionContext, type CompanySession } from "@finance/shared/session/CompanySession";
@@ -27,6 +27,23 @@ export function AppHeader({
   );
 }
 
+/** O aviso e a quem ele pertence: só aparece com a empresa dele aberta. */
+export type CompanyNotice = { accountId: string; companyId: string; text: string };
+
+/** O aviso da empresa, acima da tela aberta. Não pega o foco: quem o recebe já está fazendo outra coisa. */
+function NoticeBar({ text, close }: Readonly<{ text: string; close: () => void }>) {
+  return (
+    <div className="company-notice">
+      <div className="feedback" role="alert">
+        {text}
+        <button type="button" onClick={close}>
+          Fechar aviso
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** A pessoa entra, mas nenhuma tela do acesso dela existe no menu. */
 const NOTHING_RELEASED = {
   title: "Nenhum módulo liberado",
@@ -44,16 +61,29 @@ export function CompanyWorkspace({
   route,
   redirect,
   controls,
+  notice,
+  setNotice,
 }: Readonly<{
-  session: CompanySession;
+  session: Omit<CompanySession, "notify">;
   route: Route;
   /** Troca a rota pedida pela aberta, inclusive no endereço, sem entrada nova no histórico. */
   redirect: (from: Route, to: Route) => void;
   controls: (ask: Ask) => React.ReactNode;
+  /** O último aviso. Mora fora daqui para ficar quando uma permissão alterada remonta a empresa. */
+  notice: CompanyNotice | null;
+  setNotice: (notice: CompanyNotice | null) => void;
 }>) {
   const { company, api: rootApi, accountId, navigate } = session;
   const api = useMemo(() => companyClient(rootApi, company.id), [rootApi, company.id]);
-  const value = useMemo(() => ({ company, accountId, api, navigate }), [company, accountId, api, navigate]);
+  const notify = useCallback(
+    (text: string) => setNotice({ accountId, companyId: company.id, text }),
+    [setNotice, accountId, company.id],
+  );
+  const noticeHere = notice?.accountId === accountId && notice.companyId === company.id;
+  const value = useMemo(
+    () => ({ company, accountId, api, navigate, notify }),
+    [company, accountId, api, navigate, notify],
+  );
   const current = allowedRoute(route, company);
   // A tela proibida (pelo endereço ou por uma revogação) dá lugar à primeira liberada também no endereço, para o link
   // compartilhado abrir o que se vê.
@@ -74,6 +104,11 @@ export function CompanyWorkspace({
     if (opened.current !== address) takeLostFocus(title.current);
     opened.current = address;
   }, [address]);
+  /** O botão sai da tela com o foco, que vai para o título sem rolar: quem está no meio de uma lista continua nele. */
+  function closeNotice() {
+    setNotice(null);
+    title.current?.focus({ preventScroll: true });
+  }
   /** A aba aberta remonta e relê tudo; outra aba troca de tela. */
   function go(target: Page) {
     navigate({ page: target });
@@ -98,6 +133,7 @@ export function CompanyWorkspace({
         )}
       </AppHeader>
       {dialog}
+      {noticeHere && <NoticeBar text={notice.text} close={closeNotice} />}
       <main className="workspace-content" key={page + "#" + reloads} {...watch}>
         {current ? (
           <>

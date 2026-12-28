@@ -1,8 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { act, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, test, vi } from "vitest";
 import { ApiError } from "../packages/shared/src/api/http";
-import { EntryForm, type EntryField } from "../packages/shared/src/ui/EntryForm";
+import { EntryForm, type EntryField, type EntryValues } from "../packages/shared/src/ui/EntryForm";
 import { boundsRefusal, decimalRefusal, textRefusal } from "../packages/shared/src/ui/entryValues";
 import { brokenStorage } from "./support/brokenStorage";
 import { checkNotNull } from "./support/checkNotNull";
@@ -12,6 +12,7 @@ const date: EntryField = { name: "date", label: "Data", kind: "date" };
 const count: EntryField = { name: "installments", label: "Parcelas", kind: "integer", min: "1", max: "3" };
 const amount: EntryField = { name: "amount", label: "Valor", kind: "money", min: "0.01" };
 const note: EntryField = { name: "note", label: "Observação", maxLength: 5, optional: true };
+const month: EntryField = { name: "competence", label: "Competência", kind: "month" };
 const choice: EntryField = { name: "account", label: "Conta", options: [{ value: "a", label: "Caixa" }] };
 const days: EntryField = {
   name: "days",
@@ -77,8 +78,9 @@ test("sem resposta, os campos ficam travados e o reenvio leva a mesma chave e os
   expect(screen.getByText("Resultado pendente. Reenvie para consultar a mesma operação.")).toBeTruthy();
   expect(screen.getByRole<HTMLFieldSetElement>("group", { name: "Registrar" }).disabled).toBe(true);
   expect(screen.getByLabelText<HTMLInputElement>("Valor").value).toBe("1.010,50");
-  // A conta saiu das opções entre um envio e outro: o valor enviado continua visível.
-  expect(screen.getByLabelText<HTMLSelectElement>("Conta").value).toBe("a");
+  // A conta saiu das opções entre um envio e outro: ela continua escolhida, sem mostrar o id.
+  const account = screen.getByLabelText<HTMLSelectElement>("Conta");
+  expect([account.value, account.selectedOptions[0].textContent]).toEqual(["a", "Opção já escolhida"]);
   await send("Reenviar");
   expect(submit.mock.calls[1]).toEqual(submit.mock.calls[0]);
   expect(submit.mock.calls[0][1]).toEqual({ amount: "1010.50", account: "a", installments: 3 });
@@ -145,7 +147,13 @@ test("o campo barrado pelo navegador sai como frase da tela, marcado e com o foc
 });
 
 describe("recusa do campo antes de enviar", () => {
-  const none = { valueMissing: false, rangeOverflow: false, rangeUnderflow: false, stepMismatch: false };
+  const none = {
+    valueMissing: false,
+    rangeOverflow: false,
+    rangeUnderflow: false,
+    stepMismatch: false,
+    patternMismatch: false,
+  };
   const missing = { ...none, valueMissing: true };
 
   test("diz o que falta, com o nome do campo", () => {
@@ -153,6 +161,7 @@ describe("recusa do campo antes de enviar", () => {
     expect(boundsRefusal(count, missing)?.text).toBe("Parcelas: informe um número.");
     expect(boundsRefusal(amount, missing)?.text).toBe("Valor: informe um valor.");
     expect(boundsRefusal(note, missing)?.text).toBe("Observação: informe um texto.");
+    expect(boundsRefusal(month, missing)?.text).toBe("Competência: informe um mês.");
     expect(boundsRefusal(choice, missing)?.text).toBe("Conta: escolha uma opção.");
   });
 
@@ -161,6 +170,7 @@ describe("recusa do campo antes de enviar", () => {
     const under = { ...none, rangeUnderflow: true };
     expect(boundsRefusal(date, over, "2000-01-01", "2026-12-12")?.text).toBe("Data: informe uma data até 12/12/2026.");
     expect(boundsRefusal(date, under, "2000-01-01")?.text).toBe("Data: informe uma data a partir de 01/01/2000.");
+    expect(boundsRefusal(month, over, "", "2027-01")?.text).toBe("Competência: informe um mês até 01/2027.");
     expect(boundsRefusal(count, over, "1", "3")?.text).toBe("Parcelas: informe um número até 3.");
     expect(boundsRefusal(count, under, "1", "3")?.text).toBe("Parcelas: informe um número a partir de 1.");
     expect(boundsRefusal(count, { ...none, stepMismatch: true })?.text).toBe("Parcelas: informe um número inteiro.");
@@ -180,6 +190,41 @@ describe("recusa do campo antes de enviar", () => {
     expect(textRefusal([note], { note: "   " })).toBeNull();
     expect(textRefusal([note], { note: "123456" })?.text).toBe("Observação: até 5 caracteres; o texto tem 6.");
   });
+});
+
+test("o mês vai no formato do contrato", async () => {
+  const submit = vi.fn(async () => undefined);
+  form([month], submit);
+  expect(field("Competência").type).toBe("month");
+  fill("Competência", "2027-01");
+  await send();
+  expect(submit.mock.lastCall).toEqual([expect.any(String), { competence: "2027-01" }]);
+});
+
+test("num navegador sem campo de mês, o texto fora do formato diz como escrever", async () => {
+  const submit = vi.fn(async () => undefined);
+  form([month], submit);
+  // O navegador sem campo de mês o trata como texto, e pedir `month` de novo, como o React faz a cada mudança, não adianta.
+  field("Competência").type = "text";
+  Object.defineProperty(field("Competência"), "type", { get: () => "text", set: () => undefined });
+  fill("Competência", "1/2027");
+  await send();
+  const refusal = screen.getByText("Competência: informe o mês como 2027-01.");
+  expect(field("Competência").getAttribute("aria-describedby")).toBe(refusal.id);
+  expect(document.activeElement).toBe(field("Competência"));
+  // O mês que não existe também para aqui: a recusa do servidor não diria o campo.
+  for (const none of ["2027-13", "2027-00"]) {
+    fill("Competência", none);
+    expect(screen.queryByText("Competência: informe o mês como 2027-01.")).toBeNull();
+    await send();
+    expect(screen.getByText("Competência: informe o mês como 2027-01.")).toBeTruthy();
+  }
+  expect(submit).not.toHaveBeenCalled();
+  for (const real of ["2027-10", "2027-01"]) {
+    fill("Competência", real);
+    await send();
+  }
+  expect(submit.mock.lastCall).toEqual([expect.any(String), { competence: "2027-01" }]);
 });
 
 test("o texto longo demais é recusado pela tela, sem ser cortado nem enviado", async () => {
@@ -340,4 +385,140 @@ describe("o cadastro que outra pessoa mudou", () => {
     await send();
     expect(screen.queryByRole("button", { name: "Recarregar cadastro" })).toBeNull();
   });
+});
+
+describe("a busca de um campo", () => {
+  const accounts = [
+    { value: "a", label: "Caixa" },
+    { value: "b", label: "Banco" },
+  ];
+  /** A tela que busca as opções: no lugar do servidor, só o nome que contém o texto. */
+  function Searching({ submit }: Readonly<{ submit: Form["submit"] }>) {
+    const [value, change] = useState("");
+    const options = accounts.filter(({ label }) => label.includes(value));
+    const hint = options.length > 1 ? "Há mais contas: busque pelo nome." : undefined;
+    const search = { label: "Buscar pelo nome", value, change, hint };
+    const fields = [{ ...choice, options, search }, note];
+    return <EntryForm command="test.entry" label="Registrar" fields={fields} submit={submit} confirmed={vi.fn()} />;
+  }
+  const open = (submit: Form["submit"] = vi.fn()) => renderWithCompany(<Searching submit={submit} />, { api: vi.fn() });
+  const chosen = () => screen.getByLabelText<HTMLSelectElement>("Conta").selectedOptions[0].textContent;
+  const listed = () => screen.getAllByRole("option").map((option) => option.textContent);
+
+  test("a opção escolhida continua na lista, com o nome, quando a busca muda as opções", async () => {
+    open();
+    expect(listed()).toEqual(["Selecione", "Caixa", "Banco"]);
+    fill("Conta", "a");
+    fill("Buscar pelo nome", "Ban");
+    expect([chosen(), listed()]).toEqual(["Caixa", ["Selecione", "Caixa", "Banco"]]);
+    fill("Conta", "b");
+    expect([chosen(), listed()]).toEqual(["Banco", ["Selecione", "Banco"]]);
+    fill("Buscar pelo nome", "nada");
+    expect([chosen(), listed()]).toEqual(["Banco", ["Selecione", "Banco"]]);
+  });
+
+  test("Enter na busca não envia o formulário", () => {
+    open();
+    // O jsdom não envia pelo Enter: o que se confere é que a tecla não chega ao navegador, e que as outras chegam.
+    expect(["Enter", "a"].map((key) => fireEvent.keyDown(field("Buscar pelo nome"), { key }))).toEqual([false, true]);
+  });
+
+  test("a busca não vai no envio", async () => {
+    const submit = vi.fn().mockResolvedValue({});
+    open(submit);
+    const hint = screen.getByText("Há mais contas: busque pelo nome.");
+    expect(field("Buscar pelo nome").getAttribute("aria-describedby")).toBe(hint.closest("p")?.id);
+    await send();
+    expect(screen.getByText("Conta: escolha uma opção.")).toBeTruthy();
+    fill("Buscar pelo nome", "Ban");
+    // Buscar não muda o que se envia: a recusa do campo continua valendo.
+    expect(screen.getByText("Conta: escolha uma opção.")).toBeTruthy();
+    expect(screen.queryByText("Há mais contas: busque pelo nome.")).toBeNull();
+    fill("Conta", "b");
+    await send();
+    expect(submit.mock.calls).toEqual([[expect.any(String), { account: "b", note: "" }]]);
+    expect(chosen()).toBe("Selecione");
+  });
+});
+
+describe("a prévia", () => {
+  const preview: Form["preview"] = (raw) => <p data-testid="preview">{JSON.stringify(raw)}</p>;
+  const shown = () => JSON.parse(checkNotNull(screen.getByTestId("preview").textContent, "prévia")) as unknown;
+  const fields = [{ ...amount, defaultValue: "12.5" }, count, days, revision];
+
+  test("a prévia acompanha o que se digita", async () => {
+    form(fields, vi.fn().mockResolvedValue({}), { preview });
+    const start = { amount: "12,5", installments: "", days: "", revision: "3" };
+    expect(shown()).toEqual(start);
+    fill("Parcelas", "2");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Terça" }));
+    expect(shown()).toEqual({ ...start, installments: "2", days: "tue" });
+    fill("Valor", "1.000,");
+    expect(shown()).toEqual({ ...start, amount: "1.000,", installments: "2", days: "tue" });
+    fill("Valor", "1.000,00");
+    await send();
+    // Confirmado, o formulário volta ao começo, e a prévia com ele.
+    expect(field("Valor").value).toBe("12,5");
+    expect(shown()).toEqual(start);
+  });
+
+  test("com o envio pendente, a prévia é a do que foi enviado", async () => {
+    const submit = vi.fn().mockRejectedValueOnce(Error("rede")).mockRejectedValueOnce(new ApiError(400, "Confira."));
+    const sent = { amount: "7,00", installments: "3", days: "", revision: "3" };
+    const view = form(fields, submit, { preview });
+    fill("Valor", "7,00");
+    fill("Parcelas", "3");
+    await send();
+    expect(shown()).toEqual(sent);
+    view.unmount();
+    // A leitura mais nova muda o começo dos campos, e não o que já foi enviado.
+    form([{ ...amount, defaultValue: "99" }, count, days, { ...revision, defaultValue: "4" }], submit, { preview });
+    expect(shown()).toEqual(sent);
+    // Recusado, o que foi enviado continua nos campos, e a prévia é a deles.
+    await send("Reenviar");
+    expect([field("Valor").value, shown()]).toEqual(["7,00", sent]);
+  });
+});
+
+describe("a resposta que chega depois de sair do formulário", () => {
+  /** Envia e sai antes da resposta, que o teste dá depois. */
+  async function leave(outcome: () => Promise<unknown>) {
+    let answer: () => void = () => undefined;
+    const confirmed = vi.fn();
+    const submit = vi.fn(() => new Promise((done) => (answer = () => done(outcome()))));
+    const { notify, unmount } = form([note], submit, { title: "Novo parceiro", confirmed });
+    await send();
+    unmount();
+    await act(async () => answer());
+    expect(confirmed).not.toHaveBeenCalled();
+    return notify;
+  }
+
+  test("a recusa que chega depois de sair do formulário avisa com o nome dele e o motivo", async () => {
+    const notify = await leave(() => Promise.reject(new ApiError(409, "Já existe um parceiro com este documento.")));
+    expect(notify.mock.calls).toEqual([
+      ["Novo parceiro: operação recusada. Já existe um parceiro com este documento."],
+    ]);
+  });
+
+  test("a confirmação que chega depois de sair não avisa", async () => {
+    expect(await leave(() => Promise.resolve({}))).not.toHaveBeenCalled();
+  });
+});
+
+/** Quem reprova é o `npm run typecheck`: rodando, o `expectTypeOf` não confere nada. */
+test("o tipo do que se envia acompanha cada campo, e o da lista que não diz os campos aceita qualquer um deles", () => {
+  type Literal = readonly [
+    { name: "count"; label: string; kind: "integer" },
+    { name: "extra"; label: string; kind: "integer"; optional: true },
+    { name: "days"; label: string; several: true; options: { value: "mon" | "tue"; label: string }[] },
+    { name: "note"; label: string },
+  ];
+  expectTypeOf<EntryValues<EntryField[]>[string]>().toEqualTypeOf<string | number | string[]>();
+  expectTypeOf<EntryValues<Literal>>().toEqualTypeOf<{
+    count: number;
+    extra: number | "";
+    days: ("mon" | "tue")[];
+    note: string;
+  }>();
 });

@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { AppShell } from "../packages/app/src/AppShell";
 import { ApiError } from "../packages/shared/src/api/http";
 import { brokenStorage } from "./support/brokenStorage";
@@ -357,3 +357,73 @@ test.each(brokenStorage)(
     expect(draft()).toBe("Miguel");
   },
 );
+
+describe("o aviso do envio recusado depois de sair do formulário", () => {
+  const writes = ["parties.open", "parties.write"];
+  const click = (name: string) => act(async () => screen.getByRole("button", { name }).click());
+  const choose = (id: string) =>
+    act(async () => void fireEvent.change(screen.getByLabelText("Empresa"), { target: { value: id } }));
+
+  /** Na matriz, envia um parceiro e sai para Permissões. A resposta é a de [answer], e [server] diz o que cada empresa libera. */
+  async function sendAndLeave() {
+    const server = { matriz: ["admin.open", ...writes], filial: writes };
+    let answer: (response: Response) => void = () => undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string, init?: RequestInit) => {
+        if (path === "/api/me/context")
+          return context([
+            { ...company, actions: server.matriz },
+            { ...company, id: "filial", name: "Filial", actions: server.filial },
+          ]);
+        return init?.method === "POST" ? new Promise<Response>((done) => (answer = done)) : Response.json(directory);
+      }),
+    );
+    shell();
+    await screen.findByLabelText("Empresa");
+    await choose("matriz");
+    await click("Cadastrar parceiro");
+    fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Cliente Novo" } });
+    await click("Salvar parceiro");
+    await click("Permissões");
+    await click("Sair e descartar");
+    return {
+      server,
+      reply: (status: number, body: string | null) => act(async () => answer(new Response(body, { status }))),
+    };
+  }
+  const refused = JSON.stringify({ error: "Já existe um parceiro com este documento." });
+  const text = "Novo parceiro: operação recusada. Já existe um parceiro com este documento.";
+  const shown = () => screen.queryByRole("alert")?.textContent;
+
+  test("continua na tela quando as permissões mudam", async () => {
+    const { server, reply } = await sendAndLeave();
+    await reply(409, refused);
+    expect(shown()).toContain(text);
+    server.matriz = writes;
+    await focus();
+    expect(screen.queryByRole("button", { name: "Permissões" })).toBeNull();
+    expect(shown()).toContain(text);
+    await click("Fechar aviso");
+    expect(shown()).toBeUndefined();
+  });
+
+  test("continua na tela quando o próprio 403 mostra que a permissão foi tirada", async () => {
+    const { server, reply } = await sendAndLeave();
+    server.matriz = ["admin.open", "parties.open"];
+    await reply(403, null);
+    await click("Parceiros");
+    // A empresa já foi remontada, com a permissão a menos.
+    expect(screen.queryByRole("button", { name: "Cadastrar parceiro" })).toBeNull();
+    expect(shown()).toContain("Novo parceiro: operação recusada. Confira os dados e a permissão.");
+  });
+
+  test("só aparece na empresa dele, também quando a resposta chega com outra aberta", async () => {
+    const { reply } = await sendAndLeave();
+    await choose("filial");
+    await reply(409, refused);
+    expect(shown()).toBeUndefined();
+    await choose("matriz");
+    expect(shown()).toContain(text);
+  });
+});

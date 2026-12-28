@@ -273,6 +273,13 @@ legend + * {
 .entry-form > p:has(> output) {
   margin: 0.75rem 0 0;
 }
+/* A busca fica acima da lista que ela muda, no mesmo campo. */
+.entry-search {
+  margin-bottom: 0.75rem;
+}
+.entry-search > p:has(> output) {
+  margin: 0.3rem 0 0;
+}
 details > summary {
   width: fit-content;
   max-width: 100%;
@@ -492,6 +499,21 @@ td > a {
 }
 .feedback[role="alert"] {
   border-color: var(--refusal);
+}
+/* O aviso da empresa acompanha a rolagem: quem está no meio de uma lista também o lê. */
+.company-notice {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  max-width: 100rem;
+  margin-inline: auto;
+  padding: 1rem var(--page-gutter) 0;
+  /* A faixa ao lado do aviso é vazia: o que passa por baixo dela continua ao alcance do clique. */
+  pointer-events: none;
+}
+.company-notice > .feedback {
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 55%);
+  pointer-events: auto;
 }
 
 @media (max-width: 42rem) {
