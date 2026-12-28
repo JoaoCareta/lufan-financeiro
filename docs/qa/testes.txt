@@ -547,6 +547,10 @@ ui|tests/shared.test.tsx#estilo > toda tabela rola na própria caixa e a célula
 ui|tests/shared.test.tsx#estilo > todo seletor de classe tem quem o use
 ui|tests/shared.test.tsx#estilo > todo texto se lê sobre todo fundo, e a borda do campo se vê no cartão
 ui|tests/shared.test.tsx#leituras > Mostrar mais junta a página seguinte à lista, e some na última
+ui|tests/shared.test.tsx#leituras > a lista que recomeça > pela página que não se encaixa, diz isso numa região que já estava na tela, e de novo a cada vez
+ui|tests/shared.test.tsx#leituras > a lista que recomeça > pela página recusada, diz isso numa região que já estava na tela, e de novo a cada vez
+ui|tests/shared.test.tsx#leituras > a lista que recomeça > quando a primeira página falha, o aviso não aparece
+ui|tests/shared.test.tsx#leituras > a lista que recomeça > sem botão na lista nova, o foco vai para o aviso
 ui|tests/shared.test.tsx#leituras > a página seguinte que falha não tira a lista da tela, e a nova tentativa lê só ela
 ui|tests/shared.test.tsx#leituras > a página seguinte recusada recomeça a lista da primeira, sem apagar o que estava na tela
 ui|tests/shared.test.tsx#leituras > a recusa com o motivo do servidor guarda o motivo; a lista paginada fica de pé, vazia e com o aviso
