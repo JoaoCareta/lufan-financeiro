@@ -82,7 +82,8 @@ SCENARIOS = {
             "aPayableLeavesTheCashAndAReceivableEnters", "aRefusalOfTheTreasuryLeavesNothingBehind",
             "theReversalReopensTheTitleAndReturnsTheCash", "aRepeatedSettlementCountsOnce",
             "aLostAnswerIsRepeatedAfterTheBalanceIsGone", "aSettledTitleKeepsItsAmountAndIsNotCancelled",
-            "aSettlementOfAnotherTitleDoesNotExist", "settlingNeedsItsOwnPermission", "theLedgersRefuseUpdateAndDelete"]),
+            "aSettlementOfAnotherTitleDoesNotExist", "settlingNeedsItsOwnPermission", "theLedgersRefuseUpdateAndDelete",
+            "aFailureAfterTheCashUndoesEverything", "aReversalReachesAnInactiveAccountAndItsKeyServesOneSettlement"]),
         "liquidacao-em-corrida": ("finance.SettlementRacesTest", [
             "twoSettlementsNeverPassTheBalance", "oneRequestSentTwiceCountsOnce", "aSettlementAndACancellationNeverBothHold",
             "twoReversalsLeaveOne"]),
