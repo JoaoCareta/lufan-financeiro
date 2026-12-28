@@ -1,7 +1,8 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { RouteLink } from "@finance/shared/navigation/RouteLink";
 import { useRead } from "@finance/shared/reads/useRead";
 import { useApi, useCompanySession, usePermission } from "@finance/shared/session/CompanySession";
+import { Detail } from "@finance/shared/ui/Detail";
 import { ReadError } from "@finance/shared/ui/ReadError";
 import { SituationCommand } from "@finance/shared/ui/SituationCommand";
 import { StatusLine } from "@finance/shared/ui/StatusLine";
@@ -40,15 +41,6 @@ export function PartyRecord({ partyId, editing, saved, cancel }: Readonly<Props>
         ) : (
           <PartyDetails read={value} saved={saved} reload={reload} />
         ))}
-    </div>
-  );
-}
-
-function Detail({ name, children }: Readonly<{ name: string; children: ReactNode }>) {
-  return (
-    <div>
-      <dt>{name}</dt>
-      <dd>{children ?? "Não informado"}</dd>
     </div>
   );
 }
