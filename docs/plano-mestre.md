@@ -1,6 +1,6 @@
 # Lufan Financeiro: plano mestre
 
-> Construir o sistema do zero (fundação, fases 1 e 2), publicar e só depois conectar ao ERP. **Em 16/12/2026 o dono decidiu parar na fundação**; as fases seguintes esperam um novo pedido. As tarefas da fundação estão em [plano-fundacao.md](plano-fundacao.md). Hospedagem e publicação têm plano próprio, fora deste repositório.
+> Construir o sistema do zero (fundação, fases 1 e 2), publicar e só depois conectar ao ERP. Em 16/12/2026 o dono parou na fundação, e em 28/12/2026 pediu a continuação. As tarefas da fundação estão em [plano-fundacao.md](plano-fundacao.md). Hospedagem e publicação têm plano próprio, fora deste repositório.
 
 **O que será entregue:** um Financeiro em Kotlin, TypeScript e MariaDB, em repositório próprio, aberto por um item do menu do ERP e vendável sozinho. Nasce com os mesmos portões de qualidade do ERP.
 
@@ -228,7 +228,7 @@ Fora deste repositório: o plano de publicação é próprio e só começa depoi
 
 ## 7. Fases
 
-**Agora:** a fundação está pronta. Da fase 1 em diante, nada começou, e nada começa sem um novo pedido do dono.
+**Agora:** a fundação está pronta. Em 28/12/2026 o dono pediu a construção deste plano, e a fase 1 está em andamento.
 
 | Etapa | Fase | Entrega | Pronta quando |
 |---|---|---|---|
@@ -240,7 +240,7 @@ Fora deste repositório: o plano de publicação é próprio e só começa depoi
 | | **5. Dados do ERP** | Títulos gerados a partir de compras e vendas | ler duas vezes não duplica título |
 | **Vender** | **6. Venda avulsa** | Segundo cliente; mensalidades, se fizer falta | cliente novo entra só com script e painel |
 
-Cada fase de construção tem o próprio plano de tarefas. O da fundação é o [plano-fundacao.md](plano-fundacao.md), com a situação de cada tarefa. Os da [fase 1](plano-fase-1.md) e da [fase 2](plano-fase-2.md) são rascunhos, a rever quando o dono as pedir.
+Cada fase de construção tem o próprio plano de tarefas. O da fundação é o [plano-fundacao.md](plano-fundacao.md), com a situação de cada tarefa. O da [fase 1](plano-fase-1.md) está em execução. O da [fase 2](plano-fase-2.md) é rascunho, a rever contra o código que a fase 1 deixar.
 
 ---
 

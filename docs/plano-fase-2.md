@@ -60,7 +60,7 @@ data class AccruedAmount(val month: YearMonth, val kind: TitleKind, val account:
 /** Liquidações menos estornos de um dia; os valores podem ser negativos. */
 data class SettledAmount(
     val date: LocalDate, val kind: TitleKind, val account: ChartAccountId, val party: PartyId?,
-    val principal: Money, val interest: Money, val penalty: Money, val discount: Money,
+    val principal: Money, val interest: Money, val fine: Money, val discount: Money,
 )
 data class OutstandingAmount(val dueDate: LocalDate, val kind: TitleKind, val balance: Money)
 interface TitleReadings {
