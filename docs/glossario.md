@@ -23,7 +23,7 @@ Os termos da tela, em português, e o nome no código, em inglês. Um termo novo
 | Papel | `PartyRole` | Parceiros | O que o parceiro é para a empresa: cliente (`customer`), fornecedor (`supplier`) ou colaborador (`employee`). Pode ter mais de um, e tem ao menos um. |
 | Documento | `TaxDocument` | Parceiros | CPF ou CNPJ, com ou sem letras. Opcional, e de um parceiro só em cada empresa. |
 | Contatos | `Contacts` | Parceiros | E-mail, telefone e endereço. Com o documento, são os campos protegidos do parceiro. |
-| Inativo | `active`, `Party.deactivatedBy` | Parceiros | O parceiro que deixou de ser usado. Continua no cadastro e nos registros que já o citam; nenhum parceiro é excluído. |
+| Inativo | `active`, `deactivatedBy` | Parceiros, Plano de contas, Tesouraria | O parceiro, o grupo, a conta do plano ou a conta financeira que deixou de ser usada. Continua no cadastro e nos registros que já a citam: nenhum desses cadastros é excluído. A inativação entra no histórico; a reativação, não. |
 | Plano de contas | `Chart` | Plano de contas | Os grupos e as contas em que a empresa classifica o que recebe e o que gasta. Cada empresa tem o seu. |
 | Grupo de contas | `ChartGroup` | Plano de contas | Reúne contas da mesma natureza e é a linha do DRE em que elas se somam. Nenhum título aponta para ele. |
 | Conta do plano | `ChartAccount`, `ChartAccountId` | Plano de contas | Onde o título se classifica, como "Aluguel" ou "Vendas". Não é a conta de quem entra no sistema (`account`). |

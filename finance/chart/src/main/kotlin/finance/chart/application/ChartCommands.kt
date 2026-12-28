@@ -1,7 +1,9 @@
 package finance.chart.application
 
+import finance.access.api.AuditedOperation
 import finance.access.api.CompanyAccess
 import finance.access.api.CompanyLock
+import finance.access.api.OperationAudit
 import finance.chart.api.ChartAccountId
 import finance.chart.api.ChartChanged
 import finance.chart.api.Nature
@@ -21,13 +23,14 @@ import java.util.UUID
 /**
  * Cadastro e edição de grupos e contas, com a permissão já conferida na concessão ([CompanyAccess]). Cada comando trava a empresa
  * antes de ler a árvore: os nomes, os códigos e a revisão são conferidos sem ninguém gravando ao lado. O reenvio devolve o que o
- * primeiro envio gravou.
+ * primeiro envio gravou, e das edições só a inativação entra no histórico, como nos parceiros.
  */
 @Service
 @Transactional(isolation = Isolation.READ_COMMITTED)
 class ChartCommands(
     private val companies: CompanyLock,
     private val charts: ChartRepository,
+    private val audit: OperationAudit,
     private val events: ApplicationEventPublisher,
 ) {
     fun registerGroup(access: CompanyAccess, request: UUID, nature: Nature, name: ChartName): ChartGroupView {
@@ -48,6 +51,7 @@ class ChartCommands(
         replayedEdit(prior, prior.revision, edit.revision) { it.replays(edit) }?.let { return ChartGroupView.of(it) }
         val group = chart.changeGroup(prior, edit)
         charts.update(company, group)
+        record(access, AuditedOperation.CHART_GROUP_DEACTIVATE, id, group.revision.takeIf { prior.deactivatedBy(group) })
         events.publishEvent(ChartChanged(company))
         return ChartGroupView.of(group)
     }
@@ -70,7 +74,13 @@ class ChartCommands(
         replayedEdit(prior, prior.revision, edit.revision) { it.replays(edit) }?.let { return ChartAccountView.of(it) }
         val account = chart.changeAccount(prior, edit)
         charts.update(company, account)
+        record(access, AuditedOperation.CHART_ACCOUNT_DEACTIVATE, id.value, account.revision.takeIf { prior.deactivatedBy(account) })
         events.publishEvent(ChartChanged(company))
         return ChartAccountView.of(account)
+    }
+
+    /** A [revision] é a que tirou o registro de uso; nula, a edição não o tirou, e nada entra no histórico. */
+    private fun record(access: CompanyAccess, operation: AuditedOperation, id: UUID, revision: Int?) {
+        if (revision != null) audit.record(access.actor, operation, access.company, id, "Revisão $revision")
     }
 }

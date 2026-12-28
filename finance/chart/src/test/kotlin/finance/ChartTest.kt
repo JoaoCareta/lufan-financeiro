@@ -144,6 +144,16 @@ class ChartTest {
         assertEquals(2, this.chart.changeAccount(rent, AccountEdit(details(fixed.id, "Aluguel"), true, 1)).revision)
     }
 
+    /** Só a passagem de ativo para inativo é inativação; editar o que já está inativo não é outra. */
+    @Test fun onlyAnActiveRecordIsDeactivated() {
+        val inactive = group(1, Nature.REVENUE, "Serviços", active = false)
+        assertTrue(revenue.deactivatedBy(inactive))
+        for ((from, to) in listOf(revenue to revenue, inactive to inactive, inactive to revenue)) assertFalse(from.deactivatedBy(to))
+        val unused = account(11, fixed, "Aluguel", "ALU-1", active = false)
+        assertTrue(rent.deactivatedBy(unused))
+        for ((from, to) in listOf(rent to rent, unused to unused, unused to rent)) assertFalse(from.deactivatedBy(to))
+    }
+
     /** O pedido repetido é o mesmo enquanto o cadastro é o que ele criou, e a edição repetida, enquanto é tudo o que ela pediu. */
     @Test fun aReplayComparesEveryField() {
         assertTrue(revenue.replays(Nature.REVENUE, ChartName.of("Serviços")))

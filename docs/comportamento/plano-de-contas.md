@@ -41,13 +41,14 @@ Todas abaixo de `/api/companies/{company}/chart`. Os corpos e as respostas estã
 | A conta nova, ou a que muda de grupo, só entra num grupo ativo da empresa. A que já estava num grupo inativado continua editável | 400 `Escolha um grupo ativo.` | `ChartTest#anAccountEntersOnlyAnActiveGroup()` |
 | A conta só muda para um grupo da mesma natureza, e a natureza do grupo não muda: o que já foi classificado não troca de sinal | 400 `A conta só muda para um grupo da mesma natureza.` | `ChartTest#anAccountStaysWithinItsNature()` |
 | Nenhum grupo e nenhuma conta são excluídos. A conta inativa, ou a de grupo inativo, deixa de ser utilizável por um registro novo | — | `ChartTest#anAccountIsUsableWhileItAndItsGroupAreActive()`; `PortContractTest#theChartAnswersWithTheAccountsOfTheCompany()` |
+| A inativação de um grupo ou de uma conta entra no histórico, uma vez só. Editar e reativar não entram | — | `ChartRoutesTest#onlyTheDeactivationEntersTheHistory()`; `ChartTest#onlyAnActiveRecordIsDeactivated()` |
 | A edição de quem leu outra revisão é recusada | 409 `Este cadastro mudou; recarregue antes de salvar.` | `ChartTest#anEditOfAnotherRevisionIsRefused()`; `ChartRacesTest#twoEditsOfOneRevisionLeaveOne()` |
 | O pedido repetido se confirma sem gravar de novo. Com outros dados, ou depois de uma edição, é recusado | 409 `Este cadastro mudou; recarregue antes de salvar.` | `ChartTest#aReplayComparesEveryField()`; `ChartRoutesTest#aRepeatedRequestReturnsTheFirstResult()` |
 | O mesmo pedido enviado duas vezes ao mesmo tempo cria um registro só | — | `ChartRacesTest#oneRequestSentTwiceLeavesOneRecord()` |
 | O grupo e a conta de outra empresa não existem aqui, nem para quem trabalha nas duas | 404 `Grupo não encontrado.` ou `Conta não encontrada.` | `ChartRoutesTest#theSameIdInAnotherCompanyIsAnotherAccount()`; `TenantIsolationTest#idsOfTheOtherClientAreNotFoundThroughTheOwnCompany()` |
 | Quem só consulta não grava | 403 sem corpo | `ChartRoutesTest#whoOnlyReadsDoesNotWrite()` |
 
-As permissões do módulo estão no catálogo, em `acesso.md`. Nenhum campo do plano é protegido, e nenhum comando dele entra no histórico.
+As permissões do módulo estão no catálogo, em `acesso.md`. Nenhum campo do plano é protegido. Entram no histórico a inativação de um grupo (`chart.group.deactivate`) e a de uma conta (`chart.account.deactivate`), com a revisão.
 
 ## Fatos publicados
 

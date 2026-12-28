@@ -69,6 +69,9 @@ interface Authorizer {
 /** Operação de negócio sensível, gravada na auditoria do Acesso com quem fez, onde e o quê. */
 enum class AuditedOperation(override val key: String) : Keyed {
     PARTY_DEACTIVATE("parties.deactivate"),
+    CHART_GROUP_DEACTIVATE("chart.group.deactivate"),
+    CHART_ACCOUNT_DEACTIVATE("chart.account.deactivate"),
+    TREASURY_ACCOUNT_DEACTIVATE("treasury.account.deactivate"),
     TREASURY_OPENING_CHANGE("treasury.opening.change"),
     TREASURY_TRANSFER_CREATE("treasury.transfer.create"),
     TREASURY_TRANSFER_REVERSE("treasury.transfer.reverse"),
