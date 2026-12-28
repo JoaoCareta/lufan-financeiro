@@ -55,7 +55,8 @@
           "Consulte o que cada pessoa pode ver e fazer.",
           "Parceiros",
           "Permissões",
-          "Plano de contas"
+          "Plano de contas",
+          "Tesouraria"
         ],
         "buttons": [
           "Cadastrar pessoa",
@@ -222,7 +223,8 @@
           "Consulte o que cada pessoa pode ver e fazer.",
           "Parceiros",
           "Permissões",
-          "Plano de contas"
+          "Plano de contas",
+          "Tesouraria"
         ],
         "buttons": [
           "Cadastrar pessoa",

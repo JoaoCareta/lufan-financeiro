@@ -21,7 +21,15 @@ import finance.shared.adapters.persistence.one
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.DomainError
 import finance.shared.kernel.GroupId
+import finance.shared.kernel.Money
 import finance.shared.web.TrustedIssuers
+import finance.treasury.api.Cash
+import finance.treasury.api.CashEntry
+import finance.treasury.api.FinancialAccountId
+import finance.treasury.api.FinancialAccountSummary
+import finance.treasury.api.FinancialAccounts
+import finance.treasury.api.Flow
+import finance.treasury.api.MovementId
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -33,8 +41,11 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.ApplicationContext
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.transaction.IllegalTransactionStateException
+import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 import kotlin.reflect.full.primaryConstructor
@@ -53,6 +64,8 @@ class PortContractTest @Autowired constructor(
     private val issuers: TrustedIssuers,
     private val parties: Parties,
     private val charts: ChartAccounts,
+    private val cash: Cash,
+    private val accounts: FinancialAccounts,
     private val db: JdbcTemplate,
 ) {
     private val company = CompanyId("contrato-${UUID.randomUUID()}")
@@ -207,5 +220,70 @@ class PortContractTest @Autowired constructor(
         val asked = own.map { it.id }.toSet() + foreign + ChartAccountId(UUID.randomUUID())
         assertEquals(own.associateBy { it.id }, charts.summaries(company, asked))
         assertEquals(emptyMap<ChartAccountId, ChartAccountSummary>(), charts.summaries(company, emptySet()))
+    }
+
+    private fun entry(account: UUID, date: LocalDate = LocalDate.of(2026, 1, 20)) = CashEntry(
+        MovementId(UUID.randomUUID()),
+        FinancialAccountId(account),
+        date,
+        Flow.INFLOW,
+        Money.of("50.00".toBigDecimal()),
+        "Ensaio",
+    )
+
+    private fun movements(company: CompanyId = this.company) = db.queryForList(
+        "select concat(amount,' ',occurred_on) from cash_movement where company_id=? order by entry_number",
+        String::class.java,
+        company.value,
+    )
+
+    /** O consumidor não abre transação para o caixa: ele grava na do comando, e some com ela. */
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    fun theCashJoinsTheTransactionOfTheCaller(@Autowired transactions: PlatformTransactionManager) {
+        val entry = entry(Demo.financialAccount, LocalDate.of(2026, 11, 20))
+        val demo = CompanyId(Demo.COMPANY)
+        assertThrows<IllegalTransactionStateException> { cash.record(demo, entry) }
+        assertThrows<IllegalTransactionStateException> {
+            cash.reverse(demo, entry.movement, MovementId(UUID.randomUUID()), entry.date)
+        }
+        val before = movements(demo)
+        TransactionTemplate(transactions).executeWithoutResult {
+            cash.record(demo, entry)
+            assertEquals(before + "50.00 2026-11-20", movements(demo))
+            it.setRollbackOnly()
+        }
+        assertEquals(before, movements(demo))
+    }
+
+    /** A recusa é a do domínio, e o estorno volta até para a conta inativada depois do lançamento. */
+    @Test fun theCashRefusesWhatTheAccountCannotTake() {
+        db.createCompany(company.value)
+        val account = db.openFinancialAccount(company.value, "Caixa")
+        val closed = db.openFinancialAccount(company.value, "Antiga", active = false)
+        val foreign = db.openFinancialAccount(Demo.COMPANY, "Alheia do ensaio")
+        fun refusal(entry: CashEntry) = assertThrows<DomainError.Invalid> { cash.record(company, entry) }.message
+        for (unknown in listOf(UUID.randomUUID(), foreign)) assertEquals("Escolha uma conta da empresa", refusal(entry(unknown)))
+        assertEquals("A conta Antiga está inativa", refusal(entry(closed)))
+        assertEquals("A data é anterior ao saldo inicial da conta Caixa", refusal(entry(account, LocalDate.of(2026, 1, 9))))
+        val entry = entry(account)
+        cash.record(company, entry)
+        db.update("update financial_account set active=false where company_id=? and id=?", company.value, account)
+        fun reverse() = cash.reverse(company, entry.movement, MovementId(UUID.randomUUID()), LocalDate.of(2026, 1, 21))
+        reverse()
+        assertEquals(listOf("50.00 2026-01-20", "-50.00 2026-01-21"), movements())
+        assertEquals("Este movimento já foi estornado", assertThrows<DomainError.Conflict> { reverse() }.message)
+        assertThrows<DomainError.NotFound> { cash.reverse(company, MovementId(UUID.randomUUID()), entry.movement, entry.date) }
+    }
+
+    /** Só as contas da empresa que perguntou. A inativa vem marcada: o título antigo ainda a cita. */
+    @Test fun theAccountsAnswerWithTheSummariesOfTheCompany() {
+        db.createCompany(company.value)
+        val own = listOf("Caixa" to true, "Antiga" to false).map { (name, active) ->
+            FinancialAccountSummary(FinancialAccountId(db.openFinancialAccount(company.value, name, active = active)), name, active)
+        }
+        val asked = own.map { it.id }.toSet() + FinancialAccountId(Demo.financialAccount)
+        assertEquals(own.associateBy { it.id }, accounts.summaries(company, asked))
+        assertEquals(own.take(1).associateBy { it.id }, accounts.summaries(company, setOf(own.first().id)))
     }
 }

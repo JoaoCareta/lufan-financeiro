@@ -22,10 +22,10 @@ object Demo {
     /** Administra [COMPANY] e [BRANCH]. */
     val administrator = account(1)
 
-    /** Consulta os parceiros de [COMPANY] com os contatos. */
+    /** Consulta [COMPANY], com os contatos dos parceiros e os saldos. */
     val reader = account(2)
 
-    /** Consulta os parceiros de [COMPANY] sem os contatos. */
+    /** Consulta [COMPANY], sem os contatos dos parceiros nem os saldos. */
     val restricted = account(3)
 
     /** Participa de [COMPANY] sem nenhuma permissão. */
@@ -45,6 +45,15 @@ object Demo {
 
     /** Uma conta do [chartGroup]. */
     val chartAccount: UUID = UUID.fromString("00000000-0000-4000-8000-000000000311")
+
+    /** Uma conta em banco de [COMPANY], de onde saiu a [transfer]. */
+    val financialAccount: UUID = UUID.fromString("00000000-0000-4000-8000-000000000401")
+
+    /** O dinheiro em caixa de [COMPANY], onde a [transfer] entrou. */
+    val cashAccount: UUID = UUID.fromString("00000000-0000-4000-8000-000000000402")
+
+    /** Uma transferência de [COMPANY] que ninguém estornou. */
+    val transfer: UUID = UUID.fromString("00000000-0000-4000-8000-000000000431")
 
     /** O emissor dos dois grupos, o mesmo que a aplicação recebe. */
     val issuer: String by lazy { checkNotNull(System.getenv("FINANCE_DEMO_ISSUER")) { "FINANCE_DEMO_ISSUER ausente" } }

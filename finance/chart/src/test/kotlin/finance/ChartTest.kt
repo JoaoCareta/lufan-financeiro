@@ -103,6 +103,11 @@ class ChartTest {
         }
         val taken = "Já existe uma conta com este código"
         assertEquals(taken, conflict { chart.registerAccount(accountId(19), details(revenue.id, "Vendas", "alu-1")) })
+        // O código da inativa também conta, e o nome dela, no grupo: reativada, ela ficaria repetida.
+        val idle = account(13, fixed, "Água", "AGU", active = false)
+        val withIdle = Chart(chart.groups, chart.accounts + idle)
+        assertEquals(taken, conflict { withIdle.registerAccount(accountId(19), details(revenue.id, "Vendas", "agu")) })
+        assertEquals(SAME_ACCOUNT, conflict { withIdle.registerAccount(accountId(19), details(fixed.id, "agua")) })
         // Sem código, nenhuma repete a outra; e a própria conta fica com o dela.
         assertNull(chart.registerAccount(accountId(19), details(revenue.id, "Vendas")).code)
         val own = chart.changeAccount(rent, AccountEdit(details(fixed.id, "Aluguel da loja", "alu-1"), true, 1))

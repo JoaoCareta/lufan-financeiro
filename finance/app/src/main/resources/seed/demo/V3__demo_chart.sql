@@ -21,7 +21,3 @@ insert into chart_account (company_id, id, group_id, code, name, active, revisio
   ('filial', '00000000-0000-4000-8000-000000000336', '00000000-0000-4000-8000-000000000332', null, 'Aluguel da filial', true, 1, '00000000-0000-4000-8000-000000000336'),
   ('outra', '00000000-0000-4000-8000-000000000345', '00000000-0000-4000-8000-000000000341', '1.01', 'Vendas da Outra Empresa', true, 1, '00000000-0000-4000-8000-000000000345'),
   ('outra', '00000000-0000-4000-8000-000000000346', '00000000-0000-4000-8000-000000000342', null, 'Aluguel da Outra Empresa', true, 1, '00000000-0000-4000-8000-000000000346');
-
--- O perfil "Consulta" passa a ver também o plano de contas.
-insert into access_profile_right (profile_id, permission_key) values
-  ('00000000-0000-4000-8000-000000000101', 'chart.open');

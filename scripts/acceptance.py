@@ -59,11 +59,21 @@ SCENARIOS = {
             "cria um grupo e uma conta com a resposta perdida no caminho, renomeia, inativa e reativa",
             "quem só consulta vê o plano da empresa, sem nenhum comando"]),
     },
+    "treasury": {
+        "tesouraria": ("finance.TreasuryTest", [
+            "anAccountIsRegisteredListedAndEdited", "aTransferMovesBothBalancesAndItsReversalReturnsThem",
+            "theRunningBalanceContinuesAcrossPagesOfOneDay", "anOldReversalLeavesTheClosedMonthAlone",
+            "aRepeatedTransferMovesTheCashOnce", "aReversalMayLeaveAnInactiveAccountWithBalance", "theLedgerRefusesUpdateAndDelete"]),
+        "saldos-protegidos": ("finance.TreasuryFieldsTest", ["balancesLeaveOnlyForWhoMaySeeThem"]),
+        "tesouraria-em-corrida": ("finance.TreasuryRacesTest", [
+            "oneRequestSentTwiceMovesTheCashOnce", "twoReversalsLeaveOne", "anInactiveAccountNeverGetsATransfer",
+            "twoEditsOfOneRevisionLeaveOne"]),
+    },
     # O que vale para a aplicação inteira.
     "shared": {
         "contrato-da-api": ("finance.ResponseContractTest", [
             "theOpenRoutesMatchTheirSchemas", "theAdministrationMatchesItsSchemas", "thePartiesMatchTheirSchemas",
-            "theChartMatchesItsSchemas"]),
+            "theChartMatchesItsSchemas", "theTreasuryMatchesItsSchemas"]),
         "atualizacao-do-banco": ("finance.RecentUpgradeTest", [
             "migratesTheRecentInstallationToTheCurrentSchema", "keepsEveryRecordOfTheRecentInstallation",
             "readsEveryCompanyAfterTheUpgrade"]),

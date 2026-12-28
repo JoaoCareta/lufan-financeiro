@@ -21,9 +21,9 @@ import java.io.File
  * ficam fora da conta.
  *
  * Nas tabelas de direitos ele anota cada linha, com todas as colunas, em vez da contagem: toda linha anotada tem de continuar lá, e
- * linhas novas são aceitas, porque a demonstração dá aos perfis dela a permissão de cada contexto novo. Trocar um direito por outro,
- * que a contagem não veria, reprova. Só entram as chaves do catálogo: a que sai dele sai também do banco, numa correção de dados
- * própria.
+ * linhas novas são aceitas só com um direito que ninguém tinha, porque a demonstração dá aos perfis dela a permissão de cada contexto
+ * novo. Trocar um direito por outro, que a contagem não veria, reprova. Só entram as chaves do catálogo: a que sai dele sai também do
+ * banco, numa correção de dados própria.
  */
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "FINANCE_RECENT_UPGRADE", matches = "install|check")
@@ -66,7 +66,7 @@ class RecentUpgradeTest @Autowired constructor(val db: JdbcTemplate, val migrati
     @Test
     @EnabledIfEnvironmentVariable(named = "FINANCE_RECENT_UPGRADE", matches = "check")
     fun keepsEveryRecordOfTheRecentInstallation() {
-        assertEquals(emptyList<String>(), lost(file.readLines(), records()))
+        assertEquals(emptyList<String>(), changed(file.readLines(), records()))
     }
 
     @Test
@@ -89,7 +89,17 @@ class RecentUpgradeTest @Autowired constructor(val db: JdbcTemplate, val migrati
         /** Tabelas que guardam chaves de permissão. */
         private val RIGHTS = setOf("person_rule", "access_profile_right")
 
-        /** O que foi anotado [before] e não está igual [after]: a linha de direito que sumiu, ou a tabela com outra contagem. */
-        fun lost(before: List<String>, after: List<String>): List<String> = before - after.toSet()
+        private val right = Regex("""\bpermission_key=([\w.]+)""")
+
+        private fun rightOf(row: String) = right.find(row)?.groupValues?.get(1)
+
+        /**
+         * O que foi anotado [before] e não está igual [after] (a linha de direito que sumiu, ou a tabela com outra contagem), e a linha
+         * nova de um direito que já existia: a atualização não alarga o acesso de ninguém ao que ele já não via.
+         */
+        fun changed(before: List<String>, after: List<String>): List<String> {
+            val known = before.mapNotNull(::rightOf).toSet()
+            return (before - after.toSet()) + (after - before.toSet()).filter { rightOf(it) in known }
+        }
     }
 }

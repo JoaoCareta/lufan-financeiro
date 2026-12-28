@@ -28,3 +28,9 @@ Os termos da tela, em português, e o nome no código, em inglês. Um termo novo
 | Grupo de contas | `ChartGroup` | Plano de contas | Reúne contas da mesma natureza e é a linha do DRE em que elas se somam. Nenhum título aponta para ele. |
 | Conta do plano | `ChartAccount`, `ChartAccountId` | Plano de contas | Onde o título se classifica, como "Aluguel" ou "Vendas". Não é a conta de quem entra no sistema (`account`). |
 | Natureza | `Nature` | Plano de contas | Receita (`revenue`) ou despesa (`expense`). É do grupo, vale para as contas dele e não muda. |
+| Conta financeira | `FinancialAccount`, `FinancialAccountId` | Tesouraria | Onde o dinheiro da empresa está: uma conta em banco (`bank`) ou o dinheiro em caixa (`cash`). Não é a conta do plano (`ChartAccount`) nem a de quem entra no sistema (`account`). |
+| Saldo inicial | `Opening` | Tesouraria | Quanto havia na conta no começo do dia em que ela entrou no sistema. Negativo quando ela já devia (`overdrawn`). |
+| Movimento, lançamento | `Movement`, `MovementId`, `CashEntry` | Tesouraria | Uma entrada (`inflow`) ou uma saída (`outflow`) de uma conta financeira, num dia. Não se altera nem se apaga. |
+| Transferência | `Transfer` | Tesouraria | Dinheiro que passa de uma conta financeira para outra da mesma empresa: dois movimentos, que não são receita nem despesa. |
+| Estorno | `reverse`, `reverses` | Tesouraria | O movimento contrário que desfaz outro, com a data em que foi feito. O original fica como estava, tem um estorno só, e o estorno não se estorna. |
+| Extrato | `StatementPeriod`, `StatementEntry` | Tesouraria | Os movimentos de uma conta financeira num período, com o saldo depois de cada um. |

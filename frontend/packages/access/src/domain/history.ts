@@ -19,6 +19,9 @@ const historyLabels: Record<string, string> = {
   "access.profile": "Trocou o perfil",
   "context.read": "Tentou entrar no Financeiro",
   "parties.deactivate": "Inativou parceiro",
+  "treasury.opening.change": "Mudou o saldo inicial",
+  "treasury.transfer.create": "Transferiu entre contas",
+  "treasury.transfer.reverse": "Estornou transferência",
 };
 
 /** A ação como a tela a diz; a que nem a tela nem o catálogo conhecem aparece como foi gravada. */

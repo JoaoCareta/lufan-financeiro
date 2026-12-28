@@ -33,6 +33,7 @@ enum class CompanyModule(override val key: String) : Keyed {
     ADMINISTRATION("administration"),
     PARTIES("parties"),
     CHART("chart"),
+    TREASURY("treasury"),
     ;
 
     override fun toString() = key
@@ -66,6 +67,9 @@ interface Authorizer {
 /** Operação de negócio sensível, gravada na auditoria do Acesso com quem fez, onde e o quê. */
 enum class AuditedOperation(override val key: String) : Keyed {
     PARTY_DEACTIVATE("parties.deactivate"),
+    TREASURY_OPENING_CHANGE("treasury.opening.change"),
+    TREASURY_TRANSFER_CREATE("treasury.transfer.create"),
+    TREASURY_TRANSFER_REVERSE("treasury.transfer.reverse"),
     ;
 
     override fun toString() = key

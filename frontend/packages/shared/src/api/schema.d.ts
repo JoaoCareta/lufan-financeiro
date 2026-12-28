@@ -1531,6 +1531,460 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{company}/treasury/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contas financeiras da empresa, por nome
+         * @description Todas, com as inativas. O saldo inicial, o saldo e o total vêm nulos para quem não tem a permissão dos saldos. O total soma também as inativas: um estorno pode devolver saldo a uma delas.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Contas da empresa */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancialAccounts"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar a tesouraria */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        put?: never;
+        /**
+         * Cadastrar conta financeira
+         * @description O mesmo pedido enviado de novo, com os mesmos dados, devolve a conta que já criou.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateFinancialAccount"];
+                };
+            };
+            responses: {
+                /** @description Conta cadastrada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancialAccount"];
+                    };
+                };
+                /** @description Dados inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar contas, com os saldos */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Nome de outra conta da empresa, ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/treasury/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Alterar, inativar ou reativar conta financeira pela revisão do cadastro
+         * @description Grava o cadastro inteiro. A mudança do saldo inicial entra no histórico. A mesma edição enviada de novo devolve a conta que ela gravou.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateFinancialAccount"];
+                };
+            };
+            responses: {
+                /** @description Conta alterada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancialAccount"];
+                    };
+                };
+                /** @description Dados inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar contas, com os saldos */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conta não encontrada na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Revisão desatualizada, nome de outra conta, saldo inicial depois do primeiro movimento, ou conta com saldo a inativar */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/treasury/accounts/{id}/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Extrato de uma conta, em páginas de até 100 movimentos
+         * @description Do dia mais antigo para o mais novo, com o saldo depois de cada movimento. Sem datas, do primeiro dia do mês até hoje. Começa no dia do saldo inicial, se o período pedido começar antes. Para a página seguinte, envie o mesmo período e o cursor.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Primeiro dia; sem ele, o primeiro do mês do fim */
+                    from?: string;
+                    /** @description Último dia; sem ele, hoje. No máximo 1 ano depois do primeiro */
+                    until?: string;
+                    /** @description Cursor next da página anterior */
+                    after?: string;
+                };
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Página do extrato */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Statement"];
+                    };
+                };
+                /** @description Período ou página inválida */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar a tesouraria, com os saldos */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conta não encontrada na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/treasury/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transferir entre duas contas da empresa
+         * @description Tira de uma conta e põe na outra, no mesmo dia. Não é receita nem despesa. O mesmo pedido enviado de novo, com os mesmos dados, devolve a transferência que já fez, sem mover o dinheiro outra vez.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateTransfer"];
+                };
+            };
+            responses: {
+                /** @description Transferência feita */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Transfer"];
+                    };
+                };
+                /** @description Dados inválidos, conta inativa ou de outra empresa, ou data anterior ao saldo inicial */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige transferir e estornar, com os saldos */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/treasury/transfers/{id}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estornar uma transferência
+         * @description Faz outra transferência, no sentido contrário, e a original fica como estava. Vale também entre contas já inativas. O mesmo pedido enviado de novo devolve o estorno que já fez.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateTransferReversal"];
+                };
+            };
+            responses: {
+                /** @description O estorno, que é uma transferência */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Transfer"];
+                    };
+                };
+                /** @description Data anterior à da transferência ou depois de hoje */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige transferir e estornar, com os saldos */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Transferência não encontrada na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Transferência já estornada, ou que já é um estorno, ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1593,7 +2047,7 @@ export interface components {
          * @description Chave do catálogo de permissões: `<módulo>.<ação>` ou `<módulo>.data.<campo>`.
          * @enum {string}
          */
-        PermissionKey: "parties.open" | "parties.write" | "parties.data.contacts" | "chart.open" | "chart.write" | "admin.open";
+        PermissionKey: "parties.open" | "parties.write" | "parties.data.contacts" | "chart.open" | "chart.write" | "treasury.open" | "treasury.write" | "treasury.transfer" | "treasury.data.balances" | "admin.open";
         DirectoryProfile: {
             /** Format: uuid */
             id: string;
@@ -1877,6 +2331,200 @@ export interface components {
              * @description A revisão lida do cadastro.
              */
             revision: number;
+        };
+        /** @description Valor em reais, com duas casas e ponto. O negativo leva o sinal. */
+        Money: string;
+        /** @description Valor digitado em reais, sem sinal, com até duas casas e ponto. */
+        MoneyInput: string;
+        /**
+         * @description Conta em banco ou dinheiro em caixa.
+         * @enum {string}
+         */
+        FinancialAccountKind: "bank" | "cash";
+        /**
+         * @description Entrada na conta ou saída dela.
+         * @enum {string}
+         */
+        CashFlow: "inflow" | "outflow";
+        FinancialAccounts: {
+            items: components["schemas"]["FinancialAccount"][];
+            /** @description A soma dos saldos, também das inativas; nulo para quem não vê os saldos. */
+            total: string | null;
+        };
+        FinancialAccount: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            kind: components["schemas"]["FinancialAccountKind"];
+            bank: string | null;
+            branch: string | null;
+            accountNumber: string | null;
+            /**
+             * Format: date
+             * @description O dia do saldo inicial.
+             */
+            openedOn: string;
+            /** @description O saldo inicial, com sinal; nulo para quem não vê os saldos. */
+            opening: string | null;
+            /** @description O saldo com todos os movimentos; nulo para quem não vê os saldos. */
+            balance: string | null;
+            active: boolean;
+            /** Format: int32 */
+            revision: number;
+        };
+        CreateFinancialAccount: {
+            /**
+             * Format: uuid
+             * @description Chave do pedido, gerada na tela: uma por conta nova, e a mesma no reenvio.
+             */
+            requestId: string;
+            name: string;
+            kind: components["schemas"]["FinancialAccountKind"];
+            /** @description Obrigatório na conta em banco, até 80 caracteres; nulo no dinheiro em caixa. */
+            bank?: string | null;
+            /** @description Agência, até 20 caracteres. */
+            branch?: string | null;
+            /** @description Número da conta, até 20 caracteres. */
+            accountNumber?: string | null;
+            /**
+             * Format: date
+             * @description O dia do saldo inicial, até hoje. Nenhum movimento é anterior a ele.
+             */
+            openedOn: string;
+            opening: components["schemas"]["MoneyInput"];
+            /** @description true quando o saldo inicial é negativo: o valor vai sempre positivo. */
+            overdrawn: boolean;
+        };
+        UpdateFinancialAccount: {
+            name: string;
+            kind: components["schemas"]["FinancialAccountKind"];
+            /** @description Obrigatório na conta em banco, até 80 caracteres; nulo no dinheiro em caixa. */
+            bank: string | null;
+            /** @description Agência, até 20 caracteres. */
+            branch: string | null;
+            /** @description Número da conta, até 20 caracteres. */
+            accountNumber: string | null;
+            /**
+             * Format: date
+             * @description O dia do saldo inicial, até hoje. Nenhum movimento é anterior a ele.
+             */
+            openedOn: string;
+            opening: components["schemas"]["MoneyInput"];
+            /** @description true quando o saldo inicial é negativo: o valor vai sempre positivo. */
+            overdrawn: boolean;
+            /** @description false inativa a conta, que tem de estar zerada, e true reativa. */
+            active: boolean;
+            /**
+             * Format: int32
+             * @description A revisão lida do cadastro.
+             */
+            revision: number;
+        };
+        Statement: {
+            account: components["schemas"]["StatementAccount"];
+            /**
+             * Format: date
+             * @description O primeiro dia que valeu.
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description O último dia que valeu.
+             */
+            until: string;
+            /** @description O saldo antes do primeiro movimento desta página. */
+            previous: string;
+            items: components["schemas"]["StatementLine"][];
+            /** @description Cursor da próxima página; nulo na última. */
+            next: string | null;
+            /** @description O saldo no fim do período, igual em todas as páginas. */
+            closing: string;
+        };
+        StatementAccount: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            active: boolean;
+        };
+        StatementLine: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            date: string;
+            flow: components["schemas"]["CashFlow"];
+            /** @description Sempre positivo: o sentido está em flow. */
+            amount: string;
+            description: string;
+            /** @description O saldo da conta depois deste movimento. */
+            balance: string;
+            /**
+             * Format: uuid
+             * @description A transferência de que este movimento é um lado.
+             */
+            transferId: string | null;
+            /**
+             * Format: uuid
+             * @description O movimento que este estorna.
+             */
+            reversesId: string | null;
+            /**
+             * Format: uuid
+             * @description O movimento que estornou este.
+             */
+            reversedById: string | null;
+        };
+        Transfer: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            fromAccountId: string;
+            /** Format: uuid */
+            toAccountId: string;
+            /** Format: date */
+            date: string;
+            amount: components["schemas"]["Money"];
+            description: string;
+            /**
+             * Format: uuid
+             * @description A transferência que esta estorna; nulo na que não é estorno.
+             */
+            reversesId: string | null;
+        };
+        CreateTransfer: {
+            /**
+             * Format: uuid
+             * @description Chave do pedido, gerada na tela: uma por transferência nova, e a mesma no reenvio.
+             */
+            requestId: string;
+            /**
+             * Format: uuid
+             * @description A conta de onde sai.
+             */
+            fromAccountId: string;
+            /**
+             * Format: uuid
+             * @description A conta onde entra, diferente da primeira.
+             */
+            toAccountId: string;
+            /**
+             * Format: date
+             * @description Até hoje, e nunca antes do saldo inicial de nenhuma das duas.
+             */
+            date: string;
+            amount: components["schemas"]["MoneyInput"];
+            description: string;
+        };
+        CreateTransferReversal: {
+            /**
+             * Format: uuid
+             * @description Chave do pedido, gerada na tela: uma por estorno, e a mesma no reenvio.
+             */
+            requestId: string;
+            /**
+             * Format: date
+             * @description Do dia da transferência até hoje.
+             */
+            date: string;
         };
     };
     responses: {

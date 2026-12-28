@@ -41,6 +41,26 @@ object PermissionCatalog {
             fields = emptyList(),
         ),
         PermissionModule(
+            Permission.TREASURY_OPEN.module,
+            "Tesouraria",
+            actions = listOf(
+                PermissionOption(Permission.TREASURY_OPEN, "Consultar"),
+                PermissionOption(
+                    Permission.TREASURY_WRITE,
+                    "Cadastrar e alterar contas",
+                    requires = listOf(Permission.TREASURY_OPEN, Permission.TREASURY_BALANCES),
+                ),
+                PermissionOption(
+                    Permission.TREASURY_TRANSFER,
+                    "Transferir e estornar",
+                    requires = listOf(Permission.TREASURY_OPEN, Permission.TREASURY_BALANCES),
+                ),
+            ),
+            fields = listOf(
+                PermissionOption(Permission.TREASURY_BALANCES, "Saldos e extrato", requires = listOf(Permission.TREASURY_OPEN)),
+            ),
+        ),
+        PermissionModule(
             Permission.ADMIN_OPEN.module,
             "Permissões",
             // O administrador alcança tudo: pessoas, perfis e o papel de administrador não têm chave própria.
