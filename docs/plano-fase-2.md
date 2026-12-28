@@ -1,6 +1,6 @@
 # Fase 2, gestão: plano de implementação
 
-> **Rascunho, não começou.** A construção parou na fundação em 16/12/2026. Reveja este plano pelo código que existir quando o dono pedir esta fase.
+> **Revisto em 28/12/2026** pelo código da fase 1 (plano de contas, tesouraria e títulos). Começa quando a fase 1 fechar.
 
 > **Para quem executa:** use superpowers:subagent-driven-development, tarefa por tarefa. Os passos usam caixas (`- [ ]`) para acompanhar.
 
@@ -15,7 +15,9 @@
 ## Restrições globais
 
 - Valem todas as do [plano da fundação](plano-fundacao.md) e as do [plano da fase 1](plano-fase-1.md).
-- `reports` não grava, não trava e não publica. Toda consulta é `readOnly`.
+- `reports` não grava, não trava e não publica. Toda consulta é `readOnly` e `REPEATABLE_READ`: um relatório faz várias leituras, e os números delas têm de ser do mesmo instante, como no extrato da Tesouraria.
+- Quem tem `reports.open` vê os totais de títulos sem precisar de `payables.open` nem de `receivables.open`; a descrição da permissão diz isso. O saldo das contas, não: ele continua atrás de `treasury.data.balances`.
+- O título aparece pela conta, pelo mês de competência e pelo parceiro que tem hoje: editar um título já liquidado muda a linha dele também nos meses passados.
 - Todo tipo de resposta de relatório tem o campo `regime` (`accrual` ou `cash`), e a tela o escreve por extenso ("Competência", "Caixa").
 - Cancelado não entra em total nenhum. Estorno entra com sinal contrário, na data do estorno.
 - Transferência entre contas próprias não é receita nem despesa, e não entra no fluxo da empresa.
@@ -31,7 +33,9 @@
 | Resultado | os dois | receitas + juros e multas recebidos + descontos obtidos − despesas − juros e multas pagos − descontos concedidos |
 | Fluxo realizado | caixa | saldo anterior + entradas − saídas, dia a dia, dos movimentos que não são transferência |
 | Fluxo previsto | caixa | saldo de hoje + saldos de títulos em aberto, pelo vencimento; o vencido entra numa linha própria, "Vencido", somada em hoje |
-| Painel: recebido, pago, resultado | caixa | o DRE de caixa do período |
+| Fluxo, saldo inicial do período | caixa | período que começa até hoje: o saldo das contas na véspera; período todo no futuro: o saldo de hoje + o vencido + o previsto até a véspera, com "Vencido" zerado |
+| Painel: recebido e pago | caixa | o que passou pelo caixa: principal + juros + multa − desconto, menos os estornos, dos títulos a receber e dos a pagar |
+| Painel: resultado | caixa | recebido − pago, igual ao resultado do DRE de caixa do período |
 | Painel: a receber e a pagar no período | caixa | saldos em aberto com vencimento no período |
 | Painel: vencido a receber e a pagar | caixa | saldos em aberto com vencimento antes de hoje, sem filtro de período |
 | Painel: saldo por conta | caixa | o da Tesouraria, hoje |
@@ -57,15 +61,19 @@
 ```kotlin
 // titles-api
 data class AccruedAmount(val month: YearMonth, val kind: TitleKind, val account: ChartAccountId, val amount: Money)
-/** Liquidações menos estornos de um dia; os valores podem ser negativos. */
+/** Liquidações menos estornos de um mês, cada um pela própria data; os valores podem ser negativos. */
 data class SettledAmount(
-    val date: LocalDate, val kind: TitleKind, val account: ChartAccountId, val party: PartyId?,
+    val month: YearMonth, val kind: TitleKind, val account: ChartAccountId,
     val principal: Money, val interest: Money, val fine: Money, val discount: Money,
 )
+/** O que o cliente pagou no mês, já com juros, multa, desconto e estornos. */
+data class ReceivedAmount(val party: PartyId, val amount: Money)
 data class OutstandingAmount(val dueDate: LocalDate, val kind: TitleKind, val balance: Money)
 interface TitleReadings {
     fun accrued(company: CompanyId, from: YearMonth, until: YearMonth): List<AccruedAmount>
-    fun settled(company: CompanyId, from: LocalDate, until: LocalDate): List<SettledAmount>
+    fun settled(company: CompanyId, from: YearMonth, until: YearMonth): List<SettledAmount>
+    /** Os [limit] maiores clientes do mês; o empate segue o id, para a lista não mudar de uma leitura para a outra. */
+    fun received(company: CompanyId, month: YearMonth, limit: Int): List<ReceivedAmount>
     /** Saldos em aberto com vencimento até [until], inclusive os vencidos. */
     fun outstanding(company: CompanyId, until: LocalDate): List<OutstandingAmount>
 }
@@ -75,6 +83,7 @@ data class AccountBalance(val account: FinancialAccountSummary, val balance: Mon
 data class DailyCash(val date: LocalDate, val inflow: Money, val outflow: Money)
 data class OpenedAccount(val date: LocalDate, val amount: Money)
 interface CashReadings {
+    /** O saldo no fim do dia [on], inclusive das inativas; a conta aberta depois dele fica fora. */
     fun balances(company: CompanyId, on: LocalDate): List<AccountBalance>
     /** Entradas e saídas por dia, sem transferências entre contas próprias; o estorno entra com o sentido contrário. */
     fun daily(company: CompanyId, from: LocalDate, until: LocalDate): List<DailyCash>
@@ -83,15 +92,16 @@ interface CashReadings {
 }
 ```
 
-- [ ] **Passo 1:** contratos em `PortContractTest` que falham: empresa sem dado devolve lista vazia; outra empresa não aparece; cancelado fora de `accrued` e `outstanding`; estorno negativo em `settled`; transferência fora de `daily`.
-- [ ] **Passo 2:** implementar, com as somas por dia e conta no SQL do dono e nenhum `select` sem chave em tabela que cresce.
+- [ ] **Passo 0:** o exemplo conferido (Tarefa 5, passo 1) vem antes de todo o código, escrito por quem não implementa o servidor.
+- [ ] **Passo 1:** contratos em `PortContractTest` que falham: empresa sem dado devolve lista vazia; outra empresa não aparece; cancelado fora de `accrued` e `outstanding`; estorno negativo em `settled`; transferência e o estorno dela fora de `daily`; conta aberta depois do dia fora de `balances`.
+- [ ] **Passo 2:** implementar, com as somas por dia e conta no SQL do dono e nenhum `select` sem chave em tabela que cresce. Hoje `title` não tem chave por competência, nem `cash_movement` por dia sem a conta: as duas entram em migração nova, do dono de cada tabela.
 - [ ] **Passo 3:** `Fast` e `Integration` verdes. Commit: `Títulos e Tesouraria publicam o que os relatórios somam`.
 
 ---
 
 ### Tarefa 2: DRE
 
-**Arquivos:** criar `finance/reports/` (plugin `finance.spring`, sem `-api`: ninguém o chama), `docs/comportamento/gestao.md`, ADR "relatório calculado na leitura, com regime"; alterar `settings.gradle.kts`, `finance/app/build.gradle.kts`, `CompanyModule`, `Permission`, `PermissionCatalog`, `docs/openapi.json`.
+**Arquivos:** criar `finance/reports/` (plugin `finance.spring`, sem `-api`: ninguém o chama), `docs/comportamento/gestao.md`, ADR 0026, "relatório calculado na leitura, com regime"; alterar `settings.gradle.kts`, `finance/app/build.gradle.kts`, `CompanyModule`, `Permission`, `PermissionCatalog`, `docs/openapi.json`.
 
 **Interfaces que produz:**
 
@@ -106,7 +116,7 @@ data class StatementGroup(val name: String, val accounts: List<StatementLine>, v
 data class StatementLine(val name: String, val amounts: List<Money>, val total: Money)
 ```
 
-`GET /api/companies/{company}/reports/income-statement?regime&from&until` (meses `AAAA-MM`; padrão: competência, ano corrente). Permissão `reports.open`, módulo `reports`, "Gestão". Juros, multas e descontos são linhas próprias ("Juros e multas recebidos", "Descontos obtidos", "Juros e multas pagos", "Descontos concedidos").
+`GET /api/companies/{company}/reports/income-statement?regime&from&until` (meses `AAAA-MM`; padrão: competência, ano corrente). Permissão `reports.open`, módulo `reports`, "Gestão". O grupo sai de `ChartAccountSummary` (`nature` e `groupName`, únicos juntos na empresa); grupos por nome, contas por código e nome. Juros, multas e descontos são linhas próprias ("Juros e multas recebidos", "Descontos obtidos", "Juros e multas pagos", "Descontos concedidos").
 
 - [ ] **Passo 1:** a regra nova do harness, `reportsNameTheirRegime`: todo `data class` de resposta em `finance.reports` devolvido por rota tem `regime: Regime`. Caso errado em `HarnessSelfTest` primeiro.
 - [ ] **Passo 2:** testes unitários que falham, com o exemplo de `docs/qa/fase-2-exemplo.md` (Tarefa 5) e os pontos de atenção 1 a 3; período maior que 12 meses recusa com `O período máximo é de 12 meses`; fim antes do início recusa com a mensagem do kernel.
@@ -132,10 +142,10 @@ data class FlowAmounts(val inflow: Money, val outflow: Money)
 data class CashFlowDay(val date: LocalDate, val forecast: Boolean, val opened: Money, val inflow: Money, val outflow: Money, val balance: Money)
 ```
 
-`GET /reports/cash-flow?from&until`. Só vêm dias com valor; o saldo é corrente.
+`GET /reports/cash-flow?from&until`. Só vêm dias com valor; o saldo é corrente. O relatório inteiro é saldo: exige `reports.open` e `treasury.data.balances`, e sem a segunda responde 403; a tela diz `Sem permissão para ver saldos e extratos.`
 
 - [ ] **Passo 1:** testes unitários que falham: período só passado, só futuro e atravessando hoje; vencido somado uma vez, em hoje; conta aberta no meio; a prova do saldo final.
-- [ ] **Passo 2:** implementar; mutação ≥ 90%; integração com isolamento.
+- [ ] **Passo 2:** implementar; mutação ≥ 90%; integração com isolamento e com o 403 de quem não vê saldos.
 - [ ] **Passo 3:** portões verdes. Commit: `O fluxo de caixa soma o realizado e projeta os títulos em aberto`.
 
 ---
@@ -167,7 +177,7 @@ data class CashFlowDay(val date: LocalDate, val forecast: Boolean, val opened: M
 
 ### Tarefa 6: provas negativas e fechamento
 
-- [ ] **Passo 1:** em cópia descartável, registrar em `docs/qa/fase-2-sabotagens.md` quem reprova: cancelado no DRE; transferência no fluxo; estorno na data da liquidação; relatório sem `regime`; consulta que grava; vencido somado duas vezes; retirar `company_id` de uma leitura.
+- [ ] **Passo 1:** em cópia descartável, registrar em `docs/qa/fase-2-sabotagens.md` quem reprova: cancelado no DRE; transferência no fluxo; estorno na data da liquidação; relatório sem `regime`; consulta que grava; vencido somado duas vezes; retirar `company_id` de uma leitura; relatório sem `REPEATABLE_READ`; fluxo de caixa sem exigir `treasury.data.balances`.
 - [ ] **Passo 2:** `./scripts/verify.ps1` completo. PR `Painel, DRE e fluxo de caixa`, tudo verde, merge.
 
 ## Fim da fase
