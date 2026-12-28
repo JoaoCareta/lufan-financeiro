@@ -95,15 +95,22 @@ fun JdbcTemplate.addChartAccount(company: String, nature: String, name: String):
     return id
 }
 
-/** Conta financeira nova da [company], em dinheiro, aberta em 10/01/2026 com o saldo inicial [opening]. */
-fun JdbcTemplate.openFinancialAccount(company: String, name: String, opening: String = "0.00", active: Boolean = true): UUID {
+/** Conta financeira nova da [company], em dinheiro, aberta no dia [opened] com o saldo inicial [opening]. */
+fun JdbcTemplate.openFinancialAccount(
+    company: String,
+    name: String,
+    opening: String = "0.00",
+    active: Boolean = true,
+    opened: String = "2026-01-10",
+): UUID {
     val id = UUID.randomUUID()
     update(
         """insert into financial_account(company_id,id,name,kind,opened_on,opening,active,revision,request_id)
-            values(?,?,?,'cash','2026-01-10',?,?,1,?)""",
+            values(?,?,?,'cash',?,?,?,1,?)""",
         company,
         id,
         name,
+        opened,
         opening,
         active,
         id,

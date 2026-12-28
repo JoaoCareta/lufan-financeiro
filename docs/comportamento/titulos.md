@@ -84,8 +84,17 @@ As permissões dos dois módulos estão no catálogo, em `acesso.md`. Entram no 
 
 ## Dados
 
-- `title`: os títulos, com a chave `(company_id, id)`. `plan_id` com `installment` é único na empresa, e é a rede contra o lançamento repetido. O índice `ix_title_company_id_kind_due_date_id` atende a lista. A situação e o vencido não têm coluna.
+- `title`: os títulos, com a chave `(company_id, id)`. `plan_id` com `installment` é único na empresa, e é a rede contra o lançamento repetido. O índice `ix_title_company_id_kind_due_date_id` atende a lista, e o `ix_title_company_id_competence`, a soma por competência. A situação e o vencido não têm coluna.
 - `title_settlement`: as liquidações, só de inclusão. O id é o do movimento em `cash_movement`, com chave estrangeira. O índice `ix_title_settlement_company_id_settled_on` é para as consultas por data.
 - `title_settlement_reversal`: os estornos das liquidações, só de inclusão, um por liquidação, também com o id do movimento deles.
 
-O dinheiro passa pela porta `Cash`, da Tesouraria, na mesma transação ([ADR 0025](../adr/0025-liquidacao-e-caixa-na-mesma-transacao.md)). Os nomes do parceiro, da conta do plano e da conta financeira vêm das portas `Parties`, `ChartAccounts` e `FinancialAccounts`, numa chamada a cada uma. Nenhuma porta deste contexto é publicada ainda.
+O dinheiro passa pela porta `Cash`, da Tesouraria, na mesma transação ([ADR 0025](../adr/0025-liquidacao-e-caixa-na-mesma-transacao.md)). Os nomes do parceiro, da conta do plano e da conta financeira vêm das portas `Parties`, `ChartAccounts` e `FinancialAccounts`, numa chamada a cada uma.
+
+Os relatórios leem pela porta `TitleReadings` (`finance/titles-api`), que soma no banco e não confere permissão:
+
+- `accrued`: o valor dos títulos por mês de competência, natureza e conta, sem os cancelados (`PortContractTest#theTitlesAccrueInTheirMonth()`).
+- `settled`: o principal, os juros, a multa e o desconto por mês, natureza e conta. O estorno entra negativo, no mês dele, e o título cancelado depois de pago continua (`PortContractTest#theSettlementsAndTheReversalsCountInTheirOwnMonths()`).
+- `received`: os clientes que mais pagaram no mês, pelo que passou no caixa menos os estornos (`PortContractTest#theBiggestCustomersComeFirst()`).
+- `outstanding`: os saldos em aberto por vencimento e natureza, até um dia, com os vencidos (`PortContractTest#theOpenBalancesAreDueUntilTheDay()`).
+
+Ela lê na transação de quem chama, e fora de uma falha: as leituras de um relatório têm de ser do mesmo instante (`PortContractTest#theReadingsJoinTheTransactionOfTheCaller()`).

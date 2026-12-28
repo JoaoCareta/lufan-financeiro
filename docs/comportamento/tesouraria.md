@@ -61,6 +61,14 @@ As permissões do módulo estão no catálogo, em `acesso.md`. Entram no histór
 
 - `financial_account`: as contas, com a chave `(company_id, id)`. Únicos por empresa: `name` e `request_id`. Não há coluna de saldo.
 - `treasury_transfer`: as transferências, com os estornos. Únicos por empresa: `request_id` e `reverses_id`, que é a rede contra dois estornos da mesma.
-- `cash_movement`: os lançamentos, com o valor com sinal. `entry_number` é a ordem de chegada, que desempata os do mesmo dia: tem buracos e não é número de documento. O índice `ix_cash_movement_statement` atende o extrato e os saldos.
+- `cash_movement`: os lançamentos, com o valor com sinal. `entry_number` é a ordem de chegada, que desempata os do mesmo dia: tem buracos e não é número de documento. O índice `ix_cash_movement_statement` atende o extrato e os saldos, e o `ix_cash_movement_company_id_occurred_on`, a soma por dia.
 
 Os outros contextos usam as portas de `finance/treasury-api`. `Cash` lança e estorna dentro da transação de quem chama, que já travou a empresa (`PortContractTest#theCashJoinsTheTransactionOfTheCaller()`). `FinancialAccounts` devolve o nome e a situação das contas (`PortContractTest#theAccountsAnswerWithTheSummariesOfTheCompany()`).
+
+Os relatórios leem pela porta `CashReadings`, que não confere permissão:
+
+- `balances`: o saldo de cada conta no fim de um dia, com as inativas e sem as abertas depois dele (`PortContractTest#theBalancesAreOfTheEndOfTheDay()`).
+- `daily`: as entradas e as saídas de cada dia, sem as transferências nem os estornos delas. O estorno de um título é um movimento no sentido contrário (`PortContractTest#theCashOfADayLeavesTransfersOut()`).
+- `opened`: o saldo inicial das contas que começaram no período (`PortContractTest#theAccountsOpenedInThePeriodBringTheirOpening()`).
+
+Ela lê na transação de quem chama, e fora de uma falha, como a `TitleReadings` (`PortContractTest#theReadingsJoinTheTransactionOfTheCaller()`).
