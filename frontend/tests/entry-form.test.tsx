@@ -78,8 +78,9 @@ test("sem resposta, os campos ficam travados e o reenvio leva a mesma chave e os
   expect(screen.getByText("Resultado pendente. Reenvie para consultar a mesma operação.")).toBeTruthy();
   expect(screen.getByRole<HTMLFieldSetElement>("group", { name: "Registrar" }).disabled).toBe(true);
   expect(screen.getByLabelText<HTMLInputElement>("Valor").value).toBe("1.010,50");
-  // A conta saiu das opções entre um envio e outro: o valor enviado continua visível.
-  expect(screen.getByLabelText<HTMLSelectElement>("Conta").value).toBe("a");
+  // A conta saiu das opções entre um envio e outro: ela continua escolhida, sem mostrar o id.
+  const account = screen.getByLabelText<HTMLSelectElement>("Conta");
+  expect([account.value, account.selectedOptions[0].textContent]).toEqual(["a", "Opção já escolhida"]);
   await send("Reenviar");
   expect(submit.mock.calls[1]).toEqual(submit.mock.calls[0]);
   expect(submit.mock.calls[0][1]).toEqual({ amount: "1010.50", account: "a", installments: 3 });

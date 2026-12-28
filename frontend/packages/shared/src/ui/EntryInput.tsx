@@ -7,6 +7,8 @@ import { startText, type EntryField, type EntryRefusal, type Raw } from "./entry
 const FIRST_DAY = "2000-01-01";
 /** O mês do contrato, para o navegador que não tem o campo de mês e o mostra como texto. */
 const MONTH_PATTERN = "[0-9]{4}-(0[1-9]|1[0-2])";
+/** A opção escolhida que ainda não esteve na lista: só o valor dela é conhecido, e ele não diz nada a quem lê. */
+const UNNAMED = "Opção já escolhida";
 
 type InputProps = {
   field: EntryField;
@@ -31,7 +33,7 @@ function EntrySelect({
     value: string;
   }
 >) {
-  const [chosen, setChosen] = useState({ value, label: value });
+  const [chosen, setChosen] = useState({ value, label: UNNAMED });
   const listed = options.find((o) => o.value === chosen.value);
   if (listed && listed.label !== chosen.label) setChosen({ value: listed.value, label: listed.label });
   const missing = chosen.value !== "" && !listed;
@@ -39,7 +41,7 @@ function EntrySelect({
     <select
       {...select}
       value={chosen.value}
-      onChange={({ target }) => setChosen({ value: target.value, label: target.value })}
+      onChange={({ target }) => setChosen({ value: target.value, label: UNNAMED })}
     >
       <option value="">Selecione</option>
       {missing && <option value={chosen.value}>{chosen.label}</option>}
