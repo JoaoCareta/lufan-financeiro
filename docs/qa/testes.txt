@@ -309,6 +309,8 @@ ui|tests/entry-form.test.tsx#a busca de um campo > a opção escolhida continua 
 ui|tests/entry-form.test.tsx#a chave é uma só até o servidor confirmar, também depois de uma recusa, e o formulário seguinte leva outra
 ui|tests/entry-form.test.tsx#a escolha múltipla vai como lista, e o campo opcional diz que é
 ui|tests/entry-form.test.tsx#a nova tentativa apaga a mensagem da anterior enquanto grava: só fica a da última ação
+ui|tests/entry-form.test.tsx#a prévia > a prévia acompanha o que se digita
+ui|tests/entry-form.test.tsx#a prévia > com o envio pendente, a prévia é a do que foi enviado
 ui|tests/entry-form.test.tsx#a recusa que cita um campo aparece junto dele, marcado e com o foco, até ele mudar; o que foi digitado fica
 ui|tests/entry-form.test.tsx#a recusa sem texto do servidor orienta a conferir os dados e a permissão
 ui|tests/entry-form.test.tsx#a resposta que chega depois de sair do formulário > a confirmação que chega depois de sair não avisa

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { refusalDetail, Status, type ApiError } from "../api/http";
 import { useIdempotentCommand } from "../commands/useIdempotentCommand";
 import { useCommandKey, useCompanySession } from "../session/CompanySession";
@@ -8,39 +8,22 @@ import {
   boundsRefusal,
   convertEntry,
   decimalRefusal,
+  intentParser,
+  readEntry,
   sentence,
+  startEntry,
   textRefusal,
   type EntryField,
   type EntryValues,
+  type Intent,
   type Raw,
 } from "./entryValues";
 import { firstInvalid } from "./forms";
 import { StatusLine } from "./StatusLine";
 
-export type { EntryField, EntryValues } from "./entryValues";
-
-type Intent = { id: string; values: Raw };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** Só volta a ser enviado o que tem o formato deste formulário: a chave e um texto para cada campo. */
-function parser(fields: readonly EntryField[]) {
-  return (raw: unknown): Intent | null => {
-    if (!isRecord(raw) || typeof raw.id !== "string" || !/^[a-f0-9-]{36}$/i.test(raw.id)) return null;
-    const { id, values } = raw;
-    if (!isRecord(values) || !fields.every((f) => typeof values[f.name] === "string")) return null;
-    return { id, values: Object.fromEntries(fields.map((f) => [f.name, String(values[f.name])])) };
-  };
-}
+export type { EntryField, EntryValues, Raw } from "./entryValues";
 
 const attr = (control: Element, name: string) => control.getAttribute(name) ?? undefined;
-
-/** O texto de cada campo; o de várias escolhas junta as marcadas por vírgula. */
-function read(form: HTMLFormElement, fields: readonly EntryField[]): Raw {
-  const data = new FormData(form);
-  return Object.fromEntries(fields.map((f) => [f.name, data.getAll(f.name).join()]));
-}
 
 type Props<R, F extends readonly EntryField[]> = {
   /** Nome do comando na empresa, único entre as telas. A chave inclui a pessoa e a empresa. */
@@ -56,6 +39,8 @@ type Props<R, F extends readonly EntryField[]> = {
   confirmed: (result: R) => void;
   /** A pergunta antes de enviar, com o efeito do comando. */
   ask?: { title: string; text: string };
+  /** O que os valores digitados até agora dão, abaixo dos campos. */
+  preview?: (raw: Raw) => ReactNode;
   /** Lê de novo o cadastro que outra pessoa mudou. */
   reload?: () => void;
   /** Desiste do formulário. Espera o envio terminar, porque não o desfaz. */
@@ -123,13 +108,19 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
   submit,
   confirmed,
   ask,
+  preview,
   reload,
   cancel,
 }: Readonly<Props<R, F>>) {
   const { notify } = useCompanySession();
-  const { pending, saved, busy, ...sender } = useIdempotentCommand<Intent>(useCommandKey(command), parser(fields));
+  const { pending, saved, busy, ...sender } = useIdempotentCommand<Intent>(
+    useCommandKey(command),
+    intentParser(fields),
+  );
   /** Com o que o formulário começa, o envio pendente ou nada. A chave só muda depois de o servidor confirmar. */
   const [start, setStart] = useState<{ id: string; values?: Raw }>(() => pending ?? { id: crypto.randomUUID() });
+  /** O que mudou desde o começo. */
+  const [typed, setTyped] = useState<Raw>({});
   const [message, setMessage] = useState<Message>({ text: pending ? pendingText(saved) : "" });
   const [asking, setAsking] = useState<"send" | "reload" | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -149,7 +140,7 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
     if (!form || !lead || !field) return;
     const refusal =
       boundsRefusal(field, lead.validity, attr(lead, "min"), attr(lead, "max")) ??
-      decimalRefusal([field], read(form, fields));
+      decimalRefusal([field], readEntry(form, fields));
     if (!refusal) return;
     e.preventDefault();
     setMessage(refusal);
@@ -157,7 +148,7 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
   async function send() {
     const form = formRef.current;
     if (!form) return;
-    const intent = pending ?? { id: start.id, values: read(form, fields) };
+    const intent = pending ?? { id: start.id, values: readEntry(form, fields) };
     const refusal = decimalRefusal(fields, intent.values) ?? textRefusal(fields, intent.values);
     if (refusal) return setMessage(refusal);
     // Só a mensagem da última ação: a recusa anterior some enquanto a nova tentativa grava.
@@ -171,6 +162,7 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
     if (outcome.status === "confirmed") {
       form.reset();
       setStart({ id: crypto.randomUUID() });
+      setTyped({});
       confirmed(outcome.result);
       setMessage({ text: "Registro confirmado." });
     } else if (outcome.status === "refused") {
@@ -186,7 +178,10 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
         // Só formulários com campos viram cartão; um comando de botão único fica solto na seção.
         className={hasVisibleFields ? "entry-form" : undefined}
         // Mudar um campo começa outra ação, e a recusa anterior não fica ao lado dele.
-        onChange={() => setMessage({ text: "" })}
+        onChange={(e) => {
+          setMessage({ text: "" });
+          setTyped(readEntry(e.currentTarget, fields));
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           if (ask && !pending) setAsking("send");
@@ -201,6 +196,7 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
           refusal={message}
           onInvalid={explain}
         />
+        {preview?.({ ...startEntry(fields, start.values), ...typed })}
         <EntryActions label={pending ? "Reenviar" : label} primary={hasVisibleFields} busy={busy} cancel={cancel} />
         <EntryMessage
           message={message}

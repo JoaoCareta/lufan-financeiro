@@ -1,9 +1,8 @@
 import React, { Fragment, useId, useState } from "react";
 import { todayIn } from "../format/dates";
-import { amountText } from "../format/money";
 import { useTimeZone } from "../session/CompanySession";
 import { AmountInput } from "./AmountInput";
-import type { EntryField, EntryRefusal, Raw } from "./entryValues";
+import { startText, type EntryField, type EntryRefusal, type Raw } from "./entryValues";
 
 const FIRST_DAY = "2000-01-01";
 /** O mês do contrato, para o navegador que não tem o campo de mês e o mostra como texto. */
@@ -11,8 +10,8 @@ const MONTH_PATTERN = "[0-9]{4}-[0-9]{2}";
 
 type InputProps = {
   field: EntryField;
-  /** O valor do envio pendente. */
-  stored?: string;
+  /** Com o que o campo começa. */
+  value: string;
   /** Por que o campo foi recusado, dito junto dele. */
   refusal?: string;
   /** O navegador recusou o campo (vazio, `min`, `max` ou formato) antes do envio. */
@@ -144,10 +143,8 @@ function Checks({ field, value, common }: Readonly<ControlProps>) {
 }
 
 /** Um campo com o nome dele e, recusado, o motivo logo abaixo. */
-function EntryInput({ field, stored, refusal, onInvalid }: Readonly<InputProps>) {
+function EntryInput({ field, value, refusal, onInvalid }: Readonly<InputProps>) {
   const refusalId = useId();
-  const initial = field.defaultValue ?? "";
-  const value = stored ?? (field.kind === "money" ? amountText(initial) : initial);
   const common = {
     name: field.name,
     required: !field.optional,
@@ -191,13 +188,12 @@ type FieldsProps = {
 /** Os campos de um formulário. Com outro [start], começam de novo. */
 export function EntryFields({ title, fields, start, disabled, refusal, onInvalid }: Readonly<FieldsProps>) {
   const shown = fields.filter((f) => !f.hidden);
-  const initial = (f: EntryField) => start.values?.[f.name];
   return (
     <Fragment key={start.id}>
       {fields
         .filter((f) => f.hidden)
         .map((f) => (
-          <input key={f.name} type="hidden" name={f.name} defaultValue={initial(f) ?? f.defaultValue} />
+          <input key={f.name} type="hidden" name={f.name} defaultValue={startText(f, start.values)} />
         ))}
       {shown.length > 0 && (
         <fieldset disabled={disabled}>
@@ -206,7 +202,7 @@ export function EntryFields({ title, fields, start, disabled, refusal, onInvalid
             <EntryInput
               key={f.name}
               field={f}
-              stored={initial(f)}
+              value={startText(f, start.values)}
               refusal={refusal.name === f.name ? refusal.text : undefined}
               onInvalid={onInvalid}
             />

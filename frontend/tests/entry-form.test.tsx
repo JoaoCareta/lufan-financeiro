@@ -431,6 +431,45 @@ describe("a busca de um campo", () => {
   });
 });
 
+describe("a prévia", () => {
+  const preview: Form["preview"] = (raw) => <p data-testid="preview">{JSON.stringify(raw)}</p>;
+  const shown = () => JSON.parse(checkNotNull(screen.getByTestId("preview").textContent, "prévia")) as unknown;
+  const fields = [{ ...amount, defaultValue: "12.5" }, count, days, revision];
+
+  test("a prévia acompanha o que se digita", async () => {
+    form(fields, vi.fn().mockResolvedValue({}), { preview });
+    const start = { amount: "12,5", installments: "", days: "", revision: "3" };
+    expect(shown()).toEqual(start);
+    fill("Parcelas", "2");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Terça" }));
+    expect(shown()).toEqual({ ...start, installments: "2", days: "tue" });
+    fill("Valor", "1.000,");
+    expect(shown()).toEqual({ ...start, amount: "1.000,", installments: "2", days: "tue" });
+    fill("Valor", "1.000,00");
+    await send();
+    // Confirmado, o formulário volta ao começo, e a prévia com ele.
+    expect(field("Valor").value).toBe("12,5");
+    expect(shown()).toEqual(start);
+  });
+
+  test("com o envio pendente, a prévia é a do que foi enviado", async () => {
+    const submit = vi.fn().mockRejectedValueOnce(Error("rede")).mockRejectedValueOnce(new ApiError(400, "Confira."));
+    const sent = { amount: "7,00", installments: "3", days: "", revision: "3" };
+    const view = form(fields, submit, { preview });
+    fill("Valor", "7,00");
+    fill("Parcelas", "3");
+    await send();
+    expect(shown()).toEqual(sent);
+    view.unmount();
+    // A leitura mais nova muda o começo dos campos, e não o que já foi enviado.
+    form([{ ...amount, defaultValue: "99" }, count, days, { ...revision, defaultValue: "4" }], submit, { preview });
+    expect(shown()).toEqual(sent);
+    // Recusado, o que foi enviado continua nos campos, e a prévia é a deles.
+    await send("Reenviar");
+    expect([field("Valor").value, shown()]).toEqual(["7,00", sent]);
+  });
+});
+
 describe("a resposta que chega depois de sair do formulário", () => {
   /** Envia e sai antes da resposta, que o teste dá depois. */
   async function leave(outcome: () => Promise<unknown>) {

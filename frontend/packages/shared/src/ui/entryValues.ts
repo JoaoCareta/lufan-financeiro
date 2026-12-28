@@ -43,6 +43,36 @@ export type EntryValues<F extends readonly EntryField[]> = { [K in F[number] as 
 /** O campo recusado, para marcá-lo, e o motivo. */
 export type EntryRefusal = { name: string; text: string };
 export type Raw = Record<string, string>;
+/** O envio: a chave do pedido e o texto de cada campo. */
+export type Intent = { id: string; values: Raw };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Só volta a ser enviado o que tem o formato deste formulário: a chave e um texto para cada campo. */
+export function intentParser(fields: readonly EntryField[]) {
+  return (raw: unknown): Intent | null => {
+    if (!isRecord(raw) || typeof raw.id !== "string" || !/^[a-f0-9-]{36}$/i.test(raw.id)) return null;
+    const { id, values } = raw;
+    if (!isRecord(values) || !fields.every((f) => typeof values[f.name] === "string")) return null;
+    return { id, values: Object.fromEntries(fields.map((f) => [f.name, String(values[f.name])])) };
+  };
+}
+
+/** O texto de cada campo; o de várias escolhas junta as marcadas por vírgula. */
+export function readEntry(form: HTMLFormElement, fields: readonly EntryField[]): Raw {
+  const data = new FormData(form);
+  return Object.fromEntries(fields.map((f) => [f.name, data.getAll(f.name).join()]));
+}
+
+/** Com o que o campo começa: o texto do envio pendente ([stored]) ou o valor gravado, como se escreve nele. */
+export function startText({ name, kind, defaultValue = "" }: EntryField, stored?: Raw): string {
+  return stored?.[name] ?? (kind === "money" ? amountText(defaultValue) : defaultValue);
+}
+
+/** O mesmo que [readEntry], antes de qualquer mudança. */
+export const startEntry = (fields: readonly EntryField[], stored?: Raw): Raw =>
+  Object.fromEntries(fields.map((f) => [f.name, startText(f, stored)]));
 
 const refusal = (field: EntryField, text: string): EntryRefusal => ({
   name: field.name,
