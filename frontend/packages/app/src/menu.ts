@@ -6,6 +6,7 @@ type Entry = { page: Page; label: string; action: Action };
 
 export const menu: Entry[] = [
   { page: "parties", label: "Parceiros", action: "parties.open" },
+  { page: "chart", label: "Plano de contas", action: "chart.open" },
   { page: "access", label: "Permissões", action: "admin.open" },
 ];
 

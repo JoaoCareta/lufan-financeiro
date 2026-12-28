@@ -3,13 +3,14 @@ import { RouteLink } from "@finance/shared/navigation/RouteLink";
 import { useRead } from "@finance/shared/reads/useRead";
 import { useApi, useCompanySession, usePermission } from "@finance/shared/session/CompanySession";
 import { EntryForm } from "@finance/shared/ui/EntryForm";
+import { revisionField } from "@finance/shared/ui/entryValues";
 import { ReadError } from "@finance/shared/ui/ReadError";
 import { StatusLine } from "@finance/shared/ui/StatusLine";
 import { editParty } from "../commands";
 import { documentText, rolesText, situationText, type Party } from "../domain/party";
 import { partyPath } from "../queries";
 import { NoContacts } from "./NoContacts";
-import { PartyForm, revisionField } from "./PartyForm";
+import { PartyForm } from "./PartyForm";
 
 type Saved = (text: string, party: Party) => void;
 type Props = { partyId: string; editing: boolean; saved: Saved; cancel: () => void };

@@ -24,6 +24,7 @@
     "./ui/ReadError": "./src/ui/ReadError.tsx",
     "./ui/StatusLine": "./src/ui/StatusLine.tsx",
     "./ui/base.css": "./src/ui/base.css",
+    "./ui/entryValues": "./src/ui/entryValues.ts",
     "./ui/forms": "./src/ui/forms.ts",
     "./ui/motion.css": "./src/ui/motion.css",
     "./ui/takeLostFocus": "./src/ui/takeLostFocus.ts"

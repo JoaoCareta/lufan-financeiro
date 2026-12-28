@@ -2,7 +2,8 @@
   "administrador": {
     "menu": [
       "Parceiros",
-      "Permissões"
+      "Permissões",
+      "Plano de contas"
     ],
     "pages": {
       "parties": {
@@ -23,6 +24,24 @@
           "Buscar por nome ou documento",
           "Papel",
           "Situação"
+        ]
+      },
+      "chart": {
+        "headings": [
+          "Despesas",
+          "Plano de contas",
+          "Receitas"
+        ],
+        "texts": [],
+        "buttons": [
+          "Cadastrar conta",
+          "Cadastrar grupo",
+          "Editar grupo",
+          "Inativar grupo"
+        ],
+        "columns": [],
+        "fields": [
+          "Mostrar inativos"
         ]
       },
       "access": {
@@ -55,7 +74,8 @@
   },
   "consulta": {
     "menu": [
-      "Parceiros"
+      "Parceiros",
+      "Plano de contas"
     ],
     "pages": {
       "parties": {
@@ -75,12 +95,26 @@
           "Papel",
           "Situação"
         ]
+      },
+      "chart": {
+        "headings": [
+          "Despesas",
+          "Plano de contas",
+          "Receitas"
+        ],
+        "texts": [],
+        "buttons": [],
+        "columns": [],
+        "fields": [
+          "Mostrar inativos"
+        ]
       }
     }
   },
   "cadastro": {
     "menu": [
-      "Parceiros"
+      "Parceiros",
+      "Plano de contas"
     ],
     "pages": {
       "parties": {
@@ -100,6 +134,19 @@
           "Buscar por nome",
           "Papel",
           "Situação"
+        ]
+      },
+      "chart": {
+        "headings": [
+          "Despesas",
+          "Plano de contas",
+          "Receitas"
+        ],
+        "texts": [],
+        "buttons": [],
+        "columns": [],
+        "fields": [
+          "Mostrar inativos"
         ]
       }
     }
@@ -123,7 +170,8 @@
   "administrador-outro": {
     "menu": [
       "Parceiros",
-      "Permissões"
+      "Permissões",
+      "Plano de contas"
     ],
     "pages": {
       "parties": {
@@ -144,6 +192,24 @@
           "Buscar por nome ou documento",
           "Papel",
           "Situação"
+        ]
+      },
+      "chart": {
+        "headings": [
+          "Despesas",
+          "Plano de contas",
+          "Receitas"
+        ],
+        "texts": [],
+        "buttons": [
+          "Cadastrar conta",
+          "Cadastrar grupo",
+          "Editar grupo",
+          "Inativar grupo"
+        ],
+        "columns": [],
+        "fields": [
+          "Mostrar inativos"
         ]
       },
       "access": {

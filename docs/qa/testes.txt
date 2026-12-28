@@ -119,12 +119,14 @@ e2e|access.spec.ts#o cabeçalho cabe do celular ao monitor largo
 e2e|access.spec.ts#o endereço antigo abre o sistema, com a política de segurança da página ativa
 e2e|access.spec.ts#quem não tem concessão entra na empresa e não vê tela nenhuma
 e2e|access.spec.ts#quem só consulta entra na empresa, sem tela nem API de administração
+e2e|chart.spec.ts#cria um grupo e uma conta com a resposta perdida no caminho, renomeia, inativa e reativa
+e2e|chart.spec.ts#quem só consulta vê o plano da empresa, sem nenhum comando
 e2e|history.spec.ts#o histórico guarda quem fez o quê, com a tentativa negada
 e2e|operations/parties.spec.ts#a parada forçada da API não perde cadastro confirmado, e o reenvio do que ficou sem resposta não duplica
 e2e|operations/parties.spec.ts#leituras e cadastros simultâneos respondem no prazo, e cada leitura traz todo cadastro já confirmado
 e2e|operations/parties.spec.ts#o banco refeito do zero com a cópia volta igual, e o reenvio de um pedido antigo não duplica
 e2e|page-spacing.spec.ts#as telas de acesso separam o título do conteúdo e cabem no celular
-e2e|page-spacing.spec.ts#as telas de parceiros separam o título do conteúdo e cabem no celular, com os campos na largura toda
+e2e|page-spacing.spec.ts#as telas de cadastro separam o título do conteúdo e cabem no celular, com os campos na largura toda
 e2e|page-spacing.spec.ts#o estilo da tela vem depois do comum: sob o mouse, a pessoa escolhida mantém a cor, e o botão principal, o destaque
 e2e|parties.spec.ts#a busca e os filtros levam à ficha, e continuam depois do Voltar
 e2e|parties.spec.ts#cadastra com a resposta perdida no caminho, edita, inativa e reativa um parceiro
@@ -271,6 +273,44 @@ ui|tests/account-context.test.tsx#recarregar a aba mantém a empresa dela, e só
 ui|tests/account-context.test.tsx#sem rede, a empresa continua na tela, e o primeiro acesso avisa em português
 ui|tests/account-context.test.tsx#só a mudança das permissões remonta a empresa: a releitura igual mantém o que a pessoa digitou
 ui|tests/account-context.test.tsx#trocar a empresa em outra aba do navegador não troca a desta nem apaga o que foi digitado
+ui|tests/chart.test.tsx#as opções de conta para outra tela > a conta de grupo inativo não é oferecida
+ui|tests/chart.test.tsx#as opções de conta para outra tela > a leitura que falha diz isso, e a nova tentativa traz as opções
+ui|tests/chart.test.tsx#as opções de conta para outra tela > quem não consulta o Plano de contas não lê nada
+ui|tests/chart.test.tsx#cadastro > a conta entra num grupo ativo, e o código em branco vai nulo
+ui|tests/chart.test.tsx#cadastro > a recusa "A conta só muda para um grupo da mesma natureza." ao gravar uma conta aparece no campo Grupo
+ui|tests/chart.test.tsx#cadastro > a recusa "Escolha um grupo ativo." ao gravar uma conta aparece no campo Grupo
+ui|tests/chart.test.tsx#cadastro > a recusa "Informe um código de até 20 letras, números, pontos ou hífens." ao gravar uma conta aparece no campo Código
+ui|tests/chart.test.tsx#cadastro > a recusa "Informe um nome de até 160 caracteres." ao gravar um grupo aparece no campo Nome
+ui|tests/chart.test.tsx#cadastro > a recusa "Informe um nome de até 160 caracteres." ao gravar uma conta aparece no campo Nome
+ui|tests/chart.test.tsx#cadastro > a recusa "Já existe um grupo com este nome." ao gravar um grupo aparece no campo Nome
+ui|tests/chart.test.tsx#cadastro > a recusa "Já existe uma conta com este código." ao gravar uma conta aparece no campo Código
+ui|tests/chart.test.tsx#cadastro > a recusa "Já existe uma conta com este nome neste grupo." ao gravar uma conta aparece no campo Nome
+ui|tests/chart.test.tsx#cadastro > com o login fora do ar, o que foi digitado fica, e o reenvio leva a mesma chave
+ui|tests/chart.test.tsx#cadastro > dois cliques em Salvar mandam um pedido só; o grupo novo aparece, com o aviso
+ui|tests/chart.test.tsx#edição > a conta de um grupo inativo é editada sem sair dele
+ui|tests/chart.test.tsx#edição > a conta manda o cadastro inteiro, com a situação e a revisão lidas, e só muda para grupo da mesma natureza
+ui|tests/chart.test.tsx#edição > o cadastro que outra pessoa mudou se recarrega, depois de perguntar: account&id=a2
+ui|tests/chart.test.tsx#edição > o cadastro que outra pessoa mudou se recarrega, depois de perguntar: group&id=g2
+ui|tests/chart.test.tsx#edição > o endereço de um cadastro que não existe diz isso e leva de volta: account
+ui|tests/chart.test.tsx#edição > o endereço de um cadastro que não existe diz isso e leva de volta: group
+ui|tests/chart.test.tsx#edição > o grupo muda só de nome: a natureza é dita e não vai
+ui|tests/chart.test.tsx#lista > a leitura que falha avisa e tenta de novo
+ui|tests/chart.test.tsx#lista > a natureza sem grupo e o grupo só com inativos dizem o que falta
+ui|tests/chart.test.tsx#lista > a natureza só com grupos inativos diz isso
+ui|tests/chart.test.tsx#lista > esconde os inativos até a pessoa pedir
+ui|tests/chart.test.tsx#lista > sem grupo ativo, não oferece cadastrar conta
+ui|tests/chart.test.tsx#lista > sem nenhum grupo, convida a criar o primeiro: para quem pode [ 'chart.open' ]
+ui|tests/chart.test.tsx#lista > sem nenhum grupo, convida a criar o primeiro: para quem pode [ 'chart.open', 'chart.write' ]
+ui|tests/chart.test.tsx#lista > separa receitas e despesas, com as contas dentro de cada grupo
+ui|tests/chart.test.tsx#quem só consulta não vê botão de gravar nem abre o formulário pelo endereço: &form=account
+ui|tests/chart.test.tsx#quem só consulta não vê botão de gravar nem abre o formulário pelo endereço: &form=account&id=a2
+ui|tests/chart.test.tsx#quem só consulta não vê botão de gravar nem abre o formulário pelo endereço: &form=group
+ui|tests/chart.test.tsx#quem só consulta não vê botão de gravar nem abre o formulário pelo endereço: &form=group&id=g2
+ui|tests/chart.test.tsx#situação > a inativação sem resposta se confirma no reenvio de quem saiu e voltou
+ui|tests/chart.test.tsx#situação > a resposta que chega depois não tira a pessoa do formulário que ela abriu
+ui|tests/chart.test.tsx#situação > a situação que outra pessoa mudou se recarrega na hora, e o aviso anterior não fica ao lado da recusa
+ui|tests/chart.test.tsx#situação > inativar e reativar uma conta gravam só a situação, e a tela acompanha
+ui|tests/chart.test.tsx#situação > inativar um grupo diz que as contas dele deixam de ser oferecidas
 ui|tests/decimal-input.test.tsx#  10,5   colado de uma vez vale 10.5
 ui|tests/decimal-input.test.tsx#-5 é recusado com o motivo, fica no campo como foi escrito e não é enviado
 ui|tests/decimal-input.test.tsx#0.50 é recusado com o motivo, fica no campo como foi escrito e não é enviado
@@ -314,6 +354,12 @@ ui|tests/domain-access.test.ts#regra pessoal > a regra decide; sem ela, vale o p
 ui|tests/domain-access.test.ts#regra pessoal > grava só a diferença para o perfil
 ui|tests/domain-access.test.ts#regra pessoal > o perfil concede só o que está nele, e só o escolhido
 ui|tests/domain-access.test.ts#regra pessoal > troca só a regra da própria permissão, e sem decisão a remove
+ui|tests/domain-chart.test.ts#a conta gravada só muda para grupo ativo da mesma natureza, e o dela continua na lista mesmo inativo
+ui|tests/domain-chart.test.ts#a conta leva o código na frente, quando há
+ui|tests/domain-chart.test.ts#a conta nova entra em qualquer grupo ativo, com a natureza dita
+ui|tests/domain-chart.test.ts#as naturezas saem em português, com as receitas antes
+ui|tests/domain-chart.test.ts#os caminhos levam o id codificado
+ui|tests/domain-chart.test.ts#só a conta ativa de grupo ativo da natureza é oferecida, na ordem do servidor
 ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > 100,00 em 3 de 31/01: a diferença dos centavos fica na última, e o dia 31 volta depois de fevereiro
 ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > o mês curto usa o último dia dele, também no ano bissexto e na virada do ano
 ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > uma parcela é o valor inteiro, na data escolhida

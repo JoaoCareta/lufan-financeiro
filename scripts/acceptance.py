@@ -55,6 +55,9 @@ SCENARIOS = {
             "theSameIdInAnotherCompanyIsAnotherAccount", "whoOnlyReadsDoesNotWrite"]),
         "plano-de-contas-em-corrida": ("finance.ChartRacesTest", [
             "oneRequestSentTwiceLeavesOneRecord", "twoRecordsWithOneNameLeaveOne", "twoEditsOfOneRevisionLeaveOne"]),
+        "telas-do-plano-de-contas": ("chart.spec.ts", [
+            "cria um grupo e uma conta com a resposta perdida no caminho, renomeia, inativa e reativa",
+            "quem só consulta vê o plano da empresa, sem nenhum comando"]),
     },
     "treasury": {
         "tesouraria": ("finance.TreasuryTest", [

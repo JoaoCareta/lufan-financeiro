@@ -13,6 +13,7 @@
   "references": [
     { "path": "packages/access" },
     { "path": "packages/app" },
+    { "path": "packages/chart" },
     { "path": "packages/parties" },
     { "path": "packages/shared" }
   ]

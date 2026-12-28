@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import { UserAdministration } from "@finance/access";
+import { ChartScreen } from "@finance/chart";
 import { PartiesScreen } from "@finance/parties";
 import type { Route } from "@finance/shared/navigation/routes";
 
@@ -8,6 +9,8 @@ export function Screen({ route }: Readonly<{ route: Route }>): JSX.Element {
   switch (route.page) {
     case "parties":
       return <PartiesScreen partyId={route.partyId} editing={route.editing} />;
+    case "chart":
+      return <ChartScreen form={route.form} id={route.id} />;
     case "access":
       return <UserAdministration />;
   }

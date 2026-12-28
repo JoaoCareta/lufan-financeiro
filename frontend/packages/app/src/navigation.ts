@@ -11,6 +11,10 @@ type Read = (key: string) => string | undefined;
 /** Cada página lê só os seus parâmetros; os demais são ignorados. */
 const parsers: Record<Page, (text: Read) => Route> = {
   parties: (text) => ({ page: "parties", partyId: text("partyId"), editing: text("editing") === "true" || undefined }),
+  chart: (text) => {
+    const form = text("form");
+    return form === "group" || form === "account" ? { page: "chart", form, id: text("id") } : { page: "chart" };
+  },
   access: () => ({ page: "access" }),
 };
 
