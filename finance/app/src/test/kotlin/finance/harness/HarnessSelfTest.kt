@@ -796,6 +796,16 @@ class HarnessSelfTest {
         assertFalse(QueryChecks.scans(QueryChecks.Plan("a", "ALL", null), "select a.id from account a"))
         val reused = "select a.id from account a where exists (select 1 from access_audit a where a.reason=?)"
         assertTrue(QueryChecks.scans(QueryChecks.Plan("a", "ALL", null), reused))
+        fun paged(cursor: String, table: String = "title") = QueryChecks.scans(
+            QueryChecks.Plan("t", "ref", "ix_title"),
+            "select t.id from $table t where t.company_id=? and $cursor limit ?",
+        )
+        val byRow = listOf("(t.due_date,t.id)>(?,?)", "(t.due_date, t.id) <= (?, ?)", "row(t.due_date,t.id)>row(?,?)")
+        assertEquals(emptyList<String>(), byRow.filterNot { paged(it) })
+        assertFalse(paged(byRow.first(), table = "chart_account"))
+        val byColumn = listOf("t.due_date>=? and (t.due_date>? or t.id>?)", "(t.due_date,t.id)=(?,?)", "coalesce(t.balance,0)>(select 1)")
+        val byName = "(t.description collate utf8mb4_uca1400_ai_ci,t.id)>(?,?)"
+        assertEquals(emptyList<String>(), (byColumn + byName).filter { paged(it) })
     }
 
     /**
