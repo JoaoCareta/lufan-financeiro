@@ -8,6 +8,7 @@
     "@finance/chart": "*",
     "@finance/parties": "*",
     "@finance/shared": "*",
+    "@finance/titles": "*",
     "@finance/treasury": "*"
   }
 }

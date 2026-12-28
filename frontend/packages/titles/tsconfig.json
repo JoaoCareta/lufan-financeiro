@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "outDir": "../../node_modules/.tsc/titles"
+  },
+  "include": ["src"],
+  "references": [{ "path": "../chart" }, { "path": "../parties" }, { "path": "../shared" }, { "path": "../treasury" }]
+}

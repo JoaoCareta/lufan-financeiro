@@ -10,6 +10,7 @@
     { "path": "packages/chart" },
     { "path": "packages/parties" },
     { "path": "packages/shared" },
+    { "path": "packages/titles" },
     { "path": "packages/treasury" }
   ]
 }

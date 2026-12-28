@@ -65,3 +65,17 @@ test("o endereço leva só os parâmetros preenchidos da página aberta", () => 
   );
   expect(reopened("?page=treasury&form=transfer&accountId=c1")).toBe("?page=treasury&form=transfer");
 });
+
+test.each(["payables", "receivables"])("os endereços dos títulos levam só o que cada tela usa: %s", (page) => {
+  const list = "?page=" + page;
+  const record = list + "&titleId=t1";
+  const reopened = (search: string) => toSearch(fromSearch(search));
+  expect(reopened(list + "&settlementId=s1&form=outro")).toBe(list);
+  expect(reopened(list + "&form=settlement")).toBe(list);
+  expect(reopened(list + "&form=title&settlementId=s1")).toBe(list + "&form=title");
+  expect(reopened(record + "&settlementId=s1")).toBe(record);
+  for (const form of ["title", "settlement", "cancellation"])
+    expect(reopened(record + "&form=" + form + "&settlementId=s1")).toBe(record + "&form=" + form);
+  expect(reopened(record + "&form=reversal")).toBe(record);
+  expect(reopened(record + "&form=reversal&settlementId=s1")).toBe(record + "&form=reversal&settlementId=s1");
+});

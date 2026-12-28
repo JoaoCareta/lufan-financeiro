@@ -134,6 +134,7 @@ e2e|parties.spec.ts#com o formulário alterado, o Voltar, o menu e a troca de em
 e2e|parties.spec.ts#o cadastro que mudou enquanto se editava avisa, e recarregar mostra o que está gravado
 e2e|parties.spec.ts#quem não vê os contatos consulta o parceiro sem eles, e a tela diz por quê
 e2e|portrait.spec.ts#retrato das telas por perfil
+e2e|titles.spec.ts#lança em 3 vezes, liquida em parte, confere o caixa, estorna e cancela uma parcela
 e2e|treasury.spec.ts#cria duas contas, transfere com a resposta perdida no caminho, confere os saldos e o extrato, e estorna
 e2e|treasury.spec.ts#quem não vê os saldos lê os nomes das contas sem os valores, e a tela diz por quê
 e2e|user-administration.spec.ts#a pessoa com perfil entra só com o que ele concede e, excluída, perde o acesso com a tela aberta
@@ -442,6 +443,21 @@ ui|tests/domain-settlement.test.ts#o que não se lê não vira valor: 1,00  0,00
 ui|tests/domain-settlement.test.ts#o que não se lê não vira valor: 1,00 x  
 ui|tests/domain-settlement.test.ts#o que não se lê não vira valor: 1.5   
 ui|tests/domain-settlement.test.ts#sem principal, só os acréscimos não se liquidam
+ui|tests/domain-titles.test.ts#filtro > começa em aberto, e só leva o que foi preenchido
+ui|tests/domain-titles.test.ts#filtro > há filtro quando a lista não é a dos títulos em aberto
+ui|tests/domain-titles.test.ts#filtro > os vencidos são os em aberto com o vencimento passado
+ui|tests/domain-titles.test.ts#liquidação > diz o que foi liquidado, e a estornada diz quando e por quê
+ui|tests/domain-titles.test.ts#liquidação > o estorno do que se pagou volta para a conta, e o do que se recebeu sai dela
+ui|tests/domain-titles.test.ts#liquidação > todo meio de pagamento tem nome
+ui|tests/domain-titles.test.ts#título > a falta de permissão diz só o que falta
+ui|tests/domain-titles.test.ts#título > a opção escolhida continua entre as outras, sem se repetir
+ui|tests/domain-titles.test.ts#título > a parcela diz qual é, e a de um lançamento só é única
+ui|tests/domain-titles.test.ts#título > a situação é dita por palavra, e o vencido vem antes de em aberto
+ui|tests/domain-titles.test.ts#título > cada natureza tem a página, as permissões e quem pode estar nela
+ui|tests/domain-titles.test.ts#título > há liquidação de pé quando o saldo não é o valor inteiro
+ui|tests/domain-titles.test.ts#título > o cancelado não tem saldo a pagar nem a receber, embora o servidor ainda diga o de antes
+ui|tests/domain-titles.test.ts#título > o lançamento e o cancelamento falam das outras parcelas só quando elas existem
+ui|tests/domain-titles.test.ts#título > o parceiro e a conta que o título cita dizem quando estão inativos
 ui|tests/domain-treasury.test.ts#a inativa só aparece com os inativos ou com saldo, mesmo negativo; só a ativa recebe lançamento
 ui|tests/domain-treasury.test.ts#a página continua o extrato quando o saldo anterior dela é o da linha logo antes
 ui|tests/domain-treasury.test.ts#a saída leva o sinal, e a entrada, não
@@ -496,6 +512,8 @@ ui|tests/navigation.test.ts#o endereço antigo /dashboard?periodo=mes abre a pri
 ui|tests/navigation.test.ts#o endereço antigo /lancamentos abre a primeira tela liberada
 ui|tests/navigation.test.ts#o endereço antigo /login abre a primeira tela liberada
 ui|tests/navigation.test.ts#o endereço leva só os parâmetros preenchidos da página aberta
+ui|tests/navigation.test.ts#os endereços dos títulos levam só o que cada tela usa: payables
+ui|tests/navigation.test.ts#os endereços dos títulos levam só o que cada tela usa: receivables
 ui|tests/navigation.test.ts#quem não abre módulo nenhum vê que nada está liberado
 ui|tests/package-graph.test.ts#casos negativos do grafo de pacotes > D1: shared não depende de contexto
 ui|tests/package-graph.test.ts#casos negativos do grafo de pacotes > D2: import do interior de outro contexto, pelo pacote ou por caminho relativo
@@ -625,6 +643,78 @@ ui|tests/tenant.test.ts#quando o login não abre, a página avisa que ele está 
 ui|tests/tenant.test.ts#quando o servidor não responde em 10 s, a página avisa e abre sozinha quando ele volta
 ui|tests/tenant.test.ts#quando o servidor responde com erro, a página avisa e abre sozinha quando ele volta
 ui|tests/tenant.test.ts#sair esquece os comandos guardados e volta ao endereço da página
+ui|tests/titles.test.tsx#ficha > a conta e o parceiro inativos continuam escolhidos na edição
+ui|tests/titles.test.tsx#ficha > a edição de quem leu outra revisão oferece recarregar
+ui|tests/titles.test.tsx#ficha > a liquidação sem resposta é reenviada mesmo depois de o título ser cancelado, e a nova não sugere o saldo
+ui|tests/titles.test.tsx#ficha > cancelar pede o motivo e diz o efeito
+ui|tests/titles.test.tsx#ficha > mostra as parcelas irmãs e leva a cada uma
+ui|tests/titles.test.tsx#ficha > o endereço da edição de um título cancelado mostra a ficha
+ui|tests/titles.test.tsx#ficha > o título que não existe diz isso e volta à lista; o que falhou tenta de novo
+ui|tests/titles.test.tsx#ficha > o título único não tem lista de parcelas
+ui|tests/titles.test.tsx#ficha > o valor não se edita com liquidação de pé, e a tela diz por quê
+ui|tests/titles.test.tsx#ficha > quem só consulta vê a ficha sem comando, e o endereço do formulário não o abre
+ui|tests/titles.test.tsx#lançamento > a busca recusada diz o motivo junto dela, sem oferecer tentar de novo, e o formulário continua
+ui|tests/titles.test.tsx#lançamento > a pagar aceita sem parceiro, e a receber exige um cliente
+ui|tests/titles.test.tsx#lançamento > a prévia mostra cada parcela com a data e o valor
+ui|tests/titles.test.tsx#lançamento > a receber não vai sem cliente
+ui|tests/titles.test.tsx#lançamento > a recusa "Escolha um cliente." aparece no campo Cliente
+ui|tests/titles.test.tsx#lançamento > a recusa "Escolha um parceiro ativo." aparece no campo Cliente
+ui|tests/titles.test.tsx#lançamento > a recusa "Escolha uma conta ativa do plano." aparece no campo Conta do plano
+ui|tests/titles.test.tsx#lançamento > a recusa "Escolha uma conta de receita." aparece no campo Conta do plano
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe de 1 a 60 parcelas." aparece no campo Parcelas
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe um documento de até 60 caracteres." aparece no campo Documento
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe um valor maior que zero, com até duas casas decimais." aparece no campo Valor
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe um vencimento entre 2000 e 2100." aparece no campo Primeiro vencimento
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe uma competência entre 2000 e 2100." aparece no campo Competência
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe uma descrição de até 160 caracteres." aparece no campo Descrição
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe uma observação de até 500 caracteres." aparece no campo Observação
+ui|tests/titles.test.tsx#lançamento > a recusa "O valor não alcança um centavo por parcela." aparece no campo Valor
+ui|tests/titles.test.tsx#lançamento > a resposta perdida se confirma no reenvio, também depois de sair e voltar
+ui|tests/titles.test.tsx#lançamento > dois cliques lançam uma vez, e a tela vai para a ficha da primeira parcela
+ui|tests/titles.test.tsx#lançamento > os cadastros fora do ar são ditos, e tentar de novo não apaga o que foi digitado
+ui|tests/titles.test.tsx#lançamento > quem não está entre os primeiros 100 é achado pela busca, e o que já foi digitado continua
+ui|tests/titles.test.tsx#lançamento > sem consultar Parceiros ou o Plano de contas, a tela diz o que pedir ao administrador: Parceiros
+ui|tests/titles.test.tsx#lançamento > sem consultar Parceiros ou o Plano de contas, a tela diz o que pedir ao administrador: Parceiros e o Plano de contas
+ui|tests/titles.test.tsx#lançamento > sem consultar Parceiros ou o Plano de contas, a tela diz o que pedir ao administrador: o Plano de contas
+ui|tests/titles.test.tsx#lançamento > sem conta da natureza no plano, o formulário diz o que falta
+ui|tests/titles.test.tsx#lançamento já gravado > o reenvio que encontra um título já mudado leva à lista para conferir, e não a lançar de novo
+ui|tests/titles.test.tsx#liquidação > a liquidação que o endereço cita e não existe mostra a ficha
+ui|tests/titles.test.tsx#liquidação > a recusa "A conta Banco Modelo está inativa." aparece no campo Conta
+ui|tests/titles.test.tsx#liquidação > a recusa "A data é anterior ao saldo inicial da conta Banco Modelo." aparece no campo Data
+ui|tests/titles.test.tsx#liquidação > a recusa "Escolha uma conta da empresa." aparece no campo Conta
+ui|tests/titles.test.tsx#liquidação > a recusa "Informe juros, multa e desconto com até duas casas decimais." aparece no campo Juros
+ui|tests/titles.test.tsx#liquidação > a recusa "Informe o principal de até R$ 33,33." aparece no campo Principal
+ui|tests/titles.test.tsx#liquidação > a recusa "Informe uma data entre 01/01/2000 e hoje." aparece no campo Data
+ui|tests/titles.test.tsx#liquidação > a recusa "Meio de pagamento desconhecido." aparece no campo Meio de pagamento
+ui|tests/titles.test.tsx#liquidação > a recusa "O desconto precisa ser menor que o total." aparece no campo Desconto
+ui|tests/titles.test.tsx#liquidação > depois de liquidar, a Tesouraria lê de novo os saldos e o extrato
+ui|tests/titles.test.tsx#liquidação > estornar pede data e motivo, e a liquidação continua no histórico, marcada
+ui|tests/titles.test.tsx#liquidação > no estorno, a recusa "Informe o motivo com até 500 caracteres." aparece no campo Motivo
+ui|tests/titles.test.tsx#liquidação > no estorno, a recusa "Informe uma data entre 01/01/2000 e hoje." aparece no campo Data do estorno
+ui|tests/titles.test.tsx#liquidação > no estorno, a recusa "O estorno não pode ser anterior à liquidação." aparece no campo Data do estorno
+ui|tests/titles.test.tsx#liquidação > o principal acima do saldo é recusado no campo, e a tela mostra o saldo de agora
+ui|tests/titles.test.tsx#liquidação > o principal acima do saldo é recusado no campo, e a tela sem a leitura, mantém o saldo lido
+ui|tests/titles.test.tsx#liquidação > o principal começa com o saldo, e a prévia mostra o que passa pelo caixa
+ui|tests/titles.test.tsx#liquidação > o que se paga sai do caixa
+ui|tests/titles.test.tsx#liquidação > quem chega depois de o título ser liquidado vê a ficha de agora e o aviso, e não um formulário sem saída
+ui|tests/titles.test.tsx#liquidação > quem não liquida não vê os botões
+ui|tests/titles.test.tsx#liquidação > quem saiu antes da resposta também fica sabendo que a liquidação não foi registrada
+ui|tests/titles.test.tsx#liquidação > sem consultar a Tesouraria, a tela diz o que pedir ao administrador
+ui|tests/titles.test.tsx#liquidação > sem conta ativa, ou com a Tesouraria fora do ar, o formulário diz isso
+ui|tests/titles.test.tsx#liquidação > sem resposta, o reenvio leva a mesma chave, mesmo com o título já liquidado
+ui|tests/titles.test.tsx#lista > a busca de parceiro recusada diz o motivo junto dela
+ui|tests/titles.test.tsx#lista > a leitura que falha diz isso, sem total nenhum, e tenta de novo
+ui|tests/titles.test.tsx#lista > abre nos títulos em aberto, com os totais do filtro: ?page=payables
+ui|tests/titles.test.tsx#lista > abre nos títulos em aberto, com os totais do filtro: ?page=receivables
+ui|tests/titles.test.tsx#lista > com filtro que não acha nada, limpar volta aos títulos em aberto
+ui|tests/titles.test.tsx#lista > o cancelado continua com o valor, mas sem saldo
+ui|tests/titles.test.tsx#lista > o período recusado marca as datas, e não a busca
+ui|tests/titles.test.tsx#lista > o vencido é dito por texto, e não só pela cor
+ui|tests/titles.test.tsx#lista > os filtros vão ao servidor e continuam quando se volta da ficha
+ui|tests/titles.test.tsx#lista > quem não está entre os primeiros parceiros é achado pela busca do filtro, e o escolhido não some
+ui|tests/titles.test.tsx#lista > sem consultar Parceiros nem o Plano de contas, a lista fica sem os filtros deles
+ui|tests/titles.test.tsx#lista > sem nenhum título em aberto, a tela diz isso: ?page=payables
+ui|tests/titles.test.tsx#lista > sem nenhum título em aberto, a tela diz isso: ?page=receivables
 ui|tests/treasury.test.tsx#as opções de conta para outra tela > quem não consulta a Tesouraria não lê nada
 ui|tests/treasury.test.tsx#as opções de conta para outra tela > só as ativas são oferecidas, e a leitura que falha tenta de novo
 ui|tests/treasury.test.tsx#cadastro de conta > a conta com saldo não se inativa, e a zerada pergunta antes e se reativa

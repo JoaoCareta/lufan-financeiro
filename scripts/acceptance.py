@@ -81,6 +81,9 @@ SCENARIOS = {
             "issuingAndEditingEnterTheHistoryOnce", "aRefusedIssueOrEditLeavesNoHistory", "thePagesCoverEveryTitleOnce"]),
         "titulos-em-corrida": ("finance.TitleRacesTest", [
             "oneRequestSentTwiceIssuesOnce", "twoEditsOfOneRevisionLeaveOne", "aCancellationAndAnEditNeverBothHold"]),
+        "telas-dos-titulos": ("titles.spec.ts", [
+            "lança em 3 vezes, liquida em parte, confere o caixa, estorna e cancela uma parcela",
+            "quem só consulta vê as contas a pagar e a receber sem nenhum comando"]),
         "liquidacao": ("finance.SettlementsTest", [
             "aPayableLeavesTheCashAndAReceivableEnters", "aRefusalOfTheTreasuryLeavesNothingBehind",
             "theReversalReopensTheTitleAndReturnsTheCash", "aRepeatedSettlementCountsOnce",

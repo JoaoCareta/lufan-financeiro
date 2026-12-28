@@ -249,6 +249,10 @@ legend + * {
 .entry-form label > :is(input, select):not([type="checkbox"]) {
   width: 100%;
 }
+/* O que há entre os campos e os botões, como a prévia, não encosta neles. */
+.entry-form > .row {
+  margin-top: 1.25rem;
+}
 /* As escolhas de um campo, lado a lado, com o nome dele em cima como o dos outros. */
 .checks {
   display: flex;
@@ -431,6 +435,10 @@ th {
   color: var(--muted);
   font-size: 0.85rem;
 }
+/* O texto já diz que venceu: a cor só o acha mais depressa. */
+td.overdue {
+  color: var(--refusal);
+}
 /* O documento ou a data numa linha só. */
 td.nowrap {
   white-space: nowrap;
@@ -455,6 +463,10 @@ td > .row {
 td > a {
   display: block;
   min-width: 12rem;
+  overflow-wrap: anywhere;
+}
+td > small {
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
@@ -490,6 +502,11 @@ td > a {
   flex-basis: 20rem;
   max-width: 32rem;
 }
+/* As duas datas de um período cabem lado a lado, também no celular. */
+.filters label:has([type="date"]) {
+  flex-basis: 9rem;
+  max-width: 14rem;
+}
 .filters > button {
   align-self: end;
 }
@@ -506,6 +523,14 @@ p[aria-live]:empty {
 }
 .details + * {
   margin-top: 1.25rem;
+}
+/* Os totais são curtos, e cabem dois numa linha do celular. */
+.totals {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+/* Por que um comando não está entre os da ficha. */
+section > .row + p {
+  margin-top: 0.75rem;
 }
 .details dt {
   color: var(--muted);

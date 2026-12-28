@@ -133,6 +133,11 @@ describe("menu pelas permissões", () => {
       "chart",
       "access",
     ]);
+    expect(pages(["treasury.open", "receivables.open", "payables.open"])).toEqual([
+      "payables",
+      "receivables",
+      "treasury",
+    ]);
     expect(pages(["parties.write"])).toEqual([]);
   });
 
