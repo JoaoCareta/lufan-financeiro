@@ -14,9 +14,6 @@ import { ALREADY_SETTLED, kinds, missingReads, type Title, type TitleDetails, ty
 import { titlePath } from "../queries";
 import { MissingReads } from "./MissingReads";
 
-/** A recusa do principal acima do saldo: outra liquidação pode ter baixado o título depois de a tela o ler. */
-const PRINCIPAL_REFUSED = /^Informe o principal/;
-
 type Props = {
   kind: TitleKind;
   title: Title;
@@ -34,17 +31,17 @@ function SettlementEntry({ kind, title, saved, cancel }: Readonly<Props>) {
   const api = useApi();
   const today = todayIn(useTimeZone());
   const { options, failed, reload } = useFinancialAccountOptions();
-  const [balance, setBalance] = useState(title.balance);
+  const [current, setCurrent] = useState(title);
   const shown = useRef<HTMLParagraphElement>(null);
   /**
-   * Lê o título de agora e mostra o saldo dele. O já liquidado volta como resposta, porque o formulário não teria saída; para
-   * quem já saiu, continua uma recusa, que é o que avisa em outra tela.
+   * Lê o título de agora, que outra pessoa pode ter mudado, e mostra o saldo dele. O já liquidado volta como resposta, porque o
+   * formulário não teria saída; para quem já saiu, continua uma recusa, que é o que avisa em outra tela.
    */
   const readAgain = async (refusal: unknown) => {
-    if (!(refusal instanceof ApiError) || !PRINCIPAL_REFUSED.test(refusal.serverMessage ?? "")) throw refusal;
+    if (!(refusal instanceof ApiError) || !refusal.refused) throw refusal;
     const now = await api<TitleDetails>(titlePath(kind, title.id)).catch(() => null);
     if (now?.title.status === "settled" && shown.current) return { details: now, late: true };
-    if (now) setBalance(now.title.balance);
+    if (now) setCurrent(now.title);
     throw refusal;
   };
   const extra = { kind: "money", optional: true } as const;
@@ -52,9 +49,9 @@ function SettlementEntry({ kind, title, saved, cancel }: Readonly<Props>) {
     <>
       {failed && <ReadError message="Contas da Tesouraria indisponíveis." retry={reload} />}
       {options?.length === 0 && <p>Não há conta ativa na Tesouraria.</p>}
-      {title.status !== "cancelled" && (
+      {current.status !== "cancelled" && (
         <p ref={shown}>
-          Saldo do título: <data value={balance}>{money(balance)}</data>
+          Saldo do título: <data value={current.balance}>{money(current.balance)}</data>
         </p>
       )}
       <EntryForm
@@ -73,7 +70,7 @@ function SettlementEntry({ kind, title, saved, cancel }: Readonly<Props>) {
             min: "0.01",
             // O cancelado só chega aqui para reenviar: não se sugere pagar o que já não é devido.
             defaultValue: title.status === "cancelled" ? "" : title.balance,
-            cited: PRINCIPAL_REFUSED,
+            cited: /^Informe o principal/,
           },
           { name: "interest", label: "Juros", ...extra, cited: /^Informe juros/ },
           { name: "fine", label: "Multa", ...extra },

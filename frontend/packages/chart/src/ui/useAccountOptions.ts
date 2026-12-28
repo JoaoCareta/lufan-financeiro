@@ -10,9 +10,12 @@ type AccountOptions = {
   reload: () => void;
 };
 
-/** As contas utilizáveis da natureza, "Grupo · Conta" com o código na frente quando há, para outra tela escolher uma. */
-export function useAccountOptions(nature: Nature): AccountOptions {
+/**
+ * As contas utilizáveis da natureza, "Grupo · Conta" com o código na frente quando há, para outra tela escolher uma. Para um
+ * filtro ([all]), também as inativas, marcadas: o que já se gravou com elas continua lá.
+ */
+export function useAccountOptions(nature: Nature, all = false): AccountOptions {
   const { value, reload } = useRead<Chart>(useApi(), usePermission("chart.open") ? CHART_PATH : null);
   const failed = value === "error";
-  return { options: value === null || failed ? null : accountOptions(value.groups, nature), failed, reload };
+  return { options: value === null || failed ? null : accountOptions(value.groups, nature, all), failed, reload };
 }
