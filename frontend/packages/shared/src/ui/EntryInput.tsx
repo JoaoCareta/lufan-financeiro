@@ -6,7 +6,7 @@ import { startText, type EntryField, type EntryRefusal, type Raw } from "./entry
 
 const FIRST_DAY = "2000-01-01";
 /** O mês do contrato, para o navegador que não tem o campo de mês e o mostra como texto. */
-const MONTH_PATTERN = "[0-9]{4}-[0-9]{2}";
+const MONTH_PATTERN = "[0-9]{4}-(0[1-9]|1[0-2])";
 
 type InputProps = {
   field: EntryField;

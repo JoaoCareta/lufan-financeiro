@@ -211,9 +211,18 @@ test("num navegador sem campo de mês, o texto fora do formato diz como escrever
   const refusal = screen.getByText("Competência: informe o mês como 2027-01.");
   expect(field("Competência").getAttribute("aria-describedby")).toBe(refusal.id);
   expect(document.activeElement).toBe(field("Competência"));
+  // O mês que não existe também para aqui: a recusa do servidor não diria o campo.
+  for (const none of ["2027-13", "2027-00"]) {
+    fill("Competência", none);
+    expect(screen.queryByText("Competência: informe o mês como 2027-01.")).toBeNull();
+    await send();
+    expect(screen.getByText("Competência: informe o mês como 2027-01.")).toBeTruthy();
+  }
   expect(submit).not.toHaveBeenCalled();
-  fill("Competência", "2027-01");
-  await send();
+  for (const real of ["2027-10", "2027-01"]) {
+    fill("Competência", real);
+    await send();
+  }
   expect(submit.mock.lastCall).toEqual([expect.any(String), { competence: "2027-01" }]);
 });
 

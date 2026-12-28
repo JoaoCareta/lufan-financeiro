@@ -116,8 +116,8 @@ export function textRefusal(fields: readonly EntryField[], raw: Raw): EntryRefus
 }
 
 /**
- * O que o navegador barra pelo `required`, `min`, `max` e, no mês, `pattern` do campo, dito pela tela: a bolha dele não marca o campo nem diz a
- * data ou o número que cabe. Sem violação, ou com outra (formato), não há recusa.
+ * O que o navegador barra pelo `required`, `min`, `max` e, no mês, `pattern` do campo, dito pela tela: a bolha dele não
+ * marca o campo nem diz a data ou o número que cabe. Sem violação, ou com outra (formato), não há recusa.
  */
 export function boundsRefusal(
   field: EntryField,
