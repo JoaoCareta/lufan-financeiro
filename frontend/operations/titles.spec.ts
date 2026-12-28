@@ -39,6 +39,8 @@ const SETTLED_ON = "2026-12-01";
 const TRANSFERS = 2500;
 /** Os títulos da base, todos a pagar e em aberto: a lista a pagar é a longa, e a a receber, a curta. */
 const OPEN_TITLES = 5000;
+/** A descrição do que veio da base. */
+const SEEDED = "Carga da base";
 
 const cents = (values: string[]) => values.reduce((sum, value) => sum + minorUnits(value), 0n);
 const cashOf = ({ principal, interest, fine, discount }: Schemas["CreateSettlement"]) =>
@@ -55,18 +57,18 @@ test.beforeAll(async () => {
   const transfers = `insert into treasury_transfer
       (company_id, id, from_account_id, to_account_id, occurred_on, amount, description, request_id)
     select 'matriz', uuid(), if(seq % 2, '${BANK}', '${CASH}'), if(seq % 2, '${CASH}', '${BANK}'),
-      date_add('2026-10-01', interval seq % 60 day), 1 + seq % 997 / 100, 'Carga da base', uuid()
+      date_add('2026-10-01', interval seq % 60 day), 1 + seq % 997 / 100, '${SEEDED}', uuid()
     from seq_1_to_${TRANSFERS}`;
   const side = (account: string, sign: string) =>
     `select company_id, uuid(), ${account}, occurred_on, ${sign}amount, description, id
-    from treasury_transfer where description = 'Carga da base'`;
+    from treasury_transfer where description = '${SEEDED}'`;
   const movements = `insert into cash_movement (company_id, id, account_id, occurred_on, amount, description, transfer_id)
     ${side("from_account_id", "-")} union all ${side("to_account_id", "")}`;
   const { partyId, accountId } = PLANS.payables;
   const titles = `insert into title
       (company_id, id, plan_id, installment, installments, kind, party_id, account_id, description, competence, due_date,
       amount, balance, revision)
-    select 'matriz', uuid(), uuid(), 1, 1, 'payable', '${partyId}', '${accountId}', 'Carga da base', '2026-10-01',
+    select 'matriz', uuid(), uuid(), 1, 1, 'payable', '${partyId}', '${accountId}', '${SEEDED}', '2026-10-01',
       date_add('2026-10-01', interval seq % 180 day), 1 + seq % 997 / 100, 1 + seq % 997 / 100, 1
     from seq_1_to_${OPEN_TITLES}`;
   await database(`mariadb -u root finance -e "start transaction; ${transfers}; ${movements}; ${titles}; commit"`);
@@ -250,13 +252,23 @@ class Books {
 
   /** Cada confirmada uma vez, e nada mais. Os títulos, as liquidações, o caixa e os saldos da empresa contam a mesma história. */
   async expectBooksToAgree() {
-    // Todos os títulos da empresa passam pela conferência, também os da base.
+    // Todos os títulos da empresa passam pela conferência. Os da base, que ninguém liquida, pela lista: a ficha de cada um levaria
+    // minutos. Uma liquidação perdida num deles mudaria o saldo aqui, ou sobraria no caixa logo abaixo.
     const records = [];
+    const seeded = [];
     for (const kind of KINDS) {
-      const ids = (await this.pages<Schemas["Title"]>(kind, {})).map(({ id }) => id);
-      records.push(...(await this.records(kind, ids)));
+      const titles = await this.pages<Schemas["Title"]>(kind, {});
+      const touched = titles.filter(({ description }) => description !== SEEDED);
+      records.push(
+        ...(await this.records(
+          kind,
+          touched.map(({ id }) => id),
+        )),
+      );
+      seeded.push(...titles.filter(({ description }) => description === SEEDED));
     }
-    expect(records.filter(({ title }) => title.description === "Carga da base")).toHaveLength(OPEN_TITLES);
+    expect(seeded).toHaveLength(OPEN_TITLES);
+    expect(seeded.filter(({ amount, balance }) => amount !== balance)).toEqual([]);
     expect(this.own(records).sort()).toEqual(this.expected().sort());
 
     // O que falta em cada título é o valor menos o principal das liquidações de pé.
