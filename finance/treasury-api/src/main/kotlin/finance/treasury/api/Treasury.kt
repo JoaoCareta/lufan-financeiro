@@ -51,7 +51,10 @@ interface Cash {
     /** Lança o [entry]. Recusa a conta desconhecida ou inativa e a data anterior ao saldo inicial dela. */
     fun record(company: CompanyId, entry: CashEntry)
 
-    /** Desfaz o [movement] com outro lançamento, no sentido contrário. A conta inativa o aceita: o dinheiro volta para onde estava. */
+    /**
+     * Desfaz o [movement] com outro lançamento, no sentido contrário. A conta inativa o aceita: o dinheiro volta para onde estava. O
+     * lado de uma transferência não: ela se estorna inteira, na Tesouraria.
+     */
     fun reverse(company: CompanyId, movement: MovementId, reversal: MovementId, date: LocalDate)
 }
 

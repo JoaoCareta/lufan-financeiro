@@ -31,16 +31,22 @@ class Movement private constructor(private val entry: CashEntry, val transfer: U
     /** O valor como ele soma no saldo: a saída é negativa. */
     val signed: Money get() = if (flow == Flow.INFLOW) amount else Money.ZERO - amount
 
-    /** O lançamento que desfaz este, no dia [date]. [reversed]: outro já o desfez. */
+    /**
+     * O lançamento que desfaz este, no dia [date]. [reversed]: outro já o desfez. O lado de uma transferência só se desfaz com o outro
+     * ([Transfer.undo]): sozinho, o dinheiro sairia de uma conta sem voltar à outra.
+     */
     fun reverse(reversal: MovementId, date: LocalDate, today: LocalDate, reversed: Boolean): Movement {
+        ensureNoConflict(transfer == null) { "Este movimento é de uma transferência: estorne a transferência inteira" }
         ensureNoConflict(!reversed) { "Este movimento já foi estornado" }
         requireReversible(isReversal = reverses != null, this.date, date, today)
-        val opposite = if (flow == Flow.INFLOW) Flow.OUTFLOW else Flow.INFLOW
-        return Movement(entry.copy(movement = reversal, date = date, flow = opposite), transfer = null, reverses = id)
+        return undone(reversal, date, transfer = null)
     }
 
-    /** Este lançamento como um dos lados da [transfer]. */
-    internal fun within(transfer: UUID) = Movement(entry, transfer, reverses)
+    /** O lançamento contrário a este. A [transfer] é a que o faz, quando é o estorno de uma, que já conferiu a data. */
+    internal fun undone(reversal: MovementId, date: LocalDate, transfer: UUID?): Movement {
+        val opposite = if (flow == Flow.INFLOW) Flow.OUTFLOW else Flow.INFLOW
+        return Movement(entry.copy(movement = reversal, date = date, flow = opposite), transfer, reverses = id)
+    }
 
     companion object {
         /** Um lançamento novo na [account], que é a do [entry]. */

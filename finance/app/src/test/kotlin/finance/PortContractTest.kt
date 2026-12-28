@@ -274,6 +274,10 @@ class PortContractTest @Autowired constructor(
         assertEquals(listOf("50.00 2026-01-20", "-50.00 2026-01-21"), movements())
         assertEquals("Este movimento já foi estornado", assertThrows<DomainError.Conflict> { reverse() }.message)
         assertThrows<DomainError.NotFound> { cash.reverse(company, MovementId(UUID.randomUUID()), entry.movement, entry.date) }
+        val side = assertThrows<DomainError.Conflict> {
+            cash.reverse(CompanyId(Demo.COMPANY), Demo.transferMovement, MovementId(UUID.randomUUID()), LocalDate.of(2026, 11, 28))
+        }
+        assertEquals("Este movimento é de uma transferência: estorne a transferência inteira", side.message)
     }
 
     /** Só as contas da empresa que perguntou. A inativa vem marcada: o título antigo ainda a cita. */

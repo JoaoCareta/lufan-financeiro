@@ -1,6 +1,7 @@
 package finance
 
 import finance.shared.kernel.Actor
+import finance.treasury.api.MovementId
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.test.web.servlet.request.RequestPostProcessor
 import java.util.UUID
@@ -54,6 +55,9 @@ object Demo {
 
     /** Uma transferência de [COMPANY] que ninguém estornou. */
     val transfer: UUID = UUID.fromString("00000000-0000-4000-8000-000000000431")
+
+    /** A saída da [transfer] na [financialAccount]. */
+    val transferMovement = MovementId(UUID.fromString("00000000-0000-4000-8000-000000000441"))
 
     /** O emissor dos dois grupos, o mesmo que a aplicação recebe. */
     val issuer: String by lazy { checkNotNull(System.getenv("FINANCE_DEMO_ISSUER")) { "FINANCE_DEMO_ISSUER ausente" } }

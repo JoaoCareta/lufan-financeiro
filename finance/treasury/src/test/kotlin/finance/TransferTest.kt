@@ -99,7 +99,7 @@ class TransferTest {
         assertEquals(draft(cash, bank, today), reversal.draft)
         val movements = transfer.movements(movement(21), movement(22))
         val ids = listOf(movement(31), movement(32)).iterator()
-        val undone = reversal.undo(movements, today, ids::next)
+        val undone = reversal.undo(movements, ids::next)
         assertEquals(
             listOf(
                 listOf(movement(31), bank.id, today, Flow.INFLOW, money("120"), "Reforço", reversal.id, movement(21)),
@@ -107,6 +107,16 @@ class TransferTest {
             ),
             undone.map { listOf(it.id, it.account, it.date, it.flow, it.amount, it.description, it.transfer, it.reverses) },
         )
+    }
+
+    /** Desfeito um lado só, o dinheiro sairia de uma conta sem voltar à outra. */
+    @Test fun oneSideOfATransferIsNotReversedAlone() {
+        for (side in transfer.movements(movement(21), movement(22))) {
+            assertEquals(
+                "Este movimento é de uma transferência: estorne a transferência inteira",
+                conflict { side.reverse(movement(31), today, today, reversed = false) },
+            )
+        }
     }
 
     @Test fun aTransferIsReversedOnceBetweenItsDateAndToday() {

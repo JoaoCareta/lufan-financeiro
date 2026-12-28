@@ -30,8 +30,7 @@ class Transfer private constructor(val id: UUID, val draft: TransferDraft, val r
     }
 
     /** Os lançamentos deste estorno: cada um desfaz um dos [originals], que são os da transferência estornada. */
-    fun undo(originals: List<Movement>, today: LocalDate, newId: () -> MovementId): List<Movement> =
-        originals.map { it.reverse(newId(), draft.date, today, reversed = false).within(id) }
+    fun undo(originals: List<Movement>, newId: () -> MovementId): List<Movement> = originals.map { it.undone(newId(), draft.date, id) }
 
     /** Um pedido repetido com os mesmos dados devolve a transferência já feita. */
     fun replays(draft: TransferDraft) = reverses == null && this.draft == draft

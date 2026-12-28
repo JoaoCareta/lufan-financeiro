@@ -14,12 +14,16 @@ import finance.treasury.domain.StatementPeriod
 import finance.treasury.domain.runningBalance
 import finance.treasury.domain.totalOf
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Isolation
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
 
-/** As contas e o extrato para a tela. Cada consulta lê tudo na mesma transação: a lista e as somas são do mesmo instante. */
+/**
+ * As contas e o extrato para a tela. A lista e as somas de uma consulta são do mesmo instante: com `REPEATABLE_READ`, o que outro
+ * comando grava no meio dela não entra só numa das leituras.
+ */
 @Service
-@Transactional(readOnly = true)
+@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 class TreasuryQuery(
     private val authorizer: Authorizer,
     private val calendar: CompanyDirectory,
