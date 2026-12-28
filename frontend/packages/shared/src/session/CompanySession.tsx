@@ -19,6 +19,8 @@ export type CompanySession = {
   /** Cliente já prefixado com a empresa. */
   api: ApiClient;
   navigate: Navigate;
+  /** Mostra um aviso que sobrevive à troca de tela: fica até ser fechado ou até o seguinte. */
+  notify: (text: string) => void;
 };
 
 export const CompanySessionContext = createContext<CompanySession | null>(null);

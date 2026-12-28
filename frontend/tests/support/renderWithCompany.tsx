@@ -16,9 +16,10 @@ type Options = {
   companyId?: string;
 };
 
-/** Renderiza uma tela de contexto dentro de uma empresa, com a navegação espionada. */
+/** Renderiza uma tela de contexto dentro de uma empresa, com a navegação e o aviso espionados. */
 export function renderWithCompany(ui: ReactElement, options: Options) {
   const navigate = vi.fn();
+  const notify = vi.fn();
   const session: CompanySession = {
     company: {
       id: options.companyId ?? "company",
@@ -30,10 +31,11 @@ export function renderWithCompany(ui: ReactElement, options: Options) {
     accountId: options.accountId ?? "account",
     api: options.api as ApiClient,
     navigate,
+    notify,
   };
   const wrap = (node: ReactElement) => (
     <CompanySessionContext.Provider value={session}>{node}</CompanySessionContext.Provider>
   );
   const view = render(wrap(ui));
-  return { ...view, navigate, rerender: (next: ReactElement) => view.rerender(wrap(next)) };
+  return { ...view, navigate, notify, rerender: (next: ReactElement) => view.rerender(wrap(next)) };
 }

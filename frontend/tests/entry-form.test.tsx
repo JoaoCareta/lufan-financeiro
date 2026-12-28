@@ -341,3 +341,29 @@ describe("o cadastro que outra pessoa mudou", () => {
     expect(screen.queryByRole("button", { name: "Recarregar cadastro" })).toBeNull();
   });
 });
+
+describe("a resposta que chega depois de sair do formulário", () => {
+  /** Envia e sai antes da resposta, que o teste dá depois. */
+  async function leave(outcome: () => Promise<unknown>) {
+    let answer: () => void = () => undefined;
+    const confirmed = vi.fn();
+    const submit = vi.fn(() => new Promise((done) => (answer = () => done(outcome()))));
+    const { notify, unmount } = form([note], submit, { title: "Novo parceiro", confirmed });
+    await send();
+    unmount();
+    await act(async () => answer());
+    expect(confirmed).not.toHaveBeenCalled();
+    return notify;
+  }
+
+  test("a recusa que chega depois de sair do formulário avisa com o nome dele e o motivo", async () => {
+    const notify = await leave(() => Promise.reject(new ApiError(409, "Já existe um parceiro com este documento.")));
+    expect(notify.mock.calls).toEqual([
+      ["Novo parceiro: operação recusada. Já existe um parceiro com este documento."],
+    ]);
+  });
+
+  test("a confirmação que chega depois de sair não avisa", async () => {
+    expect(await leave(() => Promise.resolve({}))).not.toHaveBeenCalled();
+  });
+});

@@ -493,6 +493,15 @@ td > a {
 .feedback[role="alert"] {
   border-color: var(--refusal);
 }
+/* O aviso da empresa acompanha a rolagem: quem está no meio de uma lista também o lê. */
+.company-notice {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  max-width: 100rem;
+  margin-inline: auto;
+  padding: 1rem var(--page-gutter) 0;
+}
 
 @media (max-width: 42rem) {
   .app-identity {

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { CompanyWorkspace } from "../packages/app/src/CompanyWorkspace";
 import { fromSearch, useRoute } from "../packages/app/src/navigation";
 import {
   ApiError,
@@ -20,7 +21,7 @@ import { RouteLink } from "../packages/shared/src/navigation/RouteLink";
 import { toSearch, type Route } from "../packages/shared/src/navigation/routes";
 import { usePagedRead } from "../packages/shared/src/reads/usePagedRead";
 import { useRead } from "../packages/shared/src/reads/useRead";
-import { useCompanySession, usePermission } from "../packages/shared/src/session/CompanySession";
+import { useCompanySession, usePermission, type Action } from "../packages/shared/src/session/CompanySession";
 import { formText } from "../packages/shared/src/ui/forms";
 import { brokenStorage } from "./support/brokenStorage";
 import { renderWithCompany } from "./support/renderWithCompany";
@@ -173,6 +174,44 @@ describe("rotas na URL", () => {
     fireEvent.click(link);
     expect(view.navigate.mock.calls).toEqual([[to]]);
   });
+});
+
+test("o aviso da empresa fica na tela nova até ser fechado", async () => {
+  const refusals: ((error: ApiError) => void)[] = [];
+  // Só a recusa responde: as leituras das telas ficam em curso.
+  const api = ((_path: string, method?: string) =>
+    new Promise((_, fail) => method === "POST" && refusals.push(fail))) as unknown as ApiClient;
+  const company = { id: "matriz", name: "Matriz", groupName: "Grupo", timeZone: "America/Sao_Paulo" };
+  const actions: Action[] = ["parties.open", "parties.write", "admin.open"];
+  function Opened() {
+    const { route, navigate, replace } = useRoute();
+    const session = { company: { ...company, actions }, accountId: "a", api, navigate };
+    return <CompanyWorkspace session={session} route={route} redirect={replace} controls={() => null} />;
+  }
+  window.history.replaceState(null, "", "/?page=parties&editing=true");
+  const view = render(<Opened />);
+  const press = (name: string) => act(async () => view.getByRole("button", { name }).click());
+  const title = () => view.getByRole("heading", { level: 1 });
+  /** Envia e sai antes da resposta. */
+  const sendAndLeave = async () => {
+    fireEvent.change(view.getByLabelText("Nome"), { target: { value: "Cliente Novo" } });
+    await press("Salvar parceiro");
+    await press("Permissões");
+    await press("Sair e descartar");
+  };
+  await sendAndLeave();
+  await act(async () => refusals[0](new ApiError(409, "Já existe um parceiro com este documento.")));
+  const text = "Novo parceiro: operação recusada. Já existe um parceiro com este documento.";
+  expect(view.getByRole("alert").textContent).toContain(text);
+  // Quem já faz outra coisa não perde o foco para o aviso.
+  expect(view.getByRole("alert").contains(document.activeElement)).toBe(false);
+  await press("Parceiros");
+  expect(title().textContent).toBe("Parceiros");
+  expect(view.getByRole("alert").textContent).toContain(text);
+  await press("Fechar aviso");
+  expect(view.queryByRole("alert")).toBeNull();
+  // O botão saiu da tela com o foco: ele vai para o título, e não para o começo da página.
+  expect(document.activeElement).toBe(title());
 });
 
 describe("comando idempotente", () => {

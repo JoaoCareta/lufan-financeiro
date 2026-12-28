@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { refusalDetail, Status, type ApiError } from "../api/http";
 import { useIdempotentCommand } from "../commands/useIdempotentCommand";
-import { useCommandKey } from "../session/CompanySession";
+import { useCommandKey, useCompanySession } from "../session/CompanySession";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { EntryFields, type InvalidHandler } from "./EntryInput";
 import {
@@ -72,10 +72,11 @@ const pendingText = (saved: boolean) =>
     : "Resultado pendente. Reenvie antes de sair ou recarregar a página: o navegador não guardou este envio.";
 const REFUSED = "Operação recusada. ";
 const REFUSED_HINT = "Confira os dados e a permissão.";
+const refusalText = (error: ApiError) => sentence(refusalDetail(error, REFUSED_HINT));
 
 /** A recusa do servidor, no campo de que ela fala ou no formulário. */
 function refusalMessage(fields: readonly EntryField[], error: ApiError): Message {
-  const text = sentence(refusalDetail(error, REFUSED_HINT));
+  const text = refusalText(error);
   const name = fields.find((f) => f.cited?.test(text))?.name;
   if (name) return { name, text };
   return { text: REFUSED + text, refusal: true, stale: error.status === Status.CONFLICT };
@@ -125,6 +126,7 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
   reload,
   cancel,
 }: Readonly<Props<R, F>>) {
+  const { notify } = useCompanySession();
   const { pending, saved, busy, ...sender } = useIdempotentCommand<Intent>(useCommandKey(command), parser(fields));
   /** Com o que o formulário começa, o envio pendente ou nada. A chave só muda depois de o servidor confirmar. */
   const [start, setStart] = useState<{ id: string; values?: Raw }>(() => pending ?? { id: crypto.randomUUID() });
@@ -161,8 +163,11 @@ export function EntryForm<R, const F extends readonly EntryField[]>({
     // Só a mensagem da última ação: a recusa anterior some enquanto a nova tentativa grava.
     setMessage({ text: "" });
     const outcome = await sender.submit(intent, ({ id, values }) => submit(id, convertEntry(fields, values)));
-    // A resposta de quem já saiu: a tela é outra, e não se navega nem se avisa por cima dela.
-    if (!formRef.current) return;
+    // A resposta de quem já saiu: a tela é outra, e não se navega por cima dela. Só a recusa avisa, porque nada foi gravado.
+    if (!formRef.current) {
+      if (outcome.status === "refused") notify(`${title ?? label}: operação recusada. ${refusalText(outcome.error)}`);
+      return;
+    }
     if (outcome.status === "confirmed") {
       form.reset();
       setStart({ id: crypto.randomUUID() });

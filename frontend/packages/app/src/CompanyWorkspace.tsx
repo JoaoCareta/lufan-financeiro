@@ -27,6 +27,20 @@ export function AppHeader({
   );
 }
 
+/** O aviso da empresa, acima da tela aberta. Não pega o foco: quem o recebe já está fazendo outra coisa. */
+function CompanyNotice({ text, close }: Readonly<{ text: string; close: () => void }>) {
+  return (
+    <div className="company-notice">
+      <div className="feedback" role="alert">
+        {text}
+        <button type="button" onClick={close}>
+          Fechar aviso
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /** A pessoa entra, mas nenhuma tela do acesso dela existe no menu. */
 const NOTHING_RELEASED = {
   title: "Nenhum módulo liberado",
@@ -45,7 +59,7 @@ export function CompanyWorkspace({
   redirect,
   controls,
 }: Readonly<{
-  session: CompanySession;
+  session: Omit<CompanySession, "notify">;
   route: Route;
   /** Troca a rota pedida pela aberta, inclusive no endereço, sem entrada nova no histórico. */
   redirect: (from: Route, to: Route) => void;
@@ -53,7 +67,11 @@ export function CompanyWorkspace({
 }>) {
   const { company, api: rootApi, accountId, navigate } = session;
   const api = useMemo(() => companyClient(rootApi, company.id), [rootApi, company.id]);
-  const value = useMemo(() => ({ company, accountId, api, navigate }), [company, accountId, api, navigate]);
+  const [notice, notify] = useState("");
+  const value = useMemo(
+    () => ({ company, accountId, api, navigate, notify }),
+    [company, accountId, api, navigate, notify],
+  );
   const current = allowedRoute(route, company);
   // A tela proibida (pelo endereço ou por uma revogação) dá lugar à primeira liberada também no endereço, para o link
   // compartilhado abrir o que se vê.
@@ -74,6 +92,11 @@ export function CompanyWorkspace({
     if (opened.current !== address) takeLostFocus(title.current);
     opened.current = address;
   }, [address]);
+  /** O botão sai da tela com o foco, que vai para o título. */
+  function closeNotice() {
+    notify("");
+    title.current?.focus();
+  }
   /** A aba aberta remonta e relê tudo; outra aba troca de tela. */
   function go(target: Page) {
     navigate({ page: target });
@@ -98,6 +121,7 @@ export function CompanyWorkspace({
         )}
       </AppHeader>
       {dialog}
+      {notice && <CompanyNotice text={notice} close={closeNotice} />}
       <main className="workspace-content" key={page + "#" + reloads} {...watch}>
         {current ? (
           <>
