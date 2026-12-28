@@ -71,15 +71,19 @@ bean|jdbcAccounts|finance.access.adapters.persistence.JdbcAccounts
 bean|jdbcAuditLog|finance.access.adapters.persistence.JdbcAuditLog
 bean|jdbcAuthorities|finance.access.adapters.persistence.JdbcAuthorities
 bean|jdbcCash|finance.treasury.adapters.persistence.JdbcCash
+bean|jdbcChartNames|finance.chart.adapters.persistence.JdbcChartNames
 bean|jdbcChart|finance.chart.adapters.persistence.JdbcChart
 bean|jdbcCompanies|finance.access.adapters.persistence.JdbcCompanies
 bean|jdbcFinancialAccounts|finance.treasury.adapters.persistence.JdbcFinancialAccounts
 bean|jdbcParties|finance.parties.adapters.persistence.JdbcParties
+bean|jdbcPartyNames|finance.parties.adapters.persistence.JdbcPartyNames
 bean|jdbcPersonPolicies|finance.access.adapters.persistence.JdbcPersonPolicies
 bean|jdbcProfiles|finance.access.adapters.persistence.JdbcProfiles
 bean|jdbcSettlements|finance.titles.adapters.persistence.JdbcSettlements
 bean|jdbcTenants|finance.access.adapters.persistence.JdbcTenants
+bean|jdbcTitleNames|finance.titles.adapters.persistence.JdbcTitleNames
 bean|jdbcTitles|finance.titles.adapters.persistence.JdbcTitles
+bean|jdbcTreasuryNames|finance.treasury.adapters.persistence.JdbcTreasuryNames
 bean|keycloakDirectory|finance.access.adapters.directory.KeycloakDirectory
 bean|migrations|finance.shared.adapters.persistence.Migrations
 bean|operationAuditLog|finance.access.application.OperationAuditLog
@@ -98,6 +102,7 @@ bean|publishedParties|finance.parties.application.PublishedParties
 bean|readLimits|finance.shared.web.ReadLimits
 bean|readiness|finance.shared.web.Readiness
 bean|receivableController|finance.titles.adapters.web.ReceivableController
+bean|recordNames|finance.Application$recordNames$1
 bean|security|finance.shared.web.Security
 bean|settlementCommands|finance.titles.application.SettlementCommands
 bean|tenantController|finance.access.adapters.web.TenantController
@@ -174,6 +179,7 @@ property|spring.flyway.placeholders.jwks=${FINANCE_DEMO_JWKS:}
 property|spring.flyway.url=${DB_URL}
 property|spring.flyway.user=${DB_MIGRATE_USER:${DB_USER}}
 class|finance.Application
+class|finance.Application$recordNames$1
 class|finance.ApplicationKt
 class|finance.FinanceSchema
 class|finance.access.adapters.directory.DirectorySettings
@@ -207,6 +213,7 @@ class|finance.access.adapters.web.TenantController
 class|finance.access.adapters.web.WorkContextController
 class|finance.access.api.AdministrationChanged
 class|finance.access.api.AuditedOperation
+class|finance.access.api.AuthorizationKt
 class|finance.access.api.Authorizer
 class|finance.access.api.CompanyAccess
 class|finance.access.api.CompanyDirectory
@@ -215,6 +222,7 @@ class|finance.access.api.CompanyModule
 class|finance.access.api.CompanyRoutes
 class|finance.access.api.OperationAudit
 class|finance.access.api.Permission
+class|finance.access.api.RecordNames
 class|finance.access.api.RecordScope
 class|finance.access.api.RequiresAction
 class|finance.access.api.ScopedProjection
@@ -278,6 +286,7 @@ class|finance.access.domain.WorkCompany
 class|finance.access.domain.WorkContext
 class|finance.chart.adapters.persistence.JdbcChart
 class|finance.chart.adapters.persistence.JdbcChartKt
+class|finance.chart.adapters.persistence.JdbcChartNames
 class|finance.chart.adapters.web.BodiesKt
 class|finance.chart.adapters.web.ChartController
 class|finance.chart.adapters.web.EditedAccount
@@ -315,6 +324,7 @@ class|finance.chart.domain.GroupEdit
 class|finance.parties.adapters.persistence.JdbcParties
 class|finance.parties.adapters.persistence.JdbcParties$holder$1
 class|finance.parties.adapters.persistence.JdbcPartiesKt
+class|finance.parties.adapters.persistence.JdbcPartyNames
 class|finance.parties.adapters.web.BodiesKt
 class|finance.parties.adapters.web.EditedParty
 class|finance.parties.adapters.web.NewParty
@@ -406,6 +416,8 @@ class|finance.shared.web.ValueJsonKt
 class|finance.shared.web.WebKt
 class|finance.titles.adapters.persistence.JdbcSettlements
 class|finance.titles.adapters.persistence.JdbcSettlementsKt
+class|finance.titles.adapters.persistence.JdbcTitleNames
+class|finance.titles.adapters.persistence.JdbcTitleNamesKt
 class|finance.titles.adapters.persistence.JdbcTitles
 class|finance.titles.adapters.persistence.JdbcTitlesKt
 class|finance.titles.adapters.web.EditedTitle
@@ -479,6 +491,7 @@ class|finance.treasury.adapters.persistence.JdbcCash
 class|finance.treasury.adapters.persistence.JdbcCashKt
 class|finance.treasury.adapters.persistence.JdbcFinancialAccounts
 class|finance.treasury.adapters.persistence.JdbcFinancialAccountsKt
+class|finance.treasury.adapters.persistence.JdbcTreasuryNames
 class|finance.treasury.adapters.web.BodiesKt
 class|finance.treasury.adapters.web.EditedFinancialAccount
 class|finance.treasury.adapters.web.NewFinancialAccount

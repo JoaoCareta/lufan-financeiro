@@ -401,6 +401,7 @@ ui|tests/decimal-input.test.tsx#1500,5 digitado tecla por tecla fica como foi es
 ui|tests/decimal-input.test.tsx#R$ 1.234,56 colado de uma vez vale 1234.56
 ui|tests/decimal-input.test.tsx#o valor do servidor abre com vírgula e volta o mesmo
 ui|tests/domain-access-history.test.ts#a alteração do cadastro sai em campos, com vazio, tipo de acesso e perfil por extenso
+ui|tests/domain-access-history.test.ts#a operação de negócio diz o registro pelo nome, e o detalhe, em português
 ui|tests/domain-access-history.test.ts#o alvo sai sem a empresa e com nomes no lugar dos ids
 ui|tests/domain-access-history.test.ts#o id sem nome sai do alvo, e sem nada a mostrar fica o travessão
 ui|tests/domain-access-history.test.ts#o motivo troca decisões e ids por palavras e nomes
