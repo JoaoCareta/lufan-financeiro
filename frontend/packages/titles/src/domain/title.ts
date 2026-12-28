@@ -168,6 +168,9 @@ export const ALREADY_ISSUED =
 /** O aviso de quem liquida um título que outra liquidação já zerou. */
 export const ALREADY_SETTLED = "Este título já está liquidado. A sua liquidação não foi registrada.";
 
+/** O motivo do cancelamento e o do estorno. */
+export const MAX_REASON = 500;
+
 /** O que o cancelamento faz. */
 export const cancellationEffect = ({ installments }: Title) =>
   "O título deixa de contar nos totais e não aceita mais edição nem liquidação. Ele continua no cadastro, com o motivo." +

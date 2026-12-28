@@ -2,9 +2,7 @@ import { useApi } from "@finance/shared/session/CompanySession";
 import { EntryForm } from "@finance/shared/ui/EntryForm";
 import { revisionField } from "@finance/shared/ui/entryValues";
 import { cancelTitle } from "../commands";
-import { cancellationEffect, type Title, type TitleDetails, type TitleKind } from "../domain/title";
-
-const MAX_REASON = 500;
+import { cancellationEffect, MAX_REASON, type Title, type TitleDetails, type TitleKind } from "../domain/title";
 
 type Props = {
   kind: TitleKind;
