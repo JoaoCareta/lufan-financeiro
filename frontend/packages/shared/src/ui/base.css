@@ -493,6 +493,10 @@ td > a {
 .filters > button {
   align-self: end;
 }
+/* A região calada só espera o que anunciar: não abre um vão entre os outros blocos. */
+p[aria-live]:empty {
+  position: absolute;
+}
 /* Os dados de um registro: o nome em cima e o valor embaixo. */
 .details {
   display: grid;

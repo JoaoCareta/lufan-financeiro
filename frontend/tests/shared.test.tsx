@@ -25,6 +25,7 @@ import { useRead } from "../packages/shared/src/reads/useRead";
 import { useCompanySession, usePermission, type Action } from "../packages/shared/src/session/CompanySession";
 import { formText } from "../packages/shared/src/ui/forms";
 import { brokenStorage } from "./support/brokenStorage";
+import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
 
 afterEach(() => vi.restoreAllMocks());
@@ -452,6 +453,80 @@ describe("leituras", () => {
     expect(seen).not.toContainEqual([]);
     expect([result.current.refusal, result.current.more, result.current.loading]).toEqual([null, true, false]);
     expect(asked).toEqual(["list", "list?after=c", "list"]);
+  });
+
+  describe("a lista que recomeça", () => {
+    const NOTICE = "A lista mudou e recomeçou do início.";
+    /** A lista na tela. A página seguinte é recusada ou, com [fits], não se encaixa; [first] responde a primeira. */
+    async function restarting(first: (read: number) => unknown, fits?: () => boolean) {
+      let reads = 0;
+      const api = (async (path: string) => {
+        if (!path.includes("after=")) return first(++reads);
+        if (!fits) throw new ApiError(400, "Página inválida");
+        return { items: [{ id: "outra" }], next: null };
+      }) as unknown as ApiClient;
+      const List = ({ path }: { path: string }) => {
+        const { items, nav } = usePagedRead<{ id: string }>(api, path, 0, fits);
+        return (
+          <>
+            <p data-testid="items">{Array.isArray(items) ? items.map(({ id }) => id).join() : items}</p>
+            {nav}
+          </>
+        );
+      };
+      const view = render(<List path="list" />);
+      const region = checkNotNull(view.container.querySelector("[aria-live]"), "região do aviso");
+      const more = async () => {
+        const button = await view.findByRole("button", { name: "Mostrar mais" });
+        button.focus();
+        await act(async () => button.click());
+      };
+      return {
+        region,
+        more,
+        items: () => view.getByTestId("items").textContent,
+        show: (path: string) => view.rerender(<List path={path} />),
+      };
+    }
+    const page = (read: number, next: string | null = "c") => ({ items: [{ id: "leitura " + read }], next });
+
+    test.each([
+      ["recusada", undefined],
+      ["que não se encaixa", () => false],
+    ])("pela página %s, diz isso numa região que já estava na tela, e de novo a cada vez", async (_why, fits) => {
+      let arrive: () => void = () => undefined;
+      const { region, more, items, show } = await restarting(
+        (read) => (read === 3 ? new Promise((done) => (arrive = () => done(page(read)))) : page(read)),
+        fits,
+      );
+      expect(region.textContent).toBe("");
+      await more();
+      expect([items(), region.textContent]).toEqual(["leitura 2", NOTICE]);
+      // Pedir outra página cala o aviso: só assim o próximo é anunciado. As linhas antigas não são chamadas de novas.
+      await more();
+      expect([items(), region.textContent]).toEqual(["leitura 2", ""]);
+      await act(async () => arrive());
+      expect([items(), region.textContent]).toEqual(["leitura 3", NOTICE]);
+      expect(region.isConnected).toBe(true);
+      await act(async () => show("outra"));
+      expect(region.textContent).toBe("");
+    });
+
+    test("sem botão na lista nova, o foco vai para o aviso", async () => {
+      const { region, more } = await restarting((read) => page(read, read === 1 ? "c" : null));
+      await more();
+      expect(region.textContent).toBe(NOTICE);
+      expect(document.activeElement).toBe(region);
+    });
+
+    test("quando a primeira página falha, o aviso não aparece", async () => {
+      const { region, more, items } = await restarting((read) => {
+        if (read > 1) throw new ApiError(503);
+        return page(read);
+      });
+      await more();
+      expect([items(), region.textContent]).toEqual(["error", ""]);
+    });
   });
 
   /** Uma lista de duas páginas por filtro; [held] guarda o que ainda não respondeu. */

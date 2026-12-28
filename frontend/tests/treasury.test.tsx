@@ -461,7 +461,9 @@ describe("extrato", () => {
     // Outra pessoa grava uma entrada de 50,00 com data anterior, depois da primeira página.
     const late = { ...received, id: "m0", date: "2026-11-05", amount: "50.00", balance: "5050.00", transferId: null };
     let recorded = false;
-    const { read } = await open(LIST + "&accountId=c1", ({ path }) => {
+    let arrive: () => void = () => undefined;
+    const { read } = await open(LIST + "&accountId=c1", async ({ path }) => {
+      if (recorded && !path.includes("after=")) await new Promise<void>((done) => (arrive = done));
       const [before, after] = recorded ? ["4550.00", "4650.00"] : ["4500.00", "4600.00"];
       if (path.includes("after="))
         return { ...statement, previous: before, items: [{ ...received, balance: after }], closing: after };
@@ -470,23 +472,26 @@ describe("extrato", () => {
     });
     await rows("Movimentos");
     recorded = true;
+    const more = screen.getByRole("button", { name: "Mostrar mais" });
+    more.focus();
     await click("Mostrar mais");
-    const updated = "O extrato mudou enquanto você o lia. Ele foi atualizado e recomeça do primeiro movimento.";
-    expect((await screen.findByText(updated)).closest("output")).toBeTruthy();
     const path = "treasury/accounts/c1/statement";
-    expect(read()).toEqual([path, path + "?after=c", path]);
-    await waitFor(async () =>
-      expect((await rows("Movimentos")).map((row) => row[3])).toEqual(["R$ 5.050,00", "R$ 4.550,00"]),
-    );
+    await waitFor(() => expect(read()).toEqual([path, path + "?after=c", path]));
+    // Até a primeira página chegar, ficam as linhas de antes, sem a que não se encaixou, e sem o aviso.
+    const updated = "A lista mudou e recomeçou do início.";
+    expect((await rows("Movimentos")).map((row) => row[3])).toEqual(["R$ 4.500,00"]);
+    expect(screen.queryByText(updated)).toBeNull();
+    await act(async () => arrive());
+    expect((await screen.findByText(updated)).getAttribute("aria-live")).toBe("polite");
+    expect((await rows("Movimentos")).map((row) => row[3])).toEqual(["R$ 5.050,00", "R$ 4.550,00"]);
+    // O botão nunca saiu da tela, e quem o apertou continua nele.
+    expect(document.activeElement).toBe(more);
     await click("Mostrar mais");
     expect(await screen.findByText("Fim da lista.")).toBeTruthy();
     expect((await rows("Movimentos")).at(-1)?.[3]).toBe("R$ 4.650,00");
     expect(details()).toMatchObject({ "Saldo anterior": "R$ 5.000,00", "Saldo final": "R$ 4.650,00" });
     expect(read()).toHaveLength(4);
-    // O aviso é desta leitura: outro período começa sem ele.
-    await type("De", "2026-10-01");
-    await click("Mostrar período");
-    await waitFor(() => expect(screen.queryByText(updated)).toBeNull());
+    expect(screen.queryByText(updated)).toBeNull();
   });
 
   test("o período escolhido vai no endereço e na leitura; os campos começam com o que valeu", async () => {
