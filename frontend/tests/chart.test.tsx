@@ -439,7 +439,9 @@ describe("situação", () => {
     expect(document.activeElement).toBe(await screen.findByText("Conta inativada."));
     expect(await screen.findByText("2.02 · Aluguel · Inativa")).toBeTruthy();
     await click("Reativar conta", "2.02 · Aluguel");
-    expect(screen.getByRole("dialog").textContent).toContain("Aluguel volta a ser oferecida em novos registros.");
+    expect(screen.getByRole("dialog").textContent).toContain(
+      "2.02 · Aluguel, do grupo Despesas fixas, volta a ser oferecida em novos registros.",
+    );
     await act(
       async () =>
         void fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reativar conta" })),

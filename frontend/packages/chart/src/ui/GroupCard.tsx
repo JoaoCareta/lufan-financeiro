@@ -97,20 +97,22 @@ function AccountSituation({
 }: Readonly<{ account: ChartAccount; group: ChartGroup } & Outcome>) {
   const api = useApi();
   const { id, groupId, code, name } = account;
+  // O mesmo nome cabe em dois grupos, e o código é opcional: só com o grupo a pergunta diz de qual conta fala.
+  const named = `${accountText(account)}, do grupo ${group.name},`;
   return (
     <SituationCommand
       command={"chart-account-situation/" + id}
       record={account}
       inactivate={{
         label: "Inativar conta",
-        effect: `${name} deixa de ser oferecida em novos registros. Os que já a usam não mudam, e você pode reativá-la quando quiser.`,
+        effect: `${named} deixa de ser oferecida em novos registros. Os que já a usam não mudam, e você pode reativá-la quando quiser.`,
         done: "Conta inativada.",
       }}
       reactivate={{
         label: "Reativar conta",
         effect: group.active
-          ? `${name} volta a ser oferecida em novos registros.`
-          : `${name} só volta a ser oferecida em novos registros quando o grupo dela também for reativado.`,
+          ? `${named} volta a ser oferecida em novos registros.`
+          : `${named} só volta a ser oferecida em novos registros quando o grupo dela também for reativado.`,
         done: "Conta reativada.",
       }}
       submit={(situation) => editAccount(api, id, { groupId, code, name, ...situation })}
