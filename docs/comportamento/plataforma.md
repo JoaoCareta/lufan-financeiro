@@ -85,6 +85,7 @@ A plataforma não tem tela própria. Estas são as peças que toda tela usa.
 | O banco criado com outra ordenação de texto fica igual ao nosso | nenhuma | `ServerCollationTest#migratesADatabaseCreatedWithTheServerDefaultCollation()` |
 | Os dados de demonstração só entram quando pedidos | a API não sobe se a demonstração vier sem o login dela | `FinanceSchemaTest#demoOnlyWhenEnabled()` `FinanceSchemaTest#demoWithoutItsLoginDoesNotStart()` |
 | A conta que a API usa no banco não muda o esquema nem apaga os gatilhos | o banco recusa | `AuditTrailTest#theApiAccountCannotChangeTheSchemaOrDropTheGuards()` |
+| Sem o banco, o pedido espera uma conexão por 5 segundos, e não mais | 500; em `GET /api/ready`, 503 | `ApplicationTest#aMissingDatabaseIsToldInSeconds()` |
 | Nenhuma consulta passa de trinta segundos | o banco a interrompe | `QueryLimitsTest#everyConnectionStopsAQueryAfterThirtySeconds()` |
 
 ### Operação

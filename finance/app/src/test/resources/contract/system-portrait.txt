@@ -87,8 +87,10 @@ flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|2|V2
 property|server.forward-headers-strategy=native
 property|server.tomcat.max-swallow-size=1MB
 property|spring.datasource.hikari.connection-init-sql=set session max_statement_time=30
+property|spring.datasource.hikari.connection-timeout=5000
 property|spring.datasource.hikari.maximum-pool-size=10
 property|spring.datasource.hikari.transaction-isolation=TRANSACTION_READ_COMMITTED
+property|spring.datasource.hikari.validation-timeout=3000
 property|spring.datasource.password=***
 property|spring.datasource.url=${DB_URL}
 property|spring.datasource.username=${DB_USER}
@@ -293,7 +295,7 @@ class|finance.shared.web.TrustedIssuers
 class|finance.shared.web.ValueJson
 class|finance.shared.web.ValueJsonKt
 class|finance.shared.web.WebKt
-resource|application.properties|c2c0cd87c829b198a7fbb7d209154d585d0e69360cd74b573aedd7532853b00e
+resource|application.properties|ca0a01e9e901aa25d1568649164a1479c74a88519c12ed97c3b0ab90eca13459
 resource|db/callback/beforeEachMigrate.sql|5bad05f0f762e5c4a731373c507aa7bbc522f80a152beed428bf696d9a497b2b
 resource|db/finance/V1__parties_create_party.sql|5f2e8779d419f522d3a1b3215b3be797a2e4b49eb59e6a3e5e6f27ee9943d394
 resource|db/platform/V1__platform_tables.sql|c2afdfb16a9df721e459c94fa92c0e9fbc59d61e205939f11ab7c66928da2dd8
