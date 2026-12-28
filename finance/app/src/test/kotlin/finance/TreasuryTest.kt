@@ -237,6 +237,17 @@ class TreasuryTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate
         get("/accounts/${UUID.randomUUID()}/statement").refuses(404, "Conta não encontrada.")
     }
 
+    /** A ordem é a do dia, e não a de chegada: o lançamento do dia 20, gravado antes de todos, fica para a segunda página. */
+    @Test fun thePagesFollowTheDayAndNotTheArrival() {
+        val account = db.openFinancialAccount(company, "Caixa")
+        record(account, 20, "7")
+        repeat(100) { record(account, 15, "1") }
+        val first = statement(account)
+        assertEquals(List(100) { "2026-01-15" }, texts(first, "date"))
+        val second = statement(account, after = first["next"].stringValue())
+        assertEquals(listOf("2026-01-20" to "107.00"), texts(second, "date").zip(texts(second, "balance")))
+    }
+
     /** O saldo no começo do período inclui o que veio antes dele, e o extrato só traz os dias pedidos. */
     @Test fun anOldReversalLeavesTheClosedMonthAlone() {
         val account = db.openFinancialAccount(company, "Caixa", "100.00")
