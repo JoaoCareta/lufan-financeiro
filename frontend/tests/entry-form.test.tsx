@@ -1,8 +1,8 @@
 import React from "react";
 import { act, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, test, vi } from "vitest";
 import { ApiError } from "../packages/shared/src/api/http";
-import { EntryForm, type EntryField } from "../packages/shared/src/ui/EntryForm";
+import { EntryForm, type EntryField, type EntryValues } from "../packages/shared/src/ui/EntryForm";
 import { boundsRefusal, decimalRefusal, textRefusal } from "../packages/shared/src/ui/entryValues";
 import { brokenStorage } from "./support/brokenStorage";
 import { checkNotNull } from "./support/checkNotNull";
@@ -366,4 +366,21 @@ describe("a resposta que chega depois de sair do formulário", () => {
   test("a confirmação que chega depois de sair não avisa", async () => {
     expect(await leave(() => Promise.resolve({}))).not.toHaveBeenCalled();
   });
+});
+
+/** Quem reprova é o `npm run typecheck`: rodando, o `expectTypeOf` não confere nada. */
+test("o tipo do que se envia acompanha cada campo, e o da lista que não diz os campos aceita qualquer um deles", () => {
+  type Literal = readonly [
+    { name: "count"; label: string; kind: "integer" },
+    { name: "extra"; label: string; kind: "integer"; optional: true },
+    { name: "days"; label: string; several: true; options: { value: "mon" | "tue"; label: string }[] },
+    { name: "note"; label: string },
+  ];
+  expectTypeOf<EntryValues<EntryField[]>[string]>().toEqualTypeOf<string | number | string[]>();
+  expectTypeOf<EntryValues<Literal>>().toEqualTypeOf<{
+    count: number;
+    extra: number | "";
+    days: ("mon" | "tue")[];
+    note: string;
+  }>();
 });

@@ -26,13 +26,16 @@ export type EntryField = {
   /** Reconhece a recusa do servidor que fala deste campo, para ela aparecer junto dele. */
   cited?: RegExp;
 };
-type ValueOf<F> = F extends { several: true; options: readonly { value: infer V }[] }
-  ? V[]
-  : F extends { kind: "integer" }
-    ? F extends { optional: true }
-      ? number | ""
-      : number
-    : string;
+/** A lista tipada só como `EntryField[]` não sabe os nomes nem os tipos: o valor pode ser qualquer um deles. */
+type ValueOf<F extends EntryField> = string extends F["name"]
+  ? string | number | string[]
+  : F extends { several: true; options: readonly { value: infer V }[] }
+    ? V[]
+    : F extends { kind: "integer" }
+      ? F extends { optional: true }
+        ? number | ""
+        : number
+      : string;
 /** O que o envio recebe, pelo nome de cada campo. */
 export type EntryValues<F extends readonly EntryField[]> = { [K in F[number] as K["name"]]: ValueOf<K> };
 /** O campo recusado, para marcá-lo, e o motivo. */
