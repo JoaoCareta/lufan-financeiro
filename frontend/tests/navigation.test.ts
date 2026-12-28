@@ -50,4 +50,7 @@ test("o endereço leva só os parâmetros preenchidos da página aberta", () => 
   expect(reopened("?page=parties&editing=true")).toBe("?page=parties&editing=true");
   expect(reopened("?page=parties&editing=sim")).toBe("?page=parties");
   expect(reopened("?page=access&partyId=p1")).toBe("?page=access");
+  expect(reopened("?page=chart&form=account&id=a1&outro=1")).toBe("?page=chart&form=account&id=a1");
+  expect(reopened("?page=chart&form=group&id=")).toBe("?page=chart&form=group");
+  expect(reopened("?page=chart&form=outro&id=a1")).toBe("?page=chart");
 });

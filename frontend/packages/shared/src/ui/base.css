@@ -264,8 +264,9 @@ legend + * {
   font-size: 0.9rem;
   font-weight: 400;
 }
-.entry-form .checks label {
+.checks label {
   display: flex;
+  margin: 0;
   align-items: center;
   gap: 0.5rem;
   color: var(--text);
@@ -484,6 +485,38 @@ td > a {
 .details dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+/* Um registro numa linha: o nome à esquerda e o que se faz com ele à direita, ou embaixo quando não cabe. */
+.record-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+.record-line > :first-child {
+  flex: 1 1 14rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Com uma recusa abaixo de um dos botões, eles continuam na mesma linha. */
+.record-line > .row {
+  align-items: flex-start;
+}
+.record-line + p {
+  margin-top: 0.5rem;
+}
+.records {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.records > li {
+  padding-block: 0.65rem;
+  border-top: 1px solid var(--edge);
+}
+.records > li:last-child {
+  padding-bottom: 0;
 }
 /* O resultado do último comando. */
 .feedback {

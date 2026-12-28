@@ -33,7 +33,7 @@ test("as telas de acesso separam o título do conteúdo e cabem no celular", asy
   }
 });
 
-test("as telas de parceiros separam o título do conteúdo e cabem no celular, com os campos na largura toda", async ({
+test("as telas de cadastro separam o título do conteúdo e cabem no celular, com os campos na largura toda", async ({
   page,
 }) => {
   await openParties(page);
@@ -41,6 +41,9 @@ test("as telas de parceiros separam o título do conteúdo e cabem no celular, c
   const main = page.getByRole("main");
   const screens = [
     { address: "?page=parties", content: main.getByRole("button", { name: "Cadastrar parceiro" }) },
+    { address: "?page=chart", content: main.getByRole("button", { name: "Cadastrar grupo" }) },
+    { address: "?page=chart&form=group", content: main.locator(".entry-form") },
+    { address: "?page=chart&form=account", content: main.locator(".entry-form") },
     { address: "?page=parties&editing=true", content: main.locator(".entry-form") },
   ];
   for (const { address, content } of screens) {
