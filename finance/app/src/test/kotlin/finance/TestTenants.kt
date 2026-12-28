@@ -64,3 +64,19 @@ fun personEdit(name: String, login: String, revision: Int, vararg changes: Pair<
     "rules" to emptyList<Any>(),
     "revision" to revision,
 ) + changes
+
+/** Conta financeira nova da [company], em dinheiro, aberta em 10/01/2026 com o saldo inicial [opening]. */
+fun JdbcTemplate.openFinancialAccount(company: String, name: String, opening: String = "0.00", active: Boolean = true): UUID {
+    val id = UUID.randomUUID()
+    update(
+        """insert into financial_account(company_id,id,name,kind,opened_on,opening,active,revision,request_id)
+            values(?,?,?,'cash','2026-01-10',?,?,1,?)""",
+        company,
+        id,
+        name,
+        opening,
+        active,
+        id,
+    )
+    return id
+}

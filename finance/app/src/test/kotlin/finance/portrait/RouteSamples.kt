@@ -55,6 +55,26 @@ object RouteSamples {
             mapOf("id" to Demo.chartAccount.toString()),
             """{"groupId":"${Demo.chartGroup}","code":"INT-1","name":"Intrusa","active":true,"revision":1}""",
         ),
+        "/api/companies/{company}/treasury/accounts" to Sample(
+            emptyMap(),
+            """{"requestId":"00000000-0000-4000-8000-000000000499","name":"Intrusa","kind":"cash","bank":null,"branch":null,""" +
+                """"accountNumber":null,"openedOn":"2026-10-01","opening":"10.00","overdrawn":false}""",
+        ),
+        "/api/companies/{company}/treasury/accounts/{id}" to Sample(
+            mapOf("id" to Demo.financialAccount.toString()),
+            """{"name":"Conta Intrusa","kind":"bank","bank":"Banco Intruso","branch":null,"accountNumber":null,"openedOn":"2026-10-01",""" +
+                """"opening":"10.00","overdrawn":true,"active":true,"revision":1}""",
+        ),
+        "/api/companies/{company}/treasury/accounts/{id}/statement" to Sample(mapOf("id" to Demo.financialAccount.toString())),
+        "/api/companies/{company}/treasury/transfers" to Sample(
+            emptyMap(),
+            """{"requestId":"00000000-0000-4000-8000-000000000499","fromAccountId":"${Demo.financialAccount}",""" +
+                """"toAccountId":"${Demo.cashAccount}","date":"2026-11-28","amount":"10.00","description":"Intrusa"}""",
+        ),
+        "/api/companies/{company}/treasury/transfers/{id}/reversal" to Sample(
+            mapOf("id" to Demo.transfer.toString()),
+            """{"requestId":"00000000-0000-4000-8000-000000000498","date":"2026-11-28"}""",
+        ),
     )
     private val variable = Regex("""\{(\w+)}""")
 

@@ -60,6 +60,13 @@ class AdministrationJsonTest {
                 """"fields":[{"key":"parties.data.contacts","label":"Documentos e contatos","requires":["parties.open"]}]},""" +
                 """{"id":"chart","name":"Plano de contas","actions":[{"key":"chart.open","label":"Consultar","requires":[]},""" +
                 """{"key":"chart.write","label":"Cadastrar e alterar","requires":["chart.open"]}],"fields":[]},""" +
+                """{"id":"treasury","name":"Tesouraria","actions":[""" +
+                """{"key":"treasury.open","label":"Consultar","requires":[]},""" +
+                """{"key":"treasury.write","label":"Cadastrar e alterar contas",""" +
+                """"requires":["treasury.open","treasury.data.balances"]},""" +
+                """{"key":"treasury.transfer","label":"Transferir e estornar",""" +
+                """"requires":["treasury.open","treasury.data.balances"]}],""" +
+                """"fields":[{"key":"treasury.data.balances","label":"Saldos e extrato","requires":["treasury.open"]}]},""" +
                 """{"id":"admin","name":"Permissões","actions":[{"key":"admin.open","label":"Administrar pessoas","requires":[]}],""" +
                 """"fields":[]}],"profiles":[{"id":"${uuid(3)}","name":"Líder","description":"Escritório","rights":["parties.open"],""" +
                 """"revision":2,"members":5}]}""",

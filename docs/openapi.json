@@ -529,6 +529,182 @@
           "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
+    },
+    "/api/companies/{company}/treasury/accounts": {
+      "get": {
+        "summary": "Contas financeiras da empresa, por nome",
+        "description": "Todas, com as inativas. O saldo inicial, o saldo e o total vêm nulos para quem não tem a permissão dos saldos. O total soma também as inativas: um estorno pode devolver saldo a uma delas.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Contas da empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FinancialAccounts"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige consultar a tesouraria"},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      },
+      "post": {
+        "summary": "Cadastrar conta financeira",
+        "description": "O mesmo pedido enviado de novo, com os mesmos dados, devolve a conta que já criou.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateFinancialAccount"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Conta cadastrada",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FinancialAccount"}}}
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige cadastrar e alterar contas, com os saldos"},
+          "409": {
+            "description": "Nome de outra conta da empresa, ou pedido já usado com outros dados",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/treasury/accounts/{id}": {
+      "put": {
+        "summary": "Alterar, inativar ou reativar conta financeira pela revisão do cadastro",
+        "description": "Grava o cadastro inteiro. A mudança do saldo inicial entra no histórico. A mesma edição enviada de novo devolve a conta que ela gravou.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateFinancialAccount"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Conta alterada",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/FinancialAccount"}}}
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige cadastrar e alterar contas, com os saldos"},
+          "404": {
+            "description": "Conta não encontrada na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "409": {
+            "description": "Revisão desatualizada, nome de outra conta, saldo inicial depois do primeiro movimento, ou conta com saldo a inativar",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/treasury/accounts/{id}/statement": {
+      "get": {
+        "summary": "Extrato de uma conta, em páginas de até 100 movimentos",
+        "description": "Do dia mais antigo para o mais novo, com o saldo depois de cada movimento. Sem datas, do primeiro dia do mês até hoje. Começa no dia do saldo inicial, se o período pedido começar antes. Para a página seguinte, envie o mesmo período e o cursor.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "from", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}, "description": "Primeiro dia; sem ele, o primeiro do mês do fim"},
+          {"name": "until", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}, "description": "Último dia; sem ele, hoje. No máximo 1 ano depois do primeiro"},
+          {"name": "after", "in": "query", "required": false, "schema": {"type": "string"}, "description": "Cursor next da página anterior"}
+        ],
+        "responses": {
+          "200": {
+            "description": "Página do extrato",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Statement"}}}
+          },
+          "400": {
+            "description": "Período ou página inválida",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige consultar a tesouraria, com os saldos"},
+          "404": {
+            "description": "Conta não encontrada na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/treasury/transfers": {
+      "post": {
+        "summary": "Transferir entre duas contas da empresa",
+        "description": "Tira de uma conta e põe na outra, no mesmo dia. Não é receita nem despesa. O mesmo pedido enviado de novo, com os mesmos dados, devolve a transferência que já fez, sem mover o dinheiro outra vez.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateTransfer"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Transferência feita",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Transfer"}}}
+          },
+          "400": {
+            "description": "Dados inválidos, conta inativa ou de outra empresa, ou data anterior ao saldo inicial",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige transferir e estornar, com os saldos"},
+          "409": {
+            "description": "Pedido já usado com outros dados",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/treasury/transfers/{id}/reversal": {
+      "post": {
+        "summary": "Estornar uma transferência",
+        "description": "Faz outra transferência, no sentido contrário, e a original fica como estava. Vale também entre contas já inativas. O mesmo pedido enviado de novo devolve o estorno que já fez.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateTransferReversal"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "O estorno, que é uma transferência",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Transfer"}}}
+          },
+          "400": {
+            "description": "Data anterior à da transferência ou depois de hoje",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige transferir e estornar, com os saldos"},
+          "404": {
+            "description": "Transferência não encontrada na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "409": {
+            "description": "Transferência já estornada, ou que já é um estorno, ou pedido já usado com outros dados",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
     }
   },
   "components": {
@@ -626,7 +802,7 @@
       "PermissionKey": {
         "type": "string",
         "description": "Chave do catálogo de permissões: `<módulo>.<ação>` ou `<módulo>.data.<campo>`.",
-        "enum": ["parties.open", "parties.write", "parties.data.contacts", "chart.open", "chart.write", "admin.open"]
+        "enum": ["parties.open", "parties.write", "parties.data.contacts", "chart.open", "chart.write", "treasury.open", "treasury.write", "treasury.transfer", "treasury.data.balances", "admin.open"]
       },
       "DirectoryProfile": {
         "type": "object",
@@ -894,6 +1070,152 @@
           "name": {"type": "string", "minLength": 1, "maxLength": 160},
           "active": {"type": "boolean", "description": "false inativa a conta, e true reativa."},
           "revision": {"type": "integer", "format": "int32", "minimum": 1, "description": "A revisão lida do cadastro."}
+        }
+      },
+      "Money": {
+        "type": "string",
+        "pattern": "^-?[0-9]+[.][0-9]{2}$",
+        "description": "Valor em reais, com duas casas e ponto. O negativo leva o sinal."
+      },
+      "MoneyInput": {
+        "type": "string",
+        "pattern": "^[0-9]{1,13}([.][0-9]{1,2})?$",
+        "description": "Valor digitado em reais, sem sinal, com até duas casas e ponto."
+      },
+      "FinancialAccountKind": {
+        "type": "string",
+        "enum": ["bank", "cash"],
+        "description": "Conta em banco ou dinheiro em caixa."
+      },
+      "CashFlow": {
+        "type": "string",
+        "enum": ["inflow", "outflow"],
+        "description": "Entrada na conta ou saída dela."
+      },
+      "FinancialAccounts": {
+        "type": "object",
+        "required": ["items", "total"],
+        "properties": {
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/FinancialAccount"}},
+          "total": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "nullable": true, "description": "A soma dos saldos, também das inativas; nulo para quem não vê os saldos."}
+        }
+      },
+      "FinancialAccount": {
+        "type": "object",
+        "required": ["id", "name", "kind", "bank", "branch", "accountNumber", "openedOn", "opening", "balance", "active", "revision"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 160},
+          "kind": {"$ref": "#/components/schemas/FinancialAccountKind"},
+          "bank": {"type": "string", "maxLength": 80, "nullable": true},
+          "branch": {"type": "string", "maxLength": 20, "nullable": true},
+          "accountNumber": {"type": "string", "maxLength": 20, "nullable": true},
+          "openedOn": {"type": "string", "format": "date", "description": "O dia do saldo inicial."},
+          "opening": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "nullable": true, "description": "O saldo inicial, com sinal; nulo para quem não vê os saldos."},
+          "balance": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "nullable": true, "description": "O saldo com todos os movimentos; nulo para quem não vê os saldos."},
+          "active": {"type": "boolean"},
+          "revision": {"type": "integer", "format": "int32"}
+        }
+      },
+      "CreateFinancialAccount": {
+        "type": "object",
+        "required": ["requestId", "name", "kind", "openedOn", "opening", "overdrawn"],
+        "properties": {
+          "requestId": {"type": "string", "format": "uuid", "description": "Chave do pedido, gerada na tela: uma por conta nova, e a mesma no reenvio."},
+          "name": {"type": "string", "minLength": 1, "maxLength": 160},
+          "kind": {"$ref": "#/components/schemas/FinancialAccountKind"},
+          "bank": {"type": "string", "nullable": true, "description": "Obrigatório na conta em banco, até 80 caracteres; nulo no dinheiro em caixa."},
+          "branch": {"type": "string", "nullable": true, "description": "Agência, até 20 caracteres."},
+          "accountNumber": {"type": "string", "nullable": true, "description": "Número da conta, até 20 caracteres."},
+          "openedOn": {"type": "string", "format": "date", "description": "O dia do saldo inicial, até hoje. Nenhum movimento é anterior a ele."},
+          "opening": {"$ref": "#/components/schemas/MoneyInput"},
+          "overdrawn": {"type": "boolean", "description": "true quando o saldo inicial é negativo: o valor vai sempre positivo."}
+        }
+      },
+      "UpdateFinancialAccount": {
+        "type": "object",
+        "required": ["name", "kind", "bank", "branch", "accountNumber", "openedOn", "opening", "overdrawn", "active", "revision"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 160},
+          "kind": {"$ref": "#/components/schemas/FinancialAccountKind"},
+          "bank": {"type": "string", "nullable": true, "description": "Obrigatório na conta em banco, até 80 caracteres; nulo no dinheiro em caixa."},
+          "branch": {"type": "string", "nullable": true, "description": "Agência, até 20 caracteres."},
+          "accountNumber": {"type": "string", "nullable": true, "description": "Número da conta, até 20 caracteres."},
+          "openedOn": {"type": "string", "format": "date", "description": "O dia do saldo inicial, até hoje. Nenhum movimento é anterior a ele."},
+          "opening": {"$ref": "#/components/schemas/MoneyInput"},
+          "overdrawn": {"type": "boolean", "description": "true quando o saldo inicial é negativo: o valor vai sempre positivo."},
+          "active": {"type": "boolean", "description": "false inativa a conta, que tem de estar zerada, e true reativa."},
+          "revision": {"type": "integer", "format": "int32", "minimum": 1, "description": "A revisão lida do cadastro."}
+        }
+      },
+      "Statement": {
+        "type": "object",
+        "required": ["account", "from", "until", "previous", "items", "next", "closing"],
+        "properties": {
+          "account": {"$ref": "#/components/schemas/StatementAccount"},
+          "from": {"type": "string", "format": "date", "description": "O primeiro dia que valeu."},
+          "until": {"type": "string", "format": "date", "description": "O último dia que valeu."},
+          "previous": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo antes do primeiro movimento desta página."},
+          "items": {"type": "array", "items": {"$ref": "#/components/schemas/StatementLine"}},
+          "next": {"type": "string", "nullable": true, "description": "Cursor da próxima página; nulo na última."},
+          "closing": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo no fim do período, igual em todas as páginas."}
+        }
+      },
+      "StatementAccount": {
+        "type": "object",
+        "required": ["id", "name", "active"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 160},
+          "active": {"type": "boolean"}
+        }
+      },
+      "StatementLine": {
+        "type": "object",
+        "required": ["id", "date", "flow", "amount", "description", "balance", "transferId", "reversesId", "reversedById"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "date": {"type": "string", "format": "date"},
+          "flow": {"$ref": "#/components/schemas/CashFlow"},
+          "amount": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "Sempre positivo: o sentido está em flow."},
+          "description": {"type": "string", "minLength": 1, "maxLength": 160},
+          "balance": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo da conta depois deste movimento."},
+          "transferId": {"type": "string", "format": "uuid", "nullable": true, "description": "A transferência de que este movimento é um lado."},
+          "reversesId": {"type": "string", "format": "uuid", "nullable": true, "description": "O movimento que este estorna."},
+          "reversedById": {"type": "string", "format": "uuid", "nullable": true, "description": "O movimento que estornou este."}
+        }
+      },
+      "Transfer": {
+        "type": "object",
+        "required": ["id", "fromAccountId", "toAccountId", "date", "amount", "description", "reversesId"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "fromAccountId": {"type": "string", "format": "uuid"},
+          "toAccountId": {"type": "string", "format": "uuid"},
+          "date": {"type": "string", "format": "date"},
+          "amount": {"$ref": "#/components/schemas/Money"},
+          "description": {"type": "string", "minLength": 1, "maxLength": 160},
+          "reversesId": {"type": "string", "format": "uuid", "nullable": true, "description": "A transferência que esta estorna; nulo na que não é estorno."}
+        }
+      },
+      "CreateTransfer": {
+        "type": "object",
+        "required": ["requestId", "fromAccountId", "toAccountId", "date", "amount", "description"],
+        "properties": {
+          "requestId": {"type": "string", "format": "uuid", "description": "Chave do pedido, gerada na tela: uma por transferência nova, e a mesma no reenvio."},
+          "fromAccountId": {"type": "string", "format": "uuid", "description": "A conta de onde sai."},
+          "toAccountId": {"type": "string", "format": "uuid", "description": "A conta onde entra, diferente da primeira."},
+          "date": {"type": "string", "format": "date", "description": "Até hoje, e nunca antes do saldo inicial de nenhuma das duas."},
+          "amount": {"$ref": "#/components/schemas/MoneyInput"},
+          "description": {"type": "string", "minLength": 1, "maxLength": 160}
+        }
+      },
+      "CreateTransferReversal": {
+        "type": "object",
+        "required": ["requestId", "date"],
+        "properties": {
+          "requestId": {"type": "string", "format": "uuid", "description": "Chave do pedido, gerada na tela: uma por estorno, e a mesma no reenvio."},
+          "date": {"type": "string", "format": "date", "description": "Do dia da transferência até hoje."}
         }
       }
     }

@@ -28,6 +28,7 @@ import java.util.UUID
 private const val ADMINISTRATION = "/api/companies/{company}/administration"
 private const val PARTIES = "/api/companies/{company}/parties"
 private const val CHART = "/api/companies/{company}/chart"
+private const val TREASURY = "/api/companies/{company}/treasury"
 
 /**
  * Cada resposta da API, e cada corpo que ela aceita, cabe no esquema que o `docs/openapi.json` declara, sem campo a mais. Toda rota do contrato, que o
@@ -226,6 +227,44 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         )) {
             call(method, route, 401, by = null, id = groupId, body = groupEdit)
             call(method, route, 403, by = Demo.ungranted, id = groupId, body = groupEdit)
+        }
+    }
+
+    @Test fun theTreasuryMatchesItsSchemas() {
+        val account = checkNotNull(RouteSamples.body("POST", "$TREASURY/accounts")).let { json.readValue<Map<String, Any?>>(it) }
+        val accountId = call(HttpMethod.POST, "$TREASURY/accounts", 200, body = account)["id"].stringValue()
+        call(HttpMethod.POST, "$TREASURY/accounts", 400, body = account + ("opening" to "-1"))
+        call(HttpMethod.POST, "$TREASURY/accounts", 409, body = account + ("name" to "Outra"))
+        for (person in listOf(Demo.reader, Demo.restricted)) call(HttpMethod.GET, "$TREASURY/accounts", 200, by = person)
+        val edit = account - "requestId" + mapOf("active" to true, "revision" to 1)
+        call(HttpMethod.PUT, "$TREASURY/accounts/{id}", 200, id = accountId, body = edit + ("overdrawn" to true))
+        call(HttpMethod.PUT, "$TREASURY/accounts/{id}", 400, id = accountId, body = edit - "active")
+        call(HttpMethod.PUT, "$TREASURY/accounts/{id}", 404, id = UUID.randomUUID().toString(), body = edit)
+        call(HttpMethod.PUT, "$TREASURY/accounts/{id}", 409, id = accountId, body = edit)
+        val transfer = checkNotNull(RouteSamples.body("POST", "$TREASURY/transfers")).let { json.readValue<Map<String, Any?>>(it) }
+        val reversal = mapOf("requestId" to UUID.randomUUID(), "date" to "2026-11-28")
+        val transferId = call(HttpMethod.POST, "$TREASURY/transfers", 200, body = transfer)["id"].stringValue()
+        call(HttpMethod.POST, "$TREASURY/transfers", 400, body = transfer + ("amount" to "0"))
+        call(HttpMethod.POST, "$TREASURY/transfers", 409, body = transfer + ("amount" to "11.00"))
+        val undo = "$TREASURY/transfers/{id}/reversal"
+        call(HttpMethod.POST, undo, 400, id = transferId, body = reversal + ("date" to "2026-11-27"))
+        call(HttpMethod.POST, undo, 200, id = transferId, body = reversal)
+        call(HttpMethod.POST, undo, 404, id = UUID.randomUUID().toString(), body = reversal)
+        call(HttpMethod.POST, undo, 409, id = transferId, body = reversal + ("requestId" to UUID.randomUUID()))
+        val statement = "$TREASURY/accounts/{id}/statement"
+        call(HttpMethod.GET, statement, 200, id = Demo.financialAccount.toString(), query = "?from=2026-11-01&until=2026-11-30")
+        call(HttpMethod.GET, statement, 400, query = "?after=x")
+        call(HttpMethod.GET, statement, 404, id = UUID.randomUUID().toString())
+        for ((method, route) in listOf(
+            HttpMethod.GET to "$TREASURY/accounts",
+            HttpMethod.POST to "$TREASURY/accounts",
+            HttpMethod.PUT to "$TREASURY/accounts/{id}",
+            HttpMethod.GET to statement,
+            HttpMethod.POST to "$TREASURY/transfers",
+            HttpMethod.POST to undo,
+        )) {
+            call(method, route, 401, by = null, id = accountId, body = edit)
+            call(method, route, 403, by = Demo.ungranted, id = accountId, body = edit)
         }
     }
 

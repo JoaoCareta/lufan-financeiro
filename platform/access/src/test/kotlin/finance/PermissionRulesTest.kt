@@ -36,7 +36,8 @@ class PermissionRulesTest {
     @Test fun theCatalogNamesEveryPermissionOnce() {
         assertEquals(Permission.entries.map { it.key }.sorted(), options.map { it.key.key }.sorted())
         assertEquals(Permission.entries.map { it.key }.toSet(), PermissionCatalog.keys)
-        val names = listOf("parties" to "Parceiros", "chart" to "Plano de contas", "admin" to "Permissões")
+        val names =
+            listOf("parties" to "Parceiros", "chart" to "Plano de contas", "treasury" to "Tesouraria", "admin" to "Permissões")
         assertEquals(names, PermissionCatalog.modules.map { it.id to it.name })
         val parties = PermissionCatalog.modules.first()
         assertEquals(listOf("Consultar", "Cadastrar e alterar"), parties.actions.map { it.label })
@@ -56,6 +57,9 @@ class PermissionRulesTest {
         }
         assertEquals(listOf(Permission.PARTIES_OPEN, Permission.PARTIES_CONTACTS), PermissionCatalog.requires("parties.write"))
         assertEquals(listOf(Permission.CHART_OPEN), PermissionCatalog.requires("chart.write"))
+        for (key in listOf("treasury.write", "treasury.transfer")) {
+            assertEquals(listOf(Permission.TREASURY_OPEN, Permission.TREASURY_BALANCES), PermissionCatalog.requires(key), key)
+        }
         assertEquals(emptyList<Permission>(), PermissionCatalog.requires("inexistente.open"))
     }
 
