@@ -1,6 +1,7 @@
 package finance.parties.domain
 
 import finance.parties.api.PartyId
+import finance.shared.kernel.FIRST_REVISION
 import finance.shared.kernel.ensureNoConflict
 import finance.shared.kernel.requireRevision
 
@@ -32,8 +33,6 @@ class Party private constructor(val id: PartyId, val details: PartyDetails, val 
         ensureNoConflict(holder == null || holder == id) { "Já existe um parceiro com este documento" }
 
     companion object {
-        private const val FIRST_REVISION = 1
-
         fun register(id: PartyId, details: PartyDetails) = Party(id, details, active = true, FIRST_REVISION)
 
         /** O parceiro como foi gravado. */

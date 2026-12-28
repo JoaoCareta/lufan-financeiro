@@ -35,7 +35,8 @@
         "texts": [
           "Consulte o que cada pessoa pode ver e fazer.",
           "Parceiros",
-          "Permissões"
+          "Permissões",
+          "Plano de contas"
         ],
         "buttons": [
           "Cadastrar pessoa",
@@ -154,7 +155,8 @@
         "texts": [
           "Consulte o que cada pessoa pode ver e fazer.",
           "Parceiros",
-          "Permissões"
+          "Permissões",
+          "Plano de contas"
         ],
         "buttons": [
           "Cadastrar pessoa",

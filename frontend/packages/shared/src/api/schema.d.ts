@@ -1143,6 +1143,394 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{company}/chart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plano de contas da empresa, inteiro
+         * @description Com os inativos. Os grupos vêm por natureza e nome; as contas de cada um, por código, com as sem código no fim, e nome.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Plano de contas */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Chart"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar o plano de contas */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/chart/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cadastrar grupo de contas
+         * @description O mesmo pedido enviado de novo, com os mesmos dados, devolve o grupo que já criou.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateChartGroup"];
+                };
+            };
+            responses: {
+                /** @description Grupo cadastrado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChartGroup"];
+                    };
+                };
+                /** @description Dados inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar o plano de contas */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Nome de outro grupo da mesma natureza, ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/chart/groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Renomear, inativar ou reativar grupo pela revisão do cadastro
+         * @description A natureza não muda. As contas de um grupo inativo deixam de ser oferecidas. A mesma edição enviada de novo devolve o grupo que ela gravou.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateChartGroup"];
+                };
+            };
+            responses: {
+                /** @description Grupo alterado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChartGroup"];
+                    };
+                };
+                /** @description Dados inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar o plano de contas */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Grupo não encontrado na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Revisão desatualizada, ou nome de outro grupo da mesma natureza */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/chart/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cadastrar conta num grupo ativo
+         * @description O mesmo pedido enviado de novo, com os mesmos dados, devolve a conta que já criou.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateChartAccount"];
+                };
+            };
+            responses: {
+                /** @description Conta cadastrada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChartAccount"];
+                    };
+                };
+                /** @description Dados inválidos, ou grupo que não está ativo na empresa */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar o plano de contas */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Nome de outra conta do grupo, código de outra conta da empresa, ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/chart/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Editar, mudar de grupo, inativar ou reativar conta pela revisão do cadastro
+         * @description Leva o cadastro inteiro: todo campo vai, com o código nulo quando a conta não tem um, e a falta de um deles é recusada. A conta só muda para um grupo ativo da mesma natureza. A mesma edição enviada de novo devolve a conta que ela gravou.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateChartAccount"];
+                };
+            };
+            responses: {
+                /** @description Conta alterada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChartAccount"];
+                    };
+                };
+                /** @description Dados inválidos, ou grupo inativo ou de outra natureza */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar o plano de contas */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conta não encontrada na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Revisão desatualizada, nome de outra conta do grupo ou código de outra conta da empresa */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1205,7 +1593,7 @@ export interface components {
          * @description Chave do catálogo de permissões: `<módulo>.<ação>` ou `<módulo>.data.<campo>`.
          * @enum {string}
          */
-        PermissionKey: "parties.open" | "parties.write" | "parties.data.contacts" | "admin.open";
+        PermissionKey: "parties.open" | "parties.write" | "parties.data.contacts" | "chart.open" | "chart.write" | "admin.open";
         DirectoryProfile: {
             /** Format: uuid */
             id: string;
@@ -1399,6 +1787,90 @@ export interface components {
             phone: string | null;
             address: string | null;
             /** @description false inativa o parceiro, e true o reativa. */
+            active: boolean;
+            /**
+             * Format: int32
+             * @description A revisão lida do cadastro.
+             */
+            revision: number;
+        };
+        /**
+         * @description Receita ou despesa.
+         * @enum {string}
+         */
+        ChartNature: "revenue" | "expense";
+        Chart: {
+            groups: components["schemas"]["ChartBranch"][];
+        };
+        ChartBranch: {
+            group: components["schemas"]["ChartGroup"];
+            accounts: components["schemas"]["ChartAccount"][];
+        };
+        ChartGroup: {
+            /** Format: uuid */
+            id: string;
+            nature: components["schemas"]["ChartNature"];
+            name: string;
+            active: boolean;
+            /** Format: int32 */
+            revision: number;
+        };
+        ChartAccount: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            groupId: string;
+            /** @description Código da conta na empresa, em maiúsculas */
+            code: string | null;
+            name: string;
+            active: boolean;
+            /** Format: int32 */
+            revision: number;
+        };
+        CreateChartGroup: {
+            /**
+             * Format: uuid
+             * @description Chave do pedido, gerada na tela: uma por grupo novo, e a mesma no reenvio.
+             */
+            requestId: string;
+            nature: components["schemas"]["ChartNature"];
+            name: string;
+        };
+        UpdateChartGroup: {
+            name: string;
+            /** @description false inativa o grupo, e true reativa. */
+            active: boolean;
+            /**
+             * Format: int32
+             * @description A revisão lida do cadastro.
+             */
+            revision: number;
+        };
+        CreateChartAccount: {
+            /**
+             * Format: uuid
+             * @description Chave do pedido, gerada na tela: uma por conta nova, e a mesma no reenvio.
+             */
+            requestId: string;
+            /**
+             * Format: uuid
+             * @description O grupo, que tem de estar ativo quando a conta entra nele.
+             */
+            groupId: string;
+            /** @description Até 20 letras, números, pontos ou hífens. É gravado em maiúsculas. */
+            code?: string | null;
+            name: string;
+        };
+        UpdateChartAccount: {
+            /**
+             * Format: uuid
+             * @description O grupo, que tem de estar ativo quando a conta entra nele.
+             */
+            groupId: string;
+            /** @description Até 20 letras, números, pontos ou hífens. É gravado em maiúsculas. */
+            code: string | null;
+            name: string;
+            /** @description false inativa a conta, e true reativa. */
             active: boolean;
             /**
              * Format: int32

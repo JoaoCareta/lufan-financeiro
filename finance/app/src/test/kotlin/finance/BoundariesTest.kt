@@ -706,18 +706,18 @@ class BoundariesTest {
         )
 
         /**
-         * Saldo baixa com teto: dois comandos juntos não tiram mais do que há. Todo `update ... set x = x - ?` tem `x >= ?` no
-         * mesmo comando, e a chamada que o executa confere a contagem (`db.update(...) == 1`): sem a conferência, a baixa
-         * recusada pelo teto passaria calada. Nem baixa disfarçada de soma: a função do adaptador não recebe delta com sinal
+         * Saldo baixa com teto: dois comandos juntos não tiram mais do que há. Todo `x = x - ?` tem `x >= ?` no mesmo texto, mesmo
+         * que um valor o separe do `update`, e a chamada que o executa confere a contagem (`db.update(...) == 1`): sem a
+         * conferência, a baixa recusada pelo teto passaria calada. Nem baixa disfarçada de soma: a função do adaptador não recebe delta com sinal
          * (`delta`, `…Change`), que somado (`x = x + ?`) tiraria saldo sem teto; quem tira chama a baixa.
          */
         fun debitsHaveACeiling(files: List<File>): List<String> = files.filter { ".adapters.persistence" in RepoFiles.packageOf(it) }
             .flatMap { file ->
                 val text = file.readText().replace("\r\n", "\n")
-                KotlinText.literals(text).filter { "update" in it.value.lowercase() }.flatMap { sql ->
-                    debit.findAll(sql.value).map { it.groupValues[1] }.filter { column ->
-                        !Regex("""\b$column\s*>=\s*\?""").containsMatchIn(sql.value) || !counted(text, sql.range.first)
-                    }.map { "${file.name}: ${sql.value.lines().first().trim()}" }
+                KotlinText.joinedLiterals(text).flatMap { (sql, at) ->
+                    debit.findAll(sql).map { it.groupValues[1] }.filter { column ->
+                        !Regex("""\b$column\s*>=\s*\?""").containsMatchIn(sql) || !counted(text, at)
+                    }.map { "${file.name}: ${sql.lines().first().trim()}" }
                 }.distinct() + signedDelta.findAll(text).map { "${file.name}: ${it.groupValues[1]} recebe delta com sinal" }
             }
 

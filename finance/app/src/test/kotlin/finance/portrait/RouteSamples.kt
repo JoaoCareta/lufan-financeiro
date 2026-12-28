@@ -38,6 +38,23 @@ object RouteSamples {
             """{"name":"Intrusa","roles":["customer"],"document":null,""" +
                 """"email":"intrusa@exemplo.test","phone":null,"address":null,"active":true,"revision":1}""",
         ),
+        "/api/companies/{company}/chart" to Sample(emptyMap()),
+        "/api/companies/{company}/chart/groups" to Sample(
+            emptyMap(),
+            """{"requestId":"00000000-0000-4000-8000-000000000399","nature":"expense","name":"Intruso"}""",
+        ),
+        "/api/companies/{company}/chart/groups/{id}" to Sample(
+            mapOf("id" to Demo.chartGroup.toString()),
+            """{"name":"Intruso","active":true,"revision":1}""",
+        ),
+        "/api/companies/{company}/chart/accounts" to Sample(
+            emptyMap(),
+            """{"requestId":"00000000-0000-4000-8000-000000000399","groupId":"${Demo.chartGroup}","code":null,"name":"Intrusa"}""",
+        ),
+        "/api/companies/{company}/chart/accounts/{id}" to Sample(
+            mapOf("id" to Demo.chartAccount.toString()),
+            """{"groupId":"${Demo.chartGroup}","code":"INT-1","name":"Intrusa","active":true,"revision":1}""",
+        ),
     )
     private val variable = Regex("""\{(\w+)}""")
 

@@ -49,10 +49,18 @@ SCENARIOS = {
             "com o formulário alterado, o Voltar, o menu e a troca de empresa perguntam antes de descartar",
             "o cadastro que mudou enquanto se editava avisa, e recarregar mostra o que está gravado"]),
     },
+    "chart": {
+        "plano-de-contas": ("finance.ChartRoutesTest", [
+            "theTreeIsRegisteredReadAndEdited", "aRepeatedRequestReturnsTheFirstResult",
+            "theSameIdInAnotherCompanyIsAnotherAccount", "whoOnlyReadsDoesNotWrite"]),
+        "plano-de-contas-em-corrida": ("finance.ChartRacesTest", [
+            "oneRequestSentTwiceLeavesOneRecord", "twoRecordsWithOneNameLeaveOne", "twoEditsOfOneRevisionLeaveOne"]),
+    },
     # O que vale para a aplicação inteira.
     "shared": {
         "contrato-da-api": ("finance.ResponseContractTest", [
-            "theOpenRoutesMatchTheirSchemas", "theAdministrationMatchesItsSchemas", "thePartiesMatchTheirSchemas"]),
+            "theOpenRoutesMatchTheirSchemas", "theAdministrationMatchesItsSchemas", "thePartiesMatchTheirSchemas",
+            "theChartMatchesItsSchemas"]),
         "atualizacao-do-banco": ("finance.RecentUpgradeTest", [
             "migratesTheRecentInstallationToTheCurrentSchema", "keepsEveryRecordOfTheRecentInstallation",
             "readsEveryCompanyAfterTheUpgrade"]),

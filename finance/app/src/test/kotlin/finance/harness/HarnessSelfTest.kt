@@ -6,6 +6,7 @@ import finance.LedgerTest
 import finance.MigrationLayoutTest
 import finance.PermissionKeysTest
 import finance.ProtectedFieldsTest
+import finance.RecentUpgradeTest
 import finance.TableOwnershipTest
 import finance.VocabularyTest
 import finance.access.adapters.persistence.JdbcLoopFixture
@@ -559,6 +560,25 @@ class HarnessSelfTest {
 
             fun right(db: JdbcTemplate) = db.update("update title set pending=pending-? where id=? and pending>=?", 1, 2, 1) == 1
 
+            fun split(db: JdbcTemplate) = db.update(
+                "update title set " +
+                    "parts=parts-? where id=?",
+                1,
+                2,
+            ) == 1
+
+            fun joined(db: JdbcTemplate) = db.update(
+                "update title set parts=parts-? " +
+                    "where id=? and parts>=?",
+                1,
+                2,
+                1,
+            ) == 1
+
+            fun cut(db: JdbcTemplate) = db.update("update " + TABLE + " set parts=parts-? where code=?", 1, "c") == 1
+
+            fun neighbour(db: JdbcTemplate) = db.update("update title set parts=parts-? where line=?", 1, "and parts>=?") == 1
+
             fun shift(db: JdbcTemplate, delta: Int, paidChange: Long) =
                 db.update("update title set parts=parts+?,paid=paid+? where id=?", delta, paidChange, 1)
         """.trimIndent()
@@ -566,6 +586,9 @@ class HarnessSelfTest {
             listOf(
                 "DebitFixture.kt: \"update title set pending=pending-? where company_id=?\"",
                 "DebitFixture.kt: \"update title set pending = pending - ? where company_id=? and pending >= ?\"",
+                "DebitFixture.kt: \"update title set parts=parts-? where id=?\"",
+                "DebitFixture.kt: \" set parts=parts-? where code=?\"",
+                "DebitFixture.kt: \"update title set parts=parts-? where line=?\"",
                 "DebitFixture.kt: shift recebe delta com sinal",
             ),
             BoundariesTest.debitsHaveACeiling(listOf(file("DebitFixture.kt", text))),
@@ -1000,6 +1023,20 @@ class HarnessSelfTest {
             listOf(":finance:parties-api tem 260 linhas", "Long.kt tem 251 linhas"),
             ModuleGraphTest.contractsAndFilesStaySmall(modules).sorted(),
         )
+    }
+
+    /** O ensaio aceita o direito novo, e só ele: o que some, o trocado por outro e a tabela com outra contagem reprovam. */
+    @Test fun theUpgradeOnlyAddsRights() {
+        val open = "access_profile_right {profile_id=1, permission_key=parties.open}"
+        val contacts = "access_profile_right {profile_id=1, permission_key=parties.data.contacts}"
+        val added = "access_profile_right {profile_id=1, permission_key=chart.open}"
+        val before = listOf("party=10", open, contacts)
+        assertEquals(emptyList<String>(), RecentUpgradeTest.lost(before, listOf("party=10", "chart_group=7", open, added, contacts)))
+        assertEquals(listOf(contacts), RecentUpgradeTest.lost(before, listOf("party=10", open)))
+        assertEquals(listOf(contacts), RecentUpgradeTest.lost(before, listOf("party=10", open, added)))
+        for (rows in listOf("party=9", "party=11")) {
+            assertEquals(listOf("party=10"), RecentUpgradeTest.lost(before, listOf(rows, open, contacts)))
+        }
     }
 
     /** Vale para a permissão e para a ação do histórico, de qualquer prefixo que o back conhece. */

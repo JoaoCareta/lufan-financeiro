@@ -18,32 +18,39 @@ import java.io.File
 /**
  * Ensaio de `upgrade.ps1`: `install` cria o banco com as migrações da versão anterior e anota quantos registros há em cada
  * tabela; `check` sobe a versão atual sobre o mesmo banco e confere esquema, registros e leituras. Os históricos do Flyway
- * ficam fora da contagem. Nas tabelas de direitos só contam as chaves do catálogo: a que sai dele sai também do banco, numa
- * correção de dados própria, e as demais linhas não podem mudar.
+ * ficam fora da conta.
+ *
+ * Nas tabelas de direitos ele anota cada linha, com todas as colunas, em vez da contagem: toda linha anotada tem de continuar lá, e
+ * linhas novas são aceitas, porque a demonstração dá aos perfis dela a permissão de cada contexto novo. Trocar um direito por outro,
+ * que a contagem não veria, reprova. Só entram as chaves do catálogo: a que sai dele sai também do banco, numa correção de dados
+ * própria.
  */
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "FINANCE_RECENT_UPGRADE", matches = "install|check")
 class RecentUpgradeTest @Autowired constructor(val db: JdbcTemplate, val migrations: Migrations, val administration: AdministrationQuery) {
     private val file = File(System.getenv("FINANCE_RECENT_COUNTS"))
 
-    private fun counts(): Map<String, Long> = db.queryForList(
+    /** Uma linha por tabela, com a contagem, ou, nas de direitos, uma por registro. */
+    private fun records(): List<String> = db.queryForList(
         "select table_name from information_schema.tables where table_schema = database() and table_type = 'BASE TABLE' " +
             "and table_name not like 'flyway\\_%'",
         String::class.java,
-    ).filterNotNull().associateWith { table ->
+    ).filterNotNull().flatMap { table ->
         if (table in RIGHTS) {
-            db.queryForList("select permission_key from `$table`", String::class.java).count { it in PermissionCatalog.keys }.toLong()
+            db.queryForList("select * from `$table`").filter { it["permission_key"] in PermissionCatalog.keys }.map { "$table $it" }
         } else {
-            db.one("select count(*) from `$table`", Long::class.java)
+            listOf("$table=${db.one("select count(*) from `$table`", Long::class.java)}")
         }
     }
 
     @Test
     @EnabledIfEnvironmentVariable(named = "FINANCE_RECENT_UPGRADE", matches = "install")
     fun recordsTheRecentInstallation() {
-        val counts = counts()
-        assertTrue(counts.values.sum() > 0, "A instalação recente precisa de registros para o ensaio")
-        file.writeText(counts.entries.joinToString("\n") { (table, rows) -> "$table=$rows" })
+        val records = records()
+        for (table in RIGHTS) {
+            assertTrue(records.any { it.startsWith("$table ") }, "A instalação recente precisa de registros em $table para o ensaio")
+        }
+        file.writeText(records.joinToString("\n"))
     }
 
     @Test
@@ -59,9 +66,7 @@ class RecentUpgradeTest @Autowired constructor(val db: JdbcTemplate, val migrati
     @Test
     @EnabledIfEnvironmentVariable(named = "FINANCE_RECENT_UPGRADE", matches = "check")
     fun keepsEveryRecordOfTheRecentInstallation() {
-        val before = file.readLines().associate { line -> line.substringBefore('=') to line.substringAfter('=').toLong() }
-        val after = counts()
-        assertEquals(before, before.mapValues { (table, _) -> after[table] })
+        assertEquals(emptyList<String>(), lost(file.readLines(), records()))
     }
 
     @Test
@@ -80,8 +85,11 @@ class RecentUpgradeTest @Autowired constructor(val db: JdbcTemplate, val migrati
         }
     }
 
-    private companion object {
+    companion object {
         /** Tabelas que guardam chaves de permissão. */
-        val RIGHTS = setOf("person_rule", "access_profile_right")
+        private val RIGHTS = setOf("person_rule", "access_profile_right")
+
+        /** O que foi anotado [before] e não está igual [after]: a linha de direito que sumiu, ou a tabela com outra contagem. */
+        fun lost(before: List<String>, after: List<String>): List<String> = before - after.toSet()
     }
 }

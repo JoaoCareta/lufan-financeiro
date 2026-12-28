@@ -17,8 +17,11 @@ import java.util.UUID
  * A negativa é gravada depois que o comando devolveu a conexão. Se ela pedisse a segunda com a primeira na mão, tantas negativas
  * quantas as conexões do pool esperariam umas pelas outras: com duas conexões, a maior parte deste lote falharia ou ficaria fora do
  * histórico. O teste grava de verdade, num grupo só dele.
+ *
+ * A espera por uma conexão é de 20 s só aqui, e não os 5 s da aplicação: numa máquina cheia, a fila de 36 pedidos sobre duas
+ * conexões passa de 5 s sem ninguém travado. Quem espera pela conexão do outro não sai nem em 20 s, e o teste reprova.
  */
-@SpringBootTest(properties = ["spring.datasource.hikari.maximum-pool-size=2", "spring.datasource.hikari.connection-timeout=5000"])
+@SpringBootTest(properties = ["spring.datasource.hikari.maximum-pool-size=2", "spring.datasource.hikari.connection-timeout=20000"])
 @AutoConfigureMockMvc
 class DenialPoolTest @Autowired constructor(private val mvc: MockMvc, private val db: JdbcTemplate) {
     private val company = "negativas-${UUID.randomUUID()}"

@@ -32,6 +32,15 @@ object PermissionCatalog {
             ),
         ),
         PermissionModule(
+            Permission.CHART_OPEN.module,
+            "Plano de contas",
+            actions = listOf(
+                PermissionOption(Permission.CHART_OPEN, "Consultar"),
+                PermissionOption(Permission.CHART_WRITE, "Cadastrar e alterar", requires = listOf(Permission.CHART_OPEN)),
+            ),
+            fields = emptyList(),
+        ),
+        PermissionModule(
             Permission.ADMIN_OPEN.module,
             "Permissões",
             // O administrador alcança tudo: pessoas, perfis e o papel de administrador não têm chave própria.

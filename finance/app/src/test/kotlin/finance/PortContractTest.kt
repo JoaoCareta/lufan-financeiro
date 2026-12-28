@@ -9,6 +9,10 @@ import finance.access.api.CompanyDirectory
 import finance.access.api.CompanyLock
 import finance.access.api.OperationAudit
 import finance.access.api.Permission
+import finance.chart.api.ChartAccountId
+import finance.chart.api.ChartAccountSummary
+import finance.chart.api.ChartAccounts
+import finance.chart.api.Nature
 import finance.parties.api.Parties
 import finance.parties.api.PartyId
 import finance.parties.api.PartyRole
@@ -48,6 +52,7 @@ class PortContractTest @Autowired constructor(
     private val companies: CompanyDirectory,
     private val issuers: TrustedIssuers,
     private val parties: Parties,
+    private val charts: ChartAccounts,
     private val db: JdbcTemplate,
 ) {
     private val company = CompanyId("contrato-${UUID.randomUUID()}")
@@ -158,5 +163,49 @@ class PortContractTest @Autowired constructor(
         val asked = (own + foreign).map { it.id }.toSet() + PartyId(UUID.randomUUID())
         assertEquals(own.associateBy { it.id }, parties.summaries(company, asked))
         assertEquals(emptyMap<PartyId, PartySummary>(), parties.summaries(company, emptySet()))
+    }
+
+    /**
+     * Só as contas da empresa que perguntou, com o nome e a natureza do grupo. A inativa, ou a de grupo inativo, vem marcada: o título
+     * antigo ainda a cita, e o novo não a aceita.
+     */
+    @Test fun theChartAnswersWithTheAccountsOfTheCompany() {
+        db.createCompany(company.value)
+        fun group(name: String, nature: Nature, company: CompanyId, active: Boolean): UUID = UUID.randomUUID().also {
+            db.update(
+                "insert into chart_group(company_id,id,nature,name,active,revision,request_id) values(?,?,?,?,?,1,?)",
+                company.value,
+                it,
+                nature.key,
+                name,
+                active,
+                UUID.randomUUID(),
+            )
+        }
+        fun account(name: String, code: String?, group: UUID, company: CompanyId, active: Boolean) =
+            ChartAccountId(UUID.randomUUID()).also {
+                db.update(
+                    "insert into chart_account(company_id,id,group_id,code,name,active,revision,request_id) values(?,?,?,?,?,?,1,?)",
+                    company.value,
+                    it.value,
+                    group,
+                    code,
+                    name,
+                    active,
+                    UUID.randomUUID(),
+                )
+            }
+        val sales = group("Vendas", Nature.REVENUE, company, active = true)
+        val closed = group("Encerrado", Nature.EXPENSE, company, active = false)
+        val own = listOf(
+            ChartAccountSummary(account("Balcão", "1.01", sales, company, true), "1.01", "Balcão", "Vendas", Nature.REVENUE, true),
+            ChartAccountSummary(account("Feira", null, sales, company, false), null, "Feira", "Vendas", Nature.REVENUE, false),
+            ChartAccountSummary(account("Multas", null, closed, company, true), null, "Multas", "Encerrado", Nature.EXPENSE, false),
+        )
+        val other = CompanyId(Demo.COMPANY)
+        val foreign = account("Alheia", null, group("Alheio", Nature.EXPENSE, other, active = true), other, active = true)
+        val asked = own.map { it.id }.toSet() + foreign + ChartAccountId(UUID.randomUUID())
+        assertEquals(own.associateBy { it.id }, charts.summaries(company, asked))
+        assertEquals(emptyMap<ChartAccountId, ChartAccountSummary>(), charts.summaries(company, emptySet()))
     }
 }

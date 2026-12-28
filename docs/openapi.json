@@ -381,6 +381,154 @@
           "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
+    },
+    "/api/companies/{company}/chart": {
+      "get": {
+        "summary": "Plano de contas da empresa, inteiro",
+        "description": "Com os inativos. Os grupos vêm por natureza e nome; as contas de cada um, por código, com as sem código no fim, e nome.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "responses": {
+          "200": {
+            "description": "Plano de contas",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Chart"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige consultar o plano de contas"},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/chart/groups": {
+      "post": {
+        "summary": "Cadastrar grupo de contas",
+        "description": "O mesmo pedido enviado de novo, com os mesmos dados, devolve o grupo que já criou.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateChartGroup"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Grupo cadastrado",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ChartGroup"}}}
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige cadastrar e alterar o plano de contas"},
+          "409": {
+            "description": "Nome de outro grupo da mesma natureza, ou pedido já usado com outros dados",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/chart/groups/{id}": {
+      "put": {
+        "summary": "Renomear, inativar ou reativar grupo pela revisão do cadastro",
+        "description": "A natureza não muda. As contas de um grupo inativo deixam de ser oferecidas. A mesma edição enviada de novo devolve o grupo que ela gravou.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateChartGroup"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Grupo alterado",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ChartGroup"}}}
+          },
+          "400": {
+            "description": "Dados inválidos",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige cadastrar e alterar o plano de contas"},
+          "404": {
+            "description": "Grupo não encontrado na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "409": {
+            "description": "Revisão desatualizada, ou nome de outro grupo da mesma natureza",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/chart/accounts": {
+      "post": {
+        "summary": "Cadastrar conta num grupo ativo",
+        "description": "O mesmo pedido enviado de novo, com os mesmos dados, devolve a conta que já criou.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateChartAccount"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Conta cadastrada",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ChartAccount"}}}
+          },
+          "400": {
+            "description": "Dados inválidos, ou grupo que não está ativo na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige cadastrar e alterar o plano de contas"},
+          "409": {
+            "description": "Nome de outra conta do grupo, código de outra conta da empresa, ou pedido já usado com outros dados",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/chart/accounts/{id}": {
+      "put": {
+        "summary": "Editar, mudar de grupo, inativar ou reativar conta pela revisão do cadastro",
+        "description": "Leva o cadastro inteiro: todo campo vai, com o código nulo quando a conta não tem um, e a falta de um deles é recusada. A conta só muda para um grupo ativo da mesma natureza. A mesma edição enviada de novo devolve a conta que ela gravou.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateChartAccount"}}}
+        },
+        "responses": {
+          "200": {
+            "description": "Conta alterada",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ChartAccount"}}}
+          },
+          "400": {
+            "description": "Dados inválidos, ou grupo inativo ou de outra natureza",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige cadastrar e alterar o plano de contas"},
+          "404": {
+            "description": "Conta não encontrada na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "409": {
+            "description": "Revisão desatualizada, nome de outra conta do grupo ou código de outra conta da empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
     }
   },
   "components": {
@@ -478,7 +626,7 @@
       "PermissionKey": {
         "type": "string",
         "description": "Chave do catálogo de permissões: `<módulo>.<ação>` ou `<módulo>.data.<campo>`.",
-        "enum": ["parties.open", "parties.write", "parties.data.contacts", "admin.open"]
+        "enum": ["parties.open", "parties.write", "parties.data.contacts", "chart.open", "chart.write", "admin.open"]
       },
       "DirectoryProfile": {
         "type": "object",
@@ -667,6 +815,84 @@
           "phone": {"type": "string", "maxLength": 40, "nullable": true},
           "address": {"type": "string", "maxLength": 255, "nullable": true},
           "active": {"type": "boolean", "description": "false inativa o parceiro, e true o reativa."},
+          "revision": {"type": "integer", "format": "int32", "minimum": 1, "description": "A revisão lida do cadastro."}
+        }
+      },
+      "ChartNature": {"type": "string", "enum": ["revenue", "expense"], "description": "Receita ou despesa."},
+      "Chart": {
+        "type": "object",
+        "required": ["groups"],
+        "properties": {
+          "groups": {"type": "array", "items": {"$ref": "#/components/schemas/ChartBranch"}}
+        }
+      },
+      "ChartBranch": {
+        "type": "object",
+        "required": ["group", "accounts"],
+        "properties": {
+          "group": {"$ref": "#/components/schemas/ChartGroup"},
+          "accounts": {"type": "array", "items": {"$ref": "#/components/schemas/ChartAccount"}}
+        }
+      },
+      "ChartGroup": {
+        "type": "object",
+        "required": ["id", "nature", "name", "active", "revision"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "nature": {"$ref": "#/components/schemas/ChartNature"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 160},
+          "active": {"type": "boolean"},
+          "revision": {"type": "integer", "format": "int32"}
+        }
+      },
+      "ChartAccount": {
+        "type": "object",
+        "required": ["id", "groupId", "code", "name", "active", "revision"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid"},
+          "groupId": {"type": "string", "format": "uuid"},
+          "code": {"type": "string", "pattern": "^[0-9A-Z.-]{1,20}$", "nullable": true, "description": "Código da conta na empresa, em maiúsculas"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 160},
+          "active": {"type": "boolean"},
+          "revision": {"type": "integer", "format": "int32"}
+        }
+      },
+      "CreateChartGroup": {
+        "type": "object",
+        "required": ["requestId", "nature", "name"],
+        "properties": {
+          "requestId": {"type": "string", "format": "uuid", "description": "Chave do pedido, gerada na tela: uma por grupo novo, e a mesma no reenvio."},
+          "nature": {"$ref": "#/components/schemas/ChartNature"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 160}
+        }
+      },
+      "UpdateChartGroup": {
+        "type": "object",
+        "required": ["name", "active", "revision"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 160},
+          "active": {"type": "boolean", "description": "false inativa o grupo, e true reativa."},
+          "revision": {"type": "integer", "format": "int32", "minimum": 1, "description": "A revisão lida do cadastro."}
+        }
+      },
+      "CreateChartAccount": {
+        "type": "object",
+        "required": ["requestId", "groupId", "name"],
+        "properties": {
+          "requestId": {"type": "string", "format": "uuid", "description": "Chave do pedido, gerada na tela: uma por conta nova, e a mesma no reenvio."},
+          "groupId": {"type": "string", "format": "uuid", "description": "O grupo, que tem de estar ativo quando a conta entra nele."},
+          "code": {"type": "string", "nullable": true, "description": "Até 20 letras, números, pontos ou hífens. É gravado em maiúsculas."},
+          "name": {"type": "string", "minLength": 1, "maxLength": 160}
+        }
+      },
+      "UpdateChartAccount": {
+        "type": "object",
+        "required": ["groupId", "code", "name", "active", "revision"],
+        "properties": {
+          "groupId": {"type": "string", "format": "uuid", "description": "O grupo, que tem de estar ativo quando a conta entra nele."},
+          "code": {"type": "string", "nullable": true, "description": "Até 20 letras, números, pontos ou hífens. É gravado em maiúsculas."},
+          "name": {"type": "string", "minLength": 1, "maxLength": 160},
+          "active": {"type": "boolean", "description": "false inativa a conta, e true reativa."},
           "revision": {"type": "integer", "format": "int32", "minimum": 1, "description": "A revisão lida do cadastro."}
         }
       }

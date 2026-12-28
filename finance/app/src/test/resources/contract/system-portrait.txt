@@ -6,6 +6,7 @@ route|GET /api/companies/{company}/administration/history|finance.access.adapter
 route|GET /api/companies/{company}/administration/people/{id}|finance.access.adapters.web.AdministrationController#person|auth=Authorizer|module=administration
 route|GET /api/companies/{company}/administration/people|finance.access.adapters.web.AdministrationController#people|auth=Authorizer|module=administration
 route|GET /api/companies/{company}/administration|finance.access.adapters.web.AdministrationController#view|auth=Authorizer|module=administration
+route|GET /api/companies/{company}/chart|finance.chart.adapters.web.ChartController#chart|auth=RequiresAction:chart.open|module=chart
 route|GET /api/companies/{company}/parties/{id}|finance.parties.adapters.web.PartyController#party|auth=Authorizer|module=parties
 route|GET /api/companies/{company}/parties|finance.parties.adapters.web.PartyController#page|auth=Authorizer|module=parties
 route|GET /api/me/context|finance.access.adapters.web.WorkContextController#context|auth=SignedInRoute|module=-
@@ -14,9 +15,13 @@ route|GET /api/ready|finance.shared.web.Readiness#ready|auth=PublicRoute|module=
 route|GET /api/tenant|finance.access.adapters.web.TenantController#tenant|auth=PublicRoute|module=-
 route|POST /api/companies/{company}/administration/people|finance.access.adapters.web.AdministrationController#createPerson|auth=Authorizer|module=administration
 route|POST /api/companies/{company}/administration/profiles|finance.access.adapters.web.AdministrationController#createProfile|auth=Authorizer|module=administration
+route|POST /api/companies/{company}/chart/accounts|finance.chart.adapters.web.ChartController#registerAccount|auth=RequiresAction:chart.write|module=chart
+route|POST /api/companies/{company}/chart/groups|finance.chart.adapters.web.ChartController#registerGroup|auth=RequiresAction:chart.write|module=chart
 route|POST /api/companies/{company}/parties|finance.parties.adapters.web.PartyController#register|auth=RequiresAction:parties.write|module=parties
 route|PUT /api/companies/{company}/administration/people/{id}|finance.access.adapters.web.AdministrationController#updatePerson|auth=Authorizer|module=administration
 route|PUT /api/companies/{company}/administration/profiles/{id}|finance.access.adapters.web.AdministrationController#updateProfile|auth=Authorizer|module=administration
+route|PUT /api/companies/{company}/chart/accounts/{id}|finance.chart.adapters.web.ChartController#editAccount|auth=RequiresAction:chart.write|module=chart
+route|PUT /api/companies/{company}/chart/groups/{id}|finance.chart.adapters.web.ChartController#editGroup|auth=RequiresAction:chart.write|module=chart
 route|PUT /api/companies/{company}/parties/{id}|finance.parties.adapters.web.PartyController#edit|auth=RequiresAction:parties.write|module=parties
 bean|accessWeb|finance.access.adapters.web.AccessWeb
 bean|administrationController|finance.access.adapters.web.AdministrationController
@@ -24,6 +29,9 @@ bean|administrationGate|finance.access.application.AdministrationGate
 bean|administrationQuery|finance.access.application.AdministrationQuery
 bean|application|finance.Application
 bean|authorizationService|finance.access.application.AuthorizationService
+bean|chartCommands|finance.chart.application.ChartCommands
+bean|chartController|finance.chart.adapters.web.ChartController
+bean|chartQuery|finance.chart.application.ChartQuery
 bean|companyCalendar|finance.access.application.CompanyCalendar
 bean|companyLocks|finance.access.application.CompanyLocks
 bean|dataSource|javax.sql.DataSource
@@ -40,6 +48,7 @@ bean|flyway|org.flywaydb.core.Flyway
 bean|jdbcAccounts|finance.access.adapters.persistence.JdbcAccounts
 bean|jdbcAuditLog|finance.access.adapters.persistence.JdbcAuditLog
 bean|jdbcAuthorities|finance.access.adapters.persistence.JdbcAuthorities
+bean|jdbcChart|finance.chart.adapters.persistence.JdbcChart
 bean|jdbcCompanies|finance.access.adapters.persistence.JdbcCompanies
 bean|jdbcParties|finance.parties.adapters.persistence.JdbcParties
 bean|jdbcPersonPolicies|finance.access.adapters.persistence.JdbcPersonPolicies
@@ -56,6 +65,7 @@ bean|personIdentity|finance.access.application.PersonIdentity
 bean|platformSchemaModule|finance.shared.adapters.persistence.SchemaModule
 bean|platformSchema|finance.access.adapters.persistence.PlatformSchema
 bean|profileAdministrationService|finance.access.application.ProfileAdministrationService
+bean|publishedChartAccounts|finance.chart.application.PublishedChartAccounts
 bean|publishedParties|finance.parties.application.PublishedParties
 bean|readLimits|finance.shared.web.ReadLimits
 bean|readiness|finance.shared.web.Readiness
@@ -66,10 +76,13 @@ bean|valueJson|finance.shared.web.ValueJson
 bean|workContextController|finance.access.adapters.web.WorkContextController
 bean|workContextQuery|finance.access.application.WorkContextQuery
 permission|admin.open
+permission|chart.open
+permission|chart.write
 permission|parties.data.contacts
 permission|parties.open
 permission|parties.write
 event|finance.access.api.AdministrationChanged
+event|finance.chart.api.ChartChanged
 event|finance.parties.api.PartiesChanged
 error|finance.shared.kernel.DomainError.Conflict|409
 error|finance.shared.kernel.DomainError.Forbidden|403
@@ -81,14 +94,18 @@ flyway|1|platform|classpath:db/callback,classpath:db/platform|flyway_history_pla
 flyway|1|platform|classpath:db/callback,classpath:db/platform|flyway_history_platform|3|V3__platform_triggers.sql|-35734264
 flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finance|0|<< Flyway Baseline >>|null
 flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finance|1|V1__parties_create_party.sql|1309849888
+flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finance|2|V2__chart_create_groups_and_accounts.sql|1995322211
 flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|0|<< Flyway Baseline >>|null
 flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|1|V1__demo.sql|1926292652
 flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|2|V2__demo_parties.sql|567521789
+flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|3|V3__demo_chart.sql|1057977277
 property|server.forward-headers-strategy=native
 property|server.tomcat.max-swallow-size=1MB
 property|spring.datasource.hikari.connection-init-sql=set session max_statement_time=30
+property|spring.datasource.hikari.connection-timeout=5000
 property|spring.datasource.hikari.maximum-pool-size=10
 property|spring.datasource.hikari.transaction-isolation=TRANSACTION_READ_COMMITTED
+property|spring.datasource.hikari.validation-timeout=3000
 property|spring.datasource.password=***
 property|spring.datasource.url=${DB_URL}
 property|spring.datasource.username=${DB_USER}
@@ -201,6 +218,42 @@ class|finance.access.domain.TenantLogins
 class|finance.access.domain.TenantsKt
 class|finance.access.domain.WorkCompany
 class|finance.access.domain.WorkContext
+class|finance.chart.adapters.persistence.JdbcChart
+class|finance.chart.adapters.persistence.JdbcChartKt
+class|finance.chart.adapters.web.BodiesKt
+class|finance.chart.adapters.web.ChartController
+class|finance.chart.adapters.web.EditedAccount
+class|finance.chart.adapters.web.EditedGroup
+class|finance.chart.adapters.web.NewAccount
+class|finance.chart.adapters.web.NewGroup
+class|finance.chart.api.ChartAccountId
+class|finance.chart.api.ChartAccountSummary
+class|finance.chart.api.ChartAccounts
+class|finance.chart.api.ChartChanged
+class|finance.chart.api.Nature
+class|finance.chart.application.ChartAccountView
+class|finance.chart.application.ChartAccountView$Companion
+class|finance.chart.application.ChartBranchView
+class|finance.chart.application.ChartCommands
+class|finance.chart.application.ChartGroupView
+class|finance.chart.application.ChartGroupView$Companion
+class|finance.chart.application.ChartQuery
+class|finance.chart.application.ChartRepository
+class|finance.chart.application.ChartView
+class|finance.chart.application.ChartView$Companion
+class|finance.chart.application.PublishedChartAccounts
+class|finance.chart.domain.AccountDetails
+class|finance.chart.domain.AccountEdit
+class|finance.chart.domain.Chart
+class|finance.chart.domain.ChartAccount
+class|finance.chart.domain.ChartAccount$Companion
+class|finance.chart.domain.ChartCode
+class|finance.chart.domain.ChartCode$Companion
+class|finance.chart.domain.ChartGroup
+class|finance.chart.domain.ChartGroup$Companion
+class|finance.chart.domain.ChartName
+class|finance.chart.domain.ChartName$Companion
+class|finance.chart.domain.GroupEdit
 class|finance.parties.adapters.persistence.JdbcParties
 class|finance.parties.adapters.persistence.JdbcParties$holder$1
 class|finance.parties.adapters.persistence.JdbcPartiesKt
@@ -293,11 +346,13 @@ class|finance.shared.web.TrustedIssuers
 class|finance.shared.web.ValueJson
 class|finance.shared.web.ValueJsonKt
 class|finance.shared.web.WebKt
-resource|application.properties|c2c0cd87c829b198a7fbb7d209154d585d0e69360cd74b573aedd7532853b00e
+resource|application.properties|ca0a01e9e901aa25d1568649164a1479c74a88519c12ed97c3b0ab90eca13459
 resource|db/callback/beforeEachMigrate.sql|5bad05f0f762e5c4a731373c507aa7bbc522f80a152beed428bf696d9a497b2b
 resource|db/finance/V1__parties_create_party.sql|5f2e8779d419f522d3a1b3215b3be797a2e4b49eb59e6a3e5e6f27ee9943d394
+resource|db/finance/V2__chart_create_groups_and_accounts.sql|a7fbb372e3d72f8ca244b4da46e6cb49f31ef27c57d3058d4b2956f79d719bc9
 resource|db/platform/V1__platform_tables.sql|c2afdfb16a9df721e459c94fa92c0e9fbc59d61e205939f11ab7c66928da2dd8
 resource|db/platform/V2__platform_views.sql|8a69d31b5bac5085cbc5b33c421b3d5a4b2f9ee06d73393baec73f4c52d42246
 resource|db/platform/V3__platform_triggers.sql|02fa37f78a6cf353dc7721df6822fd6eb358e7aa3913d50b6a367558c7f098c5
 resource|seed/demo/V1__demo.sql|4287b1ffbcab1b85cb4a8a582a58bf11e5f0a6ae2eb9210abf6fed0ba9bea45e
 resource|seed/demo/V2__demo_parties.sql|64e8d798548f7a158074144aff67dbbc419e9a551938b2b9cc81cb3c982b37e8
+resource|seed/demo/V3__demo_chart.sql|c2205f9d79685a011a2d0c0d49c9fe761241e3c3af44d5afc7ccd90b2c375098

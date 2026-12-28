@@ -9,9 +9,7 @@ import finance.shared.kernel.ensure
 @JvmInline
 value class PartyName private constructor(val text: String) {
     companion object {
-        private const val LONGEST = 160
-
-        fun of(raw: String) = PartyName(Text.of(raw, LONGEST) { "Informe um nome de até $LONGEST caracteres" })
+        fun of(raw: String) = PartyName(Text.name(raw))
     }
 }
 

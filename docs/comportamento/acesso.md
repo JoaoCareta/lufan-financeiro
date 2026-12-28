@@ -58,6 +58,8 @@ A permissão é concedida por empresa, num perfil ou numa regra da pessoa. Ela s
 | Parceiros | `parties.open` | nenhum | Consultar | nenhuma | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
 | Parceiros | `parties.write` | nenhum | Cadastrar e alterar | a consulta e os documentos e contatos | `AuthorityTest#writingNeedsTheConsultationAndTheContacts()` |
 | Parceiros | nenhuma | `parties.data.contacts` | Documentos e contatos: CPF ou CNPJ, e-mail, telefone e endereço | a consulta | `AuthorityTest#theContactsFieldDoesNotShowWithoutTheConsultation()` |
+| Plano de contas | `chart.open` | nenhum | Consultar | nenhuma | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
+| Plano de contas | `chart.write` | nenhum | Cadastrar e alterar | a consulta | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
 | Permissões | `admin.open` | nenhum | Administrar pessoas. Só o papel de administrador a dá; perfil e regra pessoal não | o papel de administrador | `AuthorityTest#nobodyElseReachesTheAdministrationNotEvenByAPersonalRule()` `user-administration.test.tsx › administrar pessoas não é permissão de perfil nem de pessoa` |
 
 ### Login e cliente
