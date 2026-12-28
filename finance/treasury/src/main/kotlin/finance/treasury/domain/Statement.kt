@@ -30,8 +30,12 @@ class StatementPeriod private constructor(val from: LocalDate, val until: LocalD
     val start: Position get() = Position.startOf(from)
     val end: Position get() = Position.endOf(until)
 
-    /** Onde a página começa: depois do [cursor] da anterior ou, sem ele, no começo do período. */
-    fun after(cursor: String?): Position = Position.of(cursor) ?: start
+    /** Onde a página começa: depois do [cursor] da anterior ou, sem ele, no começo do período. O cursor de outro período não serve. */
+    fun after(cursor: String?): Position {
+        val position = Position.of(cursor) ?: return start
+        ensure(position.date in from..until) { "Página inválida" }
+        return position
+    }
 
     companion object {
         /** Sem o fim, vai até hoje; sem o começo, começa no primeiro dia do mês do fim. */

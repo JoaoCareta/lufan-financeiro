@@ -105,7 +105,11 @@ class StatementTest {
         assertEquals(Position(january(11), 0), period.start)
         assertEquals(Position(january(12), Long.MAX_VALUE), period.end)
         assertNull(Position.of(null))
-        assertEquals(listOf(period.start, Position(january(11), 3)), listOf(null, "2027-01-11~3").map(period::after))
+        val inside = listOf(Position(january(11), 3), Position(january(12), 9))
+        assertEquals(listOf(period.start) + inside, listOf(null, "2027-01-11~3", "2027-01-12~9").map(period::after))
+        for (outside in listOf("2027-01-10~3", "2027-01-13~3")) {
+            assertEquals("Página inválida", refusal { period.after(outside) }, outside)
+        }
         assertEquals(Position(january(12), 7), Position.of("2027-01-12~7"))
         for (bad in listOf("", "x~1", "2027-01-12", "2027-01-12~x", "2027-01-12~1~2")) {
             assertEquals("Página inválida", refusal { Position.of(bad) }, bad)
