@@ -46,6 +46,19 @@ export type Raw = Record<string, string>;
 /** O envio: a chave do pedido e o texto de cada campo. */
 export type Intent = { id: string; values: Raw };
 
+/** A revisão que a pessoa leu. Vai escondida, para o envio pendente não a trocar pela de outra leitura. */
+export const revisionField = ({ revision }: { revision: number }) =>
+  ({
+    name: "revision",
+    label: "Revisão",
+    kind: "integer",
+    hidden: true,
+    defaultValue: String(revision),
+  }) as const satisfies EntryField;
+
+/** O campo opcional deixado em branco vai nulo. */
+export const orNull = (text: string) => text.trim() || null;
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
