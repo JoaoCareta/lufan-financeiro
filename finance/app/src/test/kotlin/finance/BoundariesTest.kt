@@ -708,8 +708,8 @@ class BoundariesTest {
         /**
          * Saldo baixa com teto: dois comandos juntos não tiram mais do que há. Todo `x = x - ?` tem `x >= ?` no mesmo texto, mesmo
          * que um valor o separe do `update`, e a chamada que o executa confere a contagem (`db.update(...) == 1`): sem a
-         * conferência, a baixa recusada pelo teto passaria calada. Nem baixa disfarçada de soma: a função do adaptador não recebe delta com sinal
-         * (`delta`, `…Change`), que somado (`x = x + ?`) tiraria saldo sem teto; quem tira chama a baixa.
+         * conferência, a baixa recusada pelo teto passaria calada. Nem baixa disfarçada de soma: a função do adaptador não recebe
+         * delta com sinal (`delta`, `…Change`), que somado (`x = x + ?`) tiraria saldo sem teto; quem tira chama a baixa.
          */
         fun debitsHaveACeiling(files: List<File>): List<String> = files.filter { ".adapters.persistence" in RepoFiles.packageOf(it) }
             .flatMap { file ->
