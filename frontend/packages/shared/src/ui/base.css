@@ -508,6 +508,12 @@ td > a {
   max-width: 100rem;
   margin-inline: auto;
   padding: 1rem var(--page-gutter) 0;
+  /* A faixa ao lado do aviso é vazia: o que passa por baixo dela continua ao alcance do clique. */
+  pointer-events: none;
+}
+.company-notice > .feedback {
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 55%);
+  pointer-events: auto;
 }
 
 @media (max-width: 42rem) {
