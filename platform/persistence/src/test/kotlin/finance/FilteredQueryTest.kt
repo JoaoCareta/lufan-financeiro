@@ -26,6 +26,12 @@ class FilteredQueryTest {
         assertEquals("select 1 order by id limit ?" to listOf<Any>(1), bare to none.toList())
     }
 
+    /** Os totais são de tudo o que o filtro acha: a mesma consulta, sem ordem nem limite. */
+    @Test fun theWholeQueryHasTheSameFiltersAndNoLimit() {
+        val (sql, args) = FilteredQuery("select count(*) from t where company_id=?", "c").and("a=?", 1).and("b=?", null).whole()
+        assertEquals("select count(*) from t where company_id=? and a=?" to listOf<Any>("c", 1), sql to args.toList())
+    }
+
     /** O banco compara sem caixa e sem acento ("sao jorge" acha "São Jorge"); `%`, `_` e `\` digitados são texto. */
     @Test fun aSearchFindsTheTextAnywhereAndReadsWildcardsLiterally() {
         val (sql, args) = FilteredQuery("select 1 where true").containing("name", "50% a_b c\\d").containing("login", null).page("id", 1)
