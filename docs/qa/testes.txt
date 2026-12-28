@@ -299,6 +299,12 @@ ui|tests/domain-access.test.ts#regra pessoal > a regra decide; sem ela, vale o p
 ui|tests/domain-access.test.ts#regra pessoal > grava só a diferença para o perfil
 ui|tests/domain-access.test.ts#regra pessoal > o perfil concede só o que está nele, e só o escolhido
 ui|tests/domain-access.test.ts#regra pessoal > troca só a regra da própria permissão, e sem decisão a remove
+ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > 100,00 em 3 de 31/01: a diferença dos centavos fica na última, e o dia 31 volta depois de fevereiro
+ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > o mês curto usa o último dia dele, também no ano bissexto e na virada do ano
+ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > uma parcela é o valor inteiro, na data escolhida
+ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > a data que não existe, e o vencimento antes de 2000 ou depois de 2100
+ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > o número de parcelas fora de 1 a 60
+ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > o valor que não se lê, ou que não alcança um centavo por parcela
 ui|tests/domain-parties.test.ts#filtro da lista > o pedido leva só o que foi preenchido
 ui|tests/domain-parties.test.ts#filtro da lista > vale quando algo foi escolhido ou digitado; só espaços não contam
 ui|tests/domain-parties.test.ts#o documento aparece com a pontuação, com letras quando houver
