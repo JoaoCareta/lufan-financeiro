@@ -5,7 +5,7 @@ kotlin = "2.3.20"
 archunit = "com.tngtech.archunit:archunit:1.4.1"
 junit-bom = "org.junit:junit-bom:6.0.3"
 pitest-entry = "org.pitest:pitest-entry:1.30.2"
-spring-boot-dependencies = "org.springframework.boot:spring-boot-dependencies:4.0.10"
+spring-boot-dependencies = "org.springframework.boot:spring-boot-dependencies:4.0.11"
 
 # Plugins aplicados pelos plugins de convenção de build-logic (kotlin:S6624: versão só aqui).
 [plugins]
