@@ -78,6 +78,15 @@ SCENARIOS = {
             "issuingAndEditingEnterTheHistoryOnce", "aRefusedIssueOrEditLeavesNoHistory", "thePagesCoverEveryTitleOnce"]),
         "titulos-em-corrida": ("finance.TitleRacesTest", [
             "oneRequestSentTwiceIssuesOnce", "twoEditsOfOneRevisionLeaveOne", "aCancellationAndAnEditNeverBothHold"]),
+        "liquidacao": ("finance.SettlementsTest", [
+            "aPayableLeavesTheCashAndAReceivableEnters", "aRefusalOfTheTreasuryLeavesNothingBehind",
+            "theReversalReopensTheTitleAndReturnsTheCash", "aRepeatedSettlementCountsOnce",
+            "aLostAnswerIsRepeatedAfterTheBalanceIsGone", "aSettledTitleKeepsItsAmountAndIsNotCancelled",
+            "aSettlementOfAnotherTitleDoesNotExist", "settlingNeedsItsOwnPermission", "theLedgersRefuseUpdateAndDelete"]),
+        "liquidacao-em-corrida": ("finance.SettlementRacesTest", [
+            "twoSettlementsNeverPassTheBalance", "oneRequestSentTwiceCountsOnce", "aSettlementAndACancellationNeverBothHold",
+            "twoReversalsLeaveOne"]),
+        "livros-que-batem": ("finance.SettlementsTest", ["theBooksAgree"]),
     },
     # O que vale para a aplicação inteira.
     "shared": {

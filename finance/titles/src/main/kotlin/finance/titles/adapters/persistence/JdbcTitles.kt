@@ -79,6 +79,30 @@ class JdbcTitles(private val db: JdbcTemplate) : TitleRepository {
         )
     }
 
+    override fun lower(company: CompanyId, id: TitleId, principal: Money) {
+        val value = principal.amount
+        val lowered = db.update(
+            "update title set balance=balance-? where company_id=? and id=? and balance>=?",
+            value,
+            company.value,
+            id.value,
+            value,
+        ) == 1
+        check(lowered) { "Saldo menor que o principal: $id" }
+    }
+
+    override fun raise(company: CompanyId, id: TitleId, principal: Money) {
+        val value = principal.amount
+        val raised = db.update(
+            "update title set balance=balance+? where company_id=? and id=? and balance+?<=amount",
+            value,
+            company.value,
+            id.value,
+            value,
+        ) == 1
+        check(raised) { "Saldo maior que o valor: $id" }
+    }
+
     /** O que a edição e o cancelamento podem mudar, na ordem das colunas. */
     private fun columns(title: Title): Array<Any?> {
         val details = title.details

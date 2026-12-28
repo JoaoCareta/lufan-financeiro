@@ -1015,6 +1015,136 @@
           "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
+    },
+    "/api/companies/{company}/payables/{id}/settlements": {
+      "post": {
+        "summary": "Liquidar uma conta a pagar, inteira ou em parte",
+        "description": "Baixa o principal do saldo do título. O dinheiro sai da conta financeira na mesma gravação. O mesmo pedido enviado de novo devolve a ficha, sem liquidar outra vez.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateSettlement"}}}},
+        "responses": {
+          "200": {
+            "description": "Ficha do título, com a liquidação",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitleRecord"}}}
+          },
+          "400": {
+            "description": "Valor, data, conta ou meio de pagamento inválido",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige liquidar e estornar as contas a pagar"},
+          "404": {
+            "description": "Título não encontrado nesta natureza, na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "409": {
+            "description": "Título cancelado ou pedido já usado com outros dados",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/payables/{id}/settlements/{settlement}/reversal": {
+      "post": {
+        "summary": "Estornar a liquidação de uma conta a pagar",
+        "description": "Devolve o principal ao saldo do título e o dinheiro à conta financeira, também quando ela já está inativa. A liquidação continua na ficha, com o estorno. O mesmo pedido enviado de novo devolve a ficha.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "settlement", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateSettlementReversal"}}}},
+        "responses": {
+          "200": {
+            "description": "Ficha do título, com a liquidação estornada",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitleRecord"}}}
+          },
+          "400": {
+            "description": "Motivo em branco ou longo demais, ou data anterior à da liquidação ou depois de hoje",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige liquidar e estornar as contas a pagar"},
+          "404": {
+            "description": "Título não encontrado nesta natureza, na empresa, ou liquidação que não é dele",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "409": {
+            "description": "Liquidação já estornada ou pedido já usado com outros dados",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/receivables/{id}/settlements": {
+      "post": {
+        "summary": "Liquidar uma conta a receber, inteira ou em parte",
+        "description": "Baixa o principal do saldo do título. O dinheiro entra na conta financeira na mesma gravação. O mesmo pedido enviado de novo devolve a ficha, sem liquidar outra vez.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateSettlement"}}}},
+        "responses": {
+          "200": {
+            "description": "Ficha do título, com a liquidação",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitleRecord"}}}
+          },
+          "400": {
+            "description": "Valor, data, conta ou meio de pagamento inválido",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige liquidar e estornar as contas a receber"},
+          "404": {
+            "description": "Título não encontrado nesta natureza, na empresa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "409": {
+            "description": "Título cancelado ou pedido já usado com outros dados",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
+    "/api/companies/{company}/receivables/{id}/settlements/{settlement}/reversal": {
+      "post": {
+        "summary": "Estornar a liquidação de uma conta a receber",
+        "description": "Devolve o principal ao saldo do título e o dinheiro à conta financeira, também quando ela já está inativa. A liquidação continua na ficha, com o estorno. O mesmo pedido enviado de novo devolve a ficha.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}},
+          {"name": "settlement", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}
+        ],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateSettlementReversal"}}}},
+        "responses": {
+          "200": {
+            "description": "Ficha do título, com a liquidação estornada",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/TitleRecord"}}}
+          },
+          "400": {
+            "description": "Motivo em branco ou longo demais, ou data anterior à da liquidação ou depois de hoje",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige liquidar e estornar as contas a receber"},
+          "404": {
+            "description": "Título não encontrado nesta natureza, na empresa, ou liquidação que não é dele",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "409": {
+            "description": "Liquidação já estornada ou pedido já usado com outros dados",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
     }
   },
   "components": {
@@ -1621,13 +1751,18 @@
       },
       "TitleRecord": {
         "type": "object",
-        "required": ["title", "installments"],
+        "required": ["title", "installments", "settlements"],
         "properties": {
           "title": {"$ref": "#/components/schemas/Title"},
           "installments": {
             "type": "array",
             "items": {"$ref": "#/components/schemas/TitleInstallment"},
             "description": "As parcelas do mesmo lançamento, na ordem, com o próprio título."
+          },
+          "settlements": {
+            "type": "array",
+            "items": {"$ref": "#/components/schemas/Settlement"},
+            "description": "As liquidações do título, por data, também as estornadas."
           }
         }
       },
@@ -1720,6 +1855,81 @@
         "properties": {
           "reason": {"type": "string", "minLength": 1, "maxLength": 500},
           "revision": {"type": "integer", "minimum": 1, "description": "A revisão lida: o título que mudou depois não se cancela às cegas."}
+        }
+      },
+      "PaymentMethod": {
+        "type": "string",
+        "description": "Dinheiro, Pix, cartão, boleto ou transferência.",
+        "enum": ["cash", "pix", "card", "boleto", "transfer"]
+      },
+      "Settlement": {
+        "type": "object",
+        "required": ["id", "date", "principal", "interest", "fine", "discount", "cash", "account", "method", "reversal"],
+        "properties": {
+          "id": {"type": "string", "format": "uuid", "description": "O mesmo do movimento dela no extrato da conta."},
+          "date": {"type": "string", "format": "date"},
+          "principal": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O que baixou do saldo do título."},
+          "interest": {"$ref": "#/components/schemas/Money"},
+          "fine": {"$ref": "#/components/schemas/Money"},
+          "discount": {"$ref": "#/components/schemas/Money"},
+          "cash": {
+            "type": "string",
+            "pattern": "^-?[0-9]+[.][0-9]{2}$",
+            "description": "O que passou pelo caixa: principal, juros e multa, menos o desconto."
+          },
+          "account": {
+            "type": "object",
+            "required": ["id", "name", "active"],
+            "properties": {"id": {"type": "string", "format": "uuid"}, "name": {"type": "string"}, "active": {"type": "boolean"}},
+            "description": "A conta financeira, também quando já inativa."
+          },
+          "method": {"$ref": "#/components/schemas/PaymentMethod"},
+          "reversal": {
+            "type": "object",
+            "required": ["date", "reason"],
+            "properties": {"date": {"type": "string", "format": "date"}, "reason": {"type": "string", "minLength": 1, "maxLength": 500}},
+            "nullable": true,
+            "description": "O estorno, que devolveu o principal ao saldo e o dinheiro ao caixa. Nulo na liquidação de pé."
+          }
+        }
+      },
+      "CreateSettlement": {
+        "type": "object",
+        "required": ["requestId", "date", "principal", "interest", "fine", "discount", "accountId", "method"],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Escolhido pela tela, um por liquidação: o reenvio do mesmo pedido leva o mesmo."
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "O dia em que o dinheiro passou pela conta: até hoje e não antes do saldo inicial dela."
+          },
+          "principal": {"type": "string", "pattern": "^[0-9]{1,13}([.][0-9]{1,2})?$", "description": "Maior que zero e até o saldo do título."},
+          "interest": {"type": "string", "pattern": "^[0-9]{1,13}([.][0-9]{1,2})?$", "description": "Zero quando não há."},
+          "fine": {"type": "string", "pattern": "^[0-9]{1,13}([.][0-9]{1,2})?$", "description": "Zero quando não há."},
+          "discount": {
+            "type": "string",
+            "pattern": "^[0-9]{1,13}([.][0-9]{1,2})?$",
+            "description": "Zero quando não há. Menor que a soma dos outros três."
+          },
+          "accountId": {"type": "string", "format": "uuid", "description": "Conta financeira ativa da empresa."},
+          "method": {"$ref": "#/components/schemas/PaymentMethod"}
+        }
+      },
+      "CreateSettlementReversal": {
+        "type": "object",
+        "required": ["requestId", "date", "reason"],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Escolhido pela tela, um por estorno: o reenvio do mesmo pedido leva o mesmo."
+          },
+          "date": {"type": "string", "format": "date", "description": "Da data da liquidação até hoje."},
+          "reason": {"type": "string", "minLength": 1, "maxLength": 500}
         }
       }
     }

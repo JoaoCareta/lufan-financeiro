@@ -43,7 +43,8 @@ internal fun title(
     cancellation: String? = null,
     installment: Installment = Installment(plan, 1, 1),
     revision: Int = 1,
-) = Title.stored(TitleId(UUID(1, 1)), TitleKind.PAYABLE, installment, details, balance, cancellation, revision)
+    kind: TitleKind = TitleKind.PAYABLE,
+) = Title.stored(TitleId(UUID(1, 1)), kind, installment, details, balance, cancellation, revision)
 
 internal fun refusal(block: () -> Unit) = assertThrows<DomainError.Invalid>(block).message
 

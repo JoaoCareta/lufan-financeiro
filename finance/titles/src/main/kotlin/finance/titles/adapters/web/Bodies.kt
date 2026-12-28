@@ -4,11 +4,14 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import finance.chart.api.ChartAccountId
 import finance.parties.api.PartyId
 import finance.titles.domain.DuePeriod
+import finance.titles.domain.SettlementAmounts
+import finance.titles.domain.SettlementDraft
 import finance.titles.domain.TitleDetails
 import finance.titles.domain.TitleEdit
 import finance.titles.domain.TitleFilter
 import finance.titles.domain.TitleText
 import finance.titles.domain.titleAmount
+import finance.treasury.api.FinancialAccountId
 import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.format.annotation.DateTimeFormat.ISO
 import java.time.LocalDate
@@ -86,3 +89,29 @@ data class EditedTitle(
 
 /** Corpo do cancelamento, com a revisão lida: quem cancela sabe o que está cancelando. */
 data class TitleCancellation(val reason: String, val revision: Int)
+
+/**
+ * Corpo da liquidação. O [requestId] é como o de [NewTitle]. Os juros, a multa e o desconto vão sempre, zerados quando não há: o que
+ * falta é recusado, e não entendido como zero.
+ */
+data class NewSettlement(
+    val requestId: UUID,
+    val date: LocalDate,
+    val principal: String,
+    val interest: String,
+    val fine: String,
+    val discount: String,
+    val accountId: UUID,
+    val method: String,
+) {
+    fun draftOn(today: LocalDate) = SettlementDraft.of(
+        date,
+        SettlementAmounts.of(principal, interest, fine, discount),
+        FinancialAccountId(accountId),
+        method,
+        today,
+    )
+}
+
+/** Corpo do estorno de uma liquidação, com o dia dele e o motivo. */
+data class ReversedSettlement(val requestId: UUID, val date: LocalDate, val reason: String)

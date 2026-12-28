@@ -77,7 +77,9 @@ object RouteSamples {
             """{"requestId":"00000000-0000-4000-8000-000000000498","date":"2026-11-28"}""",
         ),
     ) + titles("payables", Demo.payable, Demo.party, Demo.expenseAccount) +
-        titles("receivables", Demo.receivable, Demo.customer, Demo.chartAccount)
+        titles("receivables", Demo.receivable, Demo.customer, Demo.chartAccount) +
+        settlements("payables", Demo.payable, Demo.settledPayable, Demo.payableSettlement) +
+        settlements("receivables", Demo.receivable, Demo.settledReceivable, Demo.receivableSettlement)
 
     /** As rotas de títulos são as mesmas nas duas naturezas: muda o que cada uma cita. */
     private fun titles(module: String, title: UUID, party: UUID, account: UUID): Map<String, Sample> {
@@ -89,6 +91,22 @@ object RouteSamples {
             path to Sample(emptyMap(), """{"requestId":"00000000-0000-4000-8000-000000000599","installments":1,$details}"""),
             "$path/{id}" to Sample(id, """{$details,"revision":1}"""),
             "$path/{id}/cancellation" to Sample(id, """{"reason":"Intruso","revision":1}"""),
+        )
+    }
+
+    /** Liquidar o título [open] e estornar a liquidação [settlement], que é do [settled]. */
+    private fun settlements(module: String, open: UUID, settled: UUID, settlement: UUID): Map<String, Sample> {
+        val path = "/api/companies/{company}/$module/{id}/settlements"
+        return mapOf(
+            path to Sample(
+                mapOf("id" to open.toString()),
+                """{"requestId":"00000000-0000-4000-8000-000000000598","date":"2026-11-30","principal":"10.00","interest":"0",""" +
+                    """"fine":"0","discount":"0","accountId":"${Demo.financialAccount}","method":"pix"}""",
+            ),
+            "$path/{settlement}/reversal" to Sample(
+                mapOf("id" to settled.toString(), "settlement" to settlement.toString()),
+                """{"requestId":"00000000-0000-4000-8000-000000000597","date":"2026-11-28","reason":"Intruso"}""",
+            ),
         )
     }
 
@@ -110,9 +128,9 @@ object RouteSamples {
         checkNotNull(samples[path]?.body) { "$method $path grava: dê em RouteSamples um corpo que a validação aceite" }
     }
 
-    /** O caminho com a [company] e as amostras no lugar das variáveis. */
-    fun fill(path: String, company: String?): String = variable.replace(path) { match ->
+    /** O caminho com a [company] e as amostras no lugar das variáveis. Com [id], ele fica no lugar do registro de exemplo. */
+    fun fill(path: String, company: String?, id: String? = null): String = variable.replace(path) { match ->
         val name = match.groupValues[1]
-        if (name == "company") checkNotNull(company) else samples.getValue(path).values.getValue(name)
+        if (name == "company") checkNotNull(company) else id.takeIf { name == "id" } ?: samples.getValue(path).values.getValue(name)
     }
 }

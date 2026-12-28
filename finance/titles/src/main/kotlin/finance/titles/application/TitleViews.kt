@@ -3,8 +3,12 @@ package finance.titles.application
 import finance.chart.api.ChartAccountSummary
 import finance.parties.api.PartySummary
 import finance.shared.kernel.Money
+import finance.titles.domain.PaymentMethod
+import finance.titles.domain.Settlement
+import finance.titles.domain.SettlementReversal
 import finance.titles.domain.Title
 import finance.titles.domain.TitleStatus
+import finance.treasury.api.FinancialAccountSummary
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.UUID
@@ -12,8 +16,8 @@ import java.util.UUID
 /** Uma página da lista, com os totais do filtro inteiro. */
 data class TitlePageView(val items: List<TitleView>, val next: String?, val totals: TitleTotals)
 
-/** A ficha: o título e as parcelas do mesmo lançamento, com ele entre elas. */
-data class TitleRecordView(val title: TitleView, val installments: List<InstallmentView>)
+/** A ficha: o título, as parcelas do mesmo lançamento, com ele entre elas, e as liquidações dele, também as estornadas. */
+data class TitleRecordView(val title: TitleView, val installments: List<InstallmentView>, val settlements: List<SettlementView>)
 
 /**
  * O título como a API o devolve. [overdue] é calculado com o dia da empresa, e [cancellation] é o motivo do cancelado. O parceiro e a
@@ -96,5 +100,44 @@ data class InstallmentView(
             status = title.status,
             overdue = title.isOverdue(today),
         )
+    }
+}
+
+/** Uma liquidação do título. [cash] é o que passou pelo caixa, e só o [principal] baixou do saldo. Sem estorno, [reversal] é nulo. */
+data class SettlementView(
+    val id: UUID,
+    val date: LocalDate,
+    val principal: Money,
+    val interest: Money,
+    val fine: Money,
+    val discount: Money,
+    val cash: Money,
+    val account: SettlementAccountView,
+    val method: PaymentMethod,
+    val reversal: SettlementReversal?,
+) {
+    companion object {
+        fun of(settlement: Settlement, account: FinancialAccountSummary): SettlementView {
+            val (date, amounts, _, method) = settlement.draft
+            return SettlementView(
+                id = settlement.id.value,
+                date = date,
+                principal = amounts.principal,
+                interest = amounts.interest,
+                fine = amounts.fine,
+                discount = amounts.discount,
+                cash = amounts.cash,
+                account = SettlementAccountView.of(account),
+                method = method,
+                reversal = settlement.reversal,
+            )
+        }
+    }
+}
+
+/** A conta financeira de uma liquidação, também quando já inativa. */
+data class SettlementAccountView(val id: UUID, val name: String, val active: Boolean) {
+    companion object {
+        fun of(account: FinancialAccountSummary) = SettlementAccountView(account.id.value, account.name, account.active)
     }
 }

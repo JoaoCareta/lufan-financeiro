@@ -4,10 +4,12 @@ import finance.shared.kernel.FIRST_REVISION
 import finance.shared.kernel.Keyed
 import finance.shared.kernel.Money
 import finance.shared.kernel.Text
+import finance.shared.kernel.ensure
 import finance.shared.kernel.ensureNoConflict
 import finance.shared.kernel.requireRevision
 import finance.titles.api.TitleId
 import finance.titles.api.TitleKind
+import finance.treasury.api.Flow
 import java.time.LocalDate
 import java.util.UUID
 
@@ -48,6 +50,9 @@ class Title private constructor(
             else -> TitleStatus.OPEN
         }
 
+    /** Para onde vai o dinheiro que liquida este título: o a receber entra no caixa, e o a pagar sai dele. */
+    val flow: Flow get() = if (kind == TitleKind.RECEIVABLE) Flow.INFLOW else Flow.OUTFLOW
+
     /** O que vence [today] ainda não está vencido. */
     fun isOverdue(today: LocalDate): Boolean = status == TitleStatus.OPEN && details.dueDate < today
 
@@ -62,10 +67,21 @@ class Title private constructor(
     /** O cancelado continua no cadastro, com o motivo, e deixa de contar nos totais. */
     fun cancel(reason: String, revision: Int): Title {
         requireChangeable(revision)
-        val text = Text.of(reason, LONGEST_REASON) { "Informe o motivo com até $LONGEST_REASON caracteres" }
+        val text = reasonOf(reason)
         ensureNoConflict(!settled()) { "Estorne as liquidações antes de cancelar" }
         return Title(id, kind, place, details, balance, text, this.revision + 1)
     }
+
+    /** Baixa do saldo só o principal. Os juros, a multa e o desconto passam pelo caixa e não mudam o que se deve. */
+    fun settle(draft: SettlementDraft): Title {
+        requireStanding()
+        val principal = draft.amounts.principal
+        ensure(principal > Money.ZERO && principal <= balance) { principalUpTo(balance) }
+        return Title(id, kind, place, details, balance - principal, null, revision)
+    }
+
+    /** O estorno devolve ao saldo o [principal] que a liquidação baixou. Com ela de pé, o título não se cancela. */
+    fun restore(principal: Money) = Title(id, kind, place, details, balance + principal, cancellation, revision)
 
     /** O cancelamento repetido, com o mesmo motivo. */
     fun wasCancelledFor(reason: String) = cancellation == Text.clean(reason)
@@ -77,13 +93,13 @@ class Title private constructor(
     private fun settled() = balance < details.amount
 
     private fun requireChangeable(read: Int) {
-        ensureNoConflict(cancellation == null) { "Este título foi cancelado" }
+        requireStanding()
         requireRevision(revision, read)
     }
 
-    companion object {
-        private const val LONGEST_REASON = 500
+    private fun requireStanding() = ensureNoConflict(cancellation == null) { "Este título foi cancelado" }
 
+    companion object {
         internal fun issue(id: TitleId, kind: TitleKind, installment: Installment, details: TitleDetails) =
             Title(id, kind, installment, details, details.amount, null, FIRST_REVISION)
 
@@ -99,6 +115,11 @@ class Title private constructor(
         ) = Title(id, kind, installment, details, balance, cancellation, revision)
     }
 }
+
+private const val LONGEST_REASON = 500
+
+/** O motivo de um cancelamento ou de um estorno, obrigatório. */
+internal fun reasonOf(text: String) = Text.of(text, LONGEST_REASON) { "Informe o motivo com até $LONGEST_REASON caracteres" }
 
 /** A edição de quem leu a [revision]: o título inteiro. */
 data class TitleEdit(val details: TitleDetails, val revision: Int)

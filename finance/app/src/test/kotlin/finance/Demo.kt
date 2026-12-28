@@ -71,6 +71,14 @@ object Demo {
     /** A primeira das três parcelas que o [customer] deve a [COMPANY]. */
     val receivable: UUID = UUID.fromString("00000000-0000-4000-8000-000000000503")
 
+    /** Um título a pagar de [COMPANY] liquidado em parte, pela [payableSettlement]. */
+    val settledPayable: UUID = UUID.fromString("00000000-0000-4000-8000-000000000506")
+    val payableSettlement: UUID = UUID.fromString("00000000-0000-4000-8000-000000000521")
+
+    /** Um título a receber de [COMPANY] liquidado inteiro, pela [receivableSettlement]. */
+    val settledReceivable: UUID = UUID.fromString("00000000-0000-4000-8000-000000000507")
+    val receivableSettlement: UUID = UUID.fromString("00000000-0000-4000-8000-000000000522")
+
     /** O emissor dos dois grupos, o mesmo que a aplicação recebe. */
     val issuer: String by lazy { checkNotNull(System.getenv("FINANCE_DEMO_ISSUER")) { "FINANCE_DEMO_ISSUER ausente" } }
 

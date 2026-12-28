@@ -32,7 +32,7 @@ Os termos da tela, em português, e o nome no código, em inglês. Um termo novo
 | Saldo inicial | `Opening` | Tesouraria | Quanto havia na conta no começo do dia em que ela entrou no sistema. Negativo quando ela já devia (`overdrawn`). |
 | Movimento, lançamento | `Movement`, `MovementId`, `CashEntry` | Tesouraria | Uma entrada (`inflow`) ou uma saída (`outflow`) de uma conta financeira, num dia. Não se altera nem se apaga. |
 | Transferência | `Transfer` | Tesouraria | Dinheiro que passa de uma conta financeira para outra da mesma empresa: dois movimentos, que não são receita nem despesa. |
-| Estorno | `reverse`, `reverses` | Tesouraria | O movimento contrário que desfaz outro, com a data em que foi feito. O original fica como estava, tem um estorno só, e o estorno não se estorna. |
+| Estorno | `reverse`, `reverses`, `SettlementReversal` | Tesouraria, Títulos | O movimento contrário que desfaz outro, com a data em que foi feito. O original fica como estava, tem um estorno só, e o estorno não se estorna. O de uma liquidação leva o motivo e devolve o principal ao saldo do título. |
 | Extrato | `StatementPeriod`, `StatementEntry` | Tesouraria | Os movimentos de uma conta financeira num período, com o saldo depois de cada um. |
 | Título | `Title`, `TitleId` | Títulos | Uma parcela a pagar ou a receber, com vencimento, valor e saldo. A natureza dela (`TitleKind`) não muda. |
 | A pagar | `PAYABLE`, `payables` | Títulos | O título que a empresa deve, a um fornecedor, a um colaborador ou a ninguém cadastrado. Entra numa conta de despesa. |
@@ -42,3 +42,9 @@ Os termos da tela, em português, e o nome no código, em inglês. Um termo novo
 | Vencimento | `dueDate` | Títulos | O dia em que o título deve ser liquidado. |
 | Vencido | `overdue`, `Title.isOverdue` | Títulos | O título em aberto com vencimento antes do dia corrente da empresa. Não é uma situação gravada. |
 | Cancelado | `CANCELLED`, `cancellation` | Títulos | O título que deixou de valer, com o motivo. Continua no cadastro, não se altera e não soma nos totais. |
+| Liquidação | `Settlement`, `settle` | Títulos | O pagamento ou o recebimento de um título, inteiro ou em parte. Baixa o saldo dele e movimenta uma conta financeira, na mesma gravação. Está de pé enquanto não é estornada. |
+| Principal | `principal` | Títulos | A parte da liquidação que baixa o saldo do título. |
+| Juros | `interest` | Títulos | O que se paga a mais pelo tempo de atraso. Passa pelo caixa e não muda o saldo do título. |
+| Multa | `fine` | Títulos | O que se paga a mais por ter atrasado, qualquer que seja o tempo. Passa pelo caixa e não muda o saldo do título. |
+| Desconto | `discount` | Títulos | O que se deixou de pagar do principal, dos juros e da multa. Diminui o que passa pelo caixa, e o principal baixa inteiro. |
+| Meio de pagamento | `PaymentMethod` | Títulos | Como a liquidação foi feita: dinheiro, Pix, cartão, boleto ou transferência. Não é a conta financeira, que diz de onde o dinheiro saiu ou onde entrou. |

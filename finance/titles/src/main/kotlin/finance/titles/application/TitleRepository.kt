@@ -26,6 +26,12 @@ interface TitleRepository {
     fun create(company: CompanyId, titles: List<Title>)
 
     fun update(company: CompanyId, title: Title)
+
+    /** Baixa o [principal] do saldo. Falha se ele não couber: a regra já conferiu, e o banco confere de novo no próprio comando. */
+    fun lower(company: CompanyId, id: TitleId, principal: Money)
+
+    /** Devolve o [principal] ao saldo. Falha se ele passar do valor do título. */
+    fun raise(company: CompanyId, id: TitleId, principal: Money)
 }
 
 /** Quantos títulos o filtro acha, o valor deles e o saldo por liquidar. O cancelado conta em [count] e não soma nos outros dois. */

@@ -30,6 +30,7 @@ Uma decisão nova entra no mesmo PR que a aplica. Uma decisão revista ganha um 
 | [0022](0022-plano-de-contas-em-dois-niveis.md) | O plano de contas tem dois níveis: o grupo, com a natureza, e a conta |
 | [0023](0023-caixa-por-lancamento.md) | O caixa é a soma dos lançamentos |
 | [0024](0024-um-titulo-so-com-natureza.md) | Um título só, com natureza |
+| [0025](0025-liquidacao-e-caixa-na-mesma-transacao.md) | A liquidação e o caixa mudam na mesma transação |
 
 ## Formato
 

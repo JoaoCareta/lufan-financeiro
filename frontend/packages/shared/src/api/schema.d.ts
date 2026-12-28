@@ -2719,6 +2719,360 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{company}/payables/{id}/settlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Liquidar uma conta a pagar, inteira ou em parte
+         * @description Baixa o principal do saldo do título. O dinheiro sai da conta financeira na mesma gravação. O mesmo pedido enviado de novo devolve a ficha, sem liquidar outra vez.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSettlement"];
+                };
+            };
+            responses: {
+                /** @description Ficha do título, com a liquidação */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Valor, data, conta ou meio de pagamento inválido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige liquidar e estornar as contas a pagar */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Título cancelado ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/payables/{id}/settlements/{settlement}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estornar a liquidação de uma conta a pagar
+         * @description Devolve o principal ao saldo do título e o dinheiro à conta financeira, também quando ela já está inativa. A liquidação continua na ficha, com o estorno. O mesmo pedido enviado de novo devolve a ficha.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                    settlement: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSettlementReversal"];
+                };
+            };
+            responses: {
+                /** @description Ficha do título, com a liquidação estornada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Motivo em branco ou longo demais, ou data anterior à da liquidação ou depois de hoje */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige liquidar e estornar as contas a pagar */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa, ou liquidação que não é dele */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Liquidação já estornada ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/receivables/{id}/settlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Liquidar uma conta a receber, inteira ou em parte
+         * @description Baixa o principal do saldo do título. O dinheiro entra na conta financeira na mesma gravação. O mesmo pedido enviado de novo devolve a ficha, sem liquidar outra vez.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSettlement"];
+                };
+            };
+            responses: {
+                /** @description Ficha do título, com a liquidação */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Valor, data, conta ou meio de pagamento inválido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige liquidar e estornar as contas a receber */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Título cancelado ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/receivables/{id}/settlements/{settlement}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estornar a liquidação de uma conta a receber
+         * @description Devolve o principal ao saldo do título e o dinheiro à conta financeira, também quando ela já está inativa. A liquidação continua na ficha, com o estorno. O mesmo pedido enviado de novo devolve a ficha.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                    settlement: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSettlementReversal"];
+                };
+            };
+            responses: {
+                /** @description Ficha do título, com a liquidação estornada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Motivo em branco ou longo demais, ou data anterior à da liquidação ou depois de hoje */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige liquidar e estornar as contas a receber */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa, ou liquidação que não é dele */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Liquidação já estornada ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3324,6 +3678,8 @@ export interface components {
             title: components["schemas"]["Title"];
             /** @description As parcelas do mesmo lançamento, na ordem, com o próprio título. */
             installments: components["schemas"]["TitleInstallment"][];
+            /** @description As liquidações do título, por data, também as estornadas. */
+            settlements: components["schemas"]["Settlement"][];
         };
         TitleInstallment: {
             /** Format: uuid */
@@ -3392,6 +3748,80 @@ export interface components {
             reason: string;
             /** @description A revisão lida: o título que mudou depois não se cancela às cegas. */
             revision: number;
+        };
+        /**
+         * @description Dinheiro, Pix, cartão, boleto ou transferência.
+         * @enum {string}
+         */
+        PaymentMethod: "cash" | "pix" | "card" | "boleto" | "transfer";
+        Settlement: {
+            /**
+             * Format: uuid
+             * @description O mesmo do movimento dela no extrato da conta.
+             */
+            id: string;
+            /** Format: date */
+            date: string;
+            /** @description O que baixou do saldo do título. */
+            principal: string;
+            interest: components["schemas"]["Money"];
+            fine: components["schemas"]["Money"];
+            discount: components["schemas"]["Money"];
+            /** @description O que passou pelo caixa: principal, juros e multa, menos o desconto. */
+            cash: string;
+            /** @description A conta financeira, também quando já inativa. */
+            account: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                active: boolean;
+            };
+            method: components["schemas"]["PaymentMethod"];
+            /** @description O estorno, que devolveu o principal ao saldo e o dinheiro ao caixa. Nulo na liquidação de pé. */
+            reversal: {
+                /** Format: date */
+                date: string;
+                reason: string;
+            } | null;
+        };
+        CreateSettlement: {
+            /**
+             * Format: uuid
+             * @description Escolhido pela tela, um por liquidação: o reenvio do mesmo pedido leva o mesmo.
+             */
+            requestId: string;
+            /**
+             * Format: date
+             * @description O dia em que o dinheiro passou pela conta: até hoje e não antes do saldo inicial dela.
+             */
+            date: string;
+            /** @description Maior que zero e até o saldo do título. */
+            principal: string;
+            /** @description Zero quando não há. */
+            interest: string;
+            /** @description Zero quando não há. */
+            fine: string;
+            /** @description Zero quando não há. Menor que a soma dos outros três. */
+            discount: string;
+            /**
+             * Format: uuid
+             * @description Conta financeira ativa da empresa.
+             */
+            accountId: string;
+            method: components["schemas"]["PaymentMethod"];
+        };
+        CreateSettlementReversal: {
+            /**
+             * Format: uuid
+             * @description Escolhido pela tela, um por estorno: o reenvio do mesmo pedido leva o mesmo.
+             */
+            requestId: string;
+            /**
+             * Format: date
+             * @description Da data da liquidação até hoje.
+             */
+            date: string;
+            reason: string;
         };
     };
     responses: {

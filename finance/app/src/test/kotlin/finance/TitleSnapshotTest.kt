@@ -9,6 +9,7 @@ import finance.titles.api.TitleId
 import finance.titles.api.TitleKind
 import finance.titles.application.TitleNames
 import finance.titles.application.TitleQuery
+import finance.titles.application.TitleRecords
 import finance.titles.application.TitleRepository
 import finance.titles.domain.DuePeriod
 import finance.titles.domain.Title
@@ -32,6 +33,7 @@ class TitleSnapshotTest @Autowired constructor(
     private val calendar: CompanyDirectory,
     private val titles: TitleRepository,
     private val names: TitleNames,
+    private val records: TitleRecords,
 ) {
     private val company = "instante-${UUID.randomUUID()}"
     private val access = CompanyAccess(CompanyId(company), GroupId(Demo.GROUP), Demo.actor(Demo.reader))
@@ -63,7 +65,10 @@ class TitleSnapshotTest @Autowired constructor(
 
             override fun find(company: CompanyId, kind: TitleKind, id: TitleId): Title? = titles.find(company, kind, id).also { between() }
         }
-        return beans.applyBeanPostProcessorsAfterInitialization(TitleQuery(calendar, interrupted, names), "titleQuery") as TitleQuery
+        return beans.applyBeanPostProcessorsAfterInitialization(
+            TitleQuery(calendar, interrupted, names, records),
+            "titleQuery",
+        ) as TitleQuery
     }
 
     @Test fun theTotalsAreOfTheListedTitles() {
@@ -72,6 +77,34 @@ class TitleSnapshotTest @Autowired constructor(
         val read = query { issue() }
             .page(access, TitleKind.PAYABLE, { TitleFilter.of(null, null, null, everything, null, null, it) }, after = null)
         assertEquals(listOf(1, 1, "100.00"), listOf(read.items.size, read.totals.count, read.totals.amount.toString()))
+    }
+
+    /** O saldo da ficha e as liquidações dela são do mesmo instante: a que entrou no meio não aparece com o saldo de antes. */
+    @Test fun theRecordAgreesWithItsSettlements() {
+        val id = issue()
+        val bank = db.openFinancialAccount(company, "Banco")
+        val movement = UUID.randomUUID()
+        val read = query {
+            val other = schemaOwner()
+            other.update(
+                """insert into cash_movement(company_id,id,account_id,occurred_on,amount,description)
+                    values(?,?,?,'2026-01-20',-60,'Aluguel')""",
+                company,
+                movement,
+                bank,
+            )
+            other.update(
+                """insert into title_settlement(company_id,id,title_id,settled_on,principal,interest,fine,discount,account_id,method,request_id)
+                    values(?,?,?,'2026-01-20',60,0,0,0,?,'pix',?)""",
+                company,
+                movement,
+                id,
+                bank,
+                movement,
+            )
+            other.update("update title set balance=40 where company_id=? and id=?", company, id)
+        }.title(access, TitleKind.PAYABLE, TitleId(id))
+        assertEquals("100.00" to 0, read.title.balance.toString() to read.settlements.size)
     }
 
     @Test fun theRecordAgreesWithItsInstallments() {

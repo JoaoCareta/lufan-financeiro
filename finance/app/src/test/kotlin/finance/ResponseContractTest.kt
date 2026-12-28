@@ -82,7 +82,7 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         query: String = "",
         body: Map<String, Any?>? = null,
     ): JsonNode {
-        val path = RouteSamples.fill(id?.let { template.replace("{id}", it) } ?: template, Demo.COMPANY) + query
+        val path = RouteSamples.fill(template, Demo.COMPANY, id) + query
         val actual = mvc.request(method, path) {
             by?.let { with(Demo.token(it)) }
             if (body != null) {
@@ -267,6 +267,29 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         )) {
             call(method, route, 401, by = null, id = accountId, body = edit)
             call(method, route, 403, by = Demo.ungranted, id = accountId, body = edit)
+        }
+    }
+
+    /** Liquida e estorna nas duas naturezas: a ficha leva a liquidação de pé, com o estorno nulo, e a estornada. */
+    @Test fun theSettlementsMatchTheirSchemas() {
+        for (titles in listOf(PAYABLES, RECEIVABLES)) {
+            val settle = "$titles/{id}/settlements"
+            val reverse = "$settle/{settlement}/reversal"
+            fun sample(route: String) = checkNotNull(RouteSamples.body("POST", route)).let { json.readValue<Map<String, Any?>>(it) } +
+                ("requestId" to UUID.randomUUID())
+            val (paid, undone) = sample(settle) to sample(reverse)
+            call(HttpMethod.POST, settle, 400, body = paid + ("principal" to "0"))
+            call(HttpMethod.POST, settle, 200, body = paid)
+            call(HttpMethod.GET, "$titles/{id}", 200)
+            call(HttpMethod.POST, settle, 409, body = paid + ("principal" to "11.00"))
+            call(HttpMethod.POST, reverse, 400, body = undone + ("reason" to " "))
+            call(HttpMethod.POST, reverse, 200, body = undone)
+            call(HttpMethod.POST, reverse, 409, body = undone + ("requestId" to UUID.randomUUID()))
+            for ((route, body) in listOf(settle to paid, reverse to undone)) {
+                call(HttpMethod.POST, route, 404, id = UUID.randomUUID().toString(), body = body)
+                call(HttpMethod.POST, route, 401, by = null, body = body)
+                call(HttpMethod.POST, route, 403, by = Demo.ungranted, body = body)
+            }
         }
     }
 

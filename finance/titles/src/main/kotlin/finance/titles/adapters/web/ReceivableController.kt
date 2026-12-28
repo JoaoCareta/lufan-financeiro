@@ -7,10 +7,12 @@ import finance.access.api.Permission
 import finance.access.api.RequiresAction
 import finance.titles.api.TitleId
 import finance.titles.api.TitleKind
+import finance.titles.application.SettlementCommands
 import finance.titles.application.TitleCommands
 import finance.titles.application.TitlePageView
 import finance.titles.application.TitleQuery
 import finance.titles.application.TitleRecordView
+import finance.treasury.api.MovementId
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.PathVariable
@@ -25,7 +27,11 @@ import java.util.UUID
 @RestController
 @RequestMapping("/api/companies/{company}/receivables")
 @CompanyRoutes(CompanyModule.RECEIVABLES)
-class ReceivableController(private val query: TitleQuery, private val commands: TitleCommands) {
+class ReceivableController(
+    private val query: TitleQuery,
+    private val commands: TitleCommands,
+    private val settlements: SettlementCommands,
+) {
     @RequiresAction(Permission.RECEIVABLES_OPEN)
     @GetMapping
     fun page(access: CompanyAccess, @ModelAttribute search: TitleSearch): TitlePageView =
@@ -49,6 +55,20 @@ class ReceivableController(private val query: TitleQuery, private val commands: 
     @PostMapping("/{id}/cancellation")
     fun cancel(access: CompanyAccess, @PathVariable id: UUID, @RequestBody body: TitleCancellation): TitleRecordView =
         commands.cancel(access, KIND, TitleId(id), body.reason, body.revision)
+
+    @RequiresAction(Permission.RECEIVABLES_SETTLE)
+    @PostMapping("/{id}/settlements")
+    fun settle(access: CompanyAccess, @PathVariable id: UUID, @RequestBody body: NewSettlement): TitleRecordView =
+        settlements.settle(access, KIND, TitleId(id), body.requestId, body::draftOn)
+
+    @RequiresAction(Permission.RECEIVABLES_SETTLE)
+    @PostMapping("/{id}/settlements/{settlement}/reversal")
+    fun reverse(
+        access: CompanyAccess,
+        @PathVariable id: UUID,
+        @PathVariable settlement: UUID,
+        @RequestBody body: ReversedSettlement,
+    ): TitleRecordView = settlements.reverse(access, KIND, TitleId(id), MovementId(settlement), body.requestId, body.date, body.reason)
 
     private companion object {
         val KIND = TitleKind.RECEIVABLE

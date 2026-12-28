@@ -21,12 +21,6 @@ class TitleNames(private val parties: Parties, private val accounts: ChartAccoun
         return titles.map { TitleView.of(it, named[it.details.party], classified.getValue(it.details.account), today) }
     }
 
-    /** A ficha do [title], com as parcelas do lançamento dele ([siblings]). */
-    fun record(company: CompanyId, title: Title, siblings: List<Title>): TitleRecordView {
-        val today = calendar.today(company)
-        return TitleRecordView(views(company, listOf(title)).single(), siblings.map { InstallmentView.of(it, today) })
-    }
-
     /** Recusa a classificação que não vale na empresa, que quem pergunta já travou. [prior] é o título antes da edição. */
     fun require(company: CompanyId, kind: TitleKind, details: TitleDetails, prior: TitleDetails?) {
         val party = details.party?.let { parties.summaries(company, setOf(it))[it] }

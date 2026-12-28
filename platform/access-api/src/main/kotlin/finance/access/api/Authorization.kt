@@ -75,6 +75,8 @@ enum class AuditedOperation(override val key: String) : Keyed {
     TITLE_ISSUE("titles.issue"),
     TITLE_EDIT("titles.edit"),
     TITLE_CANCEL("titles.cancel"),
+    TITLE_SETTLE("titles.settle"),
+    TITLE_SETTLEMENT_REVERSE("titles.settlement.reverse"),
     ;
 
     override fun toString() = key
