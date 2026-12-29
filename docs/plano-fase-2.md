@@ -161,9 +161,9 @@ data class CashFlowDay(val date: LocalDate, val forecast: Boolean, val opened: M
 
 **Interfaces que produz:** `GET /reports/dashboard?month` → `Dashboard(regime, month, received, paid, result, receivable, payable, overdueReceivable, overduePayable, balances, revenueByGroup, expenseByGroup, customers, evolution)`: as seis maiores categorias mais "Demais", os oito maiores clientes por recebido e os doze meses que terminam no mês pedido, cada um com recebido, pago e resultado. As categorias são os grupos do DRE de caixa, só com o principal; o grupo ou o cliente negativo no mês, por estorno, aparece negativo, no fim. O que vence no mês e já passou está em "a pagar no período" e em "vencido": a tela diz que os dois não se somam. `balances` só com `treasury.data.balances`; nomes de clientes só com `parties.open`.
 
-- [ ] **Passo 1:** testes unitários que falham: cada número da tabela; empate ordenado por nome; empresa vazia; campos sem permissão ausentes.
-- [ ] **Passo 2:** implementar; mutação ≥ 90%; integração com isolamento e com a conta sem saldos.
-- [ ] **Passo 3:** portões verdes. Commit: `O painel mostra o mês, o vencido e o saldo das contas`.
+- [x] **Passo 1:** testes unitários que falham: cada número da tabela; empate ordenado por nome; empresa vazia; campos sem permissão ausentes.
+- [x] **Passo 2:** implementar; mutação ≥ 90%; integração com isolamento e com a conta sem saldos.
+- [x] **Passo 3:** portões verdes. Commit: `O painel mostra o mês, o vencido e o saldo das contas`.
 
 ---
 
@@ -171,7 +171,7 @@ data class CashFlowDay(val date: LocalDate, val forecast: Boolean, val opened: M
 
 **Arquivos:** criar `frontend/packages/reports/`, testes, `frontend/e2e/reports.spec.ts`, `docs/qa/fase-2-exemplo.md`; `Route` ganha `dashboard`, `incomeStatement` e `cashFlow`; o painel vira a primeira tela de quem tem `reports.open`.
 
-- [ ] **Passo 1** (feito antes da Tarefa 1): `fase-2-exemplo.md`: um trimestre pequeno, escrito à mão, com lançamentos, parcelas, liquidação parcial, juros, desconto, estorno em outro mês, transferência, cancelamento, e todos os números esperados em cada relatório, com a conta mostrada. O mesmo exemplo é o dado dos testes das Tarefas 2 a 4 e da jornada.
+- [x] **Passo 1** (feito antes da Tarefa 1): `fase-2-exemplo.md`: um trimestre pequeno, escrito à mão, com lançamentos, parcelas, liquidação parcial, juros, desconto, estorno em outro mês, transferência, cancelamento, e todos os números esperados em cada relatório, com a conta mostrada. O mesmo exemplo é o dado dos testes das Tarefas 2 a 4 e da jornada.
 - [ ] **Passo 2:** testes de componente que falham: regime por extenso e alternável no DRE; valores negativos com sinal; tabela com cabeçalho de linha e coluna e rolagem própria em 375 px; gráfico com os mesmos números em tabela acessível; os dois saldos do fluxo, com o prudente em destaque, e um só quando não há vencido a receber; estado vazio.
 - [ ] **Passo 2b:** pendência da fase 1: um teste compara os textos de recusa do servidor com os que os testes de tela repetem. O filtro de títulos reconhece a recusa da busca pelo texto, e hoje nada reprova se o servidor mudar a frase.
 - [ ] **Passo 3:** implementar painel, DRE (mês ou ano, abrir e fechar grupo) e fluxo de caixa.

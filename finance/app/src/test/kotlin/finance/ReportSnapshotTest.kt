@@ -1,12 +1,18 @@
 package finance
 
+import finance.access.api.Authorizer
 import finance.access.api.CompanyAccess
 import finance.access.api.CompanyDirectory
+import finance.access.api.Permission
+import finance.access.api.RecordScope
 import finance.chart.api.ChartAccounts
+import finance.parties.api.Parties
 import finance.reports.application.ReportQuery
 import finance.reports.domain.CashPeriod
+import finance.reports.domain.DashboardMonth
 import finance.reports.domain.Regime
 import finance.reports.domain.ReportPeriod
+import finance.shared.kernel.Actor
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.GroupId
 import finance.shared.kernel.Money
@@ -38,6 +44,8 @@ class ReportSnapshotTest @Autowired constructor(
     private val titles: TitleReadings,
     private val cash: CashReadings,
     private val charts: ChartAccounts,
+    private val parties: Parties,
+    private val authorizer: Authorizer,
 ) {
     private val company = CompanyId("instante-${UUID.randomUUID()}")
     private val november = YearMonth.of(2026, 11)
@@ -51,6 +59,12 @@ class ReportSnapshotTest @Autowired constructor(
 
     @Test fun theCashFlowIsOfOneInstant() {
         val totals = interrupted { query, access -> query.cashFlow(access) { CashPeriod.of(it, it, it) }.closing }
+        assertEquals(listOf("100.00", "200.00"), totals)
+    }
+
+    /** Sem os blocos dos outros módulos: o título novo entra depois das liquidações e antes dos títulos em aberto. */
+    @Test fun theDashboardIsOfOneInstant() {
+        val totals = interrupted { query, access -> query.dashboard(access) { DashboardMonth.of(null, it) }.receivable }
         assertEquals(listOf("100.00", "200.00"), totals)
     }
 
@@ -77,8 +91,12 @@ class ReportSnapshotTest @Autowired constructor(
         val interruptedCash = object : CashReadings by cash {
             override fun balances(company: CompanyId, on: LocalDate): List<AccountBalance> = cash.balances(company, on).also { interrupt() }
         }
+        val onlyReports = object : Authorizer by authorizer {
+            override fun availableScope(actor: Actor, action: Permission, company: CompanyId) =
+                RecordScope(GroupId(Demo.GROUP), granted = false) { false }
+        }
         val query = beans.applyBeanPostProcessorsAfterInitialization(
-            ReportQuery(calendar, interruptedTitles, interruptedCash, charts),
+            ReportQuery(calendar, interruptedTitles, interruptedCash, charts, parties, onlyReports),
             "reportQuery",
         ) as ReportQuery
         val access = CompanyAccess(company, GroupId(Demo.GROUP), Demo.actor(Demo.reader))

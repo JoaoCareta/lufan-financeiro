@@ -172,6 +172,20 @@ class CashFlowTest {
         assertEquals("11821.83 11821.83 545.50 900.00 12721.83", ends(flow("2026-12-16", "2026-12-16")))
     }
 
+    /** As linhas de hoje não descontam o vencido a pagar, que sai logo depois delas: a última fica acima do saldo final. */
+    @Test fun aPeriodEndingTodayClosesBelowItsLastRow() {
+        val read = flow(TODAY, TODAY)
+        assertEquals(
+            listOf(
+                "2026-12-15 realizado | 0.00 | 1300.00 | 0.00 | 11867.33",
+                "2026-12-15 previsto | 0.00 | 500.00 | 0.00 | 12367.33",
+            ),
+            rows(read),
+        )
+        assertEquals("11821.83", read.closing.toString())
+        assertEquals(read.closing, read.days.last().balance - read.overduePayable)
+    }
+
     /** O vencido a pagar sai logo depois de hoje: sem valor nenhum no dia, hoje vem assim mesmo, com o saldo dele. */
     @Test fun todayComesWithoutValuesWhenThereIsSomethingOverdueToPay() {
         val yesterday = OutstandingAmount(day("2026-12-14"), PAYABLE, money("30.00"))

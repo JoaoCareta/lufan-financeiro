@@ -24,7 +24,8 @@ import java.util.UUID
 
 /**
  * O campo protegido some da resposta de quem só não tem a permissão dele (`<módulo>.data.<campo>`). As permissões e as rotas do módulo
- * de cada uma são descobertas, e o contexto novo entra sozinho. Confere que a resposta muda, e não que todo o protegido sumiu: isso é
+ * de cada uma são descobertas, e o contexto novo entra sozinho; o campo que um relatório mostra de outro módulo é dito em [REPORTED].
+ * Confere que a resposta muda, e não que todo o protegido sumiu: isso é
  * do teste de campos de cada contexto, como o [CompanyFieldProjectionTest].
  */
 @Tag("rule")
@@ -54,9 +55,12 @@ class ProtectedFieldsTest @Autowired constructor(
 
     @Test fun everyProtectedFieldChangesTheAnswer() {
         val cases = Permission.entries.filter { ".data." in it.key }.flatMap { field ->
-            val rights = Permission.entries.filter { it.module == field.module }
+            val rights = Permission.entries.filter { it.module == field.module || it == Permission.REPORTS_OPEN }
             val people = listOf(rights, rights, rights - field).map(::person)
-            routesOf(field.module).map { Triple(field, it, people) }
+            val reported = REPORTED[field].orEmpty()
+            val reports = routesOf(Permission.REPORTS_OPEN.module).filter { it.path.substringAfterLast('/') in reported }
+            assertEquals(reported.size, reports.size, "relatório de ${field.key} que não existe mais")
+            (routesOf(field.module) + reports).map { Triple(field, it, people) }
         }
         // As leituras vêm antes: a gravação muda o registro que elas mostram.
         val answers = cases.sortedBy { (_, route) -> route.method != "GET" }.map { (field, route, people) ->
@@ -70,6 +74,9 @@ class ProtectedFieldsTest @Autowired constructor(
     class Answers(val case: String, val whole: String, val again: String, val without: String)
 
     companion object {
+        /** Os relatórios que mostram o campo de outro módulo. */
+        private val REPORTED = mapOf(Permission.TREASURY_BALANCES to setOf("cash-flow", "dashboard"))
+
         /** A resposta que muda sozinha, e a que nem quem tem tudo recebe, não provariam nada: reprovam também. */
         fun everyProtectedFieldChangesTheAnswer(answers: List<Answers>): List<String> = answers.mapNotNull {
             when {

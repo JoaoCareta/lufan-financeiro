@@ -55,7 +55,7 @@ A permissão é concedida por empresa, num perfil ou numa regra da pessoa. Ela s
 
 | Módulo | Ações | Campos protegidos | O que abre | Exige | Prova |
 |---|---|---|---|---|---|
-| Parceiros | `parties.open` | nenhum | Consultar | nenhuma | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
+| Parceiros | `parties.open` | nenhum | Consultar e, para quem consulta os relatórios, os clientes do painel | nenhuma | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
 | Parceiros | `parties.write` | nenhum | Cadastrar e alterar | a consulta e os documentos e contatos | `AuthorityTest#writingNeedsTheConsultationAndTheContacts()` |
 | Parceiros | nenhuma | `parties.data.contacts` | Documentos e contatos: CPF ou CNPJ, e-mail, telefone e endereço | a consulta | `AuthorityTest#theContactsFieldDoesNotShowWithoutTheConsultation()` |
 | Plano de contas | `chart.open` | nenhum | Consultar | nenhuma | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
@@ -63,7 +63,7 @@ A permissão é concedida por empresa, num perfil ou numa regra da pessoa. Ela s
 | Tesouraria | `treasury.open` | nenhum | Consultar | nenhuma | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
 | Tesouraria | `treasury.write` | nenhum | Cadastrar e alterar contas | a consulta e os saldos | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` `TreasuryFieldsTest#balancesLeaveOnlyForWhoMaySeeThem()` |
 | Tesouraria | `treasury.transfer` | nenhum | Transferir e estornar | a consulta e os saldos | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` `TreasuryFieldsTest#balancesLeaveOnlyForWhoMaySeeThem()` |
-| Tesouraria | nenhuma | `treasury.data.balances` | Saldos e extrato: o saldo inicial, o atual, o total e os lançamentos de cada conta. O extrato mostra a descrição dos títulos liquidados, também a quem não consulta contas a pagar nem a receber | a consulta | `TreasuryFieldsTest#balancesLeaveOnlyForWhoMaySeeThem()` |
+| Tesouraria | nenhuma | `treasury.data.balances` | Saldos e extrato: o saldo inicial, o atual, o total e os lançamentos de cada conta, e, para quem consulta os relatórios, o fluxo de caixa e os saldos do painel. O extrato mostra a descrição dos títulos liquidados, também a quem não consulta contas a pagar nem a receber | a consulta | `TreasuryFieldsTest#balancesLeaveOnlyForWhoMaySeeThem()` |
 | Contas a pagar | `payables.open` | nenhum | Consultar | nenhuma | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
 | Contas a pagar | `payables.write` | nenhum | Lançar, alterar e cancelar | a consulta | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |
 | Contas a pagar | `payables.settle` | nenhum | Liquidar e estornar | a consulta | `PermissionRulesTest#everyOptionRequiresTheConsultationOfItsModule()` |

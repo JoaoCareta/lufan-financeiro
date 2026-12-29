@@ -3145,6 +3145,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{company}/reports/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Painel de um mês, por caixa, com o que vence nele, o vencido, os saldos de hoje e os doze meses até ele
+         * @description O que vence no mês e já passou do dia está em `receivable` ou `payable` e também no vencido: os dois não se somam. O mês pode ser um que ainda não chegou.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Sem ele, o mês corrente da empresa */
+                    month?: string;
+                };
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description O painel. Sem a permissão dos saldos, `balances` é nulo; sem a de consultar os parceiros, `customers` é nulo */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Dashboard"];
+                    };
+                };
+                /** @description Mês inválido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar os relatórios */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/companies/{company}/reports/cash-flow": {
         parameters: {
             query?: never;
@@ -4010,6 +4078,66 @@ export interface components {
             amounts: components["schemas"]["Money"][];
             total: components["schemas"]["Money"];
         };
+        /** @description O painel de um mês, sempre por caixa. O vencido e os saldos são os de hoje, seja qual for o mês. */
+        Dashboard: {
+            regime: components["schemas"]["Regime"];
+            month: string;
+            /** @description O recebido no mês, com juros e multas, sem os descontos e menos os estornos. */
+            received: string;
+            /** @description O pago no mês, contado como o recebido. */
+            paid: string;
+            /** @description O recebido menos o pago: o resultado do DRE por caixa do mês. */
+            result: string;
+            /** @description O saldo em aberto dos títulos a receber que vencem no mês, também os que já venceram. */
+            receivable: string;
+            /** @description O saldo em aberto dos títulos a pagar que vencem no mês, também os que já venceram. */
+            payable: string;
+            /** @description O vencido a receber, de qualquer mês. O que vence hoje não está vencido. */
+            overdueReceivable: string;
+            /** @description O vencido a pagar, de qualquer mês. */
+            overduePayable: string;
+            /** @description Os saldos de hoje. Nulo para quem não vê os saldos da tesouraria. */
+            balances: {
+                /** @description As contas por nome, também as inativas. */
+                items: components["schemas"]["DashboardBalance"][];
+                total: components["schemas"]["Money"];
+            } | null;
+            /** @description Os seis maiores grupos de receita, só com o principal, do maior para o menor, e no fim, se houver mais, a soma dos outros. */
+            revenueByGroup: components["schemas"]["DashboardGroup"][];
+            /** @description Os de despesa, como os de receita. */
+            expenseByGroup: components["schemas"]["DashboardGroup"][];
+            /** @description Os oito clientes que mais pagaram no mês, do maior para o menor. Nulo para quem não consulta os parceiros. */
+            customers: components["schemas"]["DashboardCustomer"][] | null;
+            /** @description Os doze meses que terminam no pedido, em ordem, também os sem movimento. */
+            evolution: components["schemas"]["DashboardMonth"][];
+        };
+        DashboardBalance: {
+            account: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                active: boolean;
+            };
+            balance: components["schemas"]["Money"];
+        };
+        DashboardGroup: {
+            /** @description O grupo do plano. Nulo na linha que soma os grupos além dos seis maiores. */
+            name: string | null;
+            /** @description O principal do grupo no mês. Negativo quando os estornos passam do liquidado. */
+            amount: string;
+        };
+        DashboardCustomer: {
+            name: string;
+            /** @description O que o cliente pagou no mês, menos os estornos. */
+            amount: string;
+        };
+        /** @description O que passou pelo caixa num mês, dos títulos a receber e dos a pagar. */
+        DashboardMonth: {
+            month: string;
+            received: components["schemas"]["Money"];
+            paid: components["schemas"]["Money"];
+            result: components["schemas"]["Money"];
+        };
         /** @description O fluxo de caixa. `closing` é o saldo prudente: desconta o vencido a pagar e não conta com o vencido a receber. */
         CashFlowReport: {
             regime: components["schemas"]["Regime"];
@@ -4024,7 +4152,7 @@ export interface components {
             overduePayable: string;
             /** @description Os dias com valor, em ordem. Hoje vem também sem valor nenhum quando o período o contém e há vencido a pagar. */
             days: components["schemas"]["CashFlowReportDay"][];
-            /** @description O saldo no fim do período. */
+            /** @description O saldo no fim do período, já sem o vencido a pagar. O saldo final é este, e não o da última linha: as linhas de hoje ainda não descontam `overduePayable`, que sai logo depois delas. */
             closing: string;
             /** @description O vencido a receber, fora de todo saldo. Zero no período que termina antes de hoje. */
             overdueReceivable: string;
@@ -4043,7 +4171,7 @@ export interface components {
             inflow: string;
             /** @description O que saiu, positivo. */
             outflow: string;
-            /** @description O saldo depois da linha. */
+            /** @description O saldo depois da linha. As linhas de hoje ainda não descontam `overduePayable`, que sai logo depois delas; o saldo final do período é `closing`. */
             balance: string;
         };
     };
