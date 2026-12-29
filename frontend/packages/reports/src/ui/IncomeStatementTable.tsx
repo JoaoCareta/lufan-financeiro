@@ -94,12 +94,18 @@ const GroupRows = ({ group, open, toggle }: Readonly<GroupProps>) => (
 
 type RowProps = { kind?: "report-total" | "report-account"; name: ReactNode; amounts: string[]; total: string };
 
+function amountClass(amount: string) {
+  const units = minorUnits(amount);
+  if (units === 0n) return "amount report-zero";
+  return units < 0n ? "amount report-negative" : "amount";
+}
+
 /** O valor de cada mês e, quando há mais de um, o total do período. */
 const Row = ({ kind, name, amounts, total }: Readonly<RowProps>) => (
   <tr className={kind}>
     <th scope="row">{name}</th>
     {(amounts.length > 1 ? [...amounts, total] : amounts).map((amount, at) => (
-      <td key={at} className={minorUnits(amount) === 0n ? "amount report-zero" : "amount"}>
+      <td key={at} className={amountClass(amount)}>
         {money(amount)}
       </td>
     ))}

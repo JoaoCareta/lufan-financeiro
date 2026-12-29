@@ -236,6 +236,14 @@ describe("DRE", () => {
     for (const header of within(region).getAllByRole("rowheader")) expect(header.getAttribute("scope")).toBe("row");
   });
 
+  test("o valor negativo tem o sinal e um estilo próprio, que se vê mesmo com o sinal sob o nome da conta", async () => {
+    await open(PAGE + "&regime=cash");
+    const cells = within(await table()).getAllByRole("cell");
+    const negative = cells.filter((cell) => cell.textContent?.startsWith("-"));
+    expect(negative.length).toBeGreaterThan(0);
+    expect(cells.filter((cell) => cell.classList.contains("report-negative"))).toEqual(negative);
+  });
+
   test("a empresa sem lançamento vê os zeros e lê que não houve nada", async () => {
     const none = { groups: [], financial: [], totals: ["0.00", "0.00"], total: "0.00" };
     const empty = {

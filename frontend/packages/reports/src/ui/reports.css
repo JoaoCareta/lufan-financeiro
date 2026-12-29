@@ -6,6 +6,8 @@
   min-width: min(17rem, 40vw);
   max-width: 22rem;
   background: var(--panel);
+  /* A sombra diz que há valores passando por baixo. */
+  box-shadow: 0.5rem 0 0.5rem -0.35rem rgb(0 0 0 / 45%);
 }
 .report-table tbody th {
   color: var(--text);
@@ -18,7 +20,6 @@
 }
 /* O total de cada parte abre a parte, e o resultado fecha a tabela. */
 .report-table .report-total > :is(th:first-child, td) {
-  color: var(--text);
   font-weight: 650;
   border-top: 1px solid var(--edge);
   background: var(--panel-inset);
@@ -30,6 +31,10 @@
 /* O mês sem movimento recua, e os valores aparecem. */
 .report-zero {
   color: var(--muted);
+}
+/* Com a tabela rolada, a coluna do nome pode cobrir o sinal: a cor ainda diz que o valor é negativo. */
+.report-table td.report-negative {
+  color: var(--refusal);
 }
 /* O nome do grupo é o botão que o abre, e a seta diz se está aberto. */
 .report-group {
