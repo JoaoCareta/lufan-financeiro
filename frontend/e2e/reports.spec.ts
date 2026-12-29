@@ -63,7 +63,7 @@ test("no celular, o DRE do ano rola na própria caixa, com o nome da conta à vi
   await page.setViewportSize({ width: 375, height: 812 });
   await signIn(page, ACCOUNTS.viewer, "/?page=incomeStatement&period=2026");
   const box = statement(page, "competência");
-  const name = box.getByRole("rowheader", { name: "Resultado" });
+  const name = box.getByRole("rowheader", { name: "Receitas" });
   const total = box.getByRole("columnheader", { name: "Total" });
   await expect(total).not.toBeInViewport();
   await box.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
