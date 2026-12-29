@@ -25,8 +25,8 @@
   text-align: end;
 }
 .report-box > .table-scroll {
-  /* As duas bordas da caixa não são espaço para as colunas. */
-  --room: calc(100cqi - 2px);
+  /* As duas bordas da caixa e a folga depois do último valor não são espaço para as colunas. */
+  --room: calc(100cqi - 2px - 0.35rem);
   /* O mínimo é o do mês no cabeçalho. */
   --column: round(up, calc(max(var(--widest), 7.5) * 1ch + 0.7rem), 1px);
   --name: calc(var(--room) - round(down, calc(var(--room) - min(13rem, 29cqi)), var(--column)));
@@ -45,6 +45,15 @@
   width: var(--column);
   min-width: var(--column);
 }
+/*
+ * O último valor fica tão longe da borda quanto o nome da linha. A folga é a do começo de uma coluna: a que ainda não entrou na
+ * caixa mostra só o seu vão.
+ */
+.report-table .amount:last-child {
+  width: calc(var(--column) + 0.35rem);
+  min-width: calc(var(--column) + 0.35rem);
+  padding-inline-end: 0.7rem;
+}
 /* O nome da linha acompanha a rolagem: um valor de dezembro ainda diz de que conta é. */
 .report-table tr > th:first-child {
   position: sticky;
@@ -52,7 +61,7 @@
   z-index: 1;
   width: var(--name);
   min-width: var(--name);
-  padding-inline-start: 0.85rem;
+  padding-inline-start: 0.7rem;
   background: var(--panel);
   /* A sombra diz que há valores passando por baixo. */
   box-shadow: 0.5rem 0 0.5rem -0.35rem rgb(0 0 0 / 45%);
