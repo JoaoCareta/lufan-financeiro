@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ACCOUNTS, signIn } from "./demo";
 import { cutValues } from "./cutValues";
+import { useWideFont } from "./wideFont";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -59,6 +60,7 @@ for (const [reader, width, letter] of [
     await signIn(page, ACCOUNTS.viewer, "/?page=dashboard&month=2026-11");
     await expect(page.getByText("-R$ 1.234.567,89").first()).toBeVisible();
     await page.evaluate((size) => document.documentElement.style.setProperty("font-size", size), letter);
+    await useWideFont(page);
     const tables = await page.locator(".table-scroll").all();
     expect(tables.length).toBeGreaterThan(3);
     for (const table of tables)

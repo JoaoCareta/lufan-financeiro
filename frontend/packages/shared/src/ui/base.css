@@ -179,7 +179,8 @@ a:hover {
 .app-nav button {
   position: relative;
   padding: 0.4rem 0.1rem;
-  white-space: nowrap;
+  /* O item desce inteiro para a linha de baixo. Só o que é maior que a tela, na letra muito grande, quebra nas palavras. */
+  text-align: start;
   font-size: 0.95rem;
   border: 0;
   border-radius: 0;

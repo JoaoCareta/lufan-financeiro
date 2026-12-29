@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ACCOUNTS, signIn } from "./demo";
 import { cutValues } from "./cutValues";
+import { useWideFont } from "./wideFont";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -184,9 +185,17 @@ test("no celular, o fluxo de caixa mostra o saldo sem rolar, e um valor grande n
   await page.setViewportSize({ width: 375, height: 812 });
   await signIn(page, ACCOUNTS.viewer, "/?page=cashFlow&from=2026-11-01&until=2026-11-30");
   const balance = flow(page).getByRole("columnheader", { name: "Saldo" });
-  await balance.scrollIntoViewIfNeeded();
-  await expect(balance).toBeInViewport({ ratio: 0.99 });
-  expect(await flow(page).evaluate((el) => el.scrollLeft)).toBe(0);
+  const day = flow(page).getByRole("rowheader").locator("time").first();
+  const seesBalance = async () => {
+    await balance.scrollIntoViewIfNeeded();
+    await expect(balance).toBeInViewport({ ratio: 0.99 });
+    expect(await flow(page).evaluate((el) => el.scrollLeft)).toBe(0);
+    // O dia fica inteiro numa linha: partido em dois, a coluna do nome caberia em qualquer lugar.
+    expect(await day.evaluate((el) => el.getClientRects().length)).toBe(1);
+  };
+  await seesBalance();
+  await useWideFont(page);
+  await expect(seesBalance).toPass({ timeout: 5_000 });
 
   await page.route("**/reports/cash-flow?*", async (route) => {
     const response = await route.fetch();

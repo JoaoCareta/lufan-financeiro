@@ -45,13 +45,16 @@
   content: attr(data-texts);
 }
 .report-box > .table-scroll {
-  /* O vão de cada lado de um valor. Com a letra muito grande na tela estreita, ele não cresce junto. */
-  --gap: min(0.35rem, 1.65cqi);
+  /*
+   * O vão de cada lado de um valor. Na tela estreita ele encolhe, e a letra não: no celular, o dia e as três colunas do fluxo de
+   * caixa cabem também numa fonte larga, como a Verdana.
+   */
+  --gap: min(0.35rem, 1.2cqi);
   /* As duas bordas da caixa e a folga depois do último valor não são espaço para as colunas. */
   --room: calc(100cqi - 2px - var(--gap));
   --column: round(up, calc(var(--widest, 5rem) + 2 * var(--gap)), 1px);
   /* Com a letra muito grande, o nome cede: cabe sempre ao menos uma coluna. */
-  --columns: max(var(--column), round(down, calc(var(--room) - min(13rem, 29cqi)), var(--column)));
+  --columns: max(var(--column), round(down, calc(var(--room) - min(13rem, 28cqi)), var(--column)));
   --name: max(0px, calc(var(--room) - var(--columns)));
   font-size: var(--letter);
   font-variant-numeric: tabular-nums;
