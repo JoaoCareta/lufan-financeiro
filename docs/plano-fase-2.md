@@ -176,7 +176,7 @@ data class CashFlowDay(val date: LocalDate, val forecast: Boolean, val opened: M
 - [ ] **Passo 2b:** pendência da fase 1: um teste compara os textos de recusa do servidor com os que os testes de tela repetem. O filtro de títulos reconhece a recusa da busca pelo texto, e hoje nada reprova se o servidor mudar a frase.
 - [ ] **Passo 3:** implementar painel, DRE (mês ou ano, abrir e fechar grupo) e fluxo de caixa.
 - [ ] **Passo 4:** jornada: montar o exemplo pela API e conferir na tela o que não depende de hoje (os dois DRE e o fluxo passado), porque o relógio do servidor não se ajusta. O que depende de hoje é conferido na integração, com o relógio do teste. Retratos.
-- [ ] **Passo 5:** operação: painel e DRE de 12 meses sob carga de lançamentos.
+- [x] **Passo 5:** operação: painel e DRE de 12 meses sob carga de lançamentos.
 - [ ] **Passo 6:** portões do front, `E2E` e `Operations` verdes. Commit: `As telas de gestão dizem o regime e batem com o exemplo`.
 
 ---

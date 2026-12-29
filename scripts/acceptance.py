@@ -130,6 +130,9 @@ SCENARIOS = {
             "com 5.000 lançamentos e 5.000 títulos na base, liquidações e leituras simultâneas respondem no prazo, e os livros batem",
             "a parada forçada da API não perde liquidação confirmada, e o reenvio das que ficaram sem resposta não dobra nenhuma",
             "o banco refeito com a cópia tirada no meio das liquidações volta com os livros batendo, e o reenvio não dobra nenhuma"]),
+        "operacao-dos-relatorios": ("operations/reports.spec.ts", [
+            "com um ano de 30.000 liquidações e 5.000 títulos em aberto, os relatórios respondem no prazo enquanto outros "
+            "liquidam, e batem com os livros"]),
     },
 }
 
