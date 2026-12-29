@@ -109,7 +109,8 @@ a:hover {
   white-space: nowrap;
 }
 .app-brand strong {
-  font-size: 1.35rem;
+  /* Na letra muito grande, o nome para de crescer antes de passar da tela estreita. */
+  font-size: min(1.35rem, 8vw);
   letter-spacing: -0.04em;
 }
 .app-nav,
@@ -178,7 +179,8 @@ a:hover {
 .app-nav button {
   position: relative;
   padding: 0.4rem 0.1rem;
-  white-space: nowrap;
+  /* O item desce inteiro para a linha de baixo. Só o que é maior que a tela, na letra muito grande, quebra nas palavras. */
+  text-align: start;
   font-size: 0.95rem;
   border: 0;
   border-radius: 0;
@@ -506,6 +508,15 @@ td > small {
 .filters label:has([type="date"]) {
   flex-basis: 9rem;
   max-width: 14rem;
+}
+/* O mês por extenso e o ano, cada um no tamanho do que se escreve nele. */
+.filters label:has([type="month"]) {
+  flex-basis: 13rem;
+  max-width: 14rem;
+}
+.filters label:has([type="number"]) {
+  flex-basis: 7rem;
+  max-width: 8.5rem;
 }
 .filters > button {
   align-self: end;

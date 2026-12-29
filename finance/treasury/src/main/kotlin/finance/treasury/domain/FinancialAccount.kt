@@ -7,6 +7,7 @@ import finance.shared.kernel.ensureNoConflict
 import finance.shared.kernel.ensureNotNull
 import finance.shared.kernel.requireRevision
 import finance.treasury.api.FinancialAccountId
+import finance.treasury.api.FinancialAccountSummary
 import java.time.LocalDate
 
 /**
@@ -21,6 +22,9 @@ class FinancialAccount private constructor(
     val revision: Int,
 ) {
     private val name get() = details.name.text
+
+    /** A conta como os outros contextos a citam. */
+    val summary get() = FinancialAccountSummary(id, name, active)
 
     /**
      * A conta depois da edição. [balance] é o saldo dela agora, e [firstMovement], o dia do primeiro lançamento. Só fica inativa a conta

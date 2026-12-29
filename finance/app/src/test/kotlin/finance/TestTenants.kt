@@ -73,37 +73,57 @@ fun JdbcTemplate.addParty(company: String, name: String, vararg roles: String): 
     return id
 }
 
-/** Conta nova no plano da [company], num grupo só dela com a mesma [nature]. */
-fun JdbcTemplate.addChartAccount(company: String, nature: String, name: String): UUID {
-    val (group, id) = listOf(UUID.randomUUID(), UUID.randomUUID())
+/** Grupo novo no plano da [company], com a [nature] pela chave. */
+fun JdbcTemplate.addChartGroup(company: String, nature: String, name: String): UUID {
+    val id = UUID.randomUUID()
     update(
         "insert into chart_group(company_id,id,nature,name,active,revision,request_id) values(?,?,?,?,true,1,?)",
         company,
-        group,
-        nature,
-        "Grupo $name",
-        group,
-    )
-    update(
-        "insert into chart_account(company_id,id,group_id,name,active,revision,request_id) values(?,?,?,?,true,1,?)",
-        company,
         id,
-        group,
+        nature,
         name,
         id,
     )
     return id
 }
 
-/** Conta financeira nova da [company], em dinheiro, aberta em 10/01/2026 com o saldo inicial [opening]. */
-fun JdbcTemplate.openFinancialAccount(company: String, name: String, opening: String = "0.00", active: Boolean = true): UUID {
+/** Conta nova no plano da [company], no [group] ou, sem ele, num grupo só dela com a mesma [nature]. */
+fun JdbcTemplate.addChartAccount(
+    company: String,
+    nature: String,
+    name: String,
+    code: String? = null,
+    group: UUID = addChartGroup(company, nature, "Grupo $name"),
+): UUID {
+    val id = UUID.randomUUID()
+    update(
+        "insert into chart_account(company_id,id,group_id,code,name,active,revision,request_id) values(?,?,?,?,?,true,1,?)",
+        company,
+        id,
+        group,
+        code,
+        name,
+        id,
+    )
+    return id
+}
+
+/** Conta financeira nova da [company], em dinheiro, aberta no dia [opened] com o saldo inicial [opening]. */
+fun JdbcTemplate.openFinancialAccount(
+    company: String,
+    name: String,
+    opening: String = "0.00",
+    active: Boolean = true,
+    opened: String = "2026-01-10",
+): UUID {
     val id = UUID.randomUUID()
     update(
         """insert into financial_account(company_id,id,name,kind,opened_on,opening,active,revision,request_id)
-            values(?,?,?,'cash','2026-01-10',?,?,1,?)""",
+            values(?,?,?,'cash',?,?,?,1,?)""",
         company,
         id,
         name,
+        opened,
         opening,
         active,
         id,

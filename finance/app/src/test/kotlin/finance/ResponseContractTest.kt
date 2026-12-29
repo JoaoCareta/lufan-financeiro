@@ -1,5 +1,6 @@
 package finance
 
+import finance.access.api.Permission
 import finance.access.application.DirectoryIdentity
 import finance.harness.RepoFiles
 import finance.portrait.RouteSamples
@@ -7,6 +8,7 @@ import finance.shared.adapters.persistence.one
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInfo
@@ -31,6 +33,7 @@ private const val CHART = "/api/companies/{company}/chart"
 private const val TREASURY = "/api/companies/{company}/treasury"
 private const val PAYABLES = "/api/companies/{company}/payables"
 private const val RECEIVABLES = "/api/companies/{company}/receivables"
+private const val REPORTS = "/api/companies/{company}/reports"
 
 /**
  * Cada resposta da API, e cada corpo que ela aceita, cabe no esquema que o `docs/openapi.json` declara, sem campo a mais. Toda rota do contrato, que o
@@ -328,6 +331,34 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
                 call(method, route, 403, by = Demo.ungranted, id = issued, body = edit)
             }
         }
+    }
+
+    /** O trimestre em que a demonstração tem títulos e liquidações: as listas não vêm vazias. */
+    @Test fun theReportsMatchTheirSchemas() {
+        val statement = "$REPORTS/income-statement"
+        for (regime in listOf("accrual", "cash")) {
+            val read = call(HttpMethod.GET, statement, 200, by = Demo.reader, query = "?regime=$regime&from=2026-10&until=2026-12")
+            for (section in listOf("revenues", "expenses")) assertFalse(read[section]["groups"].isEmpty, "$regime, $section")
+        }
+        call(HttpMethod.GET, statement, 400, query = "?regime=x")
+        call(HttpMethod.GET, statement, 401, by = null)
+        call(HttpMethod.GET, statement, 403, by = Demo.ungranted)
+        val flow = "$REPORTS/cash-flow"
+        val read = call(HttpMethod.GET, flow, 200, by = Demo.reader, query = "?from=2026-10-01&until=2026-12-31")
+        assertFalse(read["days"].isEmpty)
+        call(HttpMethod.GET, flow, 400, query = "?from=2026-12-02&until=2026-12-01")
+        call(HttpMethod.GET, flow, 401, by = null)
+        call(HttpMethod.GET, flow, 403, by = Demo.restricted)
+        val dashboard = "$REPORTS/dashboard"
+        val whole = call(HttpMethod.GET, dashboard, 200, by = Demo.reader, query = "?month=2026-11")
+        for (list in listOf("revenueByGroup", "expenseByGroup", "customers")) assertFalse(whole[list].isEmpty, list)
+        assertFalse(whole["balances"]["items"].isEmpty)
+        val onlyReports = db.createAccount().also { db.join(Demo.COMPANY, it, Permission.REPORTS_OPEN) }
+        val partial = call(HttpMethod.GET, dashboard, 200, by = onlyReports)
+        for (block in listOf("balances", "customers")) assertTrue(partial[block].isNull, block)
+        call(HttpMethod.GET, dashboard, 400, query = "?month=1999-12")
+        call(HttpMethod.GET, dashboard, 401, by = null)
+        call(HttpMethod.GET, dashboard, 403, by = Demo.ungranted)
     }
 
     /**

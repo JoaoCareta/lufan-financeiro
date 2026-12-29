@@ -111,7 +111,8 @@ export function AppShell({ token, logout }: Readonly<{ token: () => Promise<stri
   const company = context?.companies.find((c) => c.id === selected);
   function change(id: string) {
     choose(id);
-    navigate({ page: "parties" });
+    // Quem não abre o painel cai na primeira tela liberada.
+    navigate({ page: "dashboard" });
   }
   const picker = (ask: Ask) =>
     context &&

@@ -1,5 +1,6 @@
 import { cleanup, configure } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { afterEach, expect, vi } from "vitest";
+import { unsaidTexts } from "./serverTexts";
 
 /**
  * Nenhuma tela testada espera relógio: um findBy só aguarda trabalho de CPU (respostas simuladas, que resolvem na hora, e
@@ -20,6 +21,13 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
 /** O jsdom não desenha a página nem rola até um elemento. */
 Element.prototype.scrollIntoView ??= function () {};
 
+/** O jsdom não mede nada: quem observa um tamanho nunca é avisado. */
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 /** Cada teste começa na raiz, sem estado de navegador nem globais substituídos. */
 afterEach(() => {
   cleanup();
@@ -29,4 +37,5 @@ afterEach(() => {
   localStorage.clear();
   window.history.replaceState(null, "", "/");
   vi.useRealTimers();
+  expect(unsaidTexts(), "O servidor não diz esta recusa: copie a frase do código dele").toEqual([]);
 });

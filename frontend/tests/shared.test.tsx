@@ -4,6 +4,7 @@ import { useState } from "react";
 import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { CompanyWorkspace, type CompanyNotice } from "../packages/app/src/CompanyWorkspace";
+import { allowedRoute } from "../packages/app/src/menu";
 import { fromSearch, useRoute } from "../packages/app/src/navigation";
 import {
   ApiError,
@@ -17,7 +18,7 @@ import { forgetAllCommands, useIdempotentCommand } from "../packages/shared/src/
 import { hasExtraPlaces, parseDecimal, TYPED_DECIMALS_REFUSAL } from "../packages/shared/src/domain/decimal";
 import { counted, pluralOf } from "../packages/shared/src/domain/plural";
 import { formatDate, formatDateTime, formatMonth, todayIn } from "../packages/shared/src/format/dates";
-import { amountText, minorUnits, money } from "../packages/shared/src/format/money";
+import { difference, amountText, figure, minorUnits, money } from "../packages/shared/src/format/money";
 import { RouteLink } from "../packages/shared/src/navigation/RouteLink";
 import { toSearch, type Route } from "../packages/shared/src/navigation/routes";
 import { usePagedRead, type Page } from "../packages/shared/src/reads/usePagedRead";
@@ -27,6 +28,7 @@ import { formText } from "../packages/shared/src/ui/forms";
 import { brokenStorage } from "./support/brokenStorage";
 import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
+import { said, springError } from "./support/serverTexts";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -101,6 +103,11 @@ describe("dinheiro", () => {
     expect(money("-0.05")).toBe("-R$\u00a00,05");
     expect(money("90071992547409.99")).toBe("R$\u00a090.071.992.547.409,99");
     expect(minorUnits("-12.345")).toBe(-1234n);
+    expect(figure("1234.5")).toBe("1.234,50");
+    expect(figure("-0.05")).toBe("-0,05");
+    expect(difference("12367.33", "545.50")).toBe("11821.83");
+    expect(difference("100.00", "100.05")).toBe("-0.05");
+    expect(difference("-1.00", "9007199254740993.01")).toBe("-9007199254740994.01");
   });
   test("o valor do servidor, com ponto nos centavos, vira o texto que o campo aceita de volta", () => {
     expect(["1234.5", "0.01", "7", ""].map(amountText)).toEqual(["1234,5", "0,01", "7", ""]);
@@ -135,9 +142,18 @@ describe("rotas na URL", () => {
   test.each(samples)("ida e volta de %o", (route) => {
     expect(fromSearch(toSearch(route))).toMatchObject(route);
   });
-  test("página ausente ou desconhecida pede Parceiros", () => {
-    for (const search of ["", "?page=toString", "?page=lancamentos", "?page=parties&partyId=&editing=1"])
-      expect(fromSearch(search)).toEqual({ page: "parties" });
+  test("página ausente ou desconhecida abre o painel de quem consulta os relatórios e, sem eles, a primeira liberada", () => {
+    const company = (...actions: Action[]) => ({ id: "m", name: "Matriz", groupName: "G", timeZone: "UTC", actions });
+    for (const search of ["", "?page=toString", "?page=lancamentos"]) {
+      const asked = fromSearch(search);
+      expect(allowedRoute(asked, company("parties.open", "payables.open", "reports.open"))).toEqual({
+        page: "dashboard",
+      });
+      expect(allowedRoute(asked, company("parties.open", "payables.open"))).toEqual({ page: "payables" });
+      expect(allowedRoute(asked, company("parties.open"))).toEqual({ page: "parties" });
+      expect(allowedRoute(asked, company("parties.write"))).toBeNull();
+    }
+    expect(fromSearch("?page=parties&partyId=&editing=1")).toEqual({ page: "parties" });
   });
   test("a mesma rota não repete a entrada no histórico, e o Voltar restaura a anterior", async () => {
     const view = renderHook(() => useRoute());
@@ -214,7 +230,7 @@ test("o aviso da empresa fica na tela nova até ser fechado", async () => {
     await press("Sair e descartar");
   };
   await sendAndLeave();
-  await act(async () => refusals[0](new ApiError(409, "Já existe um parceiro com este documento.")));
+  await act(async () => refusals[0](new ApiError(409, said("Já existe um parceiro com este documento."))));
   const text = "Novo parceiro: operação recusada. Já existe um parceiro com este documento.";
   expect(view.getByRole("alert").textContent).toContain(text);
   // Quem já faz outra coisa não perde o foco para o aviso.
@@ -242,9 +258,9 @@ describe("comando idempotente", () => {
     expect(result.current.pending).toBe("a");
     expect(renderHook(() => useIdempotentCommand("key", parse)).result.current.pending).toBe("a");
     outcome = await act(() =>
-      result.current.submit("a", () => Promise.reject(new ApiError(409, "Saldo insuficiente."))),
+      result.current.submit("a", () => Promise.reject(new ApiError(409, said("Escolha duas contas diferentes.")))),
     );
-    expect(outcome).toMatchObject({ status: "refused", error: { serverMessage: "Saldo insuficiente." } });
+    expect(outcome).toMatchObject({ status: "refused", error: { serverMessage: "Escolha duas contas diferentes." } });
     expect(sessionStorage.getItem("key")).toBeNull();
     let calls = 0;
     const slow = () => new Promise((done) => setTimeout(() => done(++calls), 5));
@@ -387,22 +403,27 @@ describe("leituras", () => {
   });
 
   test("a recusa com o motivo do servidor guarda o motivo; a lista paginada fica de pé, vazia e com o aviso", async () => {
-    const refuse = (status: number, message?: string) => () => Promise.reject(new ApiError(status, message));
+    const refuse = (status: number, message?: string) => () =>
+      Promise.reject(message ? new ApiError(status, said(message)) : new ApiError(status));
     const filter = renderHook(() => useRead<string>(refuse(400, "Busque com até 100 caracteres"), "path"));
     await waitFor(() => expect(filter.result.current.value).toBe("error"));
     expect(filter.result.current.refusal).toBe("Busque com até 100 caracteres");
     for (const [status, message] of [
-      [500, "Falha"],
-      [403, "Acesso negado"],
+      [500, "Dados inválidos"],
+      [403, "Pessoa não encontrada"],
       [400, undefined],
     ] as const) {
       const other = renderHook(() => useRead<string>(refuse(status, message), "path"));
       await waitFor(() => expect(other.result.current.value).toBe("error"));
       expect(other.result.current.refusal).toBeNull();
     }
-    const paged = renderHook(() => usePagedRead<{ id: string }>(refuse(400, "Confira o período."), "list"));
+    const paged = renderHook(() =>
+      usePagedRead<{ id: string }>(refuse(400, "Informe um período entre 2000 e 2100."), "list"),
+    );
     await waitFor(() => expect(paged.result.current.items).toEqual([]));
-    expect(render(<>{paged.result.current.nav}</>).getByRole("alert").textContent).toBe("Confira o período.");
+    expect(render(<>{paged.result.current.nav}</>).getByRole("alert").textContent).toBe(
+      "Informe um período entre 2000 e 2100.",
+    );
     const failed = renderHook(() => usePagedRead<{ id: string }>(refuse(503), "list"));
     await waitFor(() => expect(failed.result.current.items).toBe("error"));
   });
@@ -413,7 +434,7 @@ describe("leituras", () => {
     const answers: Record<string, () => Promise<Statement>> = {
       ok: async () => ({ items: [{ id: "1" }], next: "c", closing: "10.00" }),
       "ok?after=c": async () => ({ items: [{ id: "2" }], next: null, closing: "12.00" }),
-      recusada: () => Promise.reject(new ApiError(400, "Confira o período.")),
+      recusada: () => Promise.reject(new ApiError(400, said("Informe um período entre 2000 e 2100."))),
       falha: () => Promise.reject(new ApiError(503)),
     };
     const api = ((path: string) => answers[path]()) as unknown as ApiClient;
@@ -438,7 +459,7 @@ describe("leituras", () => {
     const asked: string[] = [];
     const api = ((path: string) => {
       asked.push(path);
-      if (path.includes("after=")) return Promise.reject(new ApiError(400, "Página inválida"));
+      if (path.includes("after=")) return Promise.reject(new ApiError(400, said("Página inválida")));
       return Promise.resolve({ items: [{ id: "leitura " + asked.length }], next: "c" });
     }) as unknown as ApiClient;
     const { result } = renderHook(() => usePagedRead<{ id: string }>(api, "list"));
@@ -462,7 +483,7 @@ describe("leituras", () => {
       let reads = 0;
       const api = (async (path: string) => {
         if (!path.includes("after=")) return first(++reads);
-        if (!fits) throw new ApiError(400, "Página inválida");
+        if (!fits) throw new ApiError(400, said("Página inválida"));
         return { items: [{ id: "outra" }], next: null };
       }) as unknown as ApiClient;
       const List = ({ path }: { path: string }) => {
@@ -654,10 +675,10 @@ describe("porta para o servidor", () => {
   test("a mensagem do domínio vem só do corpo do contrato; o corpo padrão do servidor usa o texto da tela", async () => {
     const lost = vi.fn();
     const api = client(lost);
-    reply(409, JSON.stringify({ error: "Saldo insuficiente." }));
-    await expect(api("x")).rejects.toMatchObject({ status: 409, message: "Saldo insuficiente." });
+    reply(409, JSON.stringify({ error: said("Escolha duas contas diferentes.") }));
+    await expect(api("x")).rejects.toMatchObject({ status: 409, message: "Escolha duas contas diferentes." });
     expect(lost).not.toHaveBeenCalled();
-    reply(403, JSON.stringify({ status: 403, error: "Forbidden", path: "/api/me/context" }));
+    reply(403, JSON.stringify(springError));
     await expect(api("x")).rejects.toMatchObject({ status: 403, message: "Acesso negado.", serverMessage: undefined });
     expect(lost).toHaveBeenCalledWith("x");
     for (const body of ["não é json", "null", JSON.stringify({ error: 1 })]) {

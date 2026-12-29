@@ -4,6 +4,8 @@
  * endereço para o Voltar sair dele e para o envio sem resposta reaparecer depois de uma recarga.
  */
 export type Route =
+  // O painel de um mês, `2026-11`; sem ele, o corrente.
+  | { page: "dashboard"; month?: string }
   | { page: "parties"; partyId?: string; editing?: true }
   // `form` é o formulário aberto: o do registro `id` ou, sem ele, o de um novo.
   | { page: "chart"; form?: "group" | "account"; id?: string }
@@ -23,6 +25,10 @@ export type Route =
       from?: string;
       until?: string;
     }
+  // Sem `regime`, por competência. `period` é um ano, `2026`, ou um mês, `2026-11`; sem ele, o ano corrente.
+  | { page: "incomeStatement"; regime?: "cash"; period?: string }
+  // As duas datas do período ou, sem elas, o mês corrente.
+  | { page: "cashFlow"; from?: string; until?: string }
   | { page: "access" };
 
 export type Page = Route["page"];

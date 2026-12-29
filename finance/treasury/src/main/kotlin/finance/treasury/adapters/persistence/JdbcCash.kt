@@ -5,6 +5,7 @@ import finance.shared.adapters.persistence.rehydrated
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.Money
 import finance.shared.kernel.Page
+import finance.treasury.api.DailyCash
 import finance.treasury.api.FinancialAccountId
 import finance.treasury.api.MovementId
 import finance.treasury.application.CashRepository
@@ -20,7 +21,11 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 
-/** As leituras do extrato e dos saldos vão todas pelo `ix_cash_movement_statement`. A posição se compara coluna a coluna. */
+/**
+ * As leituras do extrato vão todas pelo `ix_cash_movement_statement`, que também dá os saldos de hoje sem abrir a linha. O
+ * `ix_cash_movement_daily` dá a soma por dia, também sem abrir a linha, e serve os saldos de um dia antigo. A posição se compara coluna
+ * a coluna.
+ */
 @Repository
 class JdbcCash(private val db: JdbcTemplate) : CashRepository {
     override fun sum(company: CompanyId, account: FinancialAccountId, until: Position): Money = Money.of(
@@ -36,11 +41,22 @@ class JdbcCash(private val db: JdbcTemplate) : CashRepository {
         ),
     )
 
-    override fun sums(company: CompanyId): Map<FinancialAccountId, Money> = db.query(
-        "select account_id,sum(amount) from cash_movement where company_id=? group by account_id",
+    override fun sums(company: CompanyId, until: LocalDate): Map<FinancialAccountId, Money> = db.query(
+        "select account_id,sum(amount) from cash_movement where company_id=? and occurred_on<=? group by account_id",
         { row, _ -> FinancialAccountId(row.getObject(1, UUID::class.java)) to Money.of(row.getBigDecimal(2)) },
         company.value,
+        until,
     ).toMap()
+
+    override fun daily(company: CompanyId, from: LocalDate, until: LocalDate): List<DailyCash> = db.query(
+        """select occurred_on,sum(greatest(amount,0)),sum(greatest(-amount,0)) from cash_movement
+            where company_id=? and occurred_on>=? and occurred_on<=? and transfer_id is null
+            group by occurred_on order by occurred_on""",
+        { row, _ -> DailyCash(row.getObject(1, LocalDate::class.java), Money.of(row.getBigDecimal(2)), Money.of(row.getBigDecimal(3))) },
+        company.value,
+        from,
+        until,
+    )
 
     override fun firstMovement(company: CompanyId, account: FinancialAccountId): LocalDate? = db.query(
         "select occurred_on from cash_movement where company_id=? and account_id=? order by occurred_on,entry_number limit 1",

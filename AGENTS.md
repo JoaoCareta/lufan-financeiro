@@ -60,6 +60,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 - `everyRouteDeclaresItsAuthorization`: toda rota exige uma ação, chama o `Authorizer` ou se declara pública ou da própria conta.
 - `companyRoutesDeclareTheirModule`: o controller das rotas de empresa declara o módulo com `@CompanyRoutes`.
 - `routesReceiveEnumKeysAsText`: a rota recebe a chave do enum como texto.
+- `reportsNameTheirRegime`: toda resposta de relatório diz o regime em que conta (`regime: Regime`).
 - `everyPermissionLiteralIsInTheCatalog`: toda permissão citada existe no catálogo.
 - `theFrontTypesListEveryKeyTheBackSends`: o contrato lista as chaves que o back manda.
 
@@ -118,6 +119,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 
 - `frontend/eslint.config.js`, provado por `lint-rules.test.ts`: conta e texto de dinheiro só em `@finance/shared`, rede e armazenamento do navegador só pela porta de cada um, arquivo de até 200 linhas, nenhum número solto, nenhum nome da fábrica, nenhum `!` e nenhum comentário que cale uma regra.
 - `shared.test.tsx`: a tela chama quem acessa de pessoa, e nunca de usuário; toda tabela rola na própria caixa; o campo recusado tem um estilo só, o do `base.css`; as cores do tema têm contraste.
+- `server-texts.test.ts`: a recusa que um teste de tela simula, e a que a tela reconhece, é uma frase que o servidor diz.
 - `page-spacing.spec.ts`: o estilo de cada tela vem depois do `base.css` também no sistema compilado.
 - `portrait.spec.ts`: os textos, botões, colunas e campos de cada tela só mudam com o retrato revisado. Data e contagem vão em `<time>` e `<data>`: fora deles, o número do dia entra no retrato.
 - `operations/parties.spec.ts`, no estágio `Operations`: a API derrubada e o banco refeito com a cópia não perdem cadastro confirmado, e o pedido reenviado não duplica.

@@ -24,8 +24,9 @@ import java.util.UUID
 
 /**
  * O campo protegido some da resposta de quem só não tem a permissão dele (`<módulo>.data.<campo>`). As permissões e as rotas do módulo
- * de cada uma são descobertas, e o contexto novo entra sozinho. Confere que a resposta muda, e não que todo o protegido sumiu: isso é
- * do teste de campos de cada contexto, como o [CompanyFieldProjectionTest].
+ * de cada uma são descobertas, e o contexto novo entra sozinho. O relatório mostra campos de outros módulos, e diz quais em [REPORTED].
+ * Confere que a resposta muda, e não que todo o protegido sumiu: isso é do teste de campos de cada contexto, como o
+ * [CompanyFieldProjectionTest].
  */
 @Tag("rule")
 @SpringBootTest
@@ -52,11 +53,15 @@ class ProtectedFieldsTest @Autowired constructor(
         return "${response.status} ${response.getContentAsString(Charsets.UTF_8)}"
     }
 
+    private val Route.name get() = path.substringAfterLast('/')
+
     @Test fun everyProtectedFieldChangesTheAnswer() {
+        val reports = routesOf(Permission.REPORTS_OPEN.module)
+        assertEquals(REPORTED.keys, reports.map { it.name }.toSet(), "diga em REPORTED que campos protegidos cada relatório mostra")
         val cases = Permission.entries.filter { ".data." in it.key }.flatMap { field ->
-            val rights = Permission.entries.filter { it.module == field.module }
+            val rights = Permission.entries.filter { it.module == field.module || it == Permission.REPORTS_OPEN }
             val people = listOf(rights, rights, rights - field).map(::person)
-            routesOf(field.module).map { Triple(field, it, people) }
+            (routesOf(field.module) + reports.filter { field in REPORTED.getValue(it.name) }).map { Triple(field, it, people) }
         }
         // As leituras vêm antes: a gravação muda o registro que elas mostram.
         val answers = cases.sortedBy { (_, route) -> route.method != "GET" }.map { (field, route, people) ->
@@ -70,6 +75,13 @@ class ProtectedFieldsTest @Autowired constructor(
     class Answers(val case: String, val whole: String, val again: String, val without: String)
 
     companion object {
+        /** Todo relatório, com os campos protegidos dos outros módulos que ele mostra. */
+        private val REPORTED = mapOf(
+            "income-statement" to emptySet(),
+            "cash-flow" to setOf(Permission.TREASURY_BALANCES),
+            "dashboard" to setOf(Permission.TREASURY_BALANCES),
+        )
+
         /** A resposta que muda sozinha, e a que nem quem tem tudo recebe, não provariam nada: reprovam também. */
         fun everyProtectedFieldChangesTheAnswer(answers: List<Answers>): List<String> = answers.mapNotNull {
             when {

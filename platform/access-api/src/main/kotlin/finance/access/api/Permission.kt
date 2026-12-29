@@ -28,10 +28,14 @@ enum class Permission(override val key: String) : Keyed {
     RECEIVABLES_OPEN("receivables.open"),
     RECEIVABLES_WRITE("receivables.write"),
     RECEIVABLES_SETTLE("receivables.settle"),
+
+    /** Os relatórios, com os totais dos títulos mesmo para quem não consulta as contas a pagar nem as a receber. */
+    REPORTS_OPEN("reports.open"),
+
     ADMIN_OPEN("admin.open"),
     ;
 
-    /** Módulo dono da chave (`parties`, `chart`, `treasury`, `payables`, `receivables`, `admin`). */
+    /** Módulo dono da chave (`parties`, `chart`, `treasury`, `payables`, `receivables`, `reports`, `admin`). */
     val module: String get() = key.substringBefore('.')
 
     override fun toString() = key

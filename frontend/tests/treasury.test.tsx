@@ -6,6 +6,7 @@ import { todayIn } from "../packages/shared/src/format/dates";
 import { useFinancialAccountOptions } from "../packages/treasury/src";
 import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
+import { refuse } from "./support/serverTexts";
 
 const bank = {
   id: "c1",
@@ -57,9 +58,6 @@ const REVERSAL = LIST + "&accountId=c1&form=reversal&transferId=t1";
 
 type Call = { path: string; method: string; body?: Record<string, unknown> };
 type Answer = (call: Call) => unknown;
-
-const refuse = (status: number, error?: string) =>
-  error === undefined ? new Response(null, { status }) : Response.json({ error }, { status });
 
 /** O que o servidor grava com o corpo da edição ou do cadastro: o saldo inicial leva o sinal, e o saldo não muda aqui. */
 function stored({ path, body }: Call): Account {
@@ -503,6 +501,18 @@ describe("extrato", () => {
     await click("Mostrar período");
     expect(window.location.search).toBe(LIST + "&accountId=c1&from=2026-10-01&until=2026-11-30");
     await waitFor(() => expect(read().at(-1)).toBe("treasury/accounts/c1/statement?from=2026-10-01&until=2026-11-30"));
+  });
+
+  test.each([
+    ["De", "until=2026-11-30"],
+    ["Até", "from=2026-11-01"],
+  ])("a data %s apagada sai do endereço e da leitura: a que falta é o servidor que escolhe", async (name, rest) => {
+    const { read } = await open(LIST + "&accountId=c1");
+    await screen.findByRole("region", { name: "Movimentos" });
+    await type(name, "");
+    await click("Mostrar período");
+    expect(window.location.search).toBe(LIST + "&accountId=c1&" + rest);
+    await waitFor(() => expect(read().at(-1)).toBe("treasury/accounts/c1/statement?" + rest));
   });
 
   test.each([

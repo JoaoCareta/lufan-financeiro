@@ -100,11 +100,11 @@ O dinheiro só muda de lugar. Nenhum relatório abaixo tem linha para 12/11 nem 
 
 ## 2. Como estas contas leem o plano
 
-Em alguns pontos o plano aceita mais de uma leitura. O exemplo usa estas:
+Em alguns pontos o plano aceita mais de uma leitura. O exemplo usa estas, aceitas pelo dono em 29/12/2026:
 
 1. **Título cancelado:** o K não aparece no DRE por competência nem no previsto. O pagamento e o estorno dele aparecem no DRE de caixa, no fluxo e no painel, cada um no seu mês, porque o dinheiro saiu e voltou.
 2. **Estorno no fluxo:** é um movimento no sentido contrário. O estorno de um recebimento é uma saída. No DRE e no painel, ele diminui o recebido.
-3. **Vencido no fluxo:** fica numa linha própria, logo depois de hoje, e só existe quando o período contém hoje.
+3. **Vencido no fluxo:** o a pagar é descontado do saldo, numa linha própria logo depois de hoje; se o período é todo futuro, já saiu do saldo inicial. O a receber não entra em saldo nenhum, porque não tem data para chegar: aparece à parte, com o saldo que haveria se ele fosse pago. Foi a decisão do dono em 29/12/2026. No período só passado não há vencido.
 4. **Vencido neste mês, no painel:** aparece em "a pagar no período" e também em "vencido". São duas perguntas diferentes, e não se somam.
 5. **Hoje, no fluxo:** o exemplo separa em duas linhas o que já aconteceu e o que ainda se espera para o dia. Se a tela mostrar uma linha só, ela tem a soma das duas.
 6. **Conta sem valor nenhum no período** não tem linha no DRE.
@@ -233,22 +233,24 @@ Os totais e o resultado:
 | 07/12/2026 | realizado | 0,00 | 0,00 | 1.236,00 | 10.567,33 | nº 12 |
 | 15/12/2026, hoje | realizado | 0,00 | 1.300,00 | 0,00 | 11.867,33 | nº 13 |
 | 15/12/2026, hoje | previsto | 0,00 | 500,00 | 0,00 | 12.367,33 | saldo do D |
-| Vencido | previsto | 0,00 | 900,00 | 545,50 | 12.721,83 | C; J2 e L |
-| 20/12/2026 | previsto | 0,00 | 333,34 | 0,00 | 13.055,17 | B3 |
-| 22/12/2026 | previsto | 0,00 | 0,00 | 180,00 | 12.875,17 | M |
+| Vencido a pagar | previsto | 0,00 | 0,00 | 545,50 | 11.821,83 | J2 e L |
+| 20/12/2026 | previsto | 0,00 | 333,34 | 0,00 | 12.155,17 | B3 |
+| 22/12/2026 | previsto | 0,00 | 0,00 | 180,00 | 11.975,17 | M |
 
 - Vencido a pagar (J2 e L): 450,00 + 95,50 = 545,50
 - Hoje, com o realizado e o previsto juntos: entradas de 1.300,00 + 500,00 = 1.800,00
 - **Saldo de hoje, só o realizado:** 11.867,33
-- **Saldo final previsto, em 31/12/2026:** 12.875,17
+- **Saldo previsto, em 31/12/2026:** 11.975,17
+- Vencido a receber (C), fora do saldo: 900,00
+- **Saldo se os atrasados pagarem:** 11.975,17 + 900,00 = 12.875,17
 
-A conta inteira: 10.813,33 + 2.000,00 - 1.000,00 + 54,00 + 500,00 + 900,00 - 545,50 + 333,34 - 180,00 = 12.875,17. O -1.000,00 e o 54,00 são os resultados de novembro e de dezembro no DRE por caixa.
+A conta inteira: 10.813,33 + 2.000,00 - 1.000,00 + 54,00 + 500,00 - 545,50 + 333,34 - 180,00 = 11.975,17. O -1.000,00 e o 54,00 são os resultados de novembro e de dezembro no DRE por caixa.
 
 E e H vencem em janeiro e ficam fora.
 
 ## 6. Fluxo de caixa só no passado
 
-**De 01/10/2026 a 30/11/2026.** Saldo inicial, em 30/09/2026: 10.000,00 + 500,00 = 10.500,00. Não há previsto, nem "Vencido".
+**De 01/10/2026 a 30/11/2026.** Saldo inicial, em 30/09/2026: 10.000,00 + 500,00 = 10.500,00. Não há previsto nem vencido, e o saldo final é um só.
 
 | Dia | Tipo | Conta nova | Entradas | Saídas | Saldo | De onde vem |
 |---|---|---|---|---|---|---|
@@ -268,18 +270,20 @@ E e H vencem em janeiro e ficam fora.
 
 ## 7. Fluxo de caixa só no futuro
 
-**De 01/01/2027 a 31/01/2027.** O saldo inicial é o de hoje, mais o vencido, mais o previsto de hoje até a véspera, 31/12/2026. "Vencido" fica zerado, porque já entrou no saldo inicial.
+**De 01/01/2027 a 31/01/2027.** O saldo inicial é o de hoje, menos o vencido a pagar, mais o previsto de hoje até a véspera, 31/12/2026.
 
-- Vencido: 900,00 - 545,50 = 354,50
+- Vencido a pagar (J2 e L), já descontado do saldo inicial: 545,50
 - Previsto de hoje a 31/12 (D, B3 e M): 500,00 + 333,34 - 180,00 = 653,34
-- **Saldo inicial do período:** 11.867,33 + 354,50 + 653,34 = 12.875,17. É o saldo final da seção 5, como tem de ser.
+- **Saldo inicial do período:** 11.867,33 - 545,50 + 653,34 = 11.975,17. É o saldo previsto da seção 5, como tem de ser.
 
 | Dia | Tipo | Conta nova | Entradas | Saídas | Saldo | De onde vem |
 |---|---|---|---|---|---|---|
-| 05/01/2027 | previsto | 0,00 | 0,00 | 1.200,00 | 11.675,17 | H |
-| 08/01/2027 | previsto | 0,00 | 600,00 | 0,00 | 12.275,17 | E |
+| 05/01/2027 | previsto | 0,00 | 0,00 | 1.200,00 | 10.775,17 | H |
+| 08/01/2027 | previsto | 0,00 | 600,00 | 0,00 | 11.375,17 | E |
 
-- **Saldo final previsto, em 31/01/2027:** 12.875,17 - 1.200,00 + 600,00 = 12.275,17
+- **Saldo previsto, em 31/01/2027:** 11.975,17 - 1.200,00 + 600,00 = 11.375,17
+- Vencido a receber (C), fora do saldo: 900,00
+- **Saldo se os atrasados pagarem:** 11.375,17 + 900,00 = 12.275,17
 
 ## 8. Painel de dezembro de 2026
 
@@ -373,4 +377,5 @@ A soma é o recebido do mês: 1.300,00 + 140,00 - 850,00 = 590,00.
 
 ## Conferência do dono
 
-- [ ] Conferi linha por linha, em ___/___/______.
+- [x] As regras de leitura da seção 2 estão certas: aceitas em 29/12/2026.
+- [ ] Conferi linha por linha, em ___/___/______. Até lá, os números têm só o recálculo feito à parte em 29/12/2026, a partir dos fatos da seção 1, que bateu.

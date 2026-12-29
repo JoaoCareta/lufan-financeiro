@@ -58,6 +58,9 @@ test("as telas de cadastro separam o título do conteúdo e cabem no celular, co
       address: "?page=treasury&accountId=00000000-0000-4000-8000-000000000401",
       content: main.getByRole("link", { name: "Voltar às contas" }),
     },
+    { address: "?page=dashboard", content: main.getByRole("search") },
+    { address: "?page=incomeStatement", content: main.getByRole("group", { name: "Regime" }) },
+    { address: "?page=cashFlow", content: main.getByRole("search") },
     { address: "?page=parties&editing=true", content: main.locator(".entry-form") },
   ];
   for (const { address, content } of screens) {

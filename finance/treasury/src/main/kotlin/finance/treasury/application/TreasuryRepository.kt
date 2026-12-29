@@ -3,6 +3,7 @@ package finance.treasury.application
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.Money
 import finance.shared.kernel.Page
+import finance.treasury.api.DailyCash
 import finance.treasury.api.FinancialAccountId
 import finance.treasury.api.MovementId
 import finance.treasury.domain.FinancialAccount
@@ -33,8 +34,11 @@ interface CashRepository {
     /** A soma dos lançamentos da conta até a posição [until], inclusive ela. */
     fun sum(company: CompanyId, account: FinancialAccountId, until: Position): Money
 
-    /** A soma dos lançamentos de cada conta que tem algum. */
-    fun sums(company: CompanyId): Map<FinancialAccountId, Money>
+    /** A soma dos lançamentos de cada conta que tem algum até o dia [until], inclusive ele. */
+    fun sums(company: CompanyId, until: LocalDate): Map<FinancialAccountId, Money>
+
+    /** O que entrou e o que saiu em cada dia do período, sem as transferências nem os estornos delas. */
+    fun daily(company: CompanyId, from: LocalDate, until: LocalDate): List<DailyCash>
 
     /** O dia do primeiro lançamento da conta. */
     fun firstMovement(company: CompanyId, account: FinancialAccountId): LocalDate?

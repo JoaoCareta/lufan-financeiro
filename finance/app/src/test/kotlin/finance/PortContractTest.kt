@@ -24,13 +24,24 @@ import finance.shared.kernel.DomainError
 import finance.shared.kernel.GroupId
 import finance.shared.kernel.Money
 import finance.shared.web.TrustedIssuers
+import finance.titles.api.AccruedAmount
+import finance.titles.api.OutstandingAmount
+import finance.titles.api.ReceivedAmount
+import finance.titles.api.SettledAmount
+import finance.titles.api.TitleKind.PAYABLE
+import finance.titles.api.TitleKind.RECEIVABLE
+import finance.titles.api.TitleReadings
+import finance.treasury.api.AccountBalance
 import finance.treasury.api.Cash
 import finance.treasury.api.CashEntry
+import finance.treasury.api.CashReadings
+import finance.treasury.api.DailyCash
 import finance.treasury.api.FinancialAccountId
 import finance.treasury.api.FinancialAccountSummary
 import finance.treasury.api.FinancialAccounts
 import finance.treasury.api.Flow
 import finance.treasury.api.MovementId
+import finance.treasury.api.OpenedAccount
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -47,6 +58,7 @@ import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.util.UUID
 import kotlin.reflect.full.primaryConstructor
@@ -67,6 +79,8 @@ class PortContractTest @Autowired constructor(
     private val charts: ChartAccounts,
     private val cash: Cash,
     private val accounts: FinancialAccounts,
+    private val titles: TitleReadings,
+    private val cashReadings: CashReadings,
     private val records: RecordNames,
     private val db: JdbcTemplate,
 ) {
@@ -312,4 +326,266 @@ class PortContractTest @Autowired constructor(
         assertEquals(own.associateBy { it.id }, accounts.summaries(company, asked))
         assertEquals(own.take(1).associateBy { it.id }, accounts.summaries(company, setOf(own.first().id)))
     }
+
+    private fun money(text: String) = Money.of(text.toBigDecimal())
+
+    private fun day(text: String) = LocalDate.parse(text)
+
+    private val october = YearMonth.of(2026, 10)
+    private val november = YearMonth.of(2026, 11)
+    private val december = YearMonth.of(2026, 12)
+
+    /** O trimestre do exemplo na [company], com outro igual numa vizinha: a soma que juntasse as duas daria o dobro. */
+    private fun quarter(): ExampleQuarter {
+        ExampleQuarter(db, CompanyId("$company-v"))
+        return ExampleQuarter(db, company)
+    }
+
+    /** Seção 3 do exemplo. O de setembro fica fora do período, e o cancelado, de todos. */
+    @Test fun theTitlesAccrueInTheirMonth() = with(quarter()) {
+        val expected = setOf(
+            AccruedAmount(october, RECEIVABLE, sales, money("1000.00")),
+            AccruedAmount(october, PAYABLE, rent, money("1200.00")),
+            AccruedAmount(october, PAYABLE, suppliers, money("900.00")),
+            AccruedAmount(november, RECEIVABLE, sales, money("1800.00")),
+            AccruedAmount(november, RECEIVABLE, services, money("900.00")),
+            AccruedAmount(november, PAYABLE, rent, money("1200.00")),
+            AccruedAmount(november, PAYABLE, internet, money("150.00")),
+            AccruedAmount(november, PAYABLE, freight, money("95.50")),
+            AccruedAmount(december, RECEIVABLE, rental, money("600.00")),
+            AccruedAmount(december, PAYABLE, rent, money("1200.00")),
+            AccruedAmount(december, PAYABLE, freight, money("180.00")),
+        )
+        assertSame(expected, titles.accrued(company, october, december))
+        assertSame(expected.filter { it.month == november }.toSet(), titles.accrued(company, november, november))
+    }
+
+    /** Seção 4. O estorno é negativo no mês dele, e o mês da liquidação não muda; o pagamento do título cancelado continua. */
+    @Test fun theSettlementsAndTheReversalsCountInTheirOwnMonths() = with(quarter()) {
+        val none = money("0.00")
+        val expected = setOf(
+            SettledAmount(october, RECEIVABLE, sales, money("733.33"), none, none, none),
+            SettledAmount(october, PAYABLE, suppliers, money("450.00"), none, none, money("30.00")),
+            SettledAmount(november, RECEIVABLE, sales, money("200.00"), none, none, none),
+            SettledAmount(november, RECEIVABLE, services, money("900.00"), none, none, money("50.00")),
+            SettledAmount(november, PAYABLE, rent, money("1200.00"), none, none, none),
+            SettledAmount(november, PAYABLE, internet, money("150.00"), none, none, none),
+            SettledAmount(november, PAYABLE, suppliers, money("700.00"), none, none, none),
+            SettledAmount(december, RECEIVABLE, sales, money("1433.33"), money("4.00"), money("2.67"), none),
+            SettledAmount(december, RECEIVABLE, services, money("-900.00"), none, none, money("-50.00")),
+            SettledAmount(december, PAYABLE, rent, money("1200.00"), money("12.00"), money("24.00"), none),
+            SettledAmount(december, PAYABLE, suppliers, money("-700.00"), none, none, none),
+        )
+        assertSame(expected, titles.settled(company, october, december))
+        assertSame(expected.filter { it.month == november }.toSet(), titles.settled(company, november, november))
+    }
+
+    /** Seção 8. O estorno de novembro diminui dezembro, e o que se pagou a fornecedor não entra. */
+    @Test fun theBiggestCustomersComeFirst() = with(quarter()) {
+        val expected = listOf(
+            ReceivedAmount(cedro, money("1300.00")),
+            ReceivedAmount(aurora, money("140.00")),
+            ReceivedAmount(bromelia, money("-850.00")),
+        )
+        assertEquals(expected, titles.received(company, december, 8))
+        assertEquals(expected.take(2), titles.received(company, december, 2))
+    }
+
+    /** Os saldos da seção 1, no vencimento de cada um: os vencidos entram, e os de janeiro, só quando o período os alcança. */
+    @Test fun theOpenBalancesAreDueUntilTheDay() = with(quarter()) {
+        val expected = listOf(
+            OutstandingAmount(day("2026-11-10"), RECEIVABLE, money("900.00")),
+            OutstandingAmount(day("2026-11-30"), PAYABLE, money("450.00")),
+            OutstandingAmount(day("2026-12-10"), PAYABLE, money("95.50")),
+            OutstandingAmount(day("2026-12-15"), RECEIVABLE, money("500.00")),
+            OutstandingAmount(day("2026-12-20"), RECEIVABLE, money("333.34")),
+            OutstandingAmount(day("2026-12-22"), PAYABLE, money("180.00")),
+        )
+        assertEquals(expected, titles.outstanding(company, day("2026-12-31")))
+        assertEquals(expected.take(4), titles.outstanding(company, day("2026-12-15")))
+        val january = OutstandingAmount(day("2027-01-05"), PAYABLE, money("1200.00"))
+        assertEquals(expected + january, titles.outstanding(company, day("2027-01-07")))
+    }
+
+    /** Seções 5 e 6. A transferência de 12/11 e o estorno dela, em 02/12, não aparecem; o dos títulos entra no sentido contrário. */
+    @Test fun theCashOfADayLeavesTransfersOut() = with(quarter()) {
+        fun entered(date: String, amount: String) = DailyCash(day(date), money(amount), Money.ZERO)
+        fun left(date: String, amount: String) = DailyCash(day(date), Money.ZERO, money(amount))
+        val expected = listOf(
+            entered("2026-10-15", "400.00"),
+            entered("2026-10-20", "333.33"),
+            left("2026-10-30", "420.00"),
+            left("2026-11-05", "1200.00"),
+            entered("2026-11-10", "850.00"),
+            left("2026-11-18", "700.00"),
+            entered("2026-11-20", "200.00"),
+            left("2026-11-25", "150.00"),
+            entered("2026-12-01", "700.00"),
+            left("2026-12-03", "850.00"),
+            entered("2026-12-05", "140.00"),
+            left("2026-12-07", "1236.00"),
+            entered("2026-12-15", "1300.00"),
+        )
+        assertEquals(expected, cashReadings.daily(company, day("2026-10-01"), day("2026-12-31")))
+        assertEquals(expected.subList(3, 8), cashReadings.daily(company, day("2026-11-05"), day("2026-11-25")))
+    }
+
+    /** Seção 8. A conta aberta depois do dia fica fora, e a inativa continua. */
+    @Test fun theBalancesAreOfTheEndOfTheDay() = with(quarter()) {
+        db.update("update financial_account set active=false where company_id=? and id=?", company.value, safe)
+        fun balance(id: UUID, name: String, amount: String) =
+            AccountBalance(FinancialAccountSummary(FinancialAccountId(id), name, active = id != safe), money(amount))
+        fun balances(on: String) = cashReadings.balances(company, day(on))
+        val eve = listOf(balance(bank, "Banco Exemplo", "8963.33"), balance(safe, "Caixa", "1500.00"))
+        assertEquals(eve, balances("2026-11-15"))
+        assertEquals(listOf(eve[0], balance(newBank, "Banco Novo", "2000.00"), eve[1]), balances("2026-11-16"))
+        val today = listOf(
+            balance(bank, "Banco Exemplo", "7877.33"),
+            balance(newBank, "Banco Novo", "3300.00"),
+            balance(safe, "Caixa", "690.00"),
+        )
+        assertEquals(today, balances("2026-12-15"))
+        assertEquals(emptyList<AccountBalance>(), balances("2026-09-29"))
+    }
+
+    /** O saldo inicial é o da data dele: a conta de antes do período não é nova nele. */
+    @Test fun theAccountsOpenedInThePeriodBringTheirOpening() = with(quarter()) {
+        fun opened(from: String, until: String) = cashReadings.opened(company, day(from), day(until))
+        val added = OpenedAccount(day("2026-11-16"), money("2000.00"))
+        assertEquals(listOf(added), opened("2026-10-01", "2026-12-31"))
+        assertEquals(listOf(added), opened("2026-11-16", "2026-11-16"))
+        val first = listOf("10000.00", "500.00").map { OpenedAccount(day("2026-09-30"), money(it)) }
+        assertSame((first + added).toSet(), opened("2026-09-30", "2026-11-16"))
+    }
+
+    /**
+     * O que o exemplo não tem: dois títulos no mesmo vencimento, entrada e saída no mesmo dia e a liquidação no primeiro e no último dia
+     * do mês.
+     */
+    @Test fun theFactsOfTheSameDayAddUp() = with(Bookkeeping(db, company)) {
+        val bank = financialAccount("Banco", "2026-01-01", "0.00")
+        val sales = chartAccount(RECEIVABLE, "Vendas")
+        val customers = listOf("Ana", "Bia", "Caio").map(::party)
+        val issued = customers.map { title(RECEIVABLE, it, sales, "2026-11", "2026-11-30", "100.00") }
+        settle(issued[0], "2026-11-01", bank, "40.00")
+        settle(issued[1], "2026-11-30", bank, "40.00")
+        reverse(settle(issued[2], "2026-11-30", bank, "10.00"), "2026-11-30")
+        val none = Money.ZERO
+        assertEquals(
+            listOf(SettledAmount(november, RECEIVABLE, sales, money("80.00"), none, none, none)),
+            titles.settled(company, october, december),
+        )
+        assertEquals(titles.settled(company, october, december), titles.settled(company, november, november))
+        assertEquals(
+            listOf(OutstandingAmount(day("2026-11-30"), RECEIVABLE, money("220.00"))),
+            titles.outstanding(company, day("2026-11-30")),
+        )
+        assertEquals(
+            listOf(DailyCash(day("2026-11-01"), money("40.00"), none), DailyCash(day("2026-11-30"), money("50.00"), money("10.00"))),
+            cashReadings.daily(company, day("2026-11-01"), day("2026-11-30")),
+        )
+        val received = listOf("40.00", "40.00", "0.00").zip(customers) { amount, customer -> ReceivedAmount(customer, money(amount)) }
+        assertSame(received.toSet(), titles.received(company, november, 8))
+    }
+
+    /**
+     * O empate segue o id, e não a ordem em que os clientes pagaram: aqui ela é a contrária. O corte no meio do empate leva sempre os
+     * mesmos, e o cliente que o estorno deixou em zero continua na lista.
+     */
+    @Test fun equalCustomersFollowTheirIds() = with(Bookkeeping(db, company)) {
+        val bank = financialAccount("Banco", "2026-01-01", "0.00")
+        val sales = chartAccount(RECEIVABLE, "Vendas")
+        repeat(TIED + 1) { party("Cliente $it") }
+        val byId = db.query(
+            "select id from party where company_id=? order by id",
+            { row, _ -> PartyId(row.getObject(1, UUID::class.java)) },
+            company.value,
+        )
+        fun pay(customer: PartyId) =
+            settle(title(RECEIVABLE, customer, sales, "2026-11", "2026-11-30", "40.00"), "2026-11-10", bank, "40.00")
+        byId.drop(1).reversed().forEach(::pay)
+        reverse(pay(byId.first()), "2026-11-20")
+        val expected = byId.drop(1).map { ReceivedAmount(it, money("40.00")) } + ReceivedAmount(byId.first(), Money.ZERO)
+        assertEquals(expected, titles.received(company, november, TIED + 1))
+        assertEquals(expected.take(3), titles.received(company, november, 3))
+    }
+
+    /** O estorno no mês da liquidação deixa a linha da conta, com zeros: o DRE mostra que ela teve lançamento. */
+    @Test fun aReversalInTheSameMonthLeavesAZero() = with(Bookkeeping(db, company)) {
+        val bank = financialAccount("Banco", "2026-01-01", "0.00")
+        val sales = chartAccount(RECEIVABLE, "Vendas")
+        val issued = title(RECEIVABLE, party("Ana"), sales, "2026-11", "2026-11-30", "100.00")
+        reverse(settle(issued, "2026-11-10", bank, "100.00", Bookkeeping.Extras("3.00", "2.00", "1.00")), "2026-11-20")
+        val none = Money.ZERO
+        assertEquals(
+            listOf(SettledAmount(november, RECEIVABLE, sales, none, none, none, none)),
+            titles.settled(company, november, november),
+        )
+    }
+
+    /** O dinheiro do título a receber cancelado depois do estorno entrou num mês e saiu no outro. */
+    @Test fun theMoneyOfACancelledReceivableStaysInItsMonths() = with(Bookkeeping(db, company)) {
+        val bank = financialAccount("Banco", "2026-01-01", "0.00")
+        val customer = party("Ana")
+        val issued = title(RECEIVABLE, customer, chartAccount(RECEIVABLE, "Vendas"), "2026-11", "2026-11-30", "100.00")
+        reverse(settle(issued, "2026-11-10", bank, "100.00"), "2026-12-01")
+        cancel(issued)
+        assertEquals(listOf(ReceivedAmount(customer, money("100.00"))), titles.received(company, november, 8))
+        assertEquals(listOf(ReceivedAmount(customer, money("-100.00"))), titles.received(company, december, 8))
+    }
+
+    /** A liquidação de uma empresa não encontra o título que tem o mesmo id na vizinha. */
+    @Test fun theSameTitleIdInAnotherCompanyIsAnotherTitle() {
+        val own = Bookkeeping(db, company)
+        val neighbour = Bookkeeping(db, CompanyId("$company-v"))
+        val sales = own.chartAccount(RECEIVABLE, "Vendas")
+        val customer = own.party("Ana")
+        val issued = own.title(RECEIVABLE, customer, sales, "2026-11", "2026-11-30", "100.00")
+        val foreign = neighbour.chartAccount(RECEIVABLE, "Vendas")
+        neighbour.title(RECEIVABLE, neighbour.party("Bia"), foreign, "2026-11", "2026-11-30", "100.00", issued.id)
+        own.settle(issued, "2026-11-10", own.financialAccount("Banco", "2026-01-01", "0.00"), "40.00")
+        val none = Money.ZERO
+        assertEquals(
+            listOf(SettledAmount(november, RECEIVABLE, sales, money("40.00"), none, none, none)),
+            titles.settled(company, november, november),
+        )
+        assertEquals(listOf(ReceivedAmount(customer, money("40.00"))), titles.received(company, november, 8))
+    }
+
+    /** Cada leitura dos relatórios, com um período que alcança tudo o que o exemplo tem. */
+    private fun readings(company: CompanyId): List<() -> List<Any>> {
+        val (first, last) = day("2026-01-01") to day("2027-12-31")
+        return listOf(
+            { titles.accrued(company, YearMonth.from(first), YearMonth.from(last)) },
+            { titles.settled(company, YearMonth.from(first), YearMonth.from(last)) },
+            { titles.received(company, december, 8) },
+            { titles.outstanding(company, last) },
+            { cashReadings.balances(company, last) },
+            { cashReadings.daily(company, first, last) },
+            { cashReadings.opened(company, first, last) },
+        )
+    }
+
+    /** A empresa sem nada tem listas vazias, mesmo com a vizinha cheia. */
+    @Test fun aCompanyWithoutFactsHasNothingToReport() {
+        ExampleQuarter(db, CompanyId("$company-v"))
+        db.createCompany(company.value)
+        assertEquals(emptyList<Any>(), readings(company).flatMap { it() })
+        assertTrue(readings(CompanyId("$company-v")).all { it().isNotEmpty() })
+    }
+
+    /** Fora da transação da consulta, cada número seria de um instante. */
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    fun theReadingsJoinTheTransactionOfTheCaller() {
+        for (read in readings(CompanyId(Demo.COMPANY))) assertThrows<IllegalTransactionStateException> { read() }
+    }
+
+    private fun assertSame(expected: Set<Any>, actual: List<Any>) {
+        assertEquals(expected, actual.toSet())
+        assertEquals(expected.size, actual.size, "linha repetida")
+    }
 }
+
+/** Quantos clientes pagaram o mesmo. */
+private const val TIED = 12

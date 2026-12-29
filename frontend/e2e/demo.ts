@@ -65,11 +65,12 @@ export async function openAdministration(page: Page): Promise<string> {
   return authorization;
 }
 
-/** Entra como administrador na matriz, que abre em Parceiros, e devolve a autorização e o endereço do cadastro na API. */
+/** Entra como administrador na matriz, abre Parceiros pelo menu e devolve a autorização e o endereço do cadastro na API. */
 export async function openParties(page: Page) {
   const authorization = await signIn(page, ACCOUNTS.admin);
-  const listing = page.waitForResponse((response) => response.url().endsWith("/parties"));
   await companyPicker(page).selectOption({ label: "Matriz" });
+  const listing = page.waitForResponse((response) => response.url().endsWith("/parties"));
+  await page.getByRole("button", { name: "Parceiros", exact: true }).click();
   const api = (await listing).url();
   await expect(page.getByRole("heading", { level: 1, name: "Parceiros" })).toBeVisible();
   return { api, headers: { authorization } };

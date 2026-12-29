@@ -91,7 +91,7 @@ A plataforma não tem tela própria. Estas são as peças que toda tela usa.
 
 ### Operação
 
-Conferido com o sistema inteiro no ar, pelos cadastros de Parceiros e pelas liquidações de Títulos (`./scripts/verify.ps1 -Stage Operations`).
+Conferido com o sistema inteiro no ar, pelos cadastros de Parceiros, pelas liquidações de Títulos e pelos relatórios (`./scripts/verify.ps1 -Stage Operations`).
 
 | Regra | Recusa | Prova |
 |---|---|---|
@@ -101,6 +101,7 @@ Conferido com o sistema inteiro no ar, pelos cadastros de Parceiros e pelas liqu
 | Com 5.000 lançamentos no caixa e 5.000 títulos em aberto, 8 pessoas liquidando com clique duplo e 4 lendo sem parar, 95% dos pedidos respondem em até 2 segundos. No fim, o saldo de cada título e o de cada conta batem com as liquidações confirmadas | nenhuma | `titles.spec.ts › com 5.000 lançamentos e 5.000 títulos na base, liquidações e leituras simultâneas respondem no prazo, e os livros batem` |
 | A API derrubada no meio das liquidações não perde nenhuma que confirmou, e o reenvio da que ficou sem resposta não a dobra, nem no título nem no caixa | nenhuma | `titles.spec.ts › a parada forçada da API não perde liquidação confirmada, e o reenvio das que ficaram sem resposta não dobra nenhuma` |
 | A cópia tirada com liquidações entrando guarda o título e o caixa do mesmo instante: no banco refeito, os livros batem | nenhuma | `titles.spec.ts › o banco refeito com a cópia tirada no meio das liquidações volta com os livros batendo, e o reenvio não dobra nenhuma` |
+| Com um ano de 30.000 liquidações, 5.000 títulos em aberto e 1.000 transferências numa empresa, 8 pessoas liquidando com clique duplo e 4 lendo sem parar o painel, o DRE de 12 meses nos dois regimes e o fluxo de 12 meses, 95% dos pedidos respondem em até 2 segundos. Antes e depois da carga, os relatórios batem com os livros: o resultado por caixa é a soma das liquidações e dos estornos, e o por competência, a dos títulos, mês a mês; o saldo realizado de hoje é a soma das contas. Durante a carga, os saldos e os resultados de cada painel são do mesmo instante | nenhuma | `reports.spec.ts › com um ano de 30.000 liquidações e 5.000 títulos em aberto, os relatórios respondem no prazo enquanto outros liquidam, e batem com os livros` |
 
 ## Fatos publicados
 

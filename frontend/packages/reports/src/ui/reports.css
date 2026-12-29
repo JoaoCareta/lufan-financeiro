@@ -1,0 +1,340 @@
+/* Registradas, as medidas se resolvem uma vez, na caixa, e não em cada célula. */
+@property --column {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --name {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+/*
+ * As colunas de valor têm todas a mesma largura, a do valor mais comprido, e a do nome fica com o que sobra delas: na caixa
+ * cabe sempre um número inteiro de colunas. A rolagem para de coluna em coluna, também no fim, e nenhum valor descansa com um
+ * pedaço embaixo do nome, que esconderia o sinal ou os primeiros algarismos.
+ */
+.report-box {
+  container-type: inline-size;
+  width: 100%;
+}
+.report-box > p {
+  margin-bottom: 0.4rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: end;
+}
+/* A régua das colunas de valor: só a largura dela conta. */
+.report-ruler,
+.report-box > .table-scroll {
+  /* Na letra muito grande com a tela estreita, a tabela para de crescer antes de o nome da linha ficar sem espaço. */
+  --letter: min(0.875rem, 8cqi);
+}
+.report-ruler {
+  position: absolute;
+  visibility: hidden;
+  width: max-content;
+  height: 0;
+  overflow: hidden;
+  font-size: var(--letter);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: pre;
+}
+.report-ruler::before {
+  content: attr(data-texts);
+}
+.report-box > .table-scroll {
+  /*
+   * O vão de cada lado de um valor. Na tela estreita ele encolhe, e a letra não: no celular, o dia e as três colunas do fluxo de
+   * caixa cabem também numa fonte larga, como a Verdana.
+   */
+  --gap: min(0.35rem, 1.2cqi);
+  /* As duas bordas da caixa e a folga depois do último valor não são espaço para as colunas. */
+  --room: calc(100cqi - 2px - var(--gap));
+  --column: round(up, calc(var(--widest, 5rem) + 2 * var(--gap)), 1px);
+  /* Com a letra muito grande, o nome cede: cabe sempre ao menos uma coluna. */
+  --columns: max(var(--column), round(down, calc(var(--room) - min(13rem, 28cqi)), var(--column)));
+  --name: max(0px, calc(var(--room) - var(--columns)));
+  font-size: var(--letter);
+  font-variant-numeric: tabular-nums;
+  scroll-padding-inline-start: var(--name);
+  scroll-snap-type: x mandatory;
+}
+.report-table th.amount {
+  scroll-snap-align: start;
+}
+.report-table :is(td, th) {
+  padding-inline: var(--gap);
+  font-size: inherit;
+}
+.report-table .amount {
+  width: var(--column);
+  min-width: var(--column);
+}
+/*
+ * O último valor fica tão longe da borda quanto o nome da linha. A folga é a do começo de uma coluna: a que ainda não entrou na
+ * caixa mostra só o seu vão.
+ */
+.report-table .amount:last-child {
+  width: calc(var(--column) + var(--gap));
+  min-width: calc(var(--column) + var(--gap));
+  padding-inline-end: calc(2 * var(--gap));
+}
+/* O nome da linha acompanha a rolagem: um valor de dezembro ainda diz de que conta é. */
+.report-table tr > th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  width: var(--name);
+  min-width: var(--name);
+  padding-inline-start: calc(2 * var(--gap));
+  overflow-wrap: anywhere;
+  background: var(--panel);
+  /* A sombra diz que há valores passando por baixo. */
+  box-shadow: 0.5rem 0 0.5rem -0.35rem rgb(0 0 0 / 45%);
+}
+.report-table tbody th {
+  color: var(--text);
+  font-weight: 400;
+}
+.report-table tbody tr:last-child > th {
+  border-bottom: 0;
+}
+/* O total de cada parte abre a parte, e o resultado fecha a tabela. */
+.report-table .report-total > :is(th:first-child, td) {
+  font-weight: 650;
+  border-top: 1px solid var(--edge);
+  background: var(--panel-inset);
+}
+.report-table .report-account > th:first-child {
+  padding-inline-start: 1.8rem;
+  color: var(--muted);
+}
+/* O mês sem movimento recua, e os valores aparecem. */
+.report-zero {
+  color: var(--muted);
+}
+/* A cor acha o negativo mais depressa; quem o diz é o sinal. */
+.report-table td.report-negative {
+  color: var(--refusal);
+}
+/* O nome do grupo é o botão que o abre, e a seta diz se está aberto. */
+.report-group {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  text-align: start;
+  background: transparent;
+}
+.report-group:hover:enabled {
+  color: var(--link);
+  background: transparent;
+}
+.report-group::before {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.1rem) rotate(-45deg);
+}
+.report-group[aria-expanded="true"]::before {
+  transform: translateY(-0.2rem) rotate(45deg);
+}
+/* O saldo do fim do período é o que se procura no fluxo: o maior número da tela. */
+.flow-balance {
+  margin: 0;
+  color: var(--muted);
+}
+.flow-balance > strong {
+  display: block;
+  color: var(--text);
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+/* Um perto do outro, também no monitor largo: o segundo saldo é o primeiro mais o vencido. */
+.flow-late {
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 15rem));
+}
+/* O tipo da linha, ao lado do dia ou, sem espaço, embaixo dele. */
+.report-table tbody th > small {
+  display: inline-block;
+  color: var(--muted);
+  font-size: 0.93em;
+  font-weight: 400;
+}
+.report-table tbody th > .report-note {
+  display: block;
+}
+/* O recebido e o pago nos gráficos: a cor, e a textura do pago, para quem não distingue uma da outra. */
+.chart-received {
+  --ink: #338ced;
+  --fill: var(--ink);
+}
+.chart-paid {
+  --ink: #e76624;
+  --fill: repeating-linear-gradient(45deg, var(--ink) 0 3px, transparent 3px 5px);
+}
+.chart-bar,
+.chart-key::before {
+  background: var(--fill);
+  forced-color-adjust: none;
+}
+.chart {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
+  margin: 0;
+}
+.chart > figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.chart-key::before {
+  content: "";
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-end: 0.4rem;
+  border-radius: 2px;
+}
+/* O nome dos meses fica embaixo da área das barras, e os valores das linhas, à esquerda dela. */
+.chart-plot {
+  --names: 1.75rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  min-height: 18rem;
+  margin-block-start: 0.5rem;
+  padding-inline-start: 3.25rem;
+}
+.chart-mark {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--names) + (100% - var(--names)) * var(--from) / 100);
+  border-bottom: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+.chart-month {
+  position: relative;
+  border-radius: 0.3rem;
+}
+.chart-month:hover {
+  background: rgb(255 255 255 / 6%);
+}
+.chart-month > time {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.chart-month > .chart-bar {
+  position: absolute;
+  bottom: calc(var(--names) + (100% - var(--names)) * var(--from) / 100);
+  width: min(34%, 1.5rem);
+  height: calc((100% - var(--names)) * var(--size) / 100);
+  border-radius: 4px 4px 0 0;
+}
+.chart-month > .chart-below {
+  border-radius: 0 0 4px 4px;
+}
+/* As duas barras se encostam no meio do mês, com um vão entre elas. */
+.chart-month > .chart-received {
+  inset-inline-end: calc(50% + 1px);
+}
+.chart-month > .chart-paid {
+  inset-inline-start: calc(50% + 1px);
+}
+/* A barra de uma linha, embaixo do nome, com o zero marcado: o negativo corre para a esquerda dele. */
+.chart-track {
+  position: relative;
+  display: block;
+  height: 0.5rem;
+  margin-block: 0.4rem 0.1rem;
+}
+.chart-track::before {
+  content: "";
+  position: absolute;
+  inset-block: -0.15rem;
+  inset-inline-start: calc(var(--zero) * 1%);
+  border-inline-start: 1px solid var(--control-edge);
+}
+.chart-track > .chart-bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--from) * 1%);
+  width: calc(var(--size) * 1%);
+  border-radius: 0 4px 4px 0;
+}
+.chart-track > .chart-below {
+  border-radius: 4px 0 0 4px;
+}
+/* Os números do painel, em conjuntos lado a lado. */
+.dashboard-figures,
+.dashboard-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 1.25rem;
+}
+/* As listas têm nomes compridos: duas por linha no monitor comum. */
+.dashboard-lists {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  align-items: start;
+}
+/* Com a letra muito grande na tela estreita, a margem de dentro não cresce junto, e o número encolhe até caber. */
+.dashboard-figures > section {
+  container-type: inline-size;
+  padding: min(1rem, 4.5vw);
+}
+.dashboard-block {
+  padding: min(clamp(1rem, 2vw, 1.75rem), 4.5vw);
+}
+/* Dois números por linha, também no celular; o que não cabe ao lado do outro desce inteiro. */
+.dashboard-figures dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.dashboard-figures dl > div {
+  flex: 1 1 8.5rem;
+}
+.dashboard-figures dl + p {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+}
+.dashboard-figures dd {
+  white-space: nowrap;
+  font-size: min(1.25rem, 8.5cqi);
+  font-weight: 650;
+  line-height: 1.35;
+}
+.dashboard-figures > section,
+.dashboard-lists > section {
+  margin: 0;
+}
+.dashboard-block > h3 {
+  margin-bottom: 0.75rem;
+}
+/* O gráfico e a tabela dos mesmos meses, lado a lado quando cabem. */
+.dashboard-evolution {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 1.25rem 2rem;
+}
+.dashboard-evolution > .empty {
+  align-self: start;
+}

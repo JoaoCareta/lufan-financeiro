@@ -42,6 +42,7 @@ class PermissionRulesTest {
             "treasury" to "Tesouraria",
             "payables" to "Contas a pagar",
             "receivables" to "Contas a receber",
+            "reports" to "Gestão",
             "admin" to "Permissões",
         )
         assertEquals(names, PermissionCatalog.modules.map { it.id to it.name })

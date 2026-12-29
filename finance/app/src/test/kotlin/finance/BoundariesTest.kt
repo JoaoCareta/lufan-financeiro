@@ -31,6 +31,7 @@ import finance.access.domain.PermissionCatalog
 import finance.harness.KotlinText
 import finance.harness.LoopCalls
 import finance.harness.RepoFiles
+import finance.reports.domain.Regime
 import finance.shared.kernel.Keyed
 import finance.shared.web.PUBLIC_ROUTES
 import finance.shared.web.PublicRoute
@@ -54,6 +55,8 @@ import org.springframework.web.bind.annotation.RequestMethod
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.HandlerInterceptor
 import java.io.File
+import kotlin.reflect.full.memberProperties
+import kotlin.reflect.typeOf
 
 /**
  * Regras da arquitetura: cada contexto tem `api` (linguagem publicada), `domain`, `application` (casos de uso e portas) e
@@ -115,6 +118,11 @@ class BoundariesTest {
 
     @Test fun companyRoutesDeclareTheirModule() {
         assertEquals(emptyList<String>(), companyRoutesDeclareTheirModule(classes))
+    }
+
+    @Test fun reportsNameTheirRegime() {
+        assertTrue(reportRoutes(classes).isNotEmpty())
+        assertEquals(emptyList<String>(), reportsNameTheirRegime(classes))
     }
 
     @Test fun companyTravelsAsCompanyId() = assertEquals(emptyList<String>(), companyTravelsAsCompanyId(RepoFiles.kotlinMain()))
@@ -391,6 +399,16 @@ class BoundariesTest {
                 .map { it.fullName }
             return unmarked + CompanyModule.entries.filter { it != CompanyModule.ADMINISTRATION && it.key !in catalog }.map { "módulo $it" }
         }
+
+        /**
+         * O mesmo mês tem um número por competência e outro por caixa: toda resposta de uma rota de `finance.reports` é um tipo que
+         * diz em qual conta, no campo `regime`, que nunca é nulo. A lista solta não tem onde dizer.
+         */
+        fun reportsNameTheirRegime(classes: JavaClasses): List<String> = reportRoutes(classes).filterNot { route ->
+            route.rawReturnType.reflect().kotlin.memberProperties.any { it.name == "regime" && it.returnType == typeOf<Regime>() }
+        }.map { "${it.fullName}: a resposta de um relatório diz o regime: `regime: Regime`" }
+
+        private fun reportRoutes(classes: JavaClasses) = handlers(classes).filter { it.owner.context() == "reports" }
 
         private fun path(method: JavaMethod): String {
             val reflected = method.reflect()
