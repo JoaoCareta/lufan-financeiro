@@ -109,8 +109,8 @@ O dinheiro passa pela porta `Cash`, da Tesouraria, na mesma transação ([ADR 00
 Os relatórios leem pela porta `TitleReadings` (`finance/titles-api`), que soma no banco e não confere permissão:
 
 - `accrued`: o valor dos títulos por mês de competência, natureza e conta, sem os cancelados (`PortContractTest#theTitlesAccrueInTheirMonth()`).
-- `settled`: o principal, os juros, a multa e o desconto por mês, natureza e conta. O estorno entra negativo, no mês dele, e o título cancelado depois de pago continua (`PortContractTest#theSettlementsAndTheReversalsCountInTheirOwnMonths()`).
-- `received`: os clientes que mais pagaram no mês, pelo que passou no caixa menos os estornos (`PortContractTest#theBiggestCustomersComeFirst()`). O empate segue o id, e o cliente que ficou em zero continua (`PortContractTest#equalCustomersFollowTheirIds()`).
+- `settled`: o principal, os juros, a multa e o desconto por mês, natureza e conta. O estorno entra negativo, no mês dele, e o título cancelado depois de pago continua (`PortContractTest#theSettlementsAndTheReversalsCountInTheirOwnMonths()`). A conta liquidada e estornada no mesmo mês vem com zeros (`PortContractTest#aReversalInTheSameMonthLeavesAZero()`).
+- `received`: os clientes que mais pagaram no mês, pelo que passou no caixa menos os estornos (`PortContractTest#theBiggestCustomersComeFirst()`). O empate segue o id, e o cliente que ficou em zero continua (`PortContractTest#equalCustomersFollowTheirIds()`). O que entrou e saiu por um título cancelado depois fica em cada mês (`PortContractTest#theMoneyOfACancelledReceivableStaysInItsMonths()`).
 - `outstanding`: os saldos em aberto por vencimento e natureza, até um dia, com os vencidos (`PortContractTest#theOpenBalancesAreDueUntilTheDay()`).
 
-Ela lê na transação de quem chama, e fora de uma falha: as leituras de um relatório têm de ser do mesmo instante (`PortContractTest#theReadingsJoinTheTransactionOfTheCaller()`).
+Ela lê na transação de quem chama, e fora de uma falha: as leituras de um relatório têm de ser do mesmo instante (`PortContractTest#theReadingsJoinTheTransactionOfTheCaller()`). A liquidação nunca encontra o título de outra empresa, mesmo com o mesmo id (`PortContractTest#theSameTitleIdInAnotherCompanyIsAnotherTitle()`).

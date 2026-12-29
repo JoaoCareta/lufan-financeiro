@@ -25,8 +25,15 @@ class Bookkeeping(private val db: JdbcTemplate, val company: CompanyId) {
         db.openFinancialAccount(company.value, name, opening, opened = opened)
 
     /** Um título em aberto, com a [competence] como `2026-10`. */
-    fun title(kind: TitleKind, party: PartyId?, account: ChartAccountId, competence: String, due: String, amount: String): Issued {
-        val id = UUID.randomUUID()
+    fun title(
+        kind: TitleKind,
+        party: PartyId?,
+        account: ChartAccountId,
+        competence: String,
+        due: String,
+        amount: String,
+        id: UUID = UUID.randomUUID(),
+    ): Issued {
         db.update(
             """insert into title(company_id,id,plan_id,installment,installments,kind,party_id,account_id,description,competence,due_date,
                 amount,balance,revision) values(?,?,?,1,1,?,?,?,'Ensaio',?,?,?,?,1)""",

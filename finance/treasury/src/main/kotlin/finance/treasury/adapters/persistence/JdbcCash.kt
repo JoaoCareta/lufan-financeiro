@@ -23,7 +23,8 @@ import java.util.UUID
 
 /**
  * As leituras do extrato vão todas pelo `ix_cash_movement_statement`, que também dá os saldos de hoje sem abrir a linha. O
- * `ix_cash_movement_company_id_occurred_on` serve a soma por dia e os saldos de um dia antigo. A posição se compara coluna a coluna.
+ * `ix_cash_movement_daily` dá a soma por dia, também sem abrir a linha, e serve os saldos de um dia antigo. A posição se compara coluna
+ * a coluna.
  */
 @Repository
 class JdbcCash(private val db: JdbcTemplate) : CashRepository {

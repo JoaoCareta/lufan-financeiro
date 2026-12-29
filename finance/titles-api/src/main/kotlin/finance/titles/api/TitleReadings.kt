@@ -10,7 +10,10 @@ import java.time.YearMonth
 /** O valor dos títulos de uma conta num mês de competência. */
 data class AccruedAmount(val month: YearMonth, val kind: TitleKind, val account: ChartAccountId, val amount: Money)
 
-/** Liquidações menos estornos de um mês, cada um pela própria data; os valores podem ser negativos. */
+/**
+ * Liquidações menos estornos de um mês, cada um pela própria data; os valores podem ser negativos. A conta liquidada e estornada no mesmo
+ * mês vem com zeros: ela teve lançamento.
+ */
 data class SettledAmount(
     val month: YearMonth,
     val kind: TitleKind,

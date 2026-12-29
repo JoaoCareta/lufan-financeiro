@@ -157,7 +157,7 @@ flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finan
 flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finance|4|V4__titles_create_title.sql|-2141324399
 flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finance|5|V5__titles_create_settlement.sql|-1694306970
 flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finance|6|V6__titles_index_competence.sql|260404203
-flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finance|7|V7__treasury_index_movement_day.sql|486253993
+flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finance|7|V7__treasury_index_movement_day.sql|-1236738579
 flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|0|<< Flyway Baseline >>|null
 flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|1|V1__demo.sql|1926292652
 flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|2|V2__demo_parties.sql|567521789
@@ -580,7 +580,7 @@ resource|db/finance/V3__treasury_create_accounts_and_movements.sql|da1150f55048a
 resource|db/finance/V4__titles_create_title.sql|7221957aaf5c9978226a693faf88ddb44cd2129df58d75465e8551950aeeff42
 resource|db/finance/V5__titles_create_settlement.sql|ea4b02dcb2c873b9835ace2bdcfcb0cf9e7c760d075d2d32697eade7d5e30ba4
 resource|db/finance/V6__titles_index_competence.sql|48f4d0555d450c3c2b324af87dd4937cde89819b1d1e48c090873d792604f65f
-resource|db/finance/V7__treasury_index_movement_day.sql|d664978dea2e994f6e3c7c54d394fc80e34bff9e5bf37ea68d1bd18350b3ad17
+resource|db/finance/V7__treasury_index_movement_day.sql|0fbb562e5d69feb71f049c78368d1ebe446620e624ae577e9d643ab5ff5cbab0
 resource|db/platform/V1__platform_tables.sql|c2afdfb16a9df721e459c94fa92c0e9fbc59d61e205939f11ab7c66928da2dd8
 resource|db/platform/V2__platform_views.sql|8a69d31b5bac5085cbc5b33c421b3d5a4b2f9ee06d73393baec73f4c52d42246
 resource|db/platform/V3__platform_triggers.sql|02fa37f78a6cf353dc7721df6822fd6eb358e7aa3913d50b6a367558c7f098c5

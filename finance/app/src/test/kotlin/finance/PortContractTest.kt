@@ -510,6 +510,48 @@ class PortContractTest @Autowired constructor(
         assertEquals(expected.take(3), titles.received(company, november, 3))
     }
 
+    /** O estorno no mês da liquidação deixa a linha da conta, com zeros: o DRE mostra que ela teve lançamento. */
+    @Test fun aReversalInTheSameMonthLeavesAZero() = with(Bookkeeping(db, company)) {
+        val bank = financialAccount("Banco", "2026-01-01", "0.00")
+        val sales = chartAccount(RECEIVABLE, "Vendas")
+        val issued = title(RECEIVABLE, party("Ana"), sales, "2026-11", "2026-11-30", "100.00")
+        reverse(settle(issued, "2026-11-10", bank, "100.00", Bookkeeping.Extras("3.00", "2.00", "1.00")), "2026-11-20")
+        val none = Money.ZERO
+        assertEquals(
+            listOf(SettledAmount(november, RECEIVABLE, sales, none, none, none, none)),
+            titles.settled(company, november, november),
+        )
+    }
+
+    /** O dinheiro do título a receber cancelado depois do estorno entrou num mês e saiu no outro. */
+    @Test fun theMoneyOfACancelledReceivableStaysInItsMonths() = with(Bookkeeping(db, company)) {
+        val bank = financialAccount("Banco", "2026-01-01", "0.00")
+        val customer = party("Ana")
+        val issued = title(RECEIVABLE, customer, chartAccount(RECEIVABLE, "Vendas"), "2026-11", "2026-11-30", "100.00")
+        reverse(settle(issued, "2026-11-10", bank, "100.00"), "2026-12-01")
+        cancel(issued)
+        assertEquals(listOf(ReceivedAmount(customer, money("100.00"))), titles.received(company, november, 8))
+        assertEquals(listOf(ReceivedAmount(customer, money("-100.00"))), titles.received(company, december, 8))
+    }
+
+    /** A liquidação de uma empresa não encontra o título que tem o mesmo id na vizinha. */
+    @Test fun theSameTitleIdInAnotherCompanyIsAnotherTitle() {
+        val own = Bookkeeping(db, company)
+        val neighbour = Bookkeeping(db, CompanyId("$company-v"))
+        val sales = own.chartAccount(RECEIVABLE, "Vendas")
+        val customer = own.party("Ana")
+        val issued = own.title(RECEIVABLE, customer, sales, "2026-11", "2026-11-30", "100.00")
+        val foreign = neighbour.chartAccount(RECEIVABLE, "Vendas")
+        neighbour.title(RECEIVABLE, neighbour.party("Bia"), foreign, "2026-11", "2026-11-30", "100.00", issued.id)
+        own.settle(issued, "2026-11-10", own.financialAccount("Banco", "2026-01-01", "0.00"), "40.00")
+        val none = Money.ZERO
+        assertEquals(
+            listOf(SettledAmount(november, RECEIVABLE, sales, money("40.00"), none, none, none)),
+            titles.settled(company, november, november),
+        )
+        assertEquals(listOf(ReceivedAmount(customer, money("40.00"))), titles.received(company, november, 8))
+    }
+
     /** Cada leitura dos relatórios, com um período que alcança tudo o que o exemplo tem. */
     private fun readings(company: CompanyId): List<() -> List<Any>> {
         val (first, last) = day("2026-01-01") to day("2027-12-31")
