@@ -1170,6 +1170,30 @@
           "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
+    },
+    "/api/companies/{company}/reports/cash-flow": {
+      "get": {
+        "summary": "Fluxo de caixa de um período de até 12 meses: o realizado até hoje e o previsto pelos títulos em aberto",
+        "description": "O realizado é o que passou pelas contas, sem as transferências entre elas. O previsto é o saldo dos títulos em aberto, no dia em que vencem. Sem datas, o mês corrente da empresa.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "from", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}, "description": "Primeiro dia; sem ele, o primeiro do mês do último, ou do mês corrente"},
+          {"name": "until", "in": "query", "required": false, "schema": {"type": "string", "format": "date"}, "description": "Último dia; sem ele, o último do mês do primeiro. No máximo 12 meses: de 15/01 até 14/01"}
+        ],
+        "responses": {
+          "200": {
+            "description": "O fluxo de caixa",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CashFlowReport"}}}
+          },
+          "400": {
+            "description": "Período inválido",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige consultar os relatórios e os saldos da tesouraria"},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
     }
   },
   "components": {
@@ -2006,6 +2030,34 @@
           "name": {"type": "string"},
           "amounts": {"type": "array", "items": {"$ref": "#/components/schemas/Money"}, "description": "O valor de cada mês."},
           "total": {"$ref": "#/components/schemas/Money"}
+        }
+      },
+      "CashFlowReport": {
+        "type": "object",
+        "description": "O fluxo de caixa. `closing` é o saldo prudente: desconta o vencido a pagar e não conta com o vencido a receber.",
+        "required": ["regime", "today", "opening", "overduePayable", "days", "closing", "overdueReceivable", "closingIfCollected"],
+        "properties": {
+          "regime": {"$ref": "#/components/schemas/Regime"},
+          "today": {"type": "string", "format": "date", "description": "O dia corrente da empresa. O que vence nele não está vencido."},
+          "opening": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo no começo do período. No que só começa depois de hoje, é o de hoje, menos o vencido a pagar, mais o previsto até a véspera."},
+          "overduePayable": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O vencido a pagar. Sai do saldo logo depois de hoje ou, no período que só começa depois, já saiu de `opening`. Zero no período que termina antes de hoje."},
+          "days": {"type": "array", "items": {"$ref": "#/components/schemas/CashFlowReportDay"}, "description": "Os dias com valor, em ordem. Hoje vem também sem valor nenhum quando o período o contém e há vencido a pagar."},
+          "closing": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo no fim do período."},
+          "overdueReceivable": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O vencido a receber, fora de todo saldo. Zero no período que termina antes de hoje."},
+          "closingIfCollected": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo no fim do período se o vencido a receber for pago."}
+        }
+      },
+      "CashFlowReportDay": {
+        "type": "object",
+        "description": "Um dia do fluxo. Hoje pode ter duas linhas, a do realizado e a do previsto, nesta ordem.",
+        "required": ["date", "forecast", "opened", "inflow", "outflow", "balance"],
+        "properties": {
+          "date": {"type": "string", "format": "date"},
+          "forecast": {"type": "boolean", "description": "Os valores vêm dos títulos em aberto, pelo vencimento."},
+          "opened": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo inicial das contas abertas no dia, que não é entrada."},
+          "inflow": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O que entrou, sem as transferências entre as contas da empresa. O estorno de um pagamento é entrada."},
+          "outflow": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O que saiu, positivo."},
+          "balance": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo depois da linha."}
         }
       }
     }

@@ -13,6 +13,7 @@ route|GET /api/companies/{company}/payables/{id}|finance.titles.adapters.web.Pay
 route|GET /api/companies/{company}/payables|finance.titles.adapters.web.PayableController#page|auth=RequiresAction:payables.open|module=payables
 route|GET /api/companies/{company}/receivables/{id}|finance.titles.adapters.web.ReceivableController#title|auth=RequiresAction:receivables.open|module=receivables
 route|GET /api/companies/{company}/receivables|finance.titles.adapters.web.ReceivableController#page|auth=RequiresAction:receivables.open|module=receivables
+route|GET /api/companies/{company}/reports/cash-flow|finance.reports.adapters.web.ReportController#cashFlow|auth=RequiresAction:reports.open+treasury.data.balances|module=reports
 route|GET /api/companies/{company}/reports/income-statement|finance.reports.adapters.web.ReportController#incomeStatement|auth=RequiresAction:reports.open|module=reports
 route|GET /api/companies/{company}/treasury/accounts/{id}/statement|finance.treasury.adapters.web.TreasuryController#statement|auth=RequiresAction:treasury.data.balances|module=treasury
 route|GET /api/companies/{company}/treasury/accounts|finance.treasury.adapters.web.TreasuryController#accounts|auth=Authorizer|module=treasury
@@ -370,6 +371,13 @@ class|finance.reports.adapters.web.ReportController
 class|finance.reports.application.ReportQuery
 class|finance.reports.application.ReportQuery$WhenMappings
 class|finance.reports.domain.AccountAmount
+class|finance.reports.domain.CashFlow
+class|finance.reports.domain.CashFlow$Companion
+class|finance.reports.domain.CashFlow$Companion$withToday$$inlined$sortedBy$1
+class|finance.reports.domain.CashFlowDay
+class|finance.reports.domain.CashFlowKt
+class|finance.reports.domain.CashPeriod
+class|finance.reports.domain.CashPeriod$Companion
 class|finance.reports.domain.IncomeStatement
 class|finance.reports.domain.IncomeStatement$Companion
 class|finance.reports.domain.IncomeStatementKt

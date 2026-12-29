@@ -6,13 +6,18 @@ import finance.access.api.CompanyRoutes
 import finance.access.api.Permission
 import finance.access.api.RequiresAction
 import finance.reports.application.ReportQuery
+import finance.reports.domain.CashFlow
+import finance.reports.domain.CashPeriod
 import finance.reports.domain.IncomeStatement
 import finance.reports.domain.Regime
 import finance.reports.domain.ReportPeriod
+import org.springframework.format.annotation.DateTimeFormat
+import org.springframework.format.annotation.DateTimeFormat.ISO
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import java.time.LocalDate
 import java.time.YearMonth
 
 /** Os relatórios da empresa. Só consultam, e cada resposta diz o regime em que conta. */
@@ -28,4 +33,13 @@ class ReportController(private val query: ReportQuery) {
         @RequestParam from: YearMonth?,
         @RequestParam until: YearMonth?,
     ): IncomeStatement = query.incomeStatement(access, Regime.of(regime)) { today -> ReportPeriod.of(from, until, today) }
+
+    /** Todo número daqui é saldo, ou leva a um: sem a permissão dos saldos, não há o que mostrar. */
+    @RequiresAction(Permission.REPORTS_OPEN, Permission.TREASURY_BALANCES)
+    @GetMapping("/cash-flow")
+    fun cashFlow(
+        access: CompanyAccess,
+        @RequestParam @DateTimeFormat(iso = ISO.DATE) from: LocalDate?,
+        @RequestParam @DateTimeFormat(iso = ISO.DATE) until: LocalDate?,
+    ): CashFlow = query.cashFlow(access) { today -> CashPeriod.of(from, until, today) }
 }

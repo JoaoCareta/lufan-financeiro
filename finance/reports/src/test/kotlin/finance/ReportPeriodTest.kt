@@ -1,5 +1,6 @@
 package finance
 
+import finance.reports.domain.CashPeriod
 import finance.reports.domain.ReportPeriod
 import finance.shared.kernel.DomainError
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -44,5 +45,33 @@ class ReportPeriodTest {
         for ((from, until) in listOf("1999-12" to "2000-01", "2100-12" to "2101-01")) {
             assertEquals("Informe um período entre 2000 e 2100", refusal(from, until))
         }
+    }
+
+    private fun days(from: String?, until: String?) = CashPeriod.of(from?.let(LocalDate::parse), until?.let(LocalDate::parse), today)
+
+    private fun dayEnds(from: String?, until: String?) = days(from, until).let { "${it.from} ${it.until}" }
+
+    private fun dayRefusal(from: String, until: String) = assertThrows<DomainError.Invalid> { days(from, until) }.message
+
+    @Test fun theMissingDayCompletesTheMonth() {
+        assertEquals("2026-12-01 2026-12-31", dayEnds(null, null))
+        assertEquals("2028-02-10 2028-02-29", dayEnds("2028-02-10", null))
+        assertEquals("2026-02-01 2026-02-10", dayEnds(null, "2026-02-10"))
+        assertEquals("2026-02-10 2026-03-05", dayEnds("2026-02-10", "2026-03-05"))
+    }
+
+    /** Doze meses terminam na véspera do mesmo dia no ano seguinte. */
+    @Test fun aCashPeriodHasUpToTwelveMonthsInOrder() {
+        assertEquals("2026-01-15 2027-01-14", dayEnds("2026-01-15", "2027-01-14"))
+        assertEquals("2028-02-29 2029-02-28", dayEnds("2028-02-29", "2029-02-28"))
+        assertEquals("O período máximo é de 12 meses", dayRefusal("2026-01-15", "2027-01-15"))
+        assertEquals("A data inicial não pode ser posterior à data final", dayRefusal("2026-01-15", "2026-01-14"))
+        assertEquals("Informe um período entre 2000 e 2100", dayRefusal("1999-12-31", "2000-01-01"))
+    }
+
+    /** O fluxo parte do saldo da véspera, e o que só começa depois de hoje, do saldo de hoje. */
+    @Test fun aCashPeriodStartsFromTheLastKnownBalance() {
+        val bases = listOf("2026-12-14", "2026-12-15", "2026-12-16", "2027-01-01").map { days(it, null).base.toString() }
+        assertEquals(listOf("2026-12-13", "2026-12-14", "2026-12-15", "2026-12-15"), bases)
     }
 }

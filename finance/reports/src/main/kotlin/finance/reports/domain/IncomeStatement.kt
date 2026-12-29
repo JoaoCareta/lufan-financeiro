@@ -102,4 +102,4 @@ private class StatementLines(
 
 private val PLAN_ORDER = compareBy<ChartAccountSummary, String?>(nullsLast()) { it.code }.thenBy { Text.key(it.name) }
 
-private fun List<Money>.total(): Money = fold(Money.ZERO, Money::plus)
+internal fun List<Money>.total(): Money = fold(Money.ZERO, Money::plus)

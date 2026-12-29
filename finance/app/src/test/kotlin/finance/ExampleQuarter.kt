@@ -2,6 +2,7 @@ package finance
 
 import finance.chart.api.ChartAccountId
 import finance.parties.api.PartyId
+import finance.shared.adapters.persistence.one
 import finance.shared.kernel.CompanyId
 import finance.titles.api.TitleKind
 import finance.titles.api.TitleKind.PAYABLE
@@ -12,8 +13,9 @@ import java.util.UUID
 
 /** Os fatos de uma empresa nova gravados direto nas tabelas, para conferir o que os relatórios somam. As datas são ISO. */
 class Bookkeeping(private val db: JdbcTemplate, val company: CompanyId) {
+    /** A empresa que já existe, como a da demonstração, fica com o que tinha. */
     init {
-        db.createCompany(company.value)
+        if (db.one("select count(*) from company where id=?", Int::class.java, company.value) == 0) db.createCompany(company.value)
     }
 
     fun party(name: String) = PartyId(db.addParty(company.value, name, "customer", "supplier"))

@@ -11,20 +11,38 @@ private const val LONGEST_PERIOD = 12
 
 /** Os meses de um relatório, com os dois extremos. */
 class ReportPeriod private constructor(val from: YearMonth, val until: YearMonth) {
-    val months: List<YearMonth> get() = List(monthsBetween(from, until)) { from.plusMonths(it.toLong()) }
+    val months: List<YearMonth> get() = generateSequence(from) { it.plusMonths(1) }.takeWhile { it <= until }.toList()
 
     companion object {
         /** A ponta que falta é a do ano da outra: janeiro ou dezembro. Sem nenhuma, o período é o ano de [today]. */
         fun of(from: YearMonth?, until: YearMonth?, today: LocalDate): ReportPeriod {
             val start = from ?: YearMonth.of(until?.year ?: today.year, Month.JANUARY)
             val end = until ?: YearMonth.of(start.year, Month.DECEMBER)
-            val (first, last) = start.atDay(1) to end.atEndOfMonth()
-            BusinessDate.ordered(first, last)
-            ensure(monthsBetween(start, end) <= LONGEST_PERIOD) { "O período máximo é de $LONGEST_PERIOD meses" }
-            BusinessDate.period(first, last)
+            checkPeriod(start.atDay(1), end.atEndOfMonth())
             return ReportPeriod(start, end)
         }
-
-        private fun monthsBetween(from: YearMonth, until: YearMonth) = from.until(until, ChronoUnit.MONTHS).toInt() + 1
     }
+}
+
+/** Os dias de um fluxo de caixa, com os dois extremos, vistos de [today], o dia corrente da empresa. */
+class CashPeriod private constructor(val from: LocalDate, val until: LocalDate, val today: LocalDate) {
+    /** O dia do saldo de que o fluxo parte: a véspera do período ou, se ele só começa depois de hoje, hoje. */
+    val base: LocalDate get() = minOf(from.minusDays(1), today)
+
+    companion object {
+        /** A ponta que falta é a do mês da outra: o primeiro dia ou o último. Sem nenhuma, o período é o mês de [today]. */
+        fun of(from: LocalDate?, until: LocalDate?, today: LocalDate): CashPeriod {
+            val start = from ?: (until ?: today).withDayOfMonth(1)
+            val end = until ?: YearMonth.from(start).atEndOfMonth()
+            checkPeriod(start, end)
+            return CashPeriod(start, end, today)
+        }
+    }
+}
+
+/** Doze meses vão até a véspera do mesmo dia no ano seguinte: de 15/01 a 14/01. */
+private fun checkPeriod(from: LocalDate, until: LocalDate) {
+    BusinessDate.ordered(from, until)
+    ensure(from.until(until, ChronoUnit.MONTHS) < LONGEST_PERIOD) { "O período máximo é de $LONGEST_PERIOD meses" }
+    BusinessDate.period(from, until)
 }

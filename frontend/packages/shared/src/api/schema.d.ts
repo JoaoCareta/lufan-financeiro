@@ -3145,6 +3145,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{company}/reports/cash-flow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fluxo de caixa de um período de até 12 meses: o realizado até hoje e o previsto pelos títulos em aberto
+         * @description O realizado é o que passou pelas contas, sem as transferências entre elas. O previsto é o saldo dos títulos em aberto, no dia em que vencem. Sem datas, o mês corrente da empresa.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Primeiro dia; sem ele, o primeiro do mês do último, ou do mês corrente */
+                    from?: string;
+                    /** @description Último dia; sem ele, o último do mês do primeiro. No máximo 12 meses: de 15/01 até 14/01 */
+                    until?: string;
+                };
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description O fluxo de caixa */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CashFlowReport"];
+                    };
+                };
+                /** @description Período inválido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar os relatórios e os saldos da tesouraria */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3939,6 +4009,42 @@ export interface components {
             /** @description O valor de cada mês. */
             amounts: components["schemas"]["Money"][];
             total: components["schemas"]["Money"];
+        };
+        /** @description O fluxo de caixa. `closing` é o saldo prudente: desconta o vencido a pagar e não conta com o vencido a receber. */
+        CashFlowReport: {
+            regime: components["schemas"]["Regime"];
+            /**
+             * Format: date
+             * @description O dia corrente da empresa. O que vence nele não está vencido.
+             */
+            today: string;
+            /** @description O saldo no começo do período. No que só começa depois de hoje, é o de hoje, menos o vencido a pagar, mais o previsto até a véspera. */
+            opening: string;
+            /** @description O vencido a pagar. Sai do saldo logo depois de hoje ou, no período que só começa depois, já saiu de `opening`. Zero no período que termina antes de hoje. */
+            overduePayable: string;
+            /** @description Os dias com valor, em ordem. Hoje vem também sem valor nenhum quando o período o contém e há vencido a pagar. */
+            days: components["schemas"]["CashFlowReportDay"][];
+            /** @description O saldo no fim do período. */
+            closing: string;
+            /** @description O vencido a receber, fora de todo saldo. Zero no período que termina antes de hoje. */
+            overdueReceivable: string;
+            /** @description O saldo no fim do período se o vencido a receber for pago. */
+            closingIfCollected: string;
+        };
+        /** @description Um dia do fluxo. Hoje pode ter duas linhas, a do realizado e a do previsto, nesta ordem. */
+        CashFlowReportDay: {
+            /** Format: date */
+            date: string;
+            /** @description Os valores vêm dos títulos em aberto, pelo vencimento. */
+            forecast: boolean;
+            /** @description O saldo inicial das contas abertas no dia, que não é entrada. */
+            opened: string;
+            /** @description O que entrou, sem as transferências entre as contas da empresa. O estorno de um pagamento é entrada. */
+            inflow: string;
+            /** @description O que saiu, positivo. */
+            outflow: string;
+            /** @description O saldo depois da linha. */
+            balance: string;
         };
     };
     responses: {

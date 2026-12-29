@@ -103,7 +103,13 @@ SCENARIOS = {
         "telas-do-dre": ("reports.spec.ts", [
             "confere o DRE de um mês por competência e por caixa, abre um grupo e lê por que um ano foi recusado",
             "no celular, o DRE do ano rola na própria caixa, com o nome da conta à vista"]),
-        "relatorio-de-um-instante": ("finance.ReportSnapshotTest", ["theIncomeStatementIsOfOneInstant"]),
+        "fluxo-de-caixa": ("finance.CashFlowReportTest", [
+            "aPeriodAcrossTodayIsTheExample", "thePastAndTheFutureAreTheExample", "theFlowNeedsTheReportsAndTheBalances",
+            "aFlowIsOfOneCompany"]),
+        "fluxo-que-bate-com-os-saldos": ("finance.CashFlowReportTest", [
+            "theRealizedBalanceOfTodayIsTheSumOfTheAccounts", "onePeriodOpensWhereTheOtherClosed"]),
+        "relatorio-de-um-instante": ("finance.ReportSnapshotTest", [
+            "theIncomeStatementIsOfOneInstant", "theCashFlowIsOfOneInstant"]),
     },
     # O que vale para a aplicação inteira.
     "shared": {
