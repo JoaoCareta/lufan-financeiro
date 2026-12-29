@@ -43,6 +43,7 @@ if ($Stage -eq 'All') {
 Invoke-Isolated {
     $project = 'finance-check-' + [guid]::NewGuid().ToString('N')
     $env:COMPOSE_FILE = $VerifyCompose
+    if ($Stage -in 'All','Operations') { $env:COMPOSE_FILE += "$([IO.Path]::PathSeparator)infra/compose.operations.yaml" }
     $env:DB_PORT = "$DatabasePort"
     $env:WEB_PORT = "$WebPort"
     $env:WEB_ORIGIN = "http://localhost:$WebPort"

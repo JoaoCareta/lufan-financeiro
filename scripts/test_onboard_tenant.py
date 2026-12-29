@@ -413,6 +413,15 @@ class OnboardTest(unittest.TestCase):
         self.assertRegex(self.said[-1], "suspenso.*ninguém entra")
         self.assertNotIn("cadastrado", self.said[-1])
 
+    def test_the_plan_says_that_the_client_is_suspended(self):
+        for situation, warnings in (("ativo", 0), ("suspenso", 1)):
+            with self.subTest(situation=situation):
+                server = Server()
+                server.situation, self.said = situation, []
+                self.onboard(server, "--config", "sessao")
+                self.assertEqual((warnings, []), (len([line for line in self.said if "está suspenso" in line]), server.commits()))
+                self.assertIn("Nada foi alterado", self.said[-1])
+
     def test_only_the_owner_of_the_services_runs_it(self):
         self.secret.parent.mkdir()
         owner = self.secret.parent.stat().st_uid

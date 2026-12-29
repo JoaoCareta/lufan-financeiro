@@ -10,13 +10,6 @@ services:
       MARIADB_RANDOM_ROOT_PASSWORD: !reset null
       MARIADB_ROOT_PASSWORD: ${FINANCE_VERIFY_ROOT_PASSWORD:?verification root password required}
       FINANCE_APP_PASSWORD: ${FINANCE_APP_PASSWORD:?verification app password required}
-  # O scripts/check_onboarding.py cadastra um cliente do ERP: usa o administrador inicial e chega ao Keycloak pela própria máquina, no
-  # mesmo endereço que o kcadm usa dentro do contêiner.
-  identity:
-    ports: ["127.0.0.1:8080:8080"]
-    environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: administrador-da-prova
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${FINANCE_IDENTITY_ADMIN_PASSWORD:?verification identity admin password required}
   api:
     environment:
       DB_PASSWORD: ${FINANCE_APP_PASSWORD:?verification app password required}

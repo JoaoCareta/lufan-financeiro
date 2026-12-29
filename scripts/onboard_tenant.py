@@ -386,9 +386,11 @@ def onboard(args, run, fetch, say):
     admin = Kcadm(client, run)
     found = inspect_realm(client, admin, fetch)
     # O ensaio grava e desfaz: o conflito no banco aparece antes de o Keycloak mudar.
-    register(settings, registration(client, found.person, "rollback"), run)
+    situation = register(settings, registration(client, found.person, "rollback"), run)
     for line in intentions(client, found):
         say(line)
+    if situation == "suspenso":
+        say(f"O cliente {client.group} está suspenso, e este script não o reativa: ninguém entra enquanto suspended_at estiver preenchido.")
     if not client.apply:
         say("Nada foi alterado. Para gravar, repita o comando com --apply.")
         return

@@ -17,10 +17,11 @@ from urllib.request import ProxyHandler, Request, build_opener
 from onboard_tenant import DIRECTORY, TIMEOUT, WEB, Kcadm, SetupError, arguments, fetch_json, onboard
 
 REALM, LOGIN = "prova", "pessoa.administradora"
-# O mesmo endereço dentro do contêiner, para o kcadm, e fora dele, pela porta que o compose.verify.yaml publica.
+# O mesmo endereço dentro do contêiner, para o kcadm, e fora dele, pela porta que o compose.operations.yaml publica.
 BASE = "http://127.0.0.1:8080/auth"
-# O administrador inicial que o compose.verify.yaml dá ao Keycloak.
-ADMIN = "administrador-da-prova"
+# O administrador inicial que o compose.operations.yaml dá ao Keycloak só cria o realm. Quem cadastra é uma conta do próprio realm, com o
+# realm-admin dele: é o caminho do docs/cadastrar-cliente.md que não para o Keycloak. As duas usam a mesma senha desta execução.
+ADMIN, MANAGER = "administrador-da-prova", "gestora.do.realm"
 SESSION = "/tmp/kcadm.config"
 KCADM = "/opt/keycloak/bin/kcadm.sh"
 # Cada senha já está no contêiner que a usa: nenhuma passa pela linha de comando.
@@ -80,22 +81,24 @@ def change_status(url, token):
         return error.code
 
 
-def open_session():
-    opened = run([KCADM, "config", "credentials", "--config", SESSION, "--server", BASE, "--realm", "master", "--user", ADMIN],
+def open_session(realm, user):
+    opened = run([KCADM, "config", "credentials", "--config", SESSION, "--server", BASE, "--realm", realm, "--user", user],
                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", timeout=TIMEOUT)
-    expect(opened.returncode == 0, "o kcadm não abriu a sessão")
+    expect(opened.returncode == 0, f"o kcadm não abriu a sessão de {user}")
 
 
 def open_realm(admin):
-    """O realm como o ERP o deixa: a página dele e uma pessoa."""
-    open_session()
+    """O realm como o ERP o deixa, com a página dele, uma pessoa e quem o administra, e a sessão de quem o administra."""
+    open_session("master", ADMIN)
     admin.create("realms", {
         "realm": REALM, "enabled": True, "accessTokenLifespan": 300,
         "clients": [{"clientId": "erp-web", "publicClient": True, "redirectUris": ["https://erp.exemplo.com.br/"]}],
-        "users": [{"username": LOGIN, "enabled": True, "firstName": "Joana", "lastName": "D'Ávila", "email": "joana@exemplo.com.br"}],
+        "users": [{"username": LOGIN, "enabled": True, "firstName": "Joana", "lastName": "D'Ávila", "email": "joana@exemplo.com.br"},
+                  {"username": MANAGER, "enabled": True, "firstName": "Gestora", "lastName": "Do Realm", "email": "gestora@exemplo.com.br",
+                   "credentials": [{"type": "password", "value": os.environ["FINANCE_IDENTITY_ADMIN_PASSWORD"], "temporary": False}],
+                   "clientRoles": {"realm-management": ["realm-admin"]}}],
     })
-    # O token de antes não traz os papéis de quem administra o realm que acabou de nascer.
-    open_session()
+    open_session(REALM, MANAGER)
 
 
 def prove(folder):
@@ -118,6 +121,8 @@ def prove(folder):
         return said[-1]
 
     before, rows = erp(admin), database_rows()
+    # Sem isto, a página que nunca existiu passaria por igual antes e depois.
+    expect(before["erp-web"], "o realm nasceu sem o erp-web")
     expect("Nada foi alterado" in register(), "sem --apply, o script não disse que só conferiu")
     expect((before, rows, {WEB: None, DIRECTORY: None}) == (erp(admin), database_rows(), finance(admin)), "sem --apply, algo mudou")
 
@@ -140,7 +145,7 @@ def prove(folder):
     token = fetch_json(f"{BASE}/realms/{REALM}/protocol/openid-connect/token", form={
         "grant_type": "client_credentials", "client_id": DIRECTORY, "client_secret": (secrets / f"{REALM}.secret").read_text(encoding="utf-8").strip(),
     })["access_token"]
-    person, = before["pessoas"]
+    person = next(person for person in before["pessoas"] if person["username"] == LOGIN)
     address = f"{BASE}/admin/realms/{REALM}/users/{person['id']}"
     expect(fetch_json(address, token=token)["username"] == LOGIN, "o diretório não leu a pessoa")
     status = change_status(address, token)
