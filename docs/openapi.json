@@ -1171,6 +1171,29 @@
         }
       }
     },
+    "/api/companies/{company}/reports/dashboard": {
+      "get": {
+        "summary": "Painel de um mês, por caixa, com o que vence nele, o vencido, os saldos de hoje e os doze meses até ele",
+        "description": "O que vence no mês e já passou do dia está em `receivable` ou `payable` e também no vencido: os dois não se somam. O mês pode ser um que ainda não chegou.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "month", "in": "query", "required": false, "schema": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$"}, "description": "Sem ele, o mês corrente da empresa"}
+        ],
+        "responses": {
+          "200": {
+            "description": "O painel. Sem a permissão dos saldos, `balances` é nulo; sem a de consultar os parceiros, `customers` é nulo",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Dashboard"}}}
+          },
+          "400": {
+            "description": "Mês inválido",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige consultar os relatórios"},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
+    },
     "/api/companies/{company}/reports/cash-flow": {
       "get": {
         "summary": "Fluxo de caixa de um período de até 12 meses: o realizado até hoje e o previsto pelos títulos em aberto",
@@ -2030,6 +2053,79 @@
           "name": {"type": "string"},
           "amounts": {"type": "array", "items": {"$ref": "#/components/schemas/Money"}, "description": "O valor de cada mês."},
           "total": {"$ref": "#/components/schemas/Money"}
+        }
+      },
+      "Dashboard": {
+        "type": "object",
+        "description": "O painel de um mês, sempre por caixa. O vencido e os saldos são os de hoje, seja qual for o mês.",
+        "required": ["regime", "month", "received", "paid", "result", "receivable", "payable", "overdueReceivable", "overduePayable", "balances", "revenueByGroup", "expenseByGroup", "customers", "evolution"],
+        "properties": {
+          "regime": {"$ref": "#/components/schemas/Regime"},
+          "month": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$"},
+          "received": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O recebido no mês, com juros e multas, sem os descontos e menos os estornos."},
+          "paid": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O pago no mês, contado como o recebido."},
+          "result": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O recebido menos o pago: o resultado do DRE por caixa do mês."},
+          "receivable": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo em aberto dos títulos a receber que vencem no mês, também os que já venceram."},
+          "payable": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo em aberto dos títulos a pagar que vencem no mês, também os que já venceram."},
+          "overdueReceivable": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O vencido a receber, de qualquer mês. O que vence hoje não está vencido."},
+          "overduePayable": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O vencido a pagar, de qualquer mês."},
+          "balances": {
+            "type": "object",
+            "nullable": true,
+            "description": "Os saldos de hoje. Nulo para quem não vê os saldos da tesouraria.",
+            "required": ["items", "total"],
+            "properties": {
+              "items": {"type": "array", "items": {"$ref": "#/components/schemas/DashboardBalance"}, "description": "As contas por nome, também as inativas."},
+              "total": {"$ref": "#/components/schemas/Money"}
+            }
+          },
+          "revenueByGroup": {"type": "array", "items": {"$ref": "#/components/schemas/DashboardGroup"}, "description": "Os seis maiores grupos de receita, só com o principal, do maior para o menor, e no fim, se houver mais, a soma dos outros."},
+          "expenseByGroup": {"type": "array", "items": {"$ref": "#/components/schemas/DashboardGroup"}, "description": "Os de despesa, como os de receita."},
+          "customers": {"type": "array", "nullable": true, "items": {"$ref": "#/components/schemas/DashboardCustomer"}, "description": "Os oito clientes que mais pagaram no mês, do maior para o menor. Nulo para quem não consulta os parceiros."},
+          "evolution": {"type": "array", "minItems": 12, "maxItems": 12, "items": {"$ref": "#/components/schemas/DashboardMonth"}, "description": "Os doze meses que terminam no pedido, em ordem, também os sem movimento."}
+        }
+      },
+      "DashboardBalance": {
+        "type": "object",
+        "required": ["account", "balance"],
+        "properties": {
+          "account": {
+            "type": "object",
+            "required": ["id", "name", "active"],
+            "properties": {
+              "id": {"type": "string", "format": "uuid"},
+              "name": {"type": "string"},
+              "active": {"type": "boolean"}
+            }
+          },
+          "balance": {"$ref": "#/components/schemas/Money"}
+        }
+      },
+      "DashboardGroup": {
+        "type": "object",
+        "required": ["name", "amount"],
+        "properties": {
+          "name": {"type": "string", "nullable": true, "description": "O grupo do plano. Nulo na linha que soma os grupos além dos seis maiores."},
+          "amount": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O principal do grupo no mês. Negativo quando os estornos passam do liquidado."}
+        }
+      },
+      "DashboardCustomer": {
+        "type": "object",
+        "required": ["name", "amount"],
+        "properties": {
+          "name": {"type": "string"},
+          "amount": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O que o cliente pagou no mês, menos os estornos."}
+        }
+      },
+      "DashboardMonth": {
+        "type": "object",
+        "description": "O que passou pelo caixa num mês, dos títulos a receber e dos a pagar.",
+        "required": ["month", "received", "paid", "result"],
+        "properties": {
+          "month": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$"},
+          "received": {"$ref": "#/components/schemas/Money"},
+          "paid": {"$ref": "#/components/schemas/Money"},
+          "result": {"$ref": "#/components/schemas/Money"}
         }
       },
       "CashFlowReport": {

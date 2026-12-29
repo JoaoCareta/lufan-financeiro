@@ -161,9 +161,9 @@ data class CashFlowDay(val date: LocalDate, val forecast: Boolean, val opened: M
 
 **Interfaces que produz:** `GET /reports/dashboard?month` → `Dashboard(regime, month, received, paid, result, receivable, payable, overdueReceivable, overduePayable, balances, revenueByGroup, expenseByGroup, customers, evolution)`: as seis maiores categorias mais "Demais", os oito maiores clientes por recebido e os doze meses que terminam no mês pedido, cada um com recebido, pago e resultado. As categorias são os grupos do DRE de caixa, só com o principal; o grupo ou o cliente negativo no mês, por estorno, aparece negativo, no fim. O que vence no mês e já passou está em "a pagar no período" e em "vencido": a tela diz que os dois não se somam. `balances` só com `treasury.data.balances`; nomes de clientes só com `parties.open`.
 
-- [ ] **Passo 1:** testes unitários que falham: cada número da tabela; empate ordenado por nome; empresa vazia; campos sem permissão ausentes.
-- [ ] **Passo 2:** implementar; mutação ≥ 90%; integração com isolamento e com a conta sem saldos.
-- [ ] **Passo 3:** portões verdes. Commit: `O painel mostra o mês, o vencido e o saldo das contas`.
+- [x] **Passo 1:** testes unitários que falham: cada número da tabela; empate ordenado por nome; empresa vazia; campos sem permissão ausentes.
+- [x] **Passo 2:** implementar; mutação ≥ 90%; integração com isolamento e com a conta sem saldos.
+- [x] **Passo 3:** portões verdes. Commit: `O painel mostra o mês, o vencido e o saldo das contas`.
 
 ---
 

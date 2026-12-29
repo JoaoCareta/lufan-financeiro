@@ -89,4 +89,4 @@ data class CashFlowDay(
     val balance: Money,
 )
 
-private fun List<OutstandingAmount>.total(kind: TitleKind): Money = filter { it.kind == kind }.map { it.balance }.total()
+internal fun List<OutstandingAmount>.total(kind: TitleKind): Money = filter { it.kind == kind }.map { it.balance }.total()

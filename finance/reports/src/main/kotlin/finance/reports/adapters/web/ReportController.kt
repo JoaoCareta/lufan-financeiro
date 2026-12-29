@@ -8,6 +8,8 @@ import finance.access.api.RequiresAction
 import finance.reports.application.ReportQuery
 import finance.reports.domain.CashFlow
 import finance.reports.domain.CashPeriod
+import finance.reports.domain.Dashboard
+import finance.reports.domain.DashboardMonth
 import finance.reports.domain.IncomeStatement
 import finance.reports.domain.Regime
 import finance.reports.domain.ReportPeriod
@@ -42,4 +44,10 @@ class ReportController(private val query: ReportQuery) {
         @RequestParam @DateTimeFormat(iso = ISO.DATE) from: LocalDate?,
         @RequestParam @DateTimeFormat(iso = ISO.DATE) until: LocalDate?,
     ): CashFlow = query.cashFlow(access) { today -> CashPeriod.of(from, until, today) }
+
+    /** Quem não vê os saldos ou não consulta os parceiros recebe o painel sem o bloco deles. */
+    @RequiresAction(Permission.REPORTS_OPEN)
+    @GetMapping("/dashboard")
+    fun dashboard(access: CompanyAccess, @RequestParam month: YearMonth?): Dashboard =
+        query.dashboard(access) { today -> DashboardMonth.of(month, today) }
 }

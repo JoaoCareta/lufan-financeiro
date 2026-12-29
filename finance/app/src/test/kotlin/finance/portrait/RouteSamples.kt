@@ -78,6 +78,7 @@ object RouteSamples {
         ),
         "/api/companies/{company}/reports/income-statement" to Sample(emptyMap()),
         "/api/companies/{company}/reports/cash-flow" to Sample(emptyMap()),
+        "/api/companies/{company}/reports/dashboard" to Sample(emptyMap()),
     ) + titles("payables", Demo.payable, Demo.party, Demo.expenseAccount) +
         titles("receivables", Demo.receivable, Demo.customer, Demo.chartAccount) +
         settlements("payables", Demo.payable, Demo.settledPayable, Demo.payableSettlement) +

@@ -14,7 +14,7 @@ Ele roda no fim de `./scripts/verify.ps1` e do CI, porque lê os resultados que 
 - [Plano de contas](plano-de-contas.md): os grupos e as contas que classificam receitas e despesas.
 - [Tesouraria](tesouraria.md): as contas financeiras, as transferências, os estornos e o extrato.
 - [Títulos](titulos.md): as contas a pagar e a receber, as parcelas, a liquidação e o estorno dela, e o cancelamento.
-- [Gestão](gestao.md): os relatórios. Por enquanto, o DRE por competência ou por caixa, e o fluxo de caixa realizado e previsto.
+- [Gestão](gestao.md): os relatórios. Por enquanto, o painel do mês, o DRE por competência ou por caixa, e o fluxo de caixa realizado e previsto.
 
 ## Formato
 

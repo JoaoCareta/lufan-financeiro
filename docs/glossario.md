@@ -51,6 +51,7 @@ Os termos da tela, em português, e o nome no código, em inglês. Um termo novo
 | DRE | `IncomeStatement` | Gestão | O demonstrativo do resultado: as receitas menos as despesas de cada mês, por grupo e conta do plano. |
 | Fluxo de caixa | `CashFlow` | Gestão | O saldo da empresa dia a dia: o realizado até hoje e, daí em diante, o previsto pelos títulos em aberto. |
 | Saldo previsto | `closing` | Gestão | O saldo no fim do período do fluxo. Desconta o vencido a pagar e não conta com o vencido a receber. |
+| Painel | `Dashboard` | Gestão | Os números de um mês numa tela só: o recebido, o pago, o que vence, o vencido, os saldos de hoje, as maiores categorias e clientes, e os doze meses até ele. |
 | Regime | `Regime` | Gestão | Como um relatório conta: por competência (`accrual`), pelo mês a que o título pertence, ou por caixa (`cash`), pelo dia em que o dinheiro se moveu. |
 | Resultado | `result` | Gestão | O total das receitas menos o das despesas. Por caixa, é a soma das liquidações e dos estornos do período. |
 | Meio de pagamento | `PaymentMethod` | Títulos | Como a liquidação foi feita: dinheiro, Pix, cartão, boleto ou transferência. Não é a conta financeira, que diz de onde o dinheiro saiu ou onde entrou. |

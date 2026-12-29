@@ -105,8 +105,12 @@ SCENARIOS = {
             "aFlowIsOfOneCompany"]),
         "fluxo-que-bate-com-os-saldos": ("finance.CashFlowReportTest", [
             "theRealizedBalanceOfTodayIsTheSumOfTheAccounts", "onePeriodOpensWhereTheOtherClosed"]),
+        "painel": ("finance.DashboardReportTest", [
+            "theDashboardOfDecemberIsTheExample", "theMonthChangesEverythingButTheOverdueAndTheBalances",
+            "eachBlockNeedsThePermissionOfItsModule", "aDashboardIsOfOneCompany"]),
+        "painel-que-bate-com-o-dre": ("finance.DashboardReportTest", ["theDashboardAgreesWithTheCashStatement"]),
         "relatorio-de-um-instante": ("finance.ReportSnapshotTest", [
-            "theIncomeStatementIsOfOneInstant", "theCashFlowIsOfOneInstant"]),
+            "theIncomeStatementIsOfOneInstant", "theCashFlowIsOfOneInstant", "theDashboardIsOfOneInstant"]),
     },
     # O que vale para a aplicação inteira.
     "shared": {

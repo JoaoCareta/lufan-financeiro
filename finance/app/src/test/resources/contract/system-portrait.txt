@@ -14,6 +14,7 @@ route|GET /api/companies/{company}/payables|finance.titles.adapters.web.PayableC
 route|GET /api/companies/{company}/receivables/{id}|finance.titles.adapters.web.ReceivableController#title|auth=RequiresAction:receivables.open|module=receivables
 route|GET /api/companies/{company}/receivables|finance.titles.adapters.web.ReceivableController#page|auth=RequiresAction:receivables.open|module=receivables
 route|GET /api/companies/{company}/reports/cash-flow|finance.reports.adapters.web.ReportController#cashFlow|auth=RequiresAction:reports.open+treasury.data.balances|module=reports
+route|GET /api/companies/{company}/reports/dashboard|finance.reports.adapters.web.ReportController#dashboard|auth=RequiresAction:reports.open|module=reports
 route|GET /api/companies/{company}/reports/income-statement|finance.reports.adapters.web.ReportController#incomeStatement|auth=RequiresAction:reports.open|module=reports
 route|GET /api/companies/{company}/treasury/accounts/{id}/statement|finance.treasury.adapters.web.TreasuryController#statement|auth=RequiresAction:treasury.data.balances|module=treasury
 route|GET /api/companies/{company}/treasury/accounts|finance.treasury.adapters.web.TreasuryController#accounts|auth=Authorizer|module=treasury
@@ -370,7 +371,9 @@ class|finance.parties.domain.TaxDocument$Companion
 class|finance.reports.adapters.web.ReportController
 class|finance.reports.application.ReportQuery
 class|finance.reports.application.ReportQuery$WhenMappings
+class|finance.reports.application.ReportQueryKt
 class|finance.reports.domain.AccountAmount
+class|finance.reports.domain.AccountBalances
 class|finance.reports.domain.CashFlow
 class|finance.reports.domain.CashFlow$Companion
 class|finance.reports.domain.CashFlow$Companion$withToday$$inlined$sortedBy$1
@@ -378,11 +381,23 @@ class|finance.reports.domain.CashFlowDay
 class|finance.reports.domain.CashFlowKt
 class|finance.reports.domain.CashPeriod
 class|finance.reports.domain.CashPeriod$Companion
+class|finance.reports.domain.CustomerAmount
+class|finance.reports.domain.Dashboard
+class|finance.reports.domain.Dashboard$Companion
+class|finance.reports.domain.Dashboard$Companion$largest$$inlined$sortedByDescending$1
+class|finance.reports.domain.Dashboard$Companion$of$$inlined$compareByDescending$1
+class|finance.reports.domain.Dashboard$Companion$of$$inlined$thenBy$1
+class|finance.reports.domain.DashboardKt
+class|finance.reports.domain.DashboardMonth
+class|finance.reports.domain.DashboardMonth$Companion
+class|finance.reports.domain.GroupAmount
 class|finance.reports.domain.IncomeStatement
 class|finance.reports.domain.IncomeStatement$Companion
 class|finance.reports.domain.IncomeStatementKt
 class|finance.reports.domain.IncomeStatementKt$special$$inlined$compareBy$1
 class|finance.reports.domain.IncomeStatementKt$special$$inlined$thenBy$1
+class|finance.reports.domain.MonthResult
+class|finance.reports.domain.MonthResult$Companion
 class|finance.reports.domain.Regime
 class|finance.reports.domain.Regime$Companion
 class|finance.reports.domain.ReportPeriod

@@ -1,5 +1,6 @@
 package finance
 
+import finance.access.api.Permission
 import finance.access.application.DirectoryIdentity
 import finance.harness.RepoFiles
 import finance.portrait.RouteSamples
@@ -348,6 +349,16 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         call(HttpMethod.GET, flow, 400, query = "?from=2026-12-02&until=2026-12-01")
         call(HttpMethod.GET, flow, 401, by = null)
         call(HttpMethod.GET, flow, 403, by = Demo.restricted)
+        val dashboard = "$REPORTS/dashboard"
+        val whole = call(HttpMethod.GET, dashboard, 200, by = Demo.reader, query = "?month=2026-11")
+        for (list in listOf("revenueByGroup", "expenseByGroup", "customers")) assertFalse(whole[list].isEmpty, list)
+        assertFalse(whole["balances"]["items"].isEmpty)
+        val onlyReports = db.createAccount().also { db.join(Demo.COMPANY, it, Permission.REPORTS_OPEN) }
+        val partial = call(HttpMethod.GET, dashboard, 200, by = onlyReports)
+        for (block in listOf("balances", "customers")) assertTrue(partial[block].isNull, block)
+        call(HttpMethod.GET, dashboard, 400, query = "?month=1999-12")
+        call(HttpMethod.GET, dashboard, 401, by = null)
+        call(HttpMethod.GET, dashboard, 403, by = Demo.ungranted)
     }
 
     /**

@@ -5,6 +5,7 @@ dependencies {
     implementation(project(":platform:kernel"))
     implementation(project(":platform:access-api"))
     implementation(project(":finance:chart-api"))
+    implementation(project(":finance:parties-api"))
     implementation(project(":finance:titles-api"))
     implementation(project(":finance:treasury-api"))
     implementation("org.springframework:spring-tx")
