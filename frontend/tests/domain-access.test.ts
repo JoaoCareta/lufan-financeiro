@@ -146,7 +146,7 @@ test.each([
   ["profiles", new ApiError(400), "Confira os dados informados e tente novamente."],
   ["profiles", new ApiError(404), "O cadastro não existe mais. Recarregue os cadastros para ver a lista atual."],
   ["people", new ApiError(401), "Acesso negado."],
-  ["people", new ApiError(403, "Motivo que não se revela"), "Acesso negado."],
+  ["people", new ApiError(403, said("Pessoa não encontrada")), "Acesso negado."],
   ["profiles", new ApiError(503), "O servidor não confirmou a operação. Confira os dados antes de reenviar."],
   ["people", new ApiError(500), "O servidor não confirmou a operação. Confira os dados antes de reenviar."],
   ["people", new Error("rede"), "O servidor não confirmou a operação. Confira os dados antes de reenviar."],

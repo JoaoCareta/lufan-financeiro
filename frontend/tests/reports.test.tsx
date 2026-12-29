@@ -225,6 +225,15 @@ describe("DRE", () => {
     },
   );
 
+  test("o ano negativo é recusado como ano, e não como um mês vazio", async () => {
+    await open(PAGE, (path) => (path.includes("=-5") ? refuse(400, "Dados inválidos.") : undefined));
+    await table();
+    await type("Ano", "-5");
+    await click("Mostrar período");
+    expect((await screen.findByRole("alert")).textContent).toBe("Dados inválidos.");
+    expect(screen.getByLabelText<HTMLInputElement>("Ano").value).toBe("-5");
+  });
+
   test("a tabela rola na própria caixa, pelo teclado também, e cada valor tem a linha e o mês dele", async () => {
     await open();
     const region = await table();

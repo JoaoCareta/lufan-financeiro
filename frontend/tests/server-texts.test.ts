@@ -26,6 +26,10 @@ const recognized = filesOf("packages").flatMap(({ file, source }) =>
   }),
 );
 
+/** A recusa simulada à mão: a resposta com `error`, ou o `ApiError` com um motivo, que não passa por [said]. */
+const BY_HAND =
+  /(?:Response\.json|JSON\.stringify)\(\s*\{[^}]*\berror\b(?!\)|: (?:said\(|\d))|new ApiError\(\s*[^,()]+,\s*(?!said\()[^\s)]/;
+
 describe("textos do servidor", () => {
   test("a tela só reconhece recusas que o servidor diz", () => {
     const sentences = serverSentences();
@@ -42,6 +46,28 @@ describe("textos do servidor", () => {
       expect(isServerText(other)).toBe(false);
   });
 
+  test("só é frase do servidor a que ele responde numa recusa", () => {
+    for (const refusal of [
+      "O login não respondeu. Tente de novo em instantes.",
+      "Escolha um cliente.",
+      "Informe o principal de até R$ 33,33.",
+      "Marque Consultar em Parceiros para Cadastrar e alterar.",
+      "Página inválida.",
+      "Login em uso.",
+    ])
+      expect(isServerText(refusal), refusal).toBe(true);
+    for (const other of [
+      "Data que ninguém diz.",
+      "Revisão que ninguém diz.",
+      "Contas a pagar",
+      "Handler sem @RequiresAction recebeu CompanyAccess",
+      "Emissor não aceito",
+      "Saldos e extrato",
+      "Administração de acessos",
+    ])
+      expect(isServerText(other), other).toBe(false);
+  });
+
   test("o teste de tela que simula outra frase reprova", () => {
     expect(said("Busque com até 100 caracteres.")).toBe("Busque com até 100 caracteres.");
     expect(said("Frase que ninguém diz.")).toBe("Frase que ninguém diz.");
@@ -50,7 +76,22 @@ describe("textos do servidor", () => {
   });
 
   test("todo teste de tela responde a recusa pelo mesmo caminho", () => {
-    const own = filesOf("tests").filter(({ source }) => /Response\.json\(\{ error[ :}]/.test(source));
-    expect(own.map(({ file }) => file)).toEqual(["support/serverTexts.ts"]);
+    for (const text of [
+      'new ApiError(409, "Nota repetida.")',
+      "new ApiError(status, message)",
+      'new ApiError(\n  400,\n  "Confira.",\n)',
+      'Response.json({ error: "Confira." }, { status })',
+      "Response.json({ error }, { status })",
+      'JSON.stringify({ status: 403, error: "Forbidden" })',
+    ])
+      expect(text).toMatch(BY_HAND);
+    for (const text of [
+      'new ApiError(409, said("Login em uso"))',
+      "new ApiError(503)",
+      "JSON.stringify({ error: said(text) })",
+    ])
+      expect(text).not.toMatch(BY_HAND);
+    const own = filesOf("tests").filter(({ file, source }) => file !== "server-texts.test.ts" && BY_HAND.test(source));
+    expect(own.map(({ file }) => file)).toEqual([]);
   });
 });

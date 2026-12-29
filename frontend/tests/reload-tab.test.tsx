@@ -8,7 +8,7 @@ import { ConfirmDialog } from "../packages/shared/src/ui/ConfirmDialog";
 import { EntryForm } from "../packages/shared/src/ui/EntryForm";
 import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
-import { refuse } from "./support/serverTexts";
+import { refuse, said } from "./support/serverTexts";
 
 const company = {
   id: "matriz",
@@ -131,7 +131,10 @@ test("o cadastro recusado pelo servidor continua pendente: sair dele pergunta", 
 });
 
 test("o lançamento que fica na tela depois de confirmado deixa de ser pendente; o recusado continua", async () => {
-  const submit = vi.fn().mockRejectedValueOnce(new ApiError(409, "Conta encerrada.")).mockResolvedValueOnce({});
+  const submit = vi
+    .fn()
+    .mockRejectedValueOnce(new ApiError(409, said("A conta Caixa está inativa.")))
+    .mockResolvedValueOnce({});
   function Screen() {
     const edits = useUnsavedEdits("?page=parties");
     const [left, setLeft] = useState(false);
@@ -162,7 +165,7 @@ test("o lançamento que fica na tela depois de confirmado deixa de ser pendente;
   fireEvent.change(screen.getByLabelText("Nota"), { target: { value: "Aluguel" } });
   expect([await leaveAsks(), browserAsks()]).toEqual([true, true]);
   await click("Registrar");
-  expect(screen.getByText("Operação recusada. Conta encerrada.")).toBeTruthy();
+  expect(screen.getByText("Operação recusada. A conta Caixa está inativa.")).toBeTruthy();
   expect([await leaveAsks(), browserAsks()]).toEqual([true, true]);
   await click("Registrar");
   expect(screen.getByText("Registro confirmado.")).toBeTruthy();

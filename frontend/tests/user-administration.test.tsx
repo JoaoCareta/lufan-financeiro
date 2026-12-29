@@ -64,7 +64,7 @@ type Server = ReturnType<typeof server>;
 
 const refuse = (verb: string, status: number, message?: string): Answer => {
   return (_, method) => {
-    if (method === verb) throw new ApiError(status, message && said(message));
+    if (method === verb) throw message ? new ApiError(status, said(message)) : new ApiError(status);
   };
 };
 /** Abre a administração pela conta [accountId]; a de costume não é de nenhuma das pessoas cadastradas. */
@@ -258,9 +258,14 @@ const invalid = () => fields.filter((label) => field(label).getAttribute("aria-i
 test.each([
   [400, "Nome inválido", ["Nome"]],
   [409, "Login já cadastrado", ["Login"]],
+  [409, "Login em uso", ["Login"]],
+  [400, "Use no login de 3 a 64 letras minúsculas sem acento, números, ponto, hífen ou sublinhado", ["Login"]],
+  [400, "E-mail inválido", ["E-mail"]],
   [409, "E-mail em uso", ["E-mail"]],
   [409, "Login ou e-mail em uso", ["Login", "E-mail"]],
   [400, "Use uma senha temporária diferente do login", ["Senha temporária"]],
+  [400, "Informe uma senha temporária entre 12 e 128 caracteres", ["Senha temporária"]],
+  [400, "Use de 12 a 128 caracteres na senha temporária", ["Senha temporária"]],
 ])("a recusa %i %s marca o campo dela, sem Recarregar cadastros, até o campo mudar", async (status, refusal, cited) => {
   open(server({}, refuse("PUT", status, refusal)));
   await clickWhenReady("Editar pessoa");
@@ -618,8 +623,8 @@ test("o perfil sem nome ou sem acesso nenhum é recusado na tela, e a recusa sai
   expect(api.mock.calls.some(([, method]) => method === "POST")).toBe(false);
 });
 
-test("o nome de perfil repetido fica marcado até mudar", async () => {
-  open(server({}, refuse("POST", 409, "Já existe um perfil com esse nome")));
+const profileRefusal = async (status: number, refusal: string) => {
+  open(server({}, refuse("POST", status, refusal)));
   await clickWhenReady("Gerenciar perfis");
   click("Criar perfil");
   fill("Nome do perfil", "Consulta");
@@ -629,7 +634,11 @@ test("o nome de perfil repetido fica marcado até mudar", async () => {
   fill("Nome do perfil", "Cadastro");
   expect(field("Nome do perfil").getAttribute("aria-invalid")).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
-});
+};
+test("o nome de perfil repetido fica marcado até mudar", () =>
+  profileRefusal(409, "Já existe um perfil com esse nome"));
+test("o nome de perfil que o servidor não aceita fica marcado até mudar", () =>
+  profileRefusal(400, "Nome ou descrição inválida"));
 
 const confirmation = (title: string) =>
   [...checkNotNull(screen.getByRole("heading", { name: title }).parentElement, title).querySelectorAll("p")].map(

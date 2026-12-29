@@ -33,7 +33,7 @@ export const regimeOptions = (Object.keys(regimeTexts) as Regime[]).map((value) 
 }));
 
 /** O período é um mês, `2026-11`, ou um ano, `2026`. */
-export const isMonthly = (period: string) => period.includes("-");
+export const isMonthly = (period: string) => /^\d{4}-\d{2}$/.test(period);
 
 export const periodText = formatMonth;
 

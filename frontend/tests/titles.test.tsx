@@ -580,6 +580,8 @@ describe("lançamento", () => {
     ["Informe um valor maior que zero, com até duas casas decimais.", "Valor"],
     ["O valor não alcança um centavo por parcela.", "Valor"],
     ["Informe de 1 a 60 parcelas.", "Parcelas"],
+    ["Informe ao menos uma parcela.", "Parcelas"],
+    ["Uma parcela não vence antes da primeira.", "Parcelas"],
     ["Informe uma competência entre 2000 e 2100.", "Competência"],
     ["Informe um vencimento entre 2000 e 2100.", "Primeiro vencimento"],
     ["Escolha um cliente.", "Cliente"],

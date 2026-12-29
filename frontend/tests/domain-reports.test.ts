@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   amountsOf,
   isEmpty,
+  isMonthly,
   monthlyPeriod,
   periodText,
   regimeOptions,
@@ -67,4 +68,10 @@ test("os valores do DRE são os de toda linha, também os das contas de um grupo
     return value;
   });
   expect([...amountsOf(quarter.accrual)].sort()).toEqual(inside.sort());
+});
+
+test("só o ano com o mês é um mês; o resto fica no campo do ano, com a recusa do servidor", () => {
+  expect(isMonthly("2026-11")).toBe(true);
+  for (const other of ["2026", "-5", "2026-1", "12026-11", "2026-111", "2026-"])
+    expect(isMonthly(other), other).toBe(false);
 });

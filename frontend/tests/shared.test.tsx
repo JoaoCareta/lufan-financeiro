@@ -27,7 +27,7 @@ import { formText } from "../packages/shared/src/ui/forms";
 import { brokenStorage } from "./support/brokenStorage";
 import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
-import { said } from "./support/serverTexts";
+import { said, springError } from "./support/serverTexts";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -245,9 +245,9 @@ describe("comando idempotente", () => {
     expect(result.current.pending).toBe("a");
     expect(renderHook(() => useIdempotentCommand("key", parse)).result.current.pending).toBe("a");
     outcome = await act(() =>
-      result.current.submit("a", () => Promise.reject(new ApiError(409, "Saldo insuficiente."))),
+      result.current.submit("a", () => Promise.reject(new ApiError(409, said("Escolha duas contas diferentes.")))),
     );
-    expect(outcome).toMatchObject({ status: "refused", error: { serverMessage: "Saldo insuficiente." } });
+    expect(outcome).toMatchObject({ status: "refused", error: { serverMessage: "Escolha duas contas diferentes." } });
     expect(sessionStorage.getItem("key")).toBeNull();
     let calls = 0;
     const slow = () => new Promise((done) => setTimeout(() => done(++calls), 5));
@@ -390,22 +390,27 @@ describe("leituras", () => {
   });
 
   test("a recusa com o motivo do servidor guarda o motivo; a lista paginada fica de pé, vazia e com o aviso", async () => {
-    const refuse = (status: number, message?: string) => () => Promise.reject(new ApiError(status, message));
+    const refuse = (status: number, message?: string) => () =>
+      Promise.reject(message ? new ApiError(status, said(message)) : new ApiError(status));
     const filter = renderHook(() => useRead<string>(refuse(400, "Busque com até 100 caracteres"), "path"));
     await waitFor(() => expect(filter.result.current.value).toBe("error"));
     expect(filter.result.current.refusal).toBe("Busque com até 100 caracteres");
     for (const [status, message] of [
-      [500, "Falha"],
-      [403, "Acesso negado"],
+      [500, "Dados inválidos"],
+      [403, "Pessoa não encontrada"],
       [400, undefined],
     ] as const) {
       const other = renderHook(() => useRead<string>(refuse(status, message), "path"));
       await waitFor(() => expect(other.result.current.value).toBe("error"));
       expect(other.result.current.refusal).toBeNull();
     }
-    const paged = renderHook(() => usePagedRead<{ id: string }>(refuse(400, "Confira o período."), "list"));
+    const paged = renderHook(() =>
+      usePagedRead<{ id: string }>(refuse(400, "Informe um período entre 2000 e 2100."), "list"),
+    );
     await waitFor(() => expect(paged.result.current.items).toEqual([]));
-    expect(render(<>{paged.result.current.nav}</>).getByRole("alert").textContent).toBe("Confira o período.");
+    expect(render(<>{paged.result.current.nav}</>).getByRole("alert").textContent).toBe(
+      "Informe um período entre 2000 e 2100.",
+    );
     const failed = renderHook(() => usePagedRead<{ id: string }>(refuse(503), "list"));
     await waitFor(() => expect(failed.result.current.items).toBe("error"));
   });
@@ -416,7 +421,7 @@ describe("leituras", () => {
     const answers: Record<string, () => Promise<Statement>> = {
       ok: async () => ({ items: [{ id: "1" }], next: "c", closing: "10.00" }),
       "ok?after=c": async () => ({ items: [{ id: "2" }], next: null, closing: "12.00" }),
-      recusada: () => Promise.reject(new ApiError(400, "Confira o período.")),
+      recusada: () => Promise.reject(new ApiError(400, said("Informe um período entre 2000 e 2100."))),
       falha: () => Promise.reject(new ApiError(503)),
     };
     const api = ((path: string) => answers[path]()) as unknown as ApiClient;
@@ -441,7 +446,7 @@ describe("leituras", () => {
     const asked: string[] = [];
     const api = ((path: string) => {
       asked.push(path);
-      if (path.includes("after=")) return Promise.reject(new ApiError(400, "Página inválida"));
+      if (path.includes("after=")) return Promise.reject(new ApiError(400, said("Página inválida")));
       return Promise.resolve({ items: [{ id: "leitura " + asked.length }], next: "c" });
     }) as unknown as ApiClient;
     const { result } = renderHook(() => usePagedRead<{ id: string }>(api, "list"));
@@ -465,7 +470,7 @@ describe("leituras", () => {
       let reads = 0;
       const api = (async (path: string) => {
         if (!path.includes("after=")) return first(++reads);
-        if (!fits) throw new ApiError(400, "Página inválida");
+        if (!fits) throw new ApiError(400, said("Página inválida"));
         return { items: [{ id: "outra" }], next: null };
       }) as unknown as ApiClient;
       const List = ({ path }: { path: string }) => {
@@ -657,10 +662,10 @@ describe("porta para o servidor", () => {
   test("a mensagem do domínio vem só do corpo do contrato; o corpo padrão do servidor usa o texto da tela", async () => {
     const lost = vi.fn();
     const api = client(lost);
-    reply(409, JSON.stringify({ error: "Saldo insuficiente." }));
-    await expect(api("x")).rejects.toMatchObject({ status: 409, message: "Saldo insuficiente." });
+    reply(409, JSON.stringify({ error: said("Escolha duas contas diferentes.") }));
+    await expect(api("x")).rejects.toMatchObject({ status: 409, message: "Escolha duas contas diferentes." });
     expect(lost).not.toHaveBeenCalled();
-    reply(403, JSON.stringify({ status: 403, error: "Forbidden", path: "/api/me/context" }));
+    reply(403, JSON.stringify(springError));
     await expect(api("x")).rejects.toMatchObject({ status: 403, message: "Acesso negado.", serverMessage: undefined });
     expect(lost).toHaveBeenCalledWith("x");
     for (const body of ["não é json", "null", JSON.stringify({ error: 1 })]) {

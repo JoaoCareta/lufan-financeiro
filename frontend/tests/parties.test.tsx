@@ -290,15 +290,15 @@ describe("cadastro", () => {
     expect((await field("Nome")).value).toBe("Cliente Novo");
   });
 
-  test("a falta do papel aparece nos papéis", async () => {
-    await open("/?page=parties&editing=true", ({ method }) =>
-      method === "POST" ? refuse(400, "Escolha ao menos um papel.") : undefined,
-    );
+  const roleRefusal = async (message: string) => {
+    await open("/?page=parties&editing=true", ({ method }) => (method === "POST" ? refuse(400, message) : undefined));
     await type("Nome", "Cliente Novo");
     await click("Salvar parceiro");
-    expect(await screen.findByText("Escolha ao menos um papel.")).toBeTruthy();
+    expect(await screen.findByText(message)).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Cliente" }));
-  });
+  };
+  test("a falta do papel aparece nos papéis", () => roleRefusal("Escolha ao menos um papel."));
+  test("o papel que o servidor não conhece aparece nos papéis", () => roleRefusal("Papel desconhecido."));
 
   test("com o login fora do ar, o que foi digitado fica, e o reenvio leva a mesma chave", async () => {
     let up = false;
