@@ -2000,8 +2000,9 @@
       "IncomeStatementLine": {
         "type": "object",
         "description": "Uma conta do plano, com o nome que tem agora, ou uma linha financeira.",
-        "required": ["name", "amounts", "total"],
+        "required": ["code", "name", "amounts", "total"],
         "properties": {
+          "code": {"type": "string", "nullable": true, "description": "Código da conta no plano. Nulo na conta sem código e nas linhas de juros e multas e de descontos."},
           "name": {"type": "string"},
           "amounts": {"type": "array", "items": {"$ref": "#/components/schemas/Money"}, "description": "O valor de cada mês."},
           "total": {"$ref": "#/components/schemas/Money"}

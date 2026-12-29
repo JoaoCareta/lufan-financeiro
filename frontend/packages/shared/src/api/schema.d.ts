@@ -3933,6 +3933,8 @@ export interface components {
         };
         /** @description Uma conta do plano, com o nome que tem agora, ou uma linha financeira. */
         IncomeStatementLine: {
+            /** @description Código da conta no plano. Nulo na conta sem código e nas linhas de juros e multas e de descontos. */
+            code: string | null;
             name: string;
             /** @description O valor de cada mês. */
             amounts: components["schemas"]["Money"][];

@@ -60,7 +60,8 @@ data class StatementSection(
 
 data class StatementGroup(val name: String, val accounts: List<StatementLine>, val totals: List<Money>, val total: Money)
 
-data class StatementLine(val name: String, val amounts: List<Money>, val total: Money)
+/** O [code] é o da conta do plano; a conta sem código e as linhas de juros, multas e descontos não o têm. */
+data class StatementLine(val code: String?, val name: String, val amounts: List<Money>, val total: Money)
 
 /** As linhas de um DRE. A conta que está em [accounts] tem linha, mesmo que some zero: ela teve lançamento no período. */
 private class StatementLines(
@@ -77,22 +78,22 @@ private class StatementLines(
     }
 
     fun financial(name: String, kind: TitleKind, amount: (SettledAmount) -> Money): StatementLine =
-        line(name, settled.filter { it.kind == kind }.map { it.month to amount(it) })
+        line(null, name, settled.filter { it.kind == kind }.map { it.month to amount(it) })
 
     /** Os grupos por nome e, em cada um, as contas por código, com as sem código no fim, e nome, como no plano. */
     private fun groups(nature: Nature): List<StatementGroup> =
         accounts.keys.filter { it.nature == nature }.groupBy { it.groupName }.toList().sortedBy { (name) -> Text.key(name) }
             .map { (name, members) ->
                 val lines = members.sortedWith(PLAN_ORDER).map { account ->
-                    line(account.name, accounts.getValue(account).map { it.month to it.amount })
+                    line(account.code, account.name, accounts.getValue(account).map { it.month to it.amount })
                 }
                 val totals = columns(lines.map { it.amounts })
                 StatementGroup(name, lines, totals, totals.total())
             }
 
-    private fun line(name: String, facts: List<Pair<YearMonth, Money>>): StatementLine {
+    private fun line(code: String?, name: String, facts: List<Pair<YearMonth, Money>>): StatementLine {
         val amounts = months.map { month -> facts.filter { it.first == month }.map { it.second }.total() }
-        return StatementLine(name, amounts, amounts.total())
+        return StatementLine(code, name, amounts, amounts.total())
     }
 
     /** A soma das [rows], mês a mês. */

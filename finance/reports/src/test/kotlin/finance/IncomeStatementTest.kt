@@ -6,6 +6,7 @@ import finance.chart.api.Nature
 import finance.reports.domain.AccountAmount
 import finance.reports.domain.IncomeStatement
 import finance.reports.domain.Regime
+import finance.reports.domain.StatementLine
 import finance.reports.domain.StatementSection
 import finance.shared.kernel.Money
 import finance.titles.api.SettledAmount
@@ -80,9 +81,12 @@ class IncomeStatementTest {
 
     private fun row(name: String, amounts: List<Money>, total: Money) = "$name | ${amounts.joinToString(" | ")} | $total"
 
+    /** Uma linha como no exemplo, com o código antes do nome (`2.01 Aluguel`). A dos juros e a dos descontos não têm código. */
+    private fun row(line: StatementLine) = row(listOfNotNull(line.code, line.name).joinToString(" "), line.amounts, line.total)
+
     private fun rows(section: StatementSection) = section.groups.flatMap { group ->
-        group.accounts.map { row(it.name, it.amounts, it.total) } + row("= ${group.name}", group.totals, group.total)
-    } + section.financial.map { row(it.name, it.amounts, it.total) } + row("= Total", section.totals, section.total)
+        group.accounts.map(::row) + row("= ${group.name}", group.totals, group.total)
+    } + section.financial.map(::row) + row("= Total", section.totals, section.total)
 
     @Test fun theAccrualStatementIsTheExample() {
         val accrued = listOf(
@@ -102,10 +106,10 @@ class IncomeStatementTest {
         assertEquals(Regime.ACCRUAL to quarter, read.regime to read.months)
         assertEquals(
             listOf(
-                "Locação de equipamentos | 0.00 | 0.00 | 600.00 | 600.00",
+                "1.10 Locação de equipamentos | 0.00 | 0.00 | 600.00 | 600.00",
                 "= Outras receitas | 0.00 | 0.00 | 600.00 | 600.00",
-                "Vendas | 1000.00 | 1800.00 | 0.00 | 2800.00",
-                "Serviços | 0.00 | 900.00 | 0.00 | 900.00",
+                "1.01 Vendas | 1000.00 | 1800.00 | 0.00 | 2800.00",
+                "1.02 Serviços | 0.00 | 900.00 | 0.00 | 900.00",
                 "= Receita operacional | 1000.00 | 2700.00 | 0.00 | 3700.00",
                 "Juros e multas recebidos | 0.00 | 0.00 | 6.67 | 6.67",
                 "Descontos obtidos | 30.00 | 0.00 | 0.00 | 30.00",
@@ -115,11 +119,11 @@ class IncomeStatementTest {
         )
         assertEquals(
             listOf(
-                "Aluguel | 1200.00 | 1200.00 | 1200.00 | 3600.00",
-                "Internet | 0.00 | 150.00 | 0.00 | 150.00",
+                "2.01 Aluguel | 1200.00 | 1200.00 | 1200.00 | 3600.00",
+                "2.02 Internet | 0.00 | 150.00 | 0.00 | 150.00",
                 "= Despesas fixas | 1200.00 | 1350.00 | 1200.00 | 3750.00",
-                "Fornecedores | 900.00 | 0.00 | 0.00 | 900.00",
-                "Fretes | 0.00 | 95.50 | 180.00 | 275.50",
+                "3.01 Fornecedores | 900.00 | 0.00 | 0.00 | 900.00",
+                "3.02 Fretes | 0.00 | 95.50 | 180.00 | 275.50",
                 "= Despesas variáveis | 900.00 | 95.50 | 180.00 | 1175.50",
                 "Juros e multas pagos | 0.00 | 0.00 | 36.00 | 36.00",
                 "Descontos concedidos | 0.00 | 50.00 | -50.00 | 0.00",
@@ -136,8 +140,8 @@ class IncomeStatementTest {
         assertEquals(Regime.CASH to quarter, read.regime to read.months)
         assertEquals(
             listOf(
-                "Vendas | 733.33 | 200.00 | 1433.33 | 2366.66",
-                "Serviços | 0.00 | 900.00 | -900.00 | 0.00",
+                "1.01 Vendas | 733.33 | 200.00 | 1433.33 | 2366.66",
+                "1.02 Serviços | 0.00 | 900.00 | -900.00 | 0.00",
                 "= Receita operacional | 733.33 | 1100.00 | 533.33 | 2366.66",
                 "Juros e multas recebidos | 0.00 | 0.00 | 6.67 | 6.67",
                 "Descontos obtidos | 30.00 | 0.00 | 0.00 | 30.00",
@@ -147,10 +151,10 @@ class IncomeStatementTest {
         )
         assertEquals(
             listOf(
-                "Aluguel | 0.00 | 1200.00 | 1200.00 | 2400.00",
-                "Internet | 0.00 | 150.00 | 0.00 | 150.00",
+                "2.01 Aluguel | 0.00 | 1200.00 | 1200.00 | 2400.00",
+                "2.02 Internet | 0.00 | 150.00 | 0.00 | 150.00",
                 "= Despesas fixas | 0.00 | 1350.00 | 1200.00 | 2550.00",
-                "Fornecedores | 450.00 | 700.00 | -700.00 | 450.00",
+                "3.01 Fornecedores | 450.00 | 700.00 | -700.00 | 450.00",
                 "= Despesas variáveis | 450.00 | 700.00 | -700.00 | 450.00",
                 "Juros e multas pagos | 0.00 | 0.00 | 36.00 | 36.00",
                 "Descontos concedidos | 0.00 | 50.00 | -50.00 | 0.00",
@@ -166,7 +170,7 @@ class IncomeStatementTest {
         val read = cash(listOf(settled(november, RECEIVABLE, sales, "0.00")))
         assertEquals(
             listOf(
-                "Vendas | 0.00 | 0.00 | 0.00 | 0.00",
+                "1.01 Vendas | 0.00 | 0.00 | 0.00 | 0.00",
                 "= Receita operacional | 0.00 | 0.00 | 0.00 | 0.00",
                 "= Total | 0.00 | 0.00 | 0.00 | 0.00",
             ),
