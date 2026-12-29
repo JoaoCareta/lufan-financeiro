@@ -66,6 +66,8 @@ test("no celular, o DRE do ano rola na própria caixa, com o nome da conta à vi
   const box = statement(page, "competência");
   const name = box.getByRole("rowheader", { name: "Receitas" });
   const total = box.getByRole("columnheader", { name: "Total" });
+  // A altura do menu muda com as telas que a pessoa abre: a tabela vem para a vista antes de rolar de lado.
+  await name.scrollIntoViewIfNeeded();
   await expect(total).not.toBeInViewport();
   await box.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
   await expect(total).toBeInViewport({ ratio: 0.99 });
