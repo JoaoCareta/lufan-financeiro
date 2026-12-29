@@ -31,7 +31,7 @@ Um **retrato** é um arquivo versionado com o que o sistema faz hoje: as rotas, 
 ./scripts/verify.ps1 -Stage Fast          # sem Docker: estilo, arquitetura, regras de domínio e front
 ./scripts/verify.ps1 -Stage Integration   # com banco: migrações, retratos da API e testes de banco
 ./scripts/verify.ps1 -Stage E2E           # as jornadas no navegador
-./scripts/verify.ps1 -Stage Operations    # carga, parada forçada da API, cópia e restauração do banco
+./scripts/verify.ps1 -Stage Operations    # cadastro de cliente do ERP, carga, parada forçada da API, cópia e restauração do banco
 ./scripts/verify.ps1                      # tudo o que o CI exige, menos o Sonar
 ```
 

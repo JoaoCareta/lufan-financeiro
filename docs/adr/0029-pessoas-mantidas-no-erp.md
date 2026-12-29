@@ -22,7 +22,7 @@ O Financeiro é separado do ERP ([0015](0015-sistema-separado-do-erp.md)), mas u
 - Se alguém troca de login no ERP e outra pessoa recebe o antigo, a inclusão da segunda é recusada até a primeira ser excluída daqui: a conta guarda o login com que entrou, ele não se repete, e a exclusão o libera. Se a primeira continua na equipe, é incluída de novo com o login atual.
 - De `own` para `shared`, as contas continuam ligadas ao mesmo login. O caminho de volta não vale: um cliente `shared` não volta para `own` enquanto tiver contas ligadas a logins do ERP, porque a partir daí a edição e a exclusão gravariam naqueles logins. O sistema não confere isso: quem troca a coluna confere antes.
 
-Quem mantém: `SharedPeopleTest`, com um diretório que reprova o teste a qualquer gravação; `DirectoryIdentityTest`, para a busca; `EnumColumnsTest` e `AccessSchemaTest`, para a coluna; `frontend/tests/user-administration.test.tsx`, para a tela; e `scripts/test_onboard_tenant.py`, para o cadastro do cliente e os papéis do diretório.
+Quem mantém: `SharedPeopleTest`, com um diretório que reprova o teste a qualquer gravação; `DirectoryIdentityTest`, para a busca; `EnumColumnsTest` e `AccessSchemaTest`, para a coluna; `frontend/tests/user-administration.test.tsx`, para a tela; `scripts/test_onboard_tenant.py`, para o cadastro do cliente e os papéis do diretório; e `scripts/check_onboarding.py`, no estágio `Operations`, que prova os dois num Keycloak de verdade.
 
 ## Documentação
 

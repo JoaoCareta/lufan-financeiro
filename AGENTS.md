@@ -122,6 +122,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 - `server-texts.test.ts`: a recusa que um teste de tela simula, e a que a tela reconhece, é uma frase que o servidor diz.
 - `page-spacing.spec.ts`: o estilo de cada tela vem depois do `base.css` também no sistema compilado.
 - `portrait.spec.ts`: os textos, botões, colunas e campos de cada tela só mudam com o retrato revisado. Data e contagem vão em `<time>` e `<data>`: fora deles, o número do dia entra no retrato.
+- `scripts/check_onboarding.py`, no estágio `Operations`: o cadastro de um cliente do ERP, rodado duas vezes num Keycloak e num MariaDB de verdade, não muda nada do ERP, e o Keycloak recusa com 403 o diretório que tenta mudar uma pessoa.
 - `operations/parties.spec.ts`, no estágio `Operations`: a API derrubada e o banco refeito com a cópia não perdem cadastro confirmado, e o pedido reenviado não duplica.
 - `package-graph.test.ts`: um contexto só usa outro pelo `index.ts` dele, e a dependência declarada é a importada.
 
