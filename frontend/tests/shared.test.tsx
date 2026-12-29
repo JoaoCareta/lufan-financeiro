@@ -4,6 +4,7 @@ import { useState } from "react";
 import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { CompanyWorkspace, type CompanyNotice } from "../packages/app/src/CompanyWorkspace";
+import { allowedRoute } from "../packages/app/src/menu";
 import { fromSearch, useRoute } from "../packages/app/src/navigation";
 import {
   ApiError,
@@ -141,9 +142,18 @@ describe("rotas na URL", () => {
   test.each(samples)("ida e volta de %o", (route) => {
     expect(fromSearch(toSearch(route))).toMatchObject(route);
   });
-  test("página ausente ou desconhecida pede Parceiros", () => {
-    for (const search of ["", "?page=toString", "?page=lancamentos", "?page=parties&partyId=&editing=1"])
-      expect(fromSearch(search)).toEqual({ page: "parties" });
+  test("página ausente ou desconhecida abre o painel de quem consulta os relatórios e, sem eles, a primeira liberada", () => {
+    const company = (...actions: Action[]) => ({ id: "m", name: "Matriz", groupName: "G", timeZone: "UTC", actions });
+    for (const search of ["", "?page=toString", "?page=lancamentos"]) {
+      const asked = fromSearch(search);
+      expect(allowedRoute(asked, company("parties.open", "payables.open", "reports.open"))).toEqual({
+        page: "dashboard",
+      });
+      expect(allowedRoute(asked, company("parties.open", "payables.open"))).toEqual({ page: "payables" });
+      expect(allowedRoute(asked, company("parties.open"))).toEqual({ page: "parties" });
+      expect(allowedRoute(asked, company("parties.write"))).toBeNull();
+    }
+    expect(fromSearch("?page=parties&partyId=&editing=1")).toEqual({ page: "parties" });
   });
   test("a mesma rota não repete a entrada no histórico, e o Voltar restaura a anterior", async () => {
     const view = renderHook(() => useRoute());

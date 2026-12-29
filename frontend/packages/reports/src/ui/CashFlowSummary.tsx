@@ -1,9 +1,8 @@
 import { formatDate } from "@finance/shared/format/dates";
-import { minorUnits, money } from "@finance/shared/format/money";
+import { minorUnits } from "@finance/shared/format/money";
 import { Detail } from "@finance/shared/ui/Detail";
 import { isPast, type CashFlow, type Period } from "../domain/cashFlow";
-
-const Amount = ({ value }: Readonly<{ value: string }>) => <data value={value}>{money(value)}</data>;
+import { Amount } from "./Amount";
 
 /** O saldo do fim do período. O vencido a receber fica fora dele e, quando há, a tela diz quanto é e quanto o saldo seria com ele. */
 export function CashFlowSummary({ flow, period }: Readonly<{ flow: CashFlow; period: Period }>) {

@@ -4,6 +4,8 @@
  * endereço para o Voltar sair dele e para o envio sem resposta reaparecer depois de uma recarga.
  */
 export type Route =
+  // O painel de um mês, `2026-11`; sem ele, o corrente.
+  | { page: "dashboard"; month?: string }
   | { page: "parties"; partyId?: string; editing?: true }
   // `form` é o formulário aberto: o do registro `id` ou, sem ele, o de um novo.
   | { page: "chart"; form?: "group" | "account"; id?: string }

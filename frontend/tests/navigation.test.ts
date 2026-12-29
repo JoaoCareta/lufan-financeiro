@@ -70,6 +70,7 @@ test("o endereço leva só os parâmetros preenchidos da página aberta", () => 
   expect(reopened("?page=cashFlow&from=2026-11-01&until=2026-12-31&period=2026")).toBe(
     "?page=cashFlow&from=2026-11-01&until=2026-12-31",
   );
+  expect(reopened("?page=dashboard&month=2026-11&period=2026")).toBe("?page=dashboard&month=2026-11");
   // A competência é o padrão, e o regime que não existe também cai nela.
   for (const regime of ["accrual", "outro"])
     expect(reopened("?page=incomeStatement&period=2026&regime=" + regime)).toBe("?page=incomeStatement&period=2026");

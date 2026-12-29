@@ -10,3 +10,6 @@ export function incomeStatementPath(regime: Regime, period: string) {
 /** O fluxo de caixa de um dia ao outro. */
 export const cashFlowPath = ({ from, until }: Period) =>
   "reports/cash-flow?" + new URLSearchParams({ from, until }).toString();
+
+/** O painel de um mês. */
+export const dashboardPath = (month: string) => "reports/dashboard?" + new URLSearchParams({ month }).toString();

@@ -165,3 +165,163 @@
 .report-table tbody th > .report-note {
   display: block;
 }
+/* O recebido e o pago nos gráficos: a cor, e a textura do pago, para quem não distingue uma da outra. */
+.chart-received {
+  --ink: #338ced;
+  --fill: var(--ink);
+}
+.chart-paid {
+  --ink: #e76624;
+  --fill: repeating-linear-gradient(45deg, var(--ink) 0 3px, transparent 3px 5px);
+}
+.chart-bar,
+.chart-key::before {
+  background: var(--fill);
+  forced-color-adjust: none;
+}
+.chart {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
+  margin: 0;
+}
+.chart > figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.chart-key::before {
+  content: "";
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-inline-end: 0.4rem;
+  border-radius: 2px;
+}
+/* O nome dos meses fica embaixo da área das barras, e os valores das linhas, à esquerda dela. */
+.chart-plot {
+  --names: 1.75rem;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  min-height: 18rem;
+  margin-block-start: 0.5rem;
+  padding-inline-start: 3.25rem;
+}
+.chart-mark {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--names) + (100% - var(--names)) * var(--from) / 100);
+  border-bottom: 1px solid var(--edge);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+.chart-month {
+  position: relative;
+  border-radius: 0.3rem;
+}
+.chart-month:hover {
+  background: rgb(255 255 255 / 6%);
+}
+.chart-month > time {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+.chart-month > .chart-bar {
+  position: absolute;
+  bottom: calc(var(--names) + (100% - var(--names)) * var(--from) / 100);
+  width: min(34%, 1.5rem);
+  height: calc((100% - var(--names)) * var(--size) / 100);
+  border-radius: 4px 4px 0 0;
+}
+.chart-month > .chart-below {
+  border-radius: 0 0 4px 4px;
+}
+/* As duas barras se encostam no meio do mês, com um vão entre elas. */
+.chart-month > .chart-received {
+  inset-inline-end: calc(50% + 1px);
+}
+.chart-month > .chart-paid {
+  inset-inline-start: calc(50% + 1px);
+}
+/* A barra de uma linha, embaixo do nome, com o zero marcado: o negativo corre para a esquerda dele. */
+.chart-track {
+  position: relative;
+  display: block;
+  height: 0.5rem;
+  margin-block: 0.4rem 0.1rem;
+}
+.chart-track::before {
+  content: "";
+  position: absolute;
+  inset-block: -0.15rem;
+  inset-inline-start: calc(var(--zero) * 1%);
+  border-inline-start: 1px solid var(--control-edge);
+}
+.chart-track > .chart-bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--from) * 1%);
+  width: calc(var(--size) * 1%);
+  border-radius: 0 4px 4px 0;
+}
+.chart-track > .chart-below {
+  border-radius: 4px 0 0 4px;
+}
+/* Os números do painel, em conjuntos lado a lado. */
+.dashboard-figures,
+.dashboard-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 1.25rem;
+}
+/* As listas têm nomes compridos: duas por linha no monitor comum. */
+.dashboard-lists {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  align-items: start;
+}
+.dashboard-figures > section {
+  padding: 1rem;
+}
+/* Dois números por linha, também no celular; o que não cabe ao lado do outro desce inteiro. */
+.dashboard-figures dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.dashboard-figures dl > div {
+  flex: 1 1 8.5rem;
+}
+.dashboard-figures dl + p {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+}
+.dashboard-figures dd {
+  white-space: nowrap;
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.dashboard-figures > section,
+.dashboard-lists > section {
+  margin: 0;
+}
+.dashboard-block > h3 {
+  margin-bottom: 0.75rem;
+}
+/* O gráfico e a tabela dos mesmos meses, lado a lado quando cabem. */
+.dashboard-evolution {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 1.25rem 2rem;
+}
+.dashboard-evolution > .empty {
+  align-self: start;
+}

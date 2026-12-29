@@ -139,6 +139,7 @@ describe("menu pelas permissões", () => {
       "treasury",
     ]);
     expect(pages(["parties.open", "reports.open", "treasury.open"])).toEqual([
+      "dashboard",
       "treasury",
       "incomeStatement",
       "cashFlow",

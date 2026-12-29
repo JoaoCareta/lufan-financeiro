@@ -1,5 +1,6 @@
 import type { components } from "@finance/shared/api/schema";
 import { formatMonth } from "@finance/shared/format/dates";
+import { currentMonth } from "./dashboard";
 
 type Schemas = components["schemas"];
 /** Como o relatório conta: por competência (`accrual`) ou por caixa (`cash`). */
@@ -42,7 +43,7 @@ export const yearlyPeriod = (period: string) => period.split("-")[0];
 /** O mês em que se passa a ver o ano [period]: o de [today], se é o ano dele, ou janeiro. */
 export function monthlyPeriod(period: string, today: string) {
   if (isMonthly(period)) return period;
-  return today.startsWith(period) ? today.replace(/-\d+$/, "") : period + "-01";
+  return today.startsWith(period) ? currentMonth(today) : period + "-01";
 }
 
 /** Todo valor do DRE, também os das contas de um grupo fechado: a largura das colunas não muda quando ele abre. */

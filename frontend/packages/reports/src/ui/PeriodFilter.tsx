@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { isMonthly, monthlyPeriod, yearlyPeriod } from "../domain/incomeStatement";
+import { FilterForm, MonthField } from "./FilterForm";
 
 type Props = {
   /** O período da tela: um ano ou um mês. */
@@ -10,7 +11,7 @@ type Props = {
   choose: (period: string) => void;
 };
 
-/** O ano ou o mês do relatório. Só vale no botão: o ano digitado pela metade não é consulta. */
+/** O ano ou o mês do relatório. */
 export function PeriodFilter({ asked, today, refusal, choose }: Readonly<Props>) {
   const [typed, setTyped] = useState<{ monthly: boolean; period: string } | null>(null);
   const { monthly, period } = typed ?? { monthly: isMonthly(asked), period: asked };
@@ -21,13 +22,10 @@ export function PeriodFilter({ asked, today, refusal, choose }: Readonly<Props>)
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => setTyped({ monthly, period: e.target.value }),
   };
   return (
-    <form
-      role="search"
-      className="filters"
-      // A consulta não é um cadastro por salvar: a pergunta de quem sai não vale para ela.
-      onChange={(e) => e.stopPropagation()}
-      onSubmit={(e) => {
-        e.preventDefault();
+    <FilterForm
+      button="Mostrar período"
+      refusal={refusal}
+      choose={() => {
         setTyped(null);
         choose(period);
       }}
@@ -49,23 +47,13 @@ export function PeriodFilter({ asked, today, refusal, choose }: Readonly<Props>)
         </select>
       </label>
       {monthly ? (
-        // O navegador sem campo de mês o mostra como texto, e o título diz como escrevê-lo.
-        <label>
-          Mês
-          <input type="month" pattern="\d{4}-\d{2}" title="Escreva o mês como 2026-11" {...field} />
-        </label>
+        <MonthField {...field} />
       ) : (
         <label>
           Ano
           <input type="number" {...field} />
         </label>
       )}
-      <button type="submit">Mostrar período</button>
-      {refusal !== null && (
-        <p role="alert" className="field-refusal">
-          {refusal}
-        </p>
-      )}
-    </form>
+    </FilterForm>
   );
 }
