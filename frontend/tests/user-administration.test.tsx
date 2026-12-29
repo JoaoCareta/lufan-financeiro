@@ -4,6 +4,7 @@ import { UserAdministration } from "../packages/access/src";
 import { ApiError } from "../packages/shared/src/api/http";
 import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
+import { said } from "./support/serverTexts";
 
 const maria = {
   id: "p1",
@@ -63,7 +64,7 @@ type Server = ReturnType<typeof server>;
 
 const refuse = (verb: string, status: number, message?: string): Answer => {
   return (_, method) => {
-    if (method === verb) throw new ApiError(status, message);
+    if (method === verb) throw new ApiError(status, message && said(message));
   };
 };
 /** Abre a administração pela conta [accountId]; a de costume não é de nenhuma das pessoas cadastradas. */
@@ -475,13 +476,13 @@ test("a busca vai ao servidor depois da pausa na digitação e diz quando ningu�
 
 test("a busca recusada mostra o motivo, e a que falha avisa, sem dizer que ninguém foi encontrado", async () => {
   const api = server({}, (path) => {
-    if (path.endsWith("?q=m")) throw new ApiError(400, "Busca recusada pelo servidor.");
+    if (path.endsWith("?q=m")) throw new ApiError(400, said("Busque com até 100 caracteres."));
     if (path.endsWith("?q=ma")) throw Error();
   });
   open(api);
   const search = await screen.findByLabelText("Buscar pessoa");
   fireEvent.change(search, { target: { value: "m" } });
-  expect(await screen.findByText("Busca recusada pelo servidor.")).toBeTruthy();
+  expect(await screen.findByText("Busque com até 100 caracteres.")).toBeTruthy();
   expect(search.getAttribute("aria-invalid")).toBe("true");
   expect(screen.queryByText("Nenhuma pessoa encontrada.")).toBeNull();
   fireEvent.change(search, { target: { value: "ma" } });

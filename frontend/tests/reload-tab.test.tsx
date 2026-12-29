@@ -8,6 +8,7 @@ import { ConfirmDialog } from "../packages/shared/src/ui/ConfirmDialog";
 import { EntryForm } from "../packages/shared/src/ui/EntryForm";
 import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
+import { refuse } from "./support/serverTexts";
 
 const company = {
   id: "matriz",
@@ -119,9 +120,7 @@ test("formulário confirmado ou fechado não conta como alteração pendente", a
 });
 
 test("o cadastro recusado pelo servidor continua pendente: sair dele pergunta", async () => {
-  serve((method) =>
-    method === "POST" ? Response.json({ error: "Login já cadastrado." }, { status: 409 }) : undefined,
-  );
+  serve((method) => (method === "POST" ? refuse(409, "Login já cadastrado.") : undefined));
   await openForm();
   type("Miguel");
   await submitForm();

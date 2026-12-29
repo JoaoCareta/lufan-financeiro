@@ -6,6 +6,7 @@ import { todayIn } from "../packages/shared/src/format/dates";
 import { useFinancialAccountOptions } from "../packages/treasury/src";
 import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
+import { refuse } from "./support/serverTexts";
 
 const bank = {
   id: "c1",
@@ -57,9 +58,6 @@ const REVERSAL = LIST + "&accountId=c1&form=reversal&transferId=t1";
 
 type Call = { path: string; method: string; body?: Record<string, unknown> };
 type Answer = (call: Call) => unknown;
-
-const refuse = (status: number, error?: string) =>
-  error === undefined ? new Response(null, { status }) : Response.json({ error }, { status });
 
 /** O que o servidor grava com o corpo da edição ou do cadastro: o saldo inicial leva o sinal, e o saldo não muda aqui. */
 function stored({ path, body }: Call): Account {

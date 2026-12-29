@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { AppShell } from "../packages/app/src/AppShell";
 import { ApiError } from "../packages/shared/src/api/http";
 import { brokenStorage } from "./support/brokenStorage";
+import { said } from "./support/serverTexts";
 
 const company = {
   id: "matriz",
@@ -392,7 +393,7 @@ describe("o aviso do envio recusado depois de sair do formulário", () => {
       reply: (status: number, body: string | null) => act(async () => answer(new Response(body, { status }))),
     };
   }
-  const refused = JSON.stringify({ error: "Já existe um parceiro com este documento." });
+  const refused = JSON.stringify({ error: said("Já existe um parceiro com este documento.") });
   const text = "Novo parceiro: operação recusada. Já existe um parceiro com este documento.";
   const shown = () => screen.queryByRole("alert")?.textContent;
 

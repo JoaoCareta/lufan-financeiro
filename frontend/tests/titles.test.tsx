@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { AppShell } from "../packages/app/src/AppShell";
 import { todayIn } from "../packages/shared/src/format/dates";
 import { checkNotNull } from "./support/checkNotNull";
+import { refuse } from "./support/serverTexts";
 
 const today = todayIn("America/Sao_Paulo");
 const customer = { id: "p1", name: "Cliente Modelo", active: true };
@@ -89,8 +90,6 @@ const ALL = [...READS, ...OTHERS, ...WRITES, "payables.settle", "receivables.set
 
 type Call = { path: string; method: string; body?: Record<string, unknown> };
 type Answer = (call: Call) => unknown;
-const refuse = (status: number, error?: string) =>
-  error === undefined ? new Response(null, { status }) : Response.json({ error }, { status });
 
 /** O que a demonstração responde a cada caminho. */
 function answerOf({ path, method }: Call) {

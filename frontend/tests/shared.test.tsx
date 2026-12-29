@@ -27,6 +27,7 @@ import { formText } from "../packages/shared/src/ui/forms";
 import { brokenStorage } from "./support/brokenStorage";
 import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
+import { said } from "./support/serverTexts";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -214,7 +215,7 @@ test("o aviso da empresa fica na tela nova até ser fechado", async () => {
     await press("Sair e descartar");
   };
   await sendAndLeave();
-  await act(async () => refusals[0](new ApiError(409, "Já existe um parceiro com este documento.")));
+  await act(async () => refusals[0](new ApiError(409, said("Já existe um parceiro com este documento."))));
   const text = "Novo parceiro: operação recusada. Já existe um parceiro com este documento.";
   expect(view.getByRole("alert").textContent).toContain(text);
   // Quem já faz outra coisa não perde o foco para o aviso.

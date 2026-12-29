@@ -1,5 +1,6 @@
 import { cleanup, configure } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { afterEach, expect, vi } from "vitest";
+import { unsaidTexts } from "./serverTexts";
 
 /**
  * Nenhuma tela testada espera relógio: um findBy só aguarda trabalho de CPU (respostas simuladas, que resolvem na hora, e
@@ -29,4 +30,5 @@ afterEach(() => {
   localStorage.clear();
   window.history.replaceState(null, "", "/");
   vi.useRealTimers();
+  expect(unsaidTexts(), "O servidor não diz esta recusa: copie a frase do código dele").toEqual([]);
 });

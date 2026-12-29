@@ -18,6 +18,7 @@ import {
   type Rule,
 } from "../packages/access/src/domain/administration";
 import { ApiError } from "../packages/shared/src/api/http";
+import { said } from "./support/serverTexts";
 
 const OPEN = "parties.open";
 const WRITE = "parties.write";
@@ -139,8 +140,8 @@ const REVISION =
   "Os dados mudaram ou já existe um cadastro com essas informações. Confira o cadastro atual antes de salvar novamente.";
 
 test.each([
-  ["people", new ApiError(409, "Login já cadastrado"), "Login já cadastrado"],
-  ["people", new ApiError(400, "Nome inválido"), "Nome inválido"],
+  ["people", new ApiError(409, said("Login já cadastrado")), "Login já cadastrado"],
+  ["people", new ApiError(400, said("Nome inválido")), "Nome inválido"],
   ["people", new ApiError(409), REVISION],
   ["profiles", new ApiError(400), "Confira os dados informados e tente novamente."],
   ["profiles", new ApiError(404), "O cadastro não existe mais. Recarregue os cadastros para ver a lista atual."],

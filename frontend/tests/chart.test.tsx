@@ -5,6 +5,7 @@ import { useAccountOptions } from "../packages/chart/src";
 import { ApiError } from "../packages/shared/src/api/http";
 import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
+import { refuse } from "./support/serverTexts";
 
 const revenue = { id: "g1", nature: "revenue", name: "Receita operacional", active: true, revision: 1 };
 const fixed = { ...revenue, id: "g2", nature: "expense", name: "Despesas fixas", revision: 3 };
@@ -23,9 +24,6 @@ const CHART = "?page=chart";
 
 type Call = { path: string; method: string; body?: Record<string, unknown> };
 type Answer = (call: Call) => unknown;
-
-const refuse = (status: number, error?: string) =>
-  error === undefined ? new Response(null, { status }) : Response.json({ error }, { status });
 
 /** O plano da resposta, montado como o servidor o monta. */
 const tree = (groups: Group[], accounts: Account[]) => ({
