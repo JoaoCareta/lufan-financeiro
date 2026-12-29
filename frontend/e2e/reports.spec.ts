@@ -95,6 +95,48 @@ test("no celular, nenhum valor para com um pedaço embaixo do nome da conta, por
 });
 
 const flow = (page: Page) => page.getByRole("region", { name: "Fluxo de caixa dia a dia" });
+
+/** A fonte larga de cada sistema: o Windows e o macOS têm a Verdana, e o Linux, a DejaVu Sans. */
+const WIDE_FONT = 'Verdana, "DejaVu Sans"';
+
+/** Quem escolheu outra fonte no navegador, ou a letra em dobro, vê o valor maior do que a tela foi desenhada para ter. */
+for (const [reader, width, property, value] of [
+  ["com uma fonte mais larga", 375, "font-family", WIDE_FONT],
+  ["com a letra em dobro na tela mais estreita", 320, "font-size", "32px"],
+] as const)
+  test(`${reader}, nenhum valor do DRE nem do fluxo de caixa para cortado, e sempre há um inteiro à vista`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await page.route("**/reports/*?*", async (route) => {
+      const response = await route.fetch();
+      const body = (await response.text()).replace(/(?<!"code":)"-?\d+\.\d{2}"/g, '"-1234567.89"');
+      await route.fulfill({ response, body });
+    });
+    await signIn(page, ACCOUNTS.viewer, "/?page=incomeStatement&period=2026");
+    for (const [address, box] of [
+      ["/?page=incomeStatement&period=2026", statement(page, "competência")],
+      ["/?page=cashFlow&from=2026-11-01&until=2026-11-30", flow(page)],
+    ] as const) {
+      await page.goto(address);
+      const sample = box.getByText("-1.234.567,89").first();
+      await expect(sample).toBeVisible();
+      const textWidth = () =>
+        sample.evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getBoundingClientRect().width;
+        });
+      const usual = await textWidth();
+      // A letra muda com a tabela já pronta, como a fonte que termina de carregar depois dela.
+      await page.evaluate(([name, to]) => document.documentElement.style.setProperty(name, to), [property, value]);
+      expect(await textWidth()).toBeGreaterThan(usual * 1.1);
+      for (const left of [0, 61, 130, 333, 100_000]) {
+        await box.evaluate((el, x) => el.scrollTo({ left: x }), left);
+        await expect(async () => expect(await cutValues(box)).toEqual([])).toPass({ timeout: 5_000 });
+      }
+    }
+  });
 /** As linhas do fluxo, do saldo inicial ao final: o nome, as entradas, as saídas e o saldo de cada uma. */
 const flowLines = async (page: Page) => {
   const rows = await flow(page).getByRole("row").all();

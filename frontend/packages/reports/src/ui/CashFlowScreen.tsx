@@ -32,7 +32,7 @@ function CashFlowReport({ route }: Readonly<Props>) {
       says={{
         reading: "Consultando o fluxo de caixa…",
         failed: "Fluxo de caixa indisponível.",
-        empty: ({ days }) => (days.length === 0 ? "Nenhum valor realizado nem previsto neste período." : null),
+        empty: ({ days }) => (days.length === 0 ? "Nenhum valor neste período." : null),
       }}
       filters={
         <DateFilter

@@ -245,6 +245,31 @@ describe("DRE", () => {
     expect(within(region).getByRole("table", { description: "Valores em reais" }).textContent).not.toContain("R$");
   });
 
+  test("a largura das colunas é a que o navegador mediu no texto mais comprido, e muda com a fonte", async () => {
+    const observed: { target: Element; resized: () => void }[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: (entries: { target: Element }[]) => void) {}
+        observe(target: Element) {
+          observed.push({ target, resized: () => this.callback([{ target }]) });
+        }
+        disconnect() {}
+      },
+    );
+    await open();
+    const box = (await table()).parentElement;
+    const [{ target, resized }] = observed;
+    // Todo texto de coluna, também o das contas dos grupos fechados.
+    const texts = target.getAttribute("data-texts")?.split("\n");
+    for (const text of ["10/2026", "Total", "4.336,67", "-1.070,00", "900,00"]) expect(texts).toContain(text);
+    for (const width of [63.4, 80]) {
+      target.getBoundingClientRect = () => ({ width }) as DOMRect;
+      resized();
+      expect(box?.style.getPropertyValue("--widest")).toBe(width + "px");
+    }
+  });
+
   test("a empresa sem lançamento vê os zeros e lê que não houve nada", async () => {
     const none = { groups: [], financial: [], totals: ["0.00", "0.00"], total: "0.00" };
     const empty = {

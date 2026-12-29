@@ -104,6 +104,9 @@ SCENARIOS = {
             "confere o DRE de um mês por competência e por caixa, abre um grupo e lê por que um ano foi recusado",
             "no celular, o DRE do ano rola na própria caixa, com o nome da conta à vista",
             "no celular, nenhum valor para com um pedaço embaixo do nome da conta, por maior que seja"]),
+        "valores-inteiros-com-outra-letra": ("reports.spec.ts", [
+            "com uma fonte mais larga, nenhum valor do DRE nem do fluxo de caixa para cortado, e sempre há um inteiro à vista",
+            "com a letra em dobro na tela mais estreita, nenhum valor do DRE nem do fluxo de caixa para cortado, e sempre há um inteiro à vista"]),
         "fluxo-de-caixa": ("finance.CashFlowReportTest", [
             "aPeriodAcrossTodayIsTheExample", "thePastAndTheFutureAreTheExample", "theFlowNeedsTheReportsAndTheBalances",
             "aFlowIsOfOneCompany"]),

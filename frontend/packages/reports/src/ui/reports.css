@@ -1,4 +1,4 @@
-/* Registradas, as medidas se resolvem uma vez, na caixa: sem isso, `ch` seria o da letra de cada célula. */
+/* Registradas, as medidas se resolvem uma vez, na caixa, e não em cada célula. */
 @property --column {
   syntax: "<length>";
   inherits: true;
@@ -24,12 +24,30 @@
   font-size: 0.9rem;
   text-align: end;
 }
+/* A régua das colunas de valor: só a largura dela conta. */
+.report-ruler {
+  position: absolute;
+  visibility: hidden;
+  width: max-content;
+  height: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: pre;
+}
+.report-ruler::before {
+  content: attr(data-texts);
+}
 .report-box > .table-scroll {
+  /* O vão de cada lado de um valor. Com a letra muito grande na tela estreita, ele não cresce junto. */
+  --gap: min(0.35rem, 1.65cqi);
   /* As duas bordas da caixa e a folga depois do último valor não são espaço para as colunas. */
-  --room: calc(100cqi - 2px - 0.35rem);
-  /* O mínimo é o do mês no cabeçalho. */
-  --column: round(up, calc(max(var(--widest), 7.5) * 1ch + 0.7rem), 1px);
-  --name: calc(var(--room) - round(down, calc(var(--room) - min(13rem, 29cqi)), var(--column)));
+  --room: calc(100cqi - 2px - var(--gap));
+  --column: round(up, calc(var(--widest, 5rem) + 2 * var(--gap)), 1px);
+  /* Com a letra muito grande, o nome cede: cabe sempre ao menos uma coluna. */
+  --columns: max(var(--column), round(down, calc(var(--room) - min(13rem, 29cqi)), var(--column)));
+  --name: max(0px, calc(var(--room) - var(--columns)));
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   scroll-padding-inline-start: var(--name);
@@ -39,7 +57,7 @@
   scroll-snap-align: start;
 }
 .report-table :is(td, th) {
-  padding-inline: 0.35rem;
+  padding-inline: var(--gap);
 }
 .report-table .amount {
   width: var(--column);
@@ -50,9 +68,9 @@
  * caixa mostra só o seu vão.
  */
 .report-table .amount:last-child {
-  width: calc(var(--column) + 0.35rem);
-  min-width: calc(var(--column) + 0.35rem);
-  padding-inline-end: 0.7rem;
+  width: calc(var(--column) + var(--gap));
+  min-width: calc(var(--column) + var(--gap));
+  padding-inline-end: calc(2 * var(--gap));
 }
 /* O nome da linha acompanha a rolagem: um valor de dezembro ainda diz de que conta é. */
 .report-table tr > th:first-child {
@@ -61,7 +79,8 @@
   z-index: 1;
   width: var(--name);
   min-width: var(--name);
-  padding-inline-start: 0.7rem;
+  padding-inline-start: calc(2 * var(--gap));
+  overflow-wrap: anywhere;
   background: var(--panel);
   /* A sombra diz que há valores passando por baixo. */
   box-shadow: 0.5rem 0 0.5rem -0.35rem rgb(0 0 0 / 45%);
@@ -70,7 +89,6 @@
   color: var(--text);
   font-size: inherit;
   font-weight: 400;
-  overflow-wrap: anywhere;
 }
 .report-table tbody tr:last-child > th {
   border-bottom: 0;

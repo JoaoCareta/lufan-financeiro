@@ -26,9 +26,17 @@ const recognized = filesOf("packages").flatMap(({ file, source }) =>
   }),
 );
 
-/** A recusa simulada à mão: a resposta com `error`, ou o `ApiError` com um motivo, que não passa por [said]. */
-const BY_HAND =
-  /(?:Response\.json|JSON\.stringify)\(\s*\{[^}]*\berror\b(?!\)|: (?:said\(|\d))|new ApiError\(\s*[^,()]+,\s*(?!said\()[^\s)]/;
+/** A recusa simulada à mão, que não passa por [said]: numa resposta, num corpo, também escrito como texto, ou no `ApiError`. */
+const BY_HAND = new RegExp(
+  [
+    String.raw`(?:Response\.json|JSON\.stringify)\(\s*\{[^}]*\berror\b(?!\)|: (?:said\(|\d))`,
+    String.raw`"error\\?":`,
+    String.raw`\berror: ["'\x60]`,
+    String.raw`new ApiError\(\s*(?:[^,()]|\([^()]*\))+,\s*(?!said\()[^\s)]`,
+  ].join("|"),
+);
+/** Quem define o corpo de uma recusa, para os outros testes, e quem confere esta expressão. */
+const DOORS = ["support/serverTexts.ts", "server-texts.test.ts"];
 
 describe("textos do servidor", () => {
   test("a tela só reconhece recusas que o servidor diz", () => {
@@ -83,15 +91,22 @@ describe("textos do servidor", () => {
       'Response.json({ error: "Confira." }, { status })',
       "Response.json({ error }, { status })",
       'JSON.stringify({ status: 403, error: "Forbidden" })',
+      'new Response(\'{"error":"Confira."}\')',
+      'const body = { error: "Confira." };',
+      "route.fulfill({ status: 400, json: { error: `Confira.` } })",
+      'new ApiError(Number(code), "Confira.")',
     ])
       expect(text).toMatch(BY_HAND);
     for (const text of [
       'new ApiError(409, said("Login em uso"))',
       "new ApiError(503)",
       "JSON.stringify({ error: said(text) })",
+      'const body = { error: said("Login em uso") };',
     ])
       expect(text).not.toMatch(BY_HAND);
-    const own = filesOf("tests").filter(({ file, source }) => file !== "server-texts.test.ts" && BY_HAND.test(source));
+    const own = [...filesOf("tests"), ...filesOf("e2e")].filter(
+      ({ file, source }) => !DOORS.includes(file) && BY_HAND.test(source),
+    );
     expect(own.map(({ file }) => file)).toEqual([]);
   });
 });

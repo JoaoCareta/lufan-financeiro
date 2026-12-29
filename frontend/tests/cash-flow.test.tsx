@@ -164,7 +164,7 @@ describe("fluxo de caixa", () => {
   test("o período sem valor nenhum diz isso e mostra o saldo", async () => {
     const flow = { ...flows.past, days: [], closing: "10500.00", closingIfCollected: "10500.00" };
     await open(PAST, (path) => (path.startsWith("reports") ? flow : undefined));
-    expect(await screen.findByText("Nenhum valor realizado nem previsto neste período.")).toBeTruthy();
+    expect(await screen.findByText("Nenhum valor neste período.")).toBeTruthy();
     expect(await lines()).toEqual([
       ["Saldo inicial", "", "", "10.500,00"],
       ["Saldo final", "", "", "10.500,00"],

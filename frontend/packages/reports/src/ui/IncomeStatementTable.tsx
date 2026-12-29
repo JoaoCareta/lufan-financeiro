@@ -1,5 +1,4 @@
 import { Fragment, type ReactNode } from "react";
-import { formatMonth } from "@finance/shared/format/dates";
 import { figure } from "@finance/shared/format/money";
 import {
   amountsOf,
@@ -16,22 +15,11 @@ type Groups = { opened: string[]; setOpened: (opened: string[]) => void };
 export function IncomeStatementTable({ statement, ...groups }: Readonly<{ statement: IncomeStatement } & Groups>) {
   const { regime, months, revenues, expenses, result, total } = statement;
   return (
-    <ReportTable name={regimeTexts[regime].title} amounts={amountsOf(statement)}>
-      <thead>
-        <tr>
-          <th scope="col">Conta</th>
-          {months.map((month) => (
-            <th key={month} scope="col" className="amount">
-              <time dateTime={month}>{formatMonth(month)}</time>
-            </th>
-          ))}
-          {months.length > 1 && (
-            <th scope="col" className="amount">
-              Total
-            </th>
-          )}
-        </tr>
-      </thead>
+    <ReportTable
+      name={regimeTexts[regime].title}
+      columns={["Conta", ...months, ...(months.length > 1 ? ["Total"] : [])]}
+      amounts={amountsOf(statement)}
+    >
       <SectionRows name="Receitas" section={revenues} {...groups} />
       <SectionRows name="Despesas" section={expenses} {...groups} />
       <tbody>

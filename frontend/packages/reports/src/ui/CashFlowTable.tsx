@@ -9,17 +9,11 @@ export function CashFlowTable({ flow, period }: Readonly<{ flow: CashFlow; perio
   const { opening, closing, overduePayable, today } = flow;
   const rows = flowRows(flow);
   return (
-    <ReportTable name="Fluxo de caixa dia a dia" amounts={[opening, closing, ...rows.flatMap(valuesOf)]}>
-      <thead>
-        <tr>
-          <th scope="col">Dia</th>
-          {["Entradas", "Saídas", "Saldo"].map((name) => (
-            <th key={name} scope="col" className="amount">
-              {name}
-            </th>
-          ))}
-        </tr>
-      </thead>
+    <ReportTable
+      name="Fluxo de caixa dia a dia"
+      columns={["Dia", "Entradas", "Saídas", "Saldo"]}
+      amounts={[opening, closing, ...rows.flatMap(valuesOf)]}
+    >
       <tbody>
         <BalanceRow name="Saldo inicial" balance={opening}>
           {openingWithoutOverdue(flow, period) && <Note amount={overduePayable}>Já descontado o vencido a pagar</Note>}

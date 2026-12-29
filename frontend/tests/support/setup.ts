@@ -21,6 +21,13 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
 /** O jsdom não desenha a página nem rola até um elemento. */
 Element.prototype.scrollIntoView ??= function () {};
 
+/** O jsdom não mede nada: quem observa um tamanho nunca é avisado. */
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 /** Cada teste começa na raiz, sem estado de navegador nem globais substituídos. */
 afterEach(() => {
   cleanup();
