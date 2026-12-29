@@ -525,7 +525,7 @@ describe("as opções de conta para outra tela", () => {
 
   test("para um filtro, a inativa e a de grupo inativo também vêm, marcadas", async () => {
     renderWithCompany(<Options all />, { api: async () => demo, actions: ["chart.open"] });
-    await waitFor(() => expect(read()).toMatchObject({ failed: false }));
+    await waitFor(() => expect(read()).toMatchObject({ failed: false, options: expect.any(Array) }));
     const labels = (read() as { options: { label: string }[] }).options.map(({ label }) => label);
     expect(labels).toEqual([
       "9.01 · Despesas antigas · Frete (inativa)",
