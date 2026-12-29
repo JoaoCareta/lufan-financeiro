@@ -2081,7 +2081,7 @@
           },
           "revenueByGroup": {"type": "array", "items": {"$ref": "#/components/schemas/DashboardGroup"}, "description": "Os seis maiores grupos de receita, só com o principal, do maior para o menor, e no fim, se houver mais, a soma dos outros."},
           "expenseByGroup": {"type": "array", "items": {"$ref": "#/components/schemas/DashboardGroup"}, "description": "Os de despesa, como os de receita."},
-          "customers": {"type": "array", "nullable": true, "items": {"$ref": "#/components/schemas/DashboardCustomer"}, "description": "Os oito clientes que mais pagaram no mês, do maior para o menor. Nulo para quem não consulta os parceiros."},
+          "customers": {"type": "array", "nullable": true, "items": {"$ref": "#/components/schemas/DashboardCustomer"}, "description": "Os oito clientes que mais pagaram no mês, do maior para o menor, com o empate pelo nome. No empate pelo último lugar, quem entra é decidido pelo id, e não pelo nome. Nulo para quem não consulta os parceiros."},
           "evolution": {"type": "array", "minItems": 12, "maxItems": 12, "items": {"$ref": "#/components/schemas/DashboardMonth"}, "description": "Os doze meses que terminam no pedido, em ordem, também os sem movimento."}
         }
       },

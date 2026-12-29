@@ -4106,7 +4106,7 @@ export interface components {
             revenueByGroup: components["schemas"]["DashboardGroup"][];
             /** @description Os de despesa, como os de receita. */
             expenseByGroup: components["schemas"]["DashboardGroup"][];
-            /** @description Os oito clientes que mais pagaram no mês, do maior para o menor. Nulo para quem não consulta os parceiros. */
+            /** @description Os oito clientes que mais pagaram no mês, do maior para o menor, com o empate pelo nome. No empate pelo último lugar, quem entra é decidido pelo id, e não pelo nome. Nulo para quem não consulta os parceiros. */
             customers: components["schemas"]["DashboardCustomer"][] | null;
             /** @description Os doze meses que terminam no pedido, em ordem, também os sem movimento. */
             evolution: components["schemas"]["DashboardMonth"][];
