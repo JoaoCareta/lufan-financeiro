@@ -342,6 +342,12 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         call(HttpMethod.GET, statement, 400, query = "?regime=x")
         call(HttpMethod.GET, statement, 401, by = null)
         call(HttpMethod.GET, statement, 403, by = Demo.ungranted)
+        val flow = "$REPORTS/cash-flow"
+        val read = call(HttpMethod.GET, flow, 200, by = Demo.reader, query = "?from=2026-10-01&until=2026-12-31")
+        assertFalse(read["days"].isEmpty)
+        call(HttpMethod.GET, flow, 400, query = "?from=2026-12-02&until=2026-12-01")
+        call(HttpMethod.GET, flow, 401, by = null)
+        call(HttpMethod.GET, flow, 403, by = Demo.restricted)
     }
 
     /**

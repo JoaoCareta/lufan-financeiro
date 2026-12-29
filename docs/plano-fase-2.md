@@ -149,9 +149,9 @@ data class CashFlowDay(val date: LocalDate, val forecast: Boolean, val opened: M
 
 `GET /reports/cash-flow?from&until`. Só vêm dias com valor, e hoje, quando o período o contém e há vencido a pagar; o saldo é corrente. Os dois vencidos têm valor quando o período termina hoje ou depois, e são zero no período só passado. Se o período contém hoje, `overduePayable` sai do saldo logo depois de hoje, e os dias seguintes já o descontam; se é todo futuro, já saiu do `opening`, e a tela diz isso no saldo inicial. `overdueReceivable` não entra em `opening`, em `days` nem em `closing`. A tela dá destaque a "Saldo previsto" e, havendo vencido a receber, mostra abaixo "Vencido a receber" e "Saldo se os atrasados pagarem". O relatório inteiro é saldo: exige `reports.open` e `treasury.data.balances`, e sem a segunda responde 403; a tela diz `Sem permissão para ver saldos e extratos.`
 
-- [ ] **Passo 1:** testes unitários que falham: período só passado, só futuro e atravessando hoje; vencido a pagar descontado uma vez só, também no período todo futuro; vencido a receber fora de todo saldo, menos de `closingIfCollected`; conta aberta no meio; a prova do saldo final; o saldo final de um período é o inicial do seguinte, também depois de hoje.
-- [ ] **Passo 2:** implementar; mutação ≥ 90%; integração com isolamento e com o 403 de quem não vê saldos.
-- [ ] **Passo 3:** portões verdes. Commit: `O fluxo de caixa soma o realizado e projeta os títulos em aberto`.
+- [x] **Passo 1:** testes unitários que falham: período só passado, só futuro e atravessando hoje; vencido a pagar descontado uma vez só, também no período todo futuro; vencido a receber fora de todo saldo, menos de `closingIfCollected`; conta aberta no meio; a prova do saldo final; o saldo final de um período é o inicial do seguinte, também depois de hoje.
+- [x] **Passo 2:** implementar; mutação ≥ 90%; integração com isolamento e com o 403 de quem não vê saldos.
+- [x] **Passo 3:** portões verdes. Commit: `O fluxo de caixa soma o realizado e projeta os títulos em aberto`.
 
 ---
 
@@ -171,7 +171,7 @@ data class CashFlowDay(val date: LocalDate, val forecast: Boolean, val opened: M
 
 **Arquivos:** criar `frontend/packages/reports/`, testes, `frontend/e2e/reports.spec.ts`, `docs/qa/fase-2-exemplo.md`; `Route` ganha `dashboard`, `incomeStatement` e `cashFlow`; o painel vira a primeira tela de quem tem `reports.open`.
 
-- [x] **Passo 1** (feito antes da Tarefa 1): `fase-2-exemplo.md`: um trimestre pequeno, escrito à mão, com lançamentos, parcelas, liquidação parcial, juros, desconto, estorno em outro mês, transferência, cancelamento, e todos os números esperados em cada relatório, com a conta mostrada. O mesmo exemplo é o dado dos testes das Tarefas 2 a 4 e da jornada.
+- [ ] **Passo 1** (feito antes da Tarefa 1): `fase-2-exemplo.md`: um trimestre pequeno, escrito à mão, com lançamentos, parcelas, liquidação parcial, juros, desconto, estorno em outro mês, transferência, cancelamento, e todos os números esperados em cada relatório, com a conta mostrada. O mesmo exemplo é o dado dos testes das Tarefas 2 a 4 e da jornada.
 - [ ] **Passo 2:** testes de componente que falham: regime por extenso e alternável no DRE; valores negativos com sinal; tabela com cabeçalho de linha e coluna e rolagem própria em 375 px; gráfico com os mesmos números em tabela acessível; os dois saldos do fluxo, com o prudente em destaque, e um só quando não há vencido a receber; estado vazio.
 - [ ] **Passo 2b:** pendência da fase 1: um teste compara os textos de recusa do servidor com os que os testes de tela repetem. O filtro de títulos reconhece a recusa da busca pelo texto, e hoje nada reprova se o servidor mudar a frase.
 - [ ] **Passo 3:** implementar painel, DRE (mês ou ano, abrir e fechar grupo) e fluxo de caixa.

@@ -11,8 +11,11 @@ Todas abaixo de `/api/companies/{company}/reports`. As respostas estão em [`ope
 | Rota | Autorização | O que faz | Prova |
 |---|---|---|---|
 | `GET /api/companies/{company}/reports/income-statement` | `reports.open` | O DRE de um período de até 12 meses, por competência (`accrual`, o padrão) ou por caixa (`cash`): as receitas e as despesas por grupo e conta, com os totais de cada mês e o resultado. | `ReportsTest#theAccrualStatementIsTheExample()`; `ReportsTest#theCashStatementIsTheExample()` |
+| `GET /api/companies/{company}/reports/cash-flow` | `reports.open` e `treasury.data.balances` | O fluxo de caixa de um período de até 12 meses: o realizado, dia a dia, até hoje, e o previsto pelos títulos em aberto, com o saldo depois de cada linha. | `CashFlowReportTest#aPeriodAcrossTodayIsTheExample()`; `CashFlowReportTest#thePastAndTheFutureAreTheExample()` |
 
 ## Regras de negócio
+
+As do DRE e as de todo relatório vêm primeiro, e as do fluxo de caixa, depois.
 
 | Regra | Recusa | Prova |
 |---|---|---|
@@ -26,10 +29,22 @@ Todas abaixo de `/api/companies/{company}/reports`. As respostas estão em [`ope
 | O período vai até 12 meses, entre 2000 e 2100. Sem uma das pontas, vai de janeiro ou até dezembro do ano da outra; sem nenhuma, é o ano corrente da empresa | 400 `O período máximo é de 12 meses.`; 400 `A data inicial não pode ser posterior à data final.`; 400 `Informe um período entre 2000 e 2100.` | `ReportPeriodTest#aPeriodHasUpToTwelveMonthsInOrder()`; `ReportPeriodTest#theMissingEndCompletesTheYear()`; `ReportPeriodTest#aPeriodStaysWithinTheYearsOfTheSystem()`; `ReportsTest#withoutAPeriodTheReportIsOfTheCurrentYear()` |
 | O regime é competência ou caixa | 400 `Regime desconhecido.` | `RegimeTest#withoutARegimeTheReportIsAccrual()`; `ReportsTest#aRefusedPeriodOrRegimeSaysWhatToFix()` |
 | A empresa sem lançamento tem o relatório com zeros, e nada da vizinha aparece nele | — | `IncomeStatementTest#aPeriodWithoutFactsIsAllZeros()`; `ReportsTest#aReportIsOfOneCompany()` |
-| Os números de um relatório são do mesmo instante, mesmo que alguém grave no meio da leitura, e a consulta não grava | — | `ReportSnapshotTest#theIncomeStatementIsOfOneInstant()` |
+| Os números de um relatório são do mesmo instante, mesmo que alguém grave no meio da leitura, e a consulta não grava | — | `ReportSnapshotTest#theIncomeStatementIsOfOneInstant()`; `ReportSnapshotTest#theCashFlowIsOfOneInstant()` |
 | Só quem tem a permissão dos relatórios os vê, e ela mostra os totais dos títulos a quem não consulta as contas a pagar nem as a receber | 403 sem corpo | `ReportsTest#onlyWhoOpensTheReportsSeesThem()` |
+| O realizado são as entradas e as saídas de cada dia, sem as transferências entre as contas da empresa. O estorno é um movimento no sentido contrário: o de um recebimento é saída | — | `CashFlowReportTest#aPeriodAcrossTodayIsTheExample()`; `PortContractTest#theCashOfADayLeavesTransfersOut()` |
+| O previsto são os saldos dos títulos em aberto, no dia em que vencem, de hoje em diante. Hoje pode ter as duas linhas, a do realizado antes. O que vence hoje não está vencido | — | `CashFlowTest#aPeriodAcrossTodayIsTheExample()`; `CashFlowTest#theOverdueCountsFromTodayOn()` |
+| O vencido a pagar sai do saldo uma vez só, logo depois de hoje. No período que só começa depois de hoje, já saiu do saldo inicial ([ADR 0027](../adr/0027-o-saldo-previsto-nao-conta-com-o-vencido-a-receber.md)) | — | `CashFlowTest#aPeriodAcrossTodayIsTheExample()`; `CashFlowTest#aFuturePeriodIsTheExample()` |
+| O vencido a receber não entra em saldo nenhum: vem à parte, com o saldo final se ele for pago | — | `CashFlowTest#theOverdueCountsFromTodayOn()`; `CashFlowReportTest#thePastAndTheFutureAreTheExample()` |
+| O período que termina antes de hoje não tem vencido, e os dois saldos finais são o mesmo | — | `CashFlowTest#aPastPeriodIsTheExample()` |
+| O saldo inicial da conta aberta no meio do período tem coluna própria, e não é entrada | — | `CashFlowTest#anAccountOpenedMidPeriodIsNotInflow()` |
+| Só vêm os dias com valor. Hoje vem também sem nenhum quando o período o contém e há vencido a pagar | — | `CashFlowTest#todayComesWithoutValuesWhenThereIsSomethingOverdueToPay()` |
+| O saldo final de um período é o inicial do seguinte, também depois de hoje | — | `CashFlowTest#onePeriodOpensWhereTheOtherClosed()`; `CashFlowReportTest#onePeriodOpensWhereTheOtherClosed()` |
+| O saldo realizado de hoje é a soma dos saldos das contas | — | `CashFlowReportTest#theRealizedBalanceOfTodayIsTheSumOfTheAccounts()` |
+| O fluxo vai até 12 meses, contados em dias: de 15/01 até 14/01 do ano seguinte. Sem uma das pontas, vai do primeiro ou até o último dia do mês da outra; sem nenhuma, é o mês corrente da empresa | as mesmas três do DRE | `ReportPeriodTest#aCashPeriodHasUpToTwelveMonthsInOrder()`; `ReportPeriodTest#theMissingDayCompletesTheMonth()`; `CashFlowReportTest#withoutAPeriodTheFlowIsOfTheCurrentMonth()`; `CashFlowReportTest#aRefusedPeriodSaysWhatToFix()` |
+| O fluxo inteiro é saldo: exige a permissão dos relatórios e a dos saldos da Tesouraria, que só vale com a consulta dela | 403 sem corpo | `CashFlowReportTest#theFlowNeedsTheReportsAndTheBalances()` |
+| O fluxo é de uma empresa só | — | `CashFlowReportTest#aFlowIsOfOneCompany()` |
 
-A permissão do módulo está no catálogo, em `acesso.md`. Nenhum campo do DRE é protegido, e a consulta não entra no histórico.
+A permissão do módulo está no catálogo, em `acesso.md`. Nenhum campo dos relatórios é protegido à parte, e a consulta não entra no histórico.
 
 ## Fatos publicados
 
@@ -37,4 +52,4 @@ Nenhum: o módulo só lê.
 
 ## Dados
 
-O módulo não tem tabela. Ele lê pelas portas `TitleReadings` (`finance/titles-api`) e `ChartAccounts` (`finance/chart-api`).
+O módulo não tem tabela. Ele lê pelas portas `TitleReadings` (`finance/titles-api`), `CashReadings` (`finance/treasury-api`) e `ChartAccounts` (`finance/chart-api`).

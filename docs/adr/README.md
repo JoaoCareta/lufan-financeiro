@@ -32,6 +32,7 @@ Uma decisão nova entra no mesmo PR que a aplica. Uma decisão revista ganha um 
 | [0024](0024-um-titulo-so-com-natureza.md) | Um título só, com natureza |
 | [0025](0025-liquidacao-e-caixa-na-mesma-transacao.md) | A liquidação e o caixa mudam na mesma transação |
 | [0026](0026-relatorio-calculado-na-leitura-com-regime.md) | Relatório calculado na leitura, com regime |
+| [0027](0027-o-saldo-previsto-nao-conta-com-o-vencido-a-receber.md) | O saldo previsto não conta com o vencido a receber |
 
 ## Formato
 

@@ -100,7 +100,13 @@ SCENARIOS = {
             "theAccrualStatementIsTheExample", "theCashStatementIsTheExample", "aMovedAccountTakesItsPastToTheCurrentGroup",
             "aReportIsOfOneCompany", "onlyWhoOpensTheReportsSeesThem"]),
         "dre-que-bate-com-o-caixa": ("finance.ReportsTest", ["theCashResultIsTheSumOfTheMovements"]),
-        "relatorio-de-um-instante": ("finance.ReportSnapshotTest", ["theIncomeStatementIsOfOneInstant"]),
+        "fluxo-de-caixa": ("finance.CashFlowReportTest", [
+            "aPeriodAcrossTodayIsTheExample", "thePastAndTheFutureAreTheExample", "theFlowNeedsTheReportsAndTheBalances",
+            "aFlowIsOfOneCompany"]),
+        "fluxo-que-bate-com-os-saldos": ("finance.CashFlowReportTest", [
+            "theRealizedBalanceOfTodayIsTheSumOfTheAccounts", "onePeriodOpensWhereTheOtherClosed"]),
+        "relatorio-de-um-instante": ("finance.ReportSnapshotTest", [
+            "theIncomeStatementIsOfOneInstant", "theCashFlowIsOfOneInstant"]),
     },
     # O que vale para a aplicação inteira.
     "shared": {
