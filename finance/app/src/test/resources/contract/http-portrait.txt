@@ -155,9 +155,9 @@ OTHER_ADMINISTRATOR|GET /api/companies/outra/receivables/00000000-0000-4000-8000
 ANONYMOUS|GET /api/companies/matriz/reports/income-statement|401|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=0
 UNKNOWN|GET /api/companies/matriz/reports/income-statement|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=3
 UNGRANTED|GET /api/companies/matriz/reports/income-statement|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6
-READER|GET /api/companies/matriz/reports/income-statement|200|b4fb58643790da27e791e2cf0d1c23153c19427b986b6e0048e5f8110563c984|q=13
-RESTRICTED|GET /api/companies/matriz/reports/income-statement|200|b4fb58643790da27e791e2cf0d1c23153c19427b986b6e0048e5f8110563c984|q=13
-ADMINISTRATOR|GET /api/companies/matriz/reports/income-statement|200|b4fb58643790da27e791e2cf0d1c23153c19427b986b6e0048e5f8110563c984|q=13
+READER|GET /api/companies/matriz/reports/income-statement|200|8c3c4b9fbe00473a3fccb6de4a3334a0c7371d72845b11f294c193988e11cad4|q=13
+RESTRICTED|GET /api/companies/matriz/reports/income-statement|200|8c3c4b9fbe00473a3fccb6de4a3334a0c7371d72845b11f294c193988e11cad4|q=13
+ADMINISTRATOR|GET /api/companies/matriz/reports/income-statement|200|8c3c4b9fbe00473a3fccb6de4a3334a0c7371d72845b11f294c193988e11cad4|q=13
 OTHER_ADMINISTRATOR|GET /api/companies/matriz/reports/income-statement|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6
 ANONYMOUS|GET /api/companies/outra/reports/income-statement|401|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=0
 UNKNOWN|GET /api/companies/outra/reports/income-statement|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=3
@@ -165,7 +165,7 @@ UNGRANTED|GET /api/companies/outra/reports/income-statement|403|e3b0c44298fc1c14
 READER|GET /api/companies/outra/reports/income-statement|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6
 RESTRICTED|GET /api/companies/outra/reports/income-statement|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6
 ADMINISTRATOR|GET /api/companies/outra/reports/income-statement|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6
-OTHER_ADMINISTRATOR|GET /api/companies/outra/reports/income-statement|200|30a4350932d2252d27874f30a6427148c48cee8a1160fd644ebf651aa05d6ba8|q=13
+OTHER_ADMINISTRATOR|GET /api/companies/outra/reports/income-statement|200|4cd8f6164fd0398229a56b54669c0fe21eed7a20576bb92a1b282ebe47bd9aa1|q=13
 ANONYMOUS|GET /api/companies/matriz/treasury/accounts|401|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=0
 UNKNOWN|GET /api/companies/matriz/treasury/accounts|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=3
 UNGRANTED|GET /api/companies/matriz/treasury/accounts|403|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|q=6

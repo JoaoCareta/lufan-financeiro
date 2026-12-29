@@ -68,7 +68,10 @@ class ReportsTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate,
     private fun rows(section: JsonNode): List<String> {
         fun row(name: String, amounts: JsonNode, of: JsonNode) =
             "$name | ${texts(amounts).joinToString(" | ")} | ${of["total"].stringValue()}"
-        fun lines(list: JsonNode) = list.values().map { row(it["name"].stringValue(), it["amounts"], it) }
+        fun lines(list: JsonNode) = list.values().map { line ->
+            val code = line["code"].takeUnless { it.isNull }?.stringValue()
+            row(listOfNotNull(code, line["name"].stringValue()).joinToString(" "), line["amounts"], line)
+        }
         return section["groups"].values().flatMap { lines(it["accounts"]) + row("= ${it["name"].stringValue()}", it["totals"], it) } +
             lines(section["financial"]) + row("= Total", section["totals"], section)
     }
@@ -81,10 +84,10 @@ class ReportsTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate,
         assertEquals("accrual" to listOf("2026-10", "2026-11", "2026-12"), read["regime"].stringValue() to texts(read["months"]))
         assertEquals(
             listOf(
-                "Locação de equipamentos | 0.00 | 0.00 | 600.00 | 600.00",
+                "1.10 Locação de equipamentos | 0.00 | 0.00 | 600.00 | 600.00",
                 "= Outras receitas | 0.00 | 0.00 | 600.00 | 600.00",
-                "Vendas | 1000.00 | 1800.00 | 0.00 | 2800.00",
-                "Serviços | 0.00 | 900.00 | 0.00 | 900.00",
+                "1.01 Vendas | 1000.00 | 1800.00 | 0.00 | 2800.00",
+                "1.02 Serviços | 0.00 | 900.00 | 0.00 | 900.00",
                 "= Receita operacional | 1000.00 | 2700.00 | 0.00 | 3700.00",
                 "Juros e multas recebidos | 0.00 | 0.00 | 6.67 | 6.67",
                 "Descontos obtidos | 30.00 | 0.00 | 0.00 | 30.00",
@@ -94,11 +97,11 @@ class ReportsTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate,
         )
         assertEquals(
             listOf(
-                "Aluguel | 1200.00 | 1200.00 | 1200.00 | 3600.00",
-                "Internet | 0.00 | 150.00 | 0.00 | 150.00",
+                "2.01 Aluguel | 1200.00 | 1200.00 | 1200.00 | 3600.00",
+                "2.02 Internet | 0.00 | 150.00 | 0.00 | 150.00",
                 "= Despesas fixas | 1200.00 | 1350.00 | 1200.00 | 3750.00",
-                "Fornecedores | 900.00 | 0.00 | 0.00 | 900.00",
-                "Fretes | 0.00 | 95.50 | 180.00 | 275.50",
+                "3.01 Fornecedores | 900.00 | 0.00 | 0.00 | 900.00",
+                "3.02 Fretes | 0.00 | 95.50 | 180.00 | 275.50",
                 "= Despesas variáveis | 900.00 | 95.50 | 180.00 | 1175.50",
                 "Juros e multas pagos | 0.00 | 0.00 | 36.00 | 36.00",
                 "Descontos concedidos | 0.00 | 50.00 | -50.00 | 0.00",
@@ -116,8 +119,8 @@ class ReportsTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate,
         assertEquals("cash", read["regime"].stringValue())
         assertEquals(
             listOf(
-                "Vendas | 733.33 | 200.00 | 1433.33 | 2366.66",
-                "Serviços | 0.00 | 900.00 | -900.00 | 0.00",
+                "1.01 Vendas | 733.33 | 200.00 | 1433.33 | 2366.66",
+                "1.02 Serviços | 0.00 | 900.00 | -900.00 | 0.00",
                 "= Receita operacional | 733.33 | 1100.00 | 533.33 | 2366.66",
                 "Juros e multas recebidos | 0.00 | 0.00 | 6.67 | 6.67",
                 "Descontos obtidos | 30.00 | 0.00 | 0.00 | 30.00",
@@ -127,10 +130,10 @@ class ReportsTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate,
         )
         assertEquals(
             listOf(
-                "Aluguel | 0.00 | 1200.00 | 1200.00 | 2400.00",
-                "Internet | 0.00 | 150.00 | 0.00 | 150.00",
+                "2.01 Aluguel | 0.00 | 1200.00 | 1200.00 | 2400.00",
+                "2.02 Internet | 0.00 | 150.00 | 0.00 | 150.00",
                 "= Despesas fixas | 0.00 | 1350.00 | 1200.00 | 2550.00",
-                "Fornecedores | 450.00 | 700.00 | -700.00 | 450.00",
+                "3.01 Fornecedores | 450.00 | 700.00 | -700.00 | 450.00",
                 "= Despesas variáveis | 450.00 | 700.00 | -700.00 | 450.00",
                 "Juros e multas pagos | 0.00 | 0.00 | 36.00 | 36.00",
                 "Descontos concedidos | 0.00 | 50.00 | -50.00 | 0.00",
@@ -147,8 +150,8 @@ class ReportsTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate,
         val variable = db.one("select group_id from chart_account where id=?", UUID::class.java, quarter.freight.value)
         db.update("update chart_account set group_id=?,name='Imóvel',active=false where id=?", variable, quarter.rent.value)
         val expenses = rows(statement("$QUARTER&regime=cash")["expenses"])
-        assertEquals("Internet | 0.00 | 150.00 | 0.00 | 150.00", expenses.first())
-        assertEquals("Imóvel | 0.00 | 1200.00 | 1200.00 | 2400.00", expenses[2])
+        assertEquals("2.02 Internet | 0.00 | 150.00 | 0.00 | 150.00", expenses.first())
+        assertEquals("2.01 Imóvel | 0.00 | 1200.00 | 1200.00 | 2400.00", expenses[2])
         assertEquals("= Despesas variáveis | 450.00 | 1900.00 | 500.00 | 2850.00", expenses[4])
         assertEquals("= Total | 450.00 | 2100.00 | 486.00 | 3036.00", expenses.last())
     }
