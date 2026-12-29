@@ -121,6 +121,11 @@ e2e|access.spec.ts#quem não tem concessão entra na empresa e não vê tela nen
 e2e|access.spec.ts#quem só consulta entra na empresa, sem tela nem API de administração
 e2e|chart.spec.ts#cria um grupo e uma conta com a resposta perdida no caminho, renomeia, inativa e reativa
 e2e|chart.spec.ts#quem só consulta vê o plano da empresa, sem nenhum comando
+e2e|dashboard.spec.ts#com a letra em dobro na tela mais estreita, o painel cabe na largura, e nenhum valor grande das tabelas para cortado
+e2e|dashboard.spec.ts#no celular, o painel cabe na largura, e nenhum valor grande das tabelas para cortado
+e2e|dashboard.spec.ts#o painel é a primeira tela: confere um mês que acabou, abre o endereço dele e lê por que outro foi recusado
+e2e|dashboard.spec.ts#quem não vê os saldos não encontra o bloco deles no painel, e o resto está lá
+e2e|example.spec.ts#o trimestre do exemplo, lançado pela API, dá nos relatórios os números conferidos à mão
 e2e|history.spec.ts#o histórico guarda quem fez o quê, com a tentativa negada
 e2e|operations/parties.spec.ts#a parada forçada da API não perde cadastro confirmado, e o reenvio do que ficou sem resposta não duplica
 e2e|operations/parties.spec.ts#leituras e cadastros simultâneos respondem no prazo, e cada leitura traz todo cadastro já confirmado
@@ -137,6 +142,8 @@ e2e|parties.spec.ts#com o formulário alterado, o Voltar, o menu e a troca de em
 e2e|parties.spec.ts#o cadastro que mudou enquanto se editava avisa, e recarregar mostra o que está gravado
 e2e|parties.spec.ts#quem não vê os contatos consulta o parceiro sem eles, e a tela diz por quê
 e2e|portrait.spec.ts#retrato das telas por perfil
+e2e|reports.spec.ts#com a letra em dobro na tela mais estreita, nenhum valor do DRE nem do fluxo de caixa para cortado, e sempre há um inteiro à vista
+e2e|reports.spec.ts#com uma fonte mais larga, nenhum valor do DRE nem do fluxo de caixa para cortado, e sempre há um inteiro à vista
 e2e|reports.spec.ts#confere o DRE de um mês por competência e por caixa, abre um grupo e lê por que um ano foi recusado
 e2e|reports.spec.ts#confere o fluxo de caixa de um mês que acabou e o do mês corrente, e lê por que um período foi recusado
 e2e|reports.spec.ts#no celular, nenhum valor para com um pedaço embaixo do nome da conta, por maior que seja
