@@ -59,7 +59,7 @@ function SectionRows({
         return <GroupRows key={key} group={group} open={open} toggle={toggle} />;
       })}
       {section.financial.map((line) => (
-        <Row key={line.name} {...line} />
+        <Row key={line.name} name={line.name} amounts={line.amounts} total={line.total} />
       ))}
     </tbody>
   );
@@ -79,7 +79,16 @@ const GroupRows = ({ group, open, toggle }: Readonly<GroupProps>) => (
       amounts={group.totals}
       total={group.total}
     />
-    {open && group.accounts.map((line, at) => <Row key={at} kind="report-account" {...line} />)}
+    {open &&
+      group.accounts.map(({ code, name, amounts, total }, at) => (
+        <Row
+          key={at}
+          kind="report-account"
+          name={code === null ? name : code + " " + name}
+          amounts={amounts}
+          total={total}
+        />
+      ))}
   </Fragment>
 );
 

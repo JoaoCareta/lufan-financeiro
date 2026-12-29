@@ -71,12 +71,9 @@ describe("DRE", () => {
     const groups = ["Outras receitas", "Receita operacional", "Despesas fixas", "Despesas variáveis"];
     await table();
     await openGroups(...groups.filter((name) => screen.queryByRole("button", { name })));
-    // No exemplo, a conta tem o código na frente, e o total vem depois das partes dele.
+    // No exemplo, o total vem depois das partes dele.
     const names: Record<string, string> = { "Total das receitas": "Receitas", "Total das despesas": "Despesas" };
-    const expected = Object.entries(exampleTable(title)).map(([name, cells]) => [
-      names[name] ?? name.replace(/^\d\.\d\d /, ""),
-      cells,
-    ]);
+    const expected = Object.entries(exampleTable(title)).map(([name, cells]) => [names[name] ?? name, cells]);
     expect(expected.length).toBeGreaterThan(10);
     expect(await lines()).toEqual(Object.fromEntries(expected));
     expect(await columns()).toEqual(["Conta", "10/2026", "11/2026", "12/2026", "Total"]);
@@ -135,13 +132,22 @@ describe("DRE", () => {
     const names = Object.keys(await lines());
     expect(names.slice(names.indexOf("Despesas fixas"), names.indexOf("Despesas variáveis"))).toEqual([
       "Despesas fixas",
-      "Aluguel",
-      "Internet",
+      "2.01 Aluguel",
+      "2.02 Internet",
     ]);
     await click("Caixa");
-    expect((await lines()).Aluguel).toEqual(["R$ 0,00", "R$ 1.200,00", "R$ 1.200,00", "R$ 2.400,00"]);
+    expect((await lines())["2.01 Aluguel"]).toEqual(["R$ 0,00", "R$ 1.200,00", "R$ 1.200,00", "R$ 2.400,00"]);
     await click("Despesas fixas");
-    expect(Object.keys(await lines())).not.toContain("Aluguel");
+    expect(Object.keys(await lines())).not.toContain("2.01 Aluguel");
+  });
+
+  test("a conta sem código aparece só com o nome", async () => {
+    const { revenues, ...rest } = quarter.accrual;
+    const [group] = revenues.groups;
+    const accounts = group.accounts.map((account) => ({ ...account, code: null }));
+    await open(PAGE, () => ({ ...rest, revenues: { ...revenues, groups: [{ ...group, accounts }] } }));
+    await click("Outras receitas");
+    expect(Object.keys(await lines())).toContain("Locação de equipamentos");
   });
 
   test("um grupo de receita e um de despesa com o mesmo nome abrem cada um por si", async () => {
@@ -154,7 +160,7 @@ describe("DRE", () => {
     }));
     const [first, second] = await screen.findAllByRole("button", { name: "Diversos" });
     await act(async () => void fireEvent.click(first));
-    expect(Object.keys(await lines())).toContain("Locação de equipamentos");
+    expect(Object.keys(await lines())).toContain("1.10 Locação de equipamentos");
     expect(second.getAttribute("aria-expanded")).toBe("false");
   });
 

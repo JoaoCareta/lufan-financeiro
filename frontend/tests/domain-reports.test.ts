@@ -43,7 +43,7 @@ test("de um ano para o mês, vai ao mês corrente se é o ano dele, ou a janeiro
 
 test("só está vazio o DRE sem nenhum grupo e nenhuma linha financeira", () => {
   const none = { groups: [], financial: [], totals: ["0.00"], total: "0.00" };
-  const line = { name: "Vendas", amounts: ["0.00"], total: "0.00" };
+  const line = { code: "1.01", name: "Vendas", amounts: ["0.00"], total: "0.00" };
   const group = { name: "Receitas", accounts: [line], totals: ["0.00"], total: "0.00" };
   type Part = Partial<IncomeStatement["revenues"]>;
   const statement = (revenues: Part, expenses: Part) => ({

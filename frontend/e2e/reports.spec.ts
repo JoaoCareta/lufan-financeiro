@@ -34,8 +34,8 @@ test("confere o DRE de um mês por competência e por caixa, abre um grupo e lê
   await button(page, "Receita operacional").click();
   expect((await lines(page, "competência")).slice(1, 4)).toEqual([
     "Receita operacional R$ 900,00",
-    "Vendas R$ 100,00",
-    "Serviços R$ 800,00",
+    "1.01 Vendas R$ 100,00",
+    "1.02 Serviços R$ 800,00",
   ]);
 
   // Por caixa, só o que se moveu em novembro: o serviço recebido e a parte paga do frete de dezembro.
@@ -44,7 +44,7 @@ test("confere o DRE de um mês por competência e por caixa, abre um grupo e lê
   expect(await lines(page, "caixa")).toEqual([
     "Receitas R$ 800,00",
     "Receita operacional R$ 800,00",
-    "Serviços R$ 800,00",
+    "1.02 Serviços R$ 800,00",
     "Despesas R$ 150,00",
     "Despesas variáveis R$ 150,00",
     "Resultado R$ 650,00",
