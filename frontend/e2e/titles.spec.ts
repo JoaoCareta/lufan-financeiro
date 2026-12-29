@@ -45,6 +45,8 @@ test("lança em 3 vezes, liquida em parte, confere o caixa, estorna e cancela um
   await page.reload();
   await button(page, "Reenviar").dblclick();
   await done(page, "3 parcelas lançadas.");
+  // A mensagem aparece antes de a ficha ser lida.
+  await expect(page.getByRole("region", { name: "Parcelas", exact: true })).toBeVisible();
   const issued = (await lines(page, "Parcelas")).map((line) =>
     line.replace(" (esta)", "").replace(/ Em aberto (R\$ \S+) \1$/, " $1"),
   );

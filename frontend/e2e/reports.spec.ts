@@ -67,7 +67,8 @@ test("no celular, o DRE do ano rola na própria caixa, com o nome da conta à vi
   const total = box.getByRole("columnheader", { name: "Total" });
   await expect(total).not.toBeInViewport();
   await box.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
-  await expect(total).toBeInViewport({ ratio: 1 });
-  await expect(name).toBeInViewport({ ratio: 1 });
+  // Inteiros, a menos da fração de pixel que a rolagem arredonda.
+  await expect(total).toBeInViewport({ ratio: 0.99 });
+  await expect(name).toBeInViewport({ ratio: 0.99 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
