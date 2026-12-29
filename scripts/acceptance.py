@@ -123,6 +123,8 @@ SCENARIOS = {
             "o painel é a primeira tela: confere um mês que acabou, abre o endereço dele e lê por que outro foi recusado",
             "quem não vê os saldos não encontra o bloco deles no painel, e o resto está lá",
             "no celular, o painel cabe na largura, e nenhum valor grande das tabelas para cortado"]),
+        "exemplo-do-lancamento-a-tela": ("example.spec.ts", [
+            "o trimestre do exemplo, lançado pela API, dá nos relatórios os números conferidos à mão"]),
         "painel-que-bate-com-o-dre": ("finance.DashboardReportTest", ["theDashboardAgreesWithTheCashStatement"]),
         "relatorio-de-um-instante": ("finance.ReportSnapshotTest", [
             "theIncomeStatementIsOfOneInstant", "theCashFlowIsOfOneInstant", "theDashboardIsOfOneInstant"]),
