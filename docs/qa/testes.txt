@@ -26,6 +26,7 @@ architecture|finance.BoundariesTest#noQueryInALoop
 architecture|finance.BoundariesTest#onlyTheGatePublishesAccessFacts
 architecture|finance.BoundariesTest#readsNeverWrite
 architecture|finance.BoundariesTest#refusalsAreBornInTheDomain
+architecture|finance.BoundariesTest#reportsNameTheirRegime
 architecture|finance.BoundariesTest#routesReceiveEnumKeysAsText
 architecture|finance.BoundariesTest#screenTextStaysOutOfTheBack
 architecture|finance.BoundariesTest#springFreeTestsAreTagged
@@ -95,6 +96,7 @@ architecture|finance.harness.HarnessSelfTest#racesCountOnlyOtherThreads
 architecture|finance.harness.HarnessSelfTest#readsNeverWrite
 architecture|finance.harness.HarnessSelfTest#readsUseAKey
 architecture|finance.harness.HarnessSelfTest#refusalsAreBornInTheDomain
+architecture|finance.harness.HarnessSelfTest#reportsNameTheirRegime
 architecture|finance.harness.HarnessSelfTest#routesReceiveEnumKeysAsText
 architecture|finance.harness.HarnessSelfTest#screenTextStaysOutOfTheBack
 architecture|finance.harness.HarnessSelfTest#springFreeTestsAreTagged
