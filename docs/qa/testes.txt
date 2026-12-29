@@ -137,6 +137,8 @@ e2e|parties.spec.ts#com o formulário alterado, o Voltar, o menu e a troca de em
 e2e|parties.spec.ts#o cadastro que mudou enquanto se editava avisa, e recarregar mostra o que está gravado
 e2e|parties.spec.ts#quem não vê os contatos consulta o parceiro sem eles, e a tela diz por quê
 e2e|portrait.spec.ts#retrato das telas por perfil
+e2e|reports.spec.ts#confere o DRE de um mês por competência e por caixa, abre um grupo e lê por que um ano foi recusado
+e2e|reports.spec.ts#no celular, o DRE do ano rola na própria caixa, com o nome da conta à vista
 e2e|titles.spec.ts#lança em 3 vezes, liquida em parte, confere o caixa, estorna e cancela uma parcela
 e2e|titles.spec.ts#quem só consulta vê as contas a pagar e a receber sem nenhum comando
 e2e|treasury.spec.ts#cria duas contas, transfere com a resposta perdida no caminho, confere os saldos e o extrato, e estorna
