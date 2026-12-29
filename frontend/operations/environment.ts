@@ -20,7 +20,10 @@ async function run(command: string, ...args: string[]) {
 }
 export const compose = (...args: string[]) => run("docker", "compose", ...args);
 
-const IN_CONTAINER = "db:/tmp/copy.sql";
+// A cópia que sai e a que entra têm nomes diferentes: a que entra pelo `docker cp` fica com o dono de fora, e o Linux não deixa nem o
+// root regravar em /tmp um arquivo de outro dono (fs.protected_regular).
+const DUMPED = "/tmp/dump.sql";
+const RESTORED = "/tmp/copy.sql";
 const inDatabase = (command: string) => [
   ...["compose", "exec", "-T", "db"],
   ...["sh", "-c", 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" ' + command],
@@ -54,7 +57,7 @@ export async function copyDatabase(copy: string, during: () => Promise<unknown>)
   });
   await Promise.race([once(lock.stdout, "data"), refused]);
   const copying = database(
-    "mariadb-dump -u root --single-transaction --hex-blob --routines --events finance > /tmp/copy.sql",
+    `mariadb-dump -u root --single-transaction --hex-blob --routines --events finance > ${DUMPED}`,
   );
   const waiting = "select count(*) from information_schema.processlist where state = 'Waiting for table metadata lock'";
   const copyIsHeld = () =>
@@ -65,15 +68,15 @@ export async function copyDatabase(copy: string, during: () => Promise<unknown>)
   await copyIsHeld();
   lock.stdin.end();
   await copying;
-  await compose("cp", IN_CONTAINER, copy);
+  await compose("cp", `db:${DUMPED}`, copy);
 }
 
 /** Troca o banco por um vazio e põe nele a [copy]. O da verificação mora na memória do contêiner: refeito, volta só com as contas. */
 export async function restoreDatabase(copy: string) {
   await compose("up", "-d", "--wait", "--force-recreate", "--no-deps", "db");
   expect((await snapshot()).data).toEqual({});
-  await compose("cp", copy, IN_CONTAINER);
-  await database("mariadb -u root finance < /tmp/copy.sql");
+  await compose("cp", copy, `db:${RESTORED}`);
+  await database(`mariadb -u root finance < ${RESTORED}`);
 }
 
 export async function startApi(request: APIRequestContext) {
