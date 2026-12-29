@@ -331,6 +331,16 @@ class EnvironmentTest(unittest.TestCase):
                 if re.search(r"docker compose|Start-Finance", text):
                     self.assertRegex(text, r"\$env:COMPOSE_FILE = \$(Local|Verify)Compose")
 
+    def test_the_registration_of_a_client_is_proven_with_the_real_login_and_database(self):
+        text = (ROOT / "scripts/verify.ps1").read_text(encoding="utf-8")
+        stage = re.search(r"if \(\$Stage -in 'All','Operations'\) \{\n(?: {12}.*\n)*? {12}Invoke-Browser 'operations'", text)
+        steps = [line.strip() for line in stage[0].splitlines()] if stage else []
+        # Depois do ambiente no ar e antes do Playwright, que refaz o banco.
+        self.assertIn("python scripts/check_onboarding.py", steps)
+        self.assertGreater(steps.index("python scripts/check_onboarding.py"), steps.index("if ($Stage -eq 'Operations') { Start-Screens }"))
+        # A porta do login é fixa: nos outros estágios, impediria duas verificações na mesma máquina.
+        self.assertNotIn("ports:", (ROOT / "infra/compose.verify.yaml").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

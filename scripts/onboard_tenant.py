@@ -4,9 +4,9 @@ uma sessão do kcadm já aberta. O passo a passo está em docs/cadastrar-cliente
 
     python3 onboard_tenant.py --kcadm CAMINHO/kcadm.sh --env CAMINHO/api.env \\
         --issuer https://erp.exemplo.com.br/auth/realms/REALM --web-origin https://financeiro.exemplo.com.br \\
-        --group ID --name "Grupo" --company ID --company-name "Empresa" --admin-login LOGIN
+        --group ID --name "Grupo" --company ID --company-name "Empresa" --admin-login LOGIN [--apply]
 
-Confere tudo antes de gravar, diz o que vai fazer e cria só o que falta: os clientes `financeiro-web` e `financeiro-directory` no
+Confere tudo e diz o que vai fazer; só com `--apply` faz, e cria só o que falta: os clientes `financeiro-web` e `financeiro-directory` no
 realm, o arquivo com o segredo do segundo e, no banco, o cliente, a empresa e o primeiro administrador, por um login que já existe.
 Nunca cria realm, pessoa nem senha. Nenhum segredo passa pela linha de comando nem aparece na tela.
 """
@@ -20,6 +20,7 @@ import secrets
 import stat
 import subprocess
 import sys
+import tempfile
 import uuid
 from http.client import HTTPException
 from pathlib import Path
@@ -77,6 +78,7 @@ def arguments(argv):
     parser.add_argument("--company", required=True, help="O id da empresa")
     parser.add_argument("--company-name", required=True, help="O nome da empresa")
     parser.add_argument("--admin-login", required=True, help="O login, já existente no ERP, de quem administra a empresa")
+    parser.add_argument("--apply", action="store_true", help="Grava. Sem ele, o script só confere e mostra o que faria")
     return parser.parse_args(argv)
 
 
@@ -129,7 +131,7 @@ class Kcadm:
 
     def call(self, verb, path, options, data=None):
         done = self.run([self.executable, verb, path, *self.options, *options], input=None if data is None else json.dumps(data),
-                        capture_output=True, encoding="utf-8", timeout=TIMEOUT)
+                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", timeout=TIMEOUT)
         require(done.returncode == 0, f"O kcadm falhou em {verb} {path}. Confira a sessão e as permissões dela.")
         return done.stdout
 
@@ -143,6 +145,8 @@ def web_client(origin):
     return {
         "clientId": WEB, "protocol": "openid-connect", "enabled": True, "publicClient": True, "standardFlowEnabled": True,
         "implicitFlowEnabled": False, "directAccessGrantsEnabled": False, "serviceAccountsEnabled": False,
+        # Ligado, que é o padrão do Keycloak, o token levaria todos os papéis que a pessoa tem no realm; a API daqui não lê nenhum.
+        "fullScopeAllowed": False, "consentRequired": False,
         "redirectUris": [origin + "/"], "webOrigins": [origin],
         "attributes": {"pkce.code.challenge.method": "S256", "post.logout.redirect.uris": origin + "/"},
         "protocolMappers": [{"name": API, "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper",
@@ -151,11 +155,12 @@ def web_client(origin):
 
 
 def directory_client():
-    """A API ao consultar pessoas: só a conta de serviço, sem nenhum login pela tela."""
+    """A API ao consultar pessoas: só a conta de serviço, sem nenhum login pela tela, com os papéis dela no token."""
     return {
         "clientId": DIRECTORY, "protocol": "openid-connect", "enabled": True, "clientAuthenticatorType": "client-secret",
         "publicClient": False, "bearerOnly": False, "serviceAccountsEnabled": True, "standardFlowEnabled": False,
-        "implicitFlowEnabled": False, "directAccessGrantsEnabled": False,
+        "implicitFlowEnabled": False, "directAccessGrantsEnabled": False, "fullScopeAllowed": True, "consentRequired": False,
+        "redirectUris": [], "webOrigins": [],
     }
 
 
@@ -164,7 +169,8 @@ def holds(found, wanted):
     if isinstance(wanted, dict):
         return isinstance(found, dict) and all(holds(found.get(key), value) for key, value in wanted.items())
     if isinstance(wanted, list):
-        return isinstance(found, list) and len(found) == len(wanted) and all(map(holds, found, wanted))
+        found = found or []
+        return len(found) == len(wanted) and all(map(holds, found, wanted))
     return found == wanted
 
 
@@ -213,9 +219,26 @@ def kept_secret(path):
 
 
 def keep_secret(path, value):
+    """O arquivo nasce ao lado, só do dono, e ganha o nome já inteiro: a queda no meio não deixa um segredo vazio."""
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8", newline="\n") as target:
-        target.write(value + "\n")
+    descriptor, written = tempfile.mkstemp(dir=str(path.parent))
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as target:
+            target.write(value + "\n")
+            target.flush()
+            os.fsync(target.fileno())
+        os.replace(written, str(path))
+    except BaseException:
+        os.unlink(written)
+        raise
+
+
+def require_owner(folder):
+    """A API lê o segredo com a conta dela: gravado por outra, o arquivo ficaria fora do alcance."""
+    # No Windows, onde só os testes rodam, não há o que conferir.
+    user = os.geteuid() if hasattr(os, "geteuid") else None
+    require(user != 0, "Rode na conta que roda os serviços, e não como root.")
+    require(user is None or not folder.exists() or folder.stat().st_uid == user, f"Só o dono de {folder}, a conta que roda os serviços, pode rodar este script.")
 
 
 def inspect_realm(client, admin, fetch):
@@ -278,7 +301,9 @@ def prove_directory(client, secret, person, fetch):
 # O banco.
 
 def sql_text(value):
-    return "null" if not value else "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+    """O texto entre apóstrofos, igual para todo `sql_mode`: o apóstrofo vai dobrado, e a barra, que muda de sentido, é recusada."""
+    require("\\" not in value, "Nome e e-mail não podem ter barra invertida; corrija no ERP ou no comando.")
+    return "null" if not value else "'" + value.replace("'", "''") + "'"
 
 
 def registration(client, person, end):
@@ -320,16 +345,21 @@ def registration(client, person, end):
         "end if;",
         "end//",
         "delimiter ;",
+        f"select if(suspended_at is null,'ativo','suspenso') from tenant where group_id={group};",
         end + ";",
     ]) + "\n"
 
 
 def register(settings, sql, run):
+    """Roda o [sql] e devolve a situação do cliente: `ativo` ou `suspenso`."""
     host, port, name = DATABASE.fullmatch(settings["DB_URL"]).groups()
-    done = run(["mariadb", "--default-character-set=utf8mb4", "--batch", "-h", host, "-P", port or "3306", "-u", settings["DB_USER"], name],
-               input=sql, env={**os.environ, "MYSQL_PWD": settings["DB_PASSWORD"]}, capture_output=True, encoding="utf-8", timeout=TIMEOUT)
+    done = run(["mariadb", "--default-character-set=utf8mb4", "--batch", "--skip-column-names", "-h", host, "-P", port or "3306",
+                "-u", settings["DB_USER"], name],
+               input=sql, env={**os.environ, "MYSQL_PWD": settings["DB_PASSWORD"]}, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+               encoding="utf-8", timeout=TIMEOUT)
     # O cliente do banco repete o comando inteiro antes do erro; a quem roda interessa o erro.
     require(done.returncode == 0, "O banco recusou o cadastro: " + done.stderr[max(done.stderr.find("ERROR "), 0):].strip())
+    return done.stdout.strip()
 
 
 # O cadastro inteiro.
@@ -352,14 +382,22 @@ def intentions(client, found):
 def onboard(args, run, fetch, say):
     settings = read_settings(args.env)
     client = checked(args, settings)
+    require_owner(client.secret_file.parent)
     admin = Kcadm(client, run)
     found = inspect_realm(client, admin, fetch)
     # O ensaio grava e desfaz: o conflito no banco aparece antes de o Keycloak mudar.
-    register(settings, registration(client, found.person, "rollback"), run)
+    situation = register(settings, registration(client, found.person, "rollback"), run)
     for line in intentions(client, found):
         say(line)
+    if situation == "suspenso":
+        say(f"O cliente {client.group} está suspenso, e este script não o reativa: ninguém entra enquanto suspended_at estiver preenchido.")
+    if not client.apply:
+        say("Nada foi alterado. Para gravar, repita o comando com --apply.")
+        return
     prove_directory(client, configure_realm(client, admin, found), found.person, fetch)
-    register(settings, registration(client, found.person, "commit"), run)
+    if register(settings, registration(client, found.person, "commit"), run) == "suspenso":
+        say(f"O cadastro do cliente {client.group} está completo, mas ele está suspenso: ninguém entra enquanto suspended_at estiver preenchido.")
+        return
     say(f"Cliente {client.group} cadastrado. Abra {client.web_origin} e entre com {found.person.login}.")
 
 

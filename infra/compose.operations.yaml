@@ -1,0 +1,9 @@
+# Só nos estágios Operations e All do scripts/verify.ps1: o scripts/check_onboarding.py cria um realm com o administrador inicial e chega
+# ao Keycloak pela própria máquina, no mesmo endereço que o kcadm usa dentro do contêiner. A porta é fixa: duas destas verificações não
+# cabem na mesma máquina ao mesmo tempo.
+services:
+  identity:
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: administrador-da-prova
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${FINANCE_IDENTITY_ADMIN_PASSWORD:?verification identity admin password required}

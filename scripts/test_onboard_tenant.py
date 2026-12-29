@@ -1,4 +1,5 @@
 """O cadastro de um cliente do ERP: o que grava, o que recusa antes de gravar e o que nunca toca."""
+import ast
 import base64
 import copy
 import json
@@ -9,6 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from subprocess import CompletedProcess
+from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
 import onboard_tenant
@@ -41,15 +43,18 @@ class Server:
         self.scopes = [{"id": "id-escopo", "name": SCOPE}] if scoped else [{"id": "id-perfil", "name": "profile"}]
         self.issuer = ISSUER
         self.roles, self.given, self.events, self.conflict, self.fails = [], [], [], "", None
+        self.situation = "ativo"
 
     # O banco e o kcadm, como processos.
 
     def run(self, argv, **options):
+        # O Python 3.6 do servidor não conhece as duas.
+        assert not {"capture_output", "text"} & set(options), options
         text = options.get("input")
         self.events.append((argv, text))
         if argv[0] == "mariadb":
             assert options["env"]["MYSQL_PWD"] == DB_PASSWORD
-            return CompletedProcess(argv, 1 if self.conflict else 0, "", self.conflict)
+            return CompletedProcess(argv, 1 if self.conflict else 0, "" if self.conflict else self.situation + "\n", self.conflict)
         verb, path = argv[1:3]
         if self.fails == (verb, path):
             return CompletedProcess(argv, 1, "", "recusado " + (text or ""))
@@ -96,6 +101,10 @@ class Server:
     def client(self, name):
         return next(client for client in self.clients if client["clientId"] == name)
 
+    def in_token(self):
+        """Sem o fullScopeAllowed, que o Keycloak liga quando ninguém diz, os papéis da conta ficam fora do token."""
+        return self.effective() if self.client("financeiro-directory").get("fullScopeAllowed", True) else []
+
     def effective(self):
         return sorted({name for role in self.roles for name in [role, *COMPOSITES.get(role, [])]})
 
@@ -107,13 +116,13 @@ class Server:
             return {"issuer": self.issuer}
         if url == f"{BASE}/realms/fabrica/protocol/openid-connect/token":
             assert form["client_secret"] == self.client(form["client_id"])["secret"]
-            claims = {"iss": self.issuer, "azp": form["client_id"], "resource_access": {"realm-management": {"roles": self.effective()}}}
+            claims = {"iss": self.issuer, "azp": form["client_id"], "resource_access": {"realm-management": {"roles": self.in_token()}}}
             return {"access_token": "cabecalho." + base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=") + ".assinatura"}
         address = urlsplit(url)
         assert address.path == "/auth/admin/realms/fabrica/users" and token
         # Como no Keycloak: a versão que tem o escopo recusa quem não o traz.
-        if any(scope["name"] == SCOPE for scope in self.scopes) and not self.given:
-            raise onboard_tenant.SetupError("401")
+        if "view-users" not in self.in_token() or any(scope["name"] == SCOPE for scope in self.scopes) and not self.given:
+            raise onboard_tenant.SetupError("recusada")
         return [user for user in self.users if [user["username"]] == parse_qs(address.query)["username"]]
 
     # O que ficou.
@@ -143,11 +152,11 @@ class OnboardTest(unittest.TestCase):
                   "LOGIN_ORIGIN": "https://erp.exemplo.com.br", **changed}
         (self.folder / "api.env").write_text("".join(f"{key}={value}\n" for key, value in values.items()), encoding="utf-8")
 
-    def onboard(self, server, **changed):
+    def onboard(self, server, *flags, **changed):
         options = {"kcadm": "kcadm.sh", "env": self.folder / "api.env", "issuer": ISSUER, "web-origin": PAGE, "group": "exemplo",
                    "name": "Grupo Exemplo", "company": "exemplo-matriz", "company-name": "Matriz São João", "admin-login": "ana",
                    **{key.replace("_", "-"): value for key, value in changed.items()}}
-        argv = [str(word) for key, value in options.items() for word in ("--" + key, value)]
+        argv = [str(word) for key, value in options.items() for word in ("--" + key, value)] + list(flags or ("--apply",))
 
         def say(line):
             self.said.append(line)
@@ -169,6 +178,8 @@ class OnboardTest(unittest.TestCase):
         self.assertEqual({"pkce.code.challenge.method": "S256", "post.logout.redirect.uris": PAGE + "/"}, web["attributes"])
         self.assertEqual((True, True, False, False, False), tuple(web[key] for key in (
             "publicClient", "standardFlowEnabled", "implicitFlowEnabled", "directAccessGrantsEnabled", "serviceAccountsEnabled")))
+        # O token da página não leva os papéis que a pessoa tem nos outros sistemas do realm.
+        self.assertEqual((False, False), (web["fullScopeAllowed"], web["consentRequired"]))
         demo, _ = json.loads((ROOT / "infra/realm.json").read_text(encoding="utf-8"))["clients"]
         self.assertEqual(demo["protocolMappers"], web["protocolMappers"])
 
@@ -186,6 +197,8 @@ class OnboardTest(unittest.TestCase):
                 directory = server.client("financeiro-directory")
                 self.assertEqual((False, False, False, False, True), tuple(directory[key] for key in (
                     "publicClient", "standardFlowEnabled", "implicitFlowEnabled", "directAccessGrantsEnabled", "serviceAccountsEnabled")))
+                # Ele precisa dos dois papéis no token, e ninguém entra por ele.
+                self.assertEqual((True, False, [], []), tuple(directory[key] for key in ("fullScopeAllowed", "consentRequired", "redirectUris", "webOrigins")))
 
     def test_a_directory_client_that_could_write_is_refused(self):
         for extra in ("manage-users", "manage-clients", "impersonation"):
@@ -217,10 +230,10 @@ class OnboardTest(unittest.TestCase):
                       + BASE + "/realms/fabrica/protocol/openid-connect/certs','fabrica','financeiro.exemplo.com.br','shared');", sql)
         self.assertIn("insert ignore into company(id,group_id,name) values('exemplo-matriz','exemplo','Matriz São João');", sql)
         self.assertRegex(sql, r"insert ignore into account\(id,group_id,issuer,subject,name,directory_login,email\) values\('[0-9a-f-]{36}','exemplo','"
-                         + re.escape(ISSUER) + r"','assunto-ana','Ana D\\'Ávila','ana','ana@exemplo.com.br'\);")
+                         + re.escape(ISSUER) + r"','assunto-ana','Ana D''Ávila','ana','ana@exemplo.com.br'\);")
         self.assertLess(sql.index("signal sqlstate"), sql.index("commit;"))
         for argv in (argv for argv, _ in server.events if argv[0] == "mariadb"):
-            self.assertEqual(["--default-character-set=utf8mb4", "--batch", "-h", "127.0.0.1", "-P", "3306", "-u", "financeiro_app", "financeiro"], argv[1:])
+            self.assertEqual(["--default-character-set=utf8mb4", "--batch", "--skip-column-names", "-h", "127.0.0.1", "-P", "3306", "-u", "financeiro_app", "financeiro"], argv[1:])
 
     def test_who_has_no_name_or_email_there_appears_by_the_login(self):
         server = Server()
@@ -322,6 +335,8 @@ class OnboardTest(unittest.TestCase):
             "outro emissor": lambda server: setattr(server, "issuer", "http://127.0.0.1:38081/auth/realms/fabrica"),
             "128 caracteres": lambda server: server.users[0].update(lastName="x" * 128),
             "e-mail": lambda server: server.users[0].update(email="ana"),
+            # A barra invertida muda de sentido com o sql_mode do servidor; sem ela, o mesmo texto vale nos dois.
+            "barra invertida": lambda server: server.users[0].update(lastName="D\\' or 1=1 -- "),
         }.items():
             with self.subTest(message=message):
                 server = Server()
@@ -360,7 +375,10 @@ class OnboardTest(unittest.TestCase):
     def test_a_client_that_already_exists_with_other_settings_is_left_alone(self):
         for name, change in (("financeiro-web", {"redirectUris": [PAGE + "/*"]}), ("financeiro-web", {"webOrigins": ["+"]}),
                              ("financeiro-web", {"directAccessGrantsEnabled": True}), ("financeiro-web", {"protocolMappers": []}),
-                             ("financeiro-directory", {"publicClient": True}), ("financeiro-directory", {"standardFlowEnabled": True})):
+                             ("financeiro-web", {"fullScopeAllowed": True}), ("financeiro-web", {"consentRequired": True}),
+                             ("financeiro-directory", {"publicClient": True}), ("financeiro-directory", {"standardFlowEnabled": True}),
+                             ("financeiro-directory", {"fullScopeAllowed": False}), ("financeiro-directory", {"consentRequired": True}),
+                             ("financeiro-directory", {"redirectUris": ["*"]}), ("financeiro-directory", {"webOrigins": ["*"]})):
             with self.subTest(change=change):
                 self.secret.unlink(missing_ok=True)
                 server = Server()
@@ -375,6 +393,55 @@ class OnboardTest(unittest.TestCase):
         server.client("financeiro-web")["attributes"]["access.token.lifespan"] = "3600"
         server.events.clear()
         self.refused(server, "3600 segundos")
+
+    def test_without_the_order_to_apply_it_only_checks_and_shows_the_plan(self):
+        server = Server()
+        self.onboard(server, "--config", "sessao")
+        self.assertEqual(([], [], 1), (server.writes(), server.commits(), len(server.sql())))
+        self.assertFalse(self.secret.parent.exists())
+        self.assertIn("financeiro-directory", "\n".join(self.said))
+        self.assertRegex(self.said[-1], "Nada foi alterado.*--apply")
+
+    def test_a_suspended_client_is_not_announced_as_ready(self):
+        server = Server()
+        self.onboard(server)
+        self.assertRegex(self.said[-1], "cadastrado")
+        # A situação vem da mesma transação que confere as linhas.
+        self.assertIn("select if(suspended_at is null,'ativo','suspenso') from tenant where group_id='exemplo';\ncommit;", server.commits()[0])
+        server.situation = "suspenso"
+        self.onboard(server)
+        self.assertRegex(self.said[-1], "suspenso.*ninguém entra")
+        self.assertNotIn("cadastrado", self.said[-1])
+
+    def test_the_plan_says_that_the_client_is_suspended(self):
+        for situation, warnings in (("ativo", 0), ("suspenso", 1)):
+            with self.subTest(situation=situation):
+                server = Server()
+                server.situation, self.said = situation, []
+                self.onboard(server, "--config", "sessao")
+                self.assertEqual((warnings, []), (len([line for line in self.said if "está suspenso" in line]), server.commits()))
+                self.assertIn("Nada foi alterado", self.said[-1])
+
+    def test_only_the_owner_of_the_services_runs_it(self):
+        self.secret.parent.mkdir()
+        owner = self.secret.parent.stat().st_uid
+        for user, message in ((0, "root"), (owner + 1, "dono")):
+            with self.subTest(user=user), mock.patch.object(onboard_tenant.os, "geteuid", return_value=user, create=True):
+                self.refused(Server(), message)
+
+    def test_a_crash_while_keeping_the_secret_leaves_no_file_behind(self):
+        for step in ("fsync", "replace"):
+            with self.subTest(step=step):
+                server = Server()
+                with mock.patch.object(onboard_tenant.os, step, side_effect=OSError("queda")), self.assertRaises(OSError):
+                    self.onboard(server)
+                self.assertEqual(([], []), (server.writes(), list(self.secret.parent.iterdir())))
+
+    def test_the_script_keeps_to_the_language_of_the_server(self):
+        # O servidor tem o Python 3.6; o 3.7 é a versão mais antiga cuja gramática o ast confere.
+        source = (ROOT / "scripts/onboard_tenant.py").read_text(encoding="utf-8")
+        ast.parse(source, feature_version=(3, 7))
+        self.assertEqual([], re.findall(r"capture_output|text=True|missing_ok|removeprefix|removesuffix", source))
 
     def test_what_the_database_refuses_stops_before_keycloak(self):
         server = Server()
