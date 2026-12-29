@@ -1017,13 +1017,13 @@ ui|tests/user-administration.test.tsx#o campo recusado ao enviar mostra a mensag
 ui|tests/user-administration.test.tsx#o conflito de revisão com o texto do servidor mantém o formulário e oferece recarregar
 ui|tests/user-administration.test.tsx#o conflito de revisão sem texto mantém o formulário e oferece recarregar
 ui|tests/user-administration.test.tsx#o e-mail de recuperação se edita
-ui|tests/user-administration.test.tsx#o e-mail que não vale aqui se corrige no ERP, e a tela diz isso junto do Login
+ui|tests/user-administration.test.tsx#o e-mail que não vale aqui se corrige no ERP: o aviso da tela diz isso, e o Login fica marcado
 ui|tests/user-administration.test.tsx#o histórico indisponível oferece nova tentativa
 ui|tests/user-administration.test.tsx#o histórico mostra quem fez o quê, soma negativas, troca ids por nomes e pagina para trás
 ui|tests/user-administration.test.tsx#o nome acima de 128 caracteres fica inteiro no campo, marcado, e não é enviado
 ui|tests/user-administration.test.tsx#o nome de perfil que o servidor não aceita fica marcado até mudar
 ui|tests/user-administration.test.tsx#o nome de perfil repetido fica marcado até mudar
-ui|tests/user-administration.test.tsx#o nome que não vale aqui se corrige no ERP, e a tela diz isso junto do Login
+ui|tests/user-administration.test.tsx#o nome que não vale aqui se corrige no ERP: o aviso da tela diz isso, e o Login fica marcado
 ui|tests/user-administration.test.tsx#o perfil em uso avisa quantos o usam ao editar e ao excluir, e a exclusão leva a revisão
 ui|tests/user-administration.test.tsx#o perfil escolhido já marca o que concede, e a pessoa grava só a diferença para ele
 ui|tests/user-administration.test.tsx#o perfil reaberto logo depois de salvar não leva valores de uma leitura com a revisão de outra

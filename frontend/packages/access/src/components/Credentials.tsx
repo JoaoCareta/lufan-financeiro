@@ -102,12 +102,9 @@ export function Credentials({
 /** A pessoa mantida no ERP: incluir pede só o login dela, e nada disso se edita aqui. */
 export function SharedCredentials({ person, refusal }: Readonly<{ person?: Person; refusal: FieldRefusal }>) {
   if (!person) {
-    // Quem inclui só digita o login: a recusa do nome ou do e-mail do ERP também aparece nele.
-    const refused = refusal.fields.includes("login");
-    const hint = "O login que a pessoa já usa no ERP. O nome e o e-mail vêm de lá.";
     return (
       <div className="ua-grid">
-        <LoginField refusal={refusal} help={refused ? refusal.reason : hint} />
+        <LoginField refusal={refusal} help="O login que a pessoa já usa no ERP. O nome e o e-mail vêm de lá." />
       </div>
     );
   }
