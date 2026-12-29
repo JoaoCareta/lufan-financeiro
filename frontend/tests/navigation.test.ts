@@ -64,6 +64,12 @@ test("o endereço leva só os parâmetros preenchidos da página aberta", () => 
     "?page=treasury&form=account&accountId=c1",
   );
   expect(reopened("?page=treasury&form=transfer&accountId=c1")).toBe("?page=treasury&form=transfer");
+  expect(reopened("?page=incomeStatement&regime=cash&period=2026-11&from=2026-01")).toBe(
+    "?page=incomeStatement&regime=cash&period=2026-11",
+  );
+  // A competência é o padrão, e o regime que não existe também cai nela.
+  for (const regime of ["accrual", "outro"])
+    expect(reopened("?page=incomeStatement&period=2026&regime=" + regime)).toBe("?page=incomeStatement&period=2026");
 });
 
 test.each(["payables", "receivables"])("os endereços dos títulos levam só o que cada tela usa: %s", (page) => {

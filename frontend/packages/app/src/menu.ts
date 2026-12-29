@@ -8,6 +8,7 @@ export const menu: Entry[] = [
   { page: "payables", label: "Contas a pagar", action: "payables.open" },
   { page: "receivables", label: "Contas a receber", action: "receivables.open" },
   { page: "treasury", label: "Tesouraria", action: "treasury.open" },
+  { page: "incomeStatement", label: "DRE", action: "reports.open" },
   { page: "parties", label: "Parceiros", action: "parties.open" },
   { page: "chart", label: "Plano de contas", action: "chart.open" },
   { page: "access", label: "Permissões", action: "admin.open" },

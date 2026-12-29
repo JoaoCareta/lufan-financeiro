@@ -100,6 +100,9 @@ SCENARIOS = {
             "theAccrualStatementIsTheExample", "theCashStatementIsTheExample", "aMovedAccountTakesItsPastToTheCurrentGroup",
             "aReportIsOfOneCompany", "onlyWhoOpensTheReportsSeesThem"]),
         "dre-que-bate-com-o-caixa": ("finance.ReportsTest", ["theCashResultIsTheSumOfTheMovements"]),
+        "telas-do-dre": ("reports.spec.ts", [
+            "confere o DRE de um mês por competência e por caixa, abre um grupo e lê por que um ano foi recusado",
+            "no celular, o DRE do ano rola na própria caixa, com o nome da conta à vista"]),
         "relatorio-de-um-instante": ("finance.ReportSnapshotTest", ["theIncomeStatementIsOfOneInstant"]),
     },
     # O que vale para a aplicação inteira.

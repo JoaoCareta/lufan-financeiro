@@ -1,0 +1,61 @@
+/* O nome da linha acompanha a rolagem: um valor de dezembro ainda diz de que conta é. */
+.report-table tr > th:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  min-width: min(17rem, 40vw);
+  max-width: 22rem;
+  background: var(--panel);
+}
+.report-table tbody th {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.report-table tbody tr:last-child > th {
+  border-bottom: 0;
+}
+/* O total de cada parte abre a parte, e o resultado fecha a tabela. */
+.report-table .report-total > :is(th:first-child, td) {
+  color: var(--text);
+  font-weight: 650;
+  border-top: 1px solid var(--edge);
+  background: var(--panel-inset);
+}
+.report-table .report-account > th:first-child {
+  padding-inline-start: 2.1rem;
+  color: var(--muted);
+}
+/* O mês sem movimento recua, e os valores aparecem. */
+.report-zero {
+  color: var(--muted);
+}
+/* O nome do grupo é o botão que o abre, e a seta diz se está aberto. */
+.report-group {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  text-align: start;
+  background: transparent;
+}
+.report-group:hover:enabled {
+  color: var(--link);
+  background: transparent;
+}
+.report-group::before {
+  content: "";
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border: solid var(--muted);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.1rem) rotate(-45deg);
+}
+.report-group[aria-expanded="true"]::before {
+  transform: translateY(-0.2rem) rotate(45deg);
+}

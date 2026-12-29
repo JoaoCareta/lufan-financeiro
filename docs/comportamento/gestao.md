@@ -2,7 +2,19 @@
 
 Contexto: `reports`.
 
-Os relatórios de cada empresa, calculados na leitura e sem nada gravado ([ADR 0026](../adr/0026-relatorio-calculado-na-leitura-com-regime.md)). Os termos estão no [glossário](../glossario.md), e um trimestre inteiro conferido à mão, em [fase-2-exemplo.md](../qa/fase-2-exemplo.md). O código fica em `finance/reports`. Ainda não há telas.
+Os relatórios de cada empresa, calculados na leitura e sem nada gravado ([ADR 0026](../adr/0026-relatorio-calculado-na-leitura-com-regime.md)). Os termos estão no [glossário](../glossario.md), e um trimestre inteiro conferido à mão, em [fase-2-exemplo.md](../qa/fase-2-exemplo.md). O código fica em `finance/reports` e, no front, em `frontend/packages/reports`.
+
+## Telas e ações
+
+| Tela | Ação | Rota | Permissão | Prova |
+|---|---|---|---|---|
+| DRE | Ver as receitas, as despesas e o resultado de cada mês, com o total do período. Abre por competência, no ano corrente | `GET /api/companies/{company}/reports/income-statement` | `reports.open` | `reports.test.tsx › DRE > por %s, todo número é o do exemplo conferido à mão` `reports.test.tsx › DRE > começa por competência, no ano corrente, e a troca do regime fica no endereço` |
+| DRE | Trocar entre competência e caixa, com o regime escrito no título e explicado. Os números do outro regime saem antes de os novos chegarem | `GET /api/companies/{company}/reports/income-statement` | `reports.open` | `reports.test.tsx › DRE > começa por competência, no ano corrente, e a troca do regime fica no endereço` `reports.test.tsx › DRE > enquanto o outro regime não chega, nenhum número do anterior fica na tela` `reports.spec.ts › confere o DRE de um mês por competência e por caixa, abre um grupo e lê por que um ano foi recusado` |
+| DRE | Escolher um ano ou um mês, que fica no endereço, e ler junto do filtro por que o período foi recusado | `GET /api/companies/{company}/reports/income-statement` | `reports.open` | `reports.test.tsx › DRE > o mês é escolhido no filtro, fica no endereço e não repete a coluna do total` `reports.test.tsx › DRE > o período recusado diz o motivo no filtro, sem número nenhum: %s` `reports.test.tsx › DRE > escolher o período não é um cadastro por salvar: sair não pergunta nada` `reports.spec.ts › confere o DRE de um mês por competência e por caixa, abre um grupo e lê por que um ano foi recusado` |
+| DRE | Abrir e fechar as contas de um grupo. O aberto continua aberto no outro regime e no outro período | `GET /api/companies/{company}/reports/income-statement` | `reports.open` | `reports.test.tsx › DRE > os grupos começam fechados, abrem e fecham, e continuam como estavam no outro regime` `reports.test.tsx › DRE > um grupo de receita e um de despesa com o mesmo nome abrem cada um por si` `reports.spec.ts › confere o DRE de um mês por competência e por caixa, abre um grupo e lê por que um ano foi recusado` |
+| DRE | Percorrer os meses com o nome da conta sempre à vista, pelo teclado também | `GET /api/companies/{company}/reports/income-statement` | `reports.open` | `reports.test.tsx › DRE > a tabela rola na própria caixa, pelo teclado também, e cada valor tem a linha e o mês dele` `reports.spec.ts › no celular, o DRE do ano rola na própria caixa, com o nome da conta à vista` |
+| DRE | Distinguir o período sem lançamento da leitura que falhou, e tentar de novo | `GET /api/companies/{company}/reports/income-statement` | `reports.open` | `reports.test.tsx › DRE > a empresa sem lançamento vê os zeros e lê que não houve nada` `reports.test.tsx › DRE > a leitura que falha não mostra número nenhum e tenta de novo, sem perder o foco` |
+| DRE | Não encontrar a tela no menu nem pelo endereço | `GET /api/companies/{company}/reports/income-statement` | sem `reports.open` | `reports.test.tsx › o DRE aparece no menu só de quem consulta os relatórios, e o endereço dele não abre para os outros` |
 
 ## Rotas
 

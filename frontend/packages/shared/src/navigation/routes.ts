@@ -23,6 +23,8 @@ export type Route =
       from?: string;
       until?: string;
     }
+  // Sem `regime`, por competência. `period` é um ano, `2026`, ou um mês, `2026-11`; sem ele, o ano corrente.
+  | { page: "incomeStatement"; regime?: "cash"; period?: string }
   | { page: "access" };
 
 export type Page = Route["page"];

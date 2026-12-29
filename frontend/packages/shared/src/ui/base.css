@@ -507,6 +507,15 @@ td > small {
   flex-basis: 9rem;
   max-width: 14rem;
 }
+/* O mês por extenso e o ano, cada um no tamanho do que se escreve nele. */
+.filters label:has([type="month"]) {
+  flex-basis: 13rem;
+  max-width: 14rem;
+}
+.filters label:has([type="number"]) {
+  flex-basis: 7rem;
+  max-width: 8.5rem;
+}
 .filters > button {
   align-self: end;
 }

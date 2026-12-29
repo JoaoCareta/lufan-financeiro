@@ -36,6 +36,11 @@ const parsers: Record<Page, (text: Read) => Route> = {
     if (form === "reversal" && transferId) return { page: "treasury", accountId, form, transferId, ...period };
     return { page: "treasury", accountId, ...period };
   },
+  incomeStatement: (text) => ({
+    page: "incomeStatement",
+    regime: text("regime") === "cash" ? "cash" : undefined,
+    period: text("period"),
+  }),
   access: () => ({ page: "access" }),
 };
 
