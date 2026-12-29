@@ -33,8 +33,9 @@ test("o trimestre do exemplo, lançado pela API, dá nos relatórios os números
     await page.goto(address + "&period=2026");
     const table = page.getByRole("region", { name: "DRE por " + regime });
     await expect(table).toBeVisible();
-    for (const group of await table.getByRole("button", { expanded: false }).all()) await group.click();
-    await expect(table.getByRole("button", { expanded: false })).toHaveCount(0);
+    // Cada clique tira um grupo da lista dos fechados.
+    const closed = table.getByRole("button", { expanded: false });
+    while (await closed.count()) await closed.first().click();
     const example = exampleRows("DRE por " + regime);
     expect(example.length).toBeGreaterThan(10);
     // A tela mostra o ano. O total dele é o do trimestre só por caixa: por competência, o título A é de setembro.

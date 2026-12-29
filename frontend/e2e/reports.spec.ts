@@ -96,12 +96,12 @@ test("no celular, nenhum valor para com um pedaço embaixo do nome da conta, por
 
 const flow = (page: Page) => page.getByRole("region", { name: "Fluxo de caixa dia a dia" });
 
-/** A fonte larga de cada sistema: o Windows e o macOS têm a Verdana, e o Linux, a DejaVu Sans. */
-const WIDE_FONT = 'Verdana, "DejaVu Sans"';
-
-/** Quem escolheu outra fonte no navegador, ou a letra em dobro, vê o valor maior do que a tela foi desenhada para ter. */
+/**
+ * Quem escolheu outra fonte no navegador, ou a letra em dobro, vê o valor maior do que a tela foi desenhada para ter. O espaço
+ * entre as letras alarga o texto como uma fonte mais larga, e não depende das que a máquina tem.
+ */
 for (const [reader, width, property, value] of [
-  ["com uma fonte mais larga", 375, "font-family", WIDE_FONT],
+  ["com uma fonte mais larga", 375, "letter-spacing", "0.1rem"],
   ["com a letra em dobro na tela mais estreita", 320, "font-size", "32px"],
 ] as const)
   test(`${reader}, nenhum valor do DRE nem do fluxo de caixa para cortado, e sempre há um inteiro à vista`, async ({
