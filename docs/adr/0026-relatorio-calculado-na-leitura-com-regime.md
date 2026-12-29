@@ -9,11 +9,12 @@ O DRE, o fluxo de caixa e o painel somam o que Títulos, Tesouraria e Plano de c
 ## Decisão
 
 - **Os relatórios são um contexto só de leitura, `finance/reports`, sem tabela, sem comando e sem `-api`.** Nada fica gravado: cada consulta calcula de novo, e o que foi corrigido aparece na leitura seguinte.
-- **Quem soma por mês, dia e conta é o dono da tabela, e quem monta o relatório é o domínio de `reports`.** Títulos e Tesouraria publicam as somas em `TitleReadings` e `CashReadings`, e o Plano de contas, o nome e o grupo de cada conta em `ChartAccounts`.
+- **Quem soma por mês, dia e conta é o dono da tabela, e quem monta o relatório é o domínio de `reports`.** Títulos e Tesouraria publicam as somas em `TitleReadings` e `CashReadings`, o Plano de contas, o nome e o grupo de cada conta em `ChartAccounts`, e Parceiros, só os nomes dos clientes do painel em `Parties`.
 - **Toda resposta diz o regime, no campo `regime`:** `accrual`, competência, ou `cash`, caixa. O DRE sai nos dois, e sem escolha é por competência.
 - **As leituras de um relatório são do mesmo instante.** A consulta abre a transação com `readOnly` e `REPEATABLE_READ`, e as portas só entram nela (`MANDATORY`).
 - **O relatório mostra o cadastro de agora.** A conta renomeada, movida de grupo ou inativada leva junto o que já tinha, também nos meses passados.
-- **A permissão é uma só, `reports.open`.** Ela mostra os totais dos títulos a quem não consulta as contas a pagar nem as a receber, e o rótulo dela diz isso.
+- **O módulo tem uma permissão só, `reports.open`.** Ela mostra os totais dos títulos a quem não consulta as contas a pagar nem as a receber, e o rótulo dela diz isso.
+- **O dado de outro módulo continua atrás da permissão dele.** No painel, os saldos das contas pedem também `treasury.data.balances`, e os nomes dos clientes, `parties.open`: sem ela, o bloco não vem. O fluxo de caixa é todo saldo, e a rota inteira exige `treasury.data.balances` ([0027](0027-o-saldo-previsto-nao-conta-com-o-vencido-a-receber.md)).
 
 ## Consequências
 
