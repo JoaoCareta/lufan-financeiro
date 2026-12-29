@@ -100,14 +100,32 @@ SCENARIOS = {
             "theAccrualStatementIsTheExample", "theCashStatementIsTheExample", "aMovedAccountTakesItsPastToTheCurrentGroup",
             "aReportIsOfOneCompany", "onlyWhoOpensTheReportsSeesThem"]),
         "dre-que-bate-com-o-caixa": ("finance.ReportsTest", ["theCashResultIsTheSumOfTheMovements"]),
+        "telas-do-dre": ("reports.spec.ts", [
+            "confere o DRE de um mês por competência e por caixa, abre um grupo e lê por que um ano foi recusado",
+            "no celular, o DRE do ano rola na própria caixa, com o nome da conta à vista",
+            "no celular, nenhum valor para com um pedaço embaixo do nome da conta, por maior que seja"]),
+        "valores-inteiros-com-outra-letra": ("reports.spec.ts", [
+            "com uma fonte mais larga, nenhum valor do DRE nem do fluxo de caixa para cortado, e sempre há um inteiro à vista",
+            "com a letra em dobro na tela mais estreita, nenhum valor do DRE nem do fluxo de caixa para cortado, e sempre há um inteiro à vista"]),
         "fluxo-de-caixa": ("finance.CashFlowReportTest", [
             "aPeriodAcrossTodayIsTheExample", "thePastAndTheFutureAreTheExample", "theFlowNeedsTheReportsAndTheBalances",
             "aFlowIsOfOneCompany"]),
+        "telas-do-fluxo-de-caixa": ("reports.spec.ts", [
+            "confere o fluxo de caixa de um mês que acabou e o do mês corrente, e lê por que um período foi recusado",
+            "no celular, o fluxo de caixa mostra o saldo sem rolar, e um valor grande nunca para coberto",
+            "quem não vê os saldos lê no fluxo de caixa por que ele não aparece"]),
         "fluxo-que-bate-com-os-saldos": ("finance.CashFlowReportTest", [
             "theRealizedBalanceOfTodayIsTheSumOfTheAccounts", "onePeriodOpensWhereTheOtherClosed"]),
         "painel": ("finance.DashboardReportTest", [
             "theDashboardOfDecemberIsTheExample", "theMonthChangesEverythingButTheOverdueAndTheBalances",
             "eachBlockNeedsThePermissionOfItsModule", "aDashboardIsOfOneCompany"]),
+        "telas-do-painel": ("dashboard.spec.ts", [
+            "o painel é a primeira tela: confere um mês que acabou, abre o endereço dele e lê por que outro foi recusado",
+            "quem não vê os saldos não encontra o bloco deles no painel, e o resto está lá",
+            "no celular, o painel cabe na largura, e nenhum valor grande das tabelas para cortado",
+            "com a letra em dobro na tela mais estreita, o painel cabe na largura, e nenhum valor grande das tabelas para cortado"]),
+        "exemplo-do-lancamento-a-tela": ("example.spec.ts", [
+            "o trimestre do exemplo, lançado pela API, dá nos relatórios os números conferidos à mão"]),
         "painel-que-bate-com-o-dre": ("finance.DashboardReportTest", ["theDashboardAgreesWithTheCashStatement"]),
         "relatorio-de-um-instante": ("finance.ReportSnapshotTest", [
             "theIncomeStatementIsOfOneInstant", "theCashFlowIsOfOneInstant", "theDashboardIsOfOneInstant"]),

@@ -7,6 +7,7 @@ import { boundsRefusal, decimalRefusal, textRefusal } from "../packages/shared/s
 import { brokenStorage } from "./support/brokenStorage";
 import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
+import { said } from "./support/serverTexts";
 
 const date: EntryField = { name: "date", label: "Data", kind: "date" };
 const count: EntryField = { name: "installments", label: "Parcelas", kind: "integer", min: "1", max: "3" };
@@ -22,7 +23,7 @@ const days: EntryField = {
     { value: "mon", label: "Segunda" },
     { value: "tue", label: "Terça" },
   ],
-  cited: /dia/i,
+  cited: /papel/,
 };
 const revision: EntryField = { name: "revision", label: "Revisão", kind: "integer", hidden: true, defaultValue: "3" };
 
@@ -43,16 +44,16 @@ test("a nova tentativa apaga a mensagem da anterior enquanto grava: só fica a d
   const confirmed = vi.fn();
   const submit = vi
     .fn()
-    .mockRejectedValueOnce(new ApiError(409, "Entrada recusada: a conta já foi encerrada"))
+    .mockRejectedValueOnce(new ApiError(409, said("A conta Caixa está inativa")))
     .mockReturnValueOnce(new Promise((resolve) => (saving = resolve)));
   form([count], submit, { confirmed });
   fill("Parcelas", "2");
   await send();
-  expect(screen.getByText("Operação recusada. Entrada recusada: a conta já foi encerrada.")).toBeTruthy();
+  expect(screen.getByText("Operação recusada. A conta Caixa está inativa.")).toBeTruthy();
   fill("Parcelas", "2");
   await send();
   expect(submit).toHaveBeenCalledTimes(2);
-  expect(screen.queryByText(/Entrada recusada/)).toBeNull();
+  expect(screen.queryByText(/está inativa/)).toBeNull();
   expect(confirmed).not.toHaveBeenCalled();
   await act(async () => saving({ id: "r1" }));
   expect(screen.getByText("Registro confirmado.")).toBeTruthy();
@@ -243,21 +244,23 @@ test("o texto longo demais é recusado pela tela, sem ser cortado nem enviado", 
 test("a recusa que cita um campo aparece junto dele, marcado e com o foco, até ele mudar; o que foi digitado fica", async () => {
   const submit = vi
     .fn()
-    .mockRejectedValueOnce(new ApiError(400, "Escolha ao menos um dia."))
-    .mockRejectedValueOnce(new ApiError(409, "Nota repetida."));
-  form([days, { ...note, cited: /nota/i }], submit);
+    .mockRejectedValueOnce(new ApiError(400, said("Escolha ao menos um papel.")))
+    .mockRejectedValueOnce(new ApiError(400, said("Informe uma observação de até 500 caracteres.")));
+  form([days, { ...note, cited: /observação/ }], submit);
   fill("Observação", "abc");
   await send();
-  const refusal = screen.getByText("Escolha ao menos um dia.");
+  const refusal = screen.getByText("Escolha ao menos um papel.");
   const monday = screen.getByRole<HTMLInputElement>("checkbox", { name: "Segunda" });
   expect(document.activeElement).toBe(monday);
   expect(monday.getAttribute("aria-invalid")).toBe("true");
   expect(monday.getAttribute("aria-describedby")).toBe(refusal.id);
   fireEvent.click(monday);
-  expect(screen.queryByText("Escolha ao menos um dia.")).toBeNull();
+  expect(screen.queryByText("Escolha ao menos um papel.")).toBeNull();
   await send();
   expect(document.activeElement).toBe(field("Observação"));
-  expect(field("Observação").getAttribute("aria-describedby")).toBe(screen.getByText("Nota repetida.").id);
+  expect(field("Observação").getAttribute("aria-describedby")).toBe(
+    screen.getByText("Informe uma observação de até 500 caracteres.").id,
+  );
   expect([field("Observação").value, monday.checked]).toEqual(["abc", true]);
 });
 
@@ -278,7 +281,10 @@ test("a escolha múltipla vai como lista, e o campo opcional diz que é", async 
 });
 
 test("a chave é uma só até o servidor confirmar, também depois de uma recusa, e o formulário seguinte leva outra", async () => {
-  const submit = vi.fn().mockResolvedValue({}).mockRejectedValueOnce(new ApiError(400, "Confira."));
+  const submit = vi
+    .fn()
+    .mockResolvedValue({})
+    .mockRejectedValueOnce(new ApiError(400, said("Dados inválidos.")));
   form([count], submit);
   for (const value of ["1", "2", "3"]) {
     fill("Parcelas", value);
@@ -307,7 +313,7 @@ test("o envio que voltou com a tela e foi recusado mantém o que foi digitado; o
     screen.getByRole<HTMLInputElement>("checkbox", { name: "Terça" }).checked,
   ];
   const view = await reopen();
-  submit.mockRejectedValueOnce(new ApiError(409, "Nota repetida."));
+  submit.mockRejectedValueOnce(new ApiError(400, said("Informe uma observação de até 500 caracteres.")));
   await send("Reenviar");
   expect(typed()).toEqual(["abc", "a", true]);
   expect(new Set(submit.mock.calls.map(([id]) => id)).size).toBe(1);
@@ -365,7 +371,8 @@ test("o formulário que cancela um registro dá outro nome a quem desiste, nele 
 });
 
 describe("o cadastro que outra pessoa mudou", () => {
-  const stale = () => vi.fn().mockRejectedValue(new ApiError(409, "Este cadastro mudou; recarregue antes de salvar."));
+  const stale = () =>
+    vi.fn().mockRejectedValue(new ApiError(409, said("Este cadastro mudou; recarregue antes de salvar.")));
 
   test("oferece recarregar, e só troca o que foi digitado depois de perguntar", async () => {
     const reload = vi.fn();
@@ -389,9 +396,13 @@ describe("o cadastro que outra pessoa mudou", () => {
     await send("Recarregar cadastro");
     expect(reload).toHaveBeenCalledTimes(1);
     view.unmount();
-    const cited = form([{ ...note, cited: /nota/i }], vi.fn().mockRejectedValue(new ApiError(409, "Nota repetida.")), {
-      reload,
-    });
+    const cited = form(
+      [{ ...note, cited: /observação/ }],
+      vi.fn().mockRejectedValue(new ApiError(400, said("Informe uma observação de até 500 caracteres."))),
+      {
+        reload,
+      },
+    );
     await send();
     expect(screen.queryByRole("button", { name: "Recarregar cadastro" })).toBeNull();
     cited.unmount();
@@ -477,7 +488,10 @@ describe("a prévia", () => {
   });
 
   test("com o envio pendente, a prévia é a do que foi enviado", async () => {
-    const submit = vi.fn().mockRejectedValueOnce(Error("rede")).mockRejectedValueOnce(new ApiError(400, "Confira."));
+    const submit = vi
+      .fn()
+      .mockRejectedValueOnce(Error("rede"))
+      .mockRejectedValueOnce(new ApiError(400, said("Dados inválidos.")));
     const sent = { amount: "7,00", installments: "3", days: "", revision: "3" };
     const view = form(fields, submit, { preview });
     fill("Valor", "7,00");
@@ -509,7 +523,9 @@ describe("a resposta que chega depois de sair do formulário", () => {
   }
 
   test("a recusa que chega depois de sair do formulário avisa com o nome dele e o motivo", async () => {
-    const notify = await leave(() => Promise.reject(new ApiError(409, "Já existe um parceiro com este documento.")));
+    const notify = await leave(() =>
+      Promise.reject(new ApiError(409, said("Já existe um parceiro com este documento."))),
+    );
     expect(notify.mock.calls).toEqual([
       ["Novo parceiro: operação recusada. Já existe um parceiro com este documento."],
     ]);

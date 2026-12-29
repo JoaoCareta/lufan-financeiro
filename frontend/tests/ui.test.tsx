@@ -138,6 +138,13 @@ describe("menu pelas permissões", () => {
       "receivables",
       "treasury",
     ]);
+    expect(pages(["parties.open", "reports.open", "treasury.open"])).toEqual([
+      "dashboard",
+      "treasury",
+      "incomeStatement",
+      "cashFlow",
+      "parties",
+    ]);
     expect(pages(["parties.write"])).toEqual([]);
   });
 

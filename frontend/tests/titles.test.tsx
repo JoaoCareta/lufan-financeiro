@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { AppShell } from "../packages/app/src/AppShell";
 import { todayIn } from "../packages/shared/src/format/dates";
 import { checkNotNull } from "./support/checkNotNull";
+import { refuse } from "./support/serverTexts";
 
 const today = todayIn("America/Sao_Paulo");
 const customer = { id: "p1", name: "Cliente Modelo", active: true };
@@ -89,8 +90,6 @@ const ALL = [...READS, ...OTHERS, ...WRITES, "payables.settle", "receivables.set
 
 type Call = { path: string; method: string; body?: Record<string, unknown> };
 type Answer = (call: Call) => unknown;
-const refuse = (status: number, error?: string) =>
-  error === undefined ? new Response(null, { status }) : Response.json({ error }, { status });
 
 /** O que a demonstração responde a cada caminho. */
 function answerOf({ path, method }: Call) {
@@ -581,6 +580,8 @@ describe("lançamento", () => {
     ["Informe um valor maior que zero, com até duas casas decimais.", "Valor"],
     ["O valor não alcança um centavo por parcela.", "Valor"],
     ["Informe de 1 a 60 parcelas.", "Parcelas"],
+    ["Informe ao menos uma parcela.", "Parcelas"],
+    ["Uma parcela não vence antes da primeira.", "Parcelas"],
     ["Informe uma competência entre 2000 e 2100.", "Competência"],
     ["Informe um vencimento entre 2000 e 2100.", "Primeiro vencimento"],
     ["Escolha um cliente.", "Cliente"],

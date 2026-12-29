@@ -3,12 +3,57 @@
     "menu": [
       "Contas a pagar",
       "Contas a receber",
+      "DRE",
+      "Fluxo de caixa",
+      "Painel",
       "Parceiros",
       "Permissões",
       "Plano de contas",
       "Tesouraria"
     ],
     "pages": {
+      "dashboard": {
+        "headings": [
+          "Clientes que mais pagaram",
+          "Despesas por grupo",
+          "Doze meses até",
+          "Em aberto no mês",
+          "Painel",
+          "Painel de",
+          "Passou pelo caixa no mês",
+          "Receitas por grupo",
+          "Saldo das contas hoje",
+          "Vencido até hoje"
+        ],
+        "texts": [
+          "A pagar no mês",
+          "A receber no mês",
+          "De qualquer mês: não muda com o mês escolhido. O título que vence no mês e já passou do dia está também em “Em aberto no mês”, e por isso os dois não se somam.",
+          "O que falta receber e pagar dos títulos que vencem no mês.",
+          "Os grupos contam só o principal. Os juros, as multas e os descontos ficam fora deles, e por isso os grupos não somam o recebido e o pago.",
+          "Pago",
+          "Por caixa: o que foi recebido e pago, no mês em que o dinheiro se moveu, com juros e multas e sem os descontos. O estorno diminui o mês em que foi feito.",
+          "Recebido",
+          "Resultado",
+          "Valores em reais",
+          "Vencido a pagar",
+          "Vencido a receber"
+        ],
+        "buttons": [
+          "Mostrar mês"
+        ],
+        "columns": [
+          "Conta",
+          "Mês",
+          "Pago",
+          "Recebido",
+          "Resultado",
+          "Saldo"
+        ],
+        "fields": [
+          "Mês"
+        ]
+      },
       "payables": {
         "headings": [
           "Contas a pagar"
@@ -76,6 +121,53 @@
         ],
         "fields": [
           "Mostrar inativas"
+        ]
+      },
+      "incomeStatement": {
+        "headings": [
+          "DRE",
+          "DRE por competência em"
+        ],
+        "texts": [
+          "Cada título conta inteiro no mês a que pertence, pago ou não. Juros, multas e descontos contam no mês da liquidação ou do estorno.",
+          "Valores em reais"
+        ],
+        "buttons": [
+          "Caixa",
+          "Competência",
+          "Mostrar período"
+        ],
+        "columns": [
+          "Conta",
+          "Total"
+        ],
+        "fields": [
+          "Ano",
+          "Ver por"
+        ]
+      },
+      "cashFlow": {
+        "headings": [
+          "Fluxo de caixa",
+          "Fluxo de caixa de a"
+        ],
+        "texts": [
+          "Por caixa: até hoje, o que foi recebido e pago, no dia em que o dinheiro se moveu; de hoje em diante, os títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam.",
+          "Saldo previsto em",
+          "Valores em reais"
+        ],
+        "buttons": [
+          "Mostrar período"
+        ],
+        "columns": [
+          "Dia",
+          "Entradas",
+          "Saídas",
+          "Saldo"
+        ],
+        "fields": [
+          "Até",
+          "De"
         ]
       },
       "parties": {
@@ -151,11 +243,56 @@
     "menu": [
       "Contas a pagar",
       "Contas a receber",
+      "DRE",
+      "Fluxo de caixa",
+      "Painel",
       "Parceiros",
       "Plano de contas",
       "Tesouraria"
     ],
     "pages": {
+      "dashboard": {
+        "headings": [
+          "Clientes que mais pagaram",
+          "Despesas por grupo",
+          "Doze meses até",
+          "Em aberto no mês",
+          "Painel",
+          "Painel de",
+          "Passou pelo caixa no mês",
+          "Receitas por grupo",
+          "Saldo das contas hoje",
+          "Vencido até hoje"
+        ],
+        "texts": [
+          "A pagar no mês",
+          "A receber no mês",
+          "De qualquer mês: não muda com o mês escolhido. O título que vence no mês e já passou do dia está também em “Em aberto no mês”, e por isso os dois não se somam.",
+          "O que falta receber e pagar dos títulos que vencem no mês.",
+          "Os grupos contam só o principal. Os juros, as multas e os descontos ficam fora deles, e por isso os grupos não somam o recebido e o pago.",
+          "Pago",
+          "Por caixa: o que foi recebido e pago, no mês em que o dinheiro se moveu, com juros e multas e sem os descontos. O estorno diminui o mês em que foi feito.",
+          "Recebido",
+          "Resultado",
+          "Valores em reais",
+          "Vencido a pagar",
+          "Vencido a receber"
+        ],
+        "buttons": [
+          "Mostrar mês"
+        ],
+        "columns": [
+          "Conta",
+          "Mês",
+          "Pago",
+          "Recebido",
+          "Resultado",
+          "Saldo"
+        ],
+        "fields": [
+          "Mês"
+        ]
+      },
       "payables": {
         "headings": [
           "Contas a pagar"
@@ -230,6 +367,55 @@
           "Mostrar inativas"
         ]
       },
+      "incomeStatement": {
+        "headings": [
+          "DRE",
+          "DRE por competência em"
+        ],
+        "texts": [
+          "Cada título conta inteiro no mês a que pertence, pago ou não. Juros, multas e descontos contam no mês da liquidação ou do estorno.",
+          "Valores em reais"
+        ],
+        "buttons": [
+          "Caixa",
+          "Competência",
+          "Mostrar período"
+        ],
+        "columns": [
+          "Conta",
+          "Total"
+        ],
+        "fields": [
+          "Ano",
+          "Ver por"
+        ]
+      },
+      "cashFlow": {
+        "headings": [
+          "Fluxo de caixa",
+          "Fluxo de caixa de a"
+        ],
+        "texts": [
+          "Por caixa: até hoje, o que foi recebido e pago, no dia em que o dinheiro se moveu; de hoje em diante, os títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam.",
+          "Saldo previsto em",
+          "Saldo se os atrasados pagarem",
+          "Valores em reais",
+          "Vencido a receber"
+        ],
+        "buttons": [
+          "Mostrar período"
+        ],
+        "columns": [
+          "Dia",
+          "Entradas",
+          "Saídas",
+          "Saldo"
+        ],
+        "fields": [
+          "Até",
+          "De"
+        ]
+      },
       "parties": {
         "headings": [
           "Parceiros"
@@ -267,11 +453,53 @@
     "menu": [
       "Contas a pagar",
       "Contas a receber",
+      "DRE",
+      "Fluxo de caixa",
+      "Painel",
       "Parceiros",
       "Plano de contas",
       "Tesouraria"
     ],
     "pages": {
+      "dashboard": {
+        "headings": [
+          "Clientes que mais pagaram",
+          "Despesas por grupo",
+          "Doze meses até",
+          "Em aberto no mês",
+          "Painel",
+          "Painel de",
+          "Passou pelo caixa no mês",
+          "Receitas por grupo",
+          "Vencido até hoje"
+        ],
+        "texts": [
+          "A pagar no mês",
+          "A receber no mês",
+          "De qualquer mês: não muda com o mês escolhido. O título que vence no mês e já passou do dia está também em “Em aberto no mês”, e por isso os dois não se somam.",
+          "O que falta receber e pagar dos títulos que vencem no mês.",
+          "Os grupos contam só o principal. Os juros, as multas e os descontos ficam fora deles, e por isso os grupos não somam o recebido e o pago.",
+          "Pago",
+          "Por caixa: o que foi recebido e pago, no mês em que o dinheiro se moveu, com juros e multas e sem os descontos. O estorno diminui o mês em que foi feito.",
+          "Recebido",
+          "Resultado",
+          "Valores em reais",
+          "Vencido a pagar",
+          "Vencido a receber"
+        ],
+        "buttons": [
+          "Mostrar mês"
+        ],
+        "columns": [
+          "Mês",
+          "Pago",
+          "Recebido",
+          "Resultado"
+        ],
+        "fields": [
+          "Mês"
+        ]
+      },
       "payables": {
         "headings": [
           "Contas a pagar"
@@ -345,6 +573,40 @@
           "Mostrar inativas"
         ]
       },
+      "incomeStatement": {
+        "headings": [
+          "DRE",
+          "DRE por competência em"
+        ],
+        "texts": [
+          "Cada título conta inteiro no mês a que pertence, pago ou não. Juros, multas e descontos contam no mês da liquidação ou do estorno.",
+          "Valores em reais"
+        ],
+        "buttons": [
+          "Caixa",
+          "Competência",
+          "Mostrar período"
+        ],
+        "columns": [
+          "Conta",
+          "Total"
+        ],
+        "fields": [
+          "Ano",
+          "Ver por"
+        ]
+      },
+      "cashFlow": {
+        "headings": [
+          "Fluxo de caixa"
+        ],
+        "texts": [
+          "Sem permissão para ver saldos e extratos."
+        ],
+        "buttons": [],
+        "columns": [],
+        "fields": []
+      },
       "parties": {
         "headings": [
           "Parceiros"
@@ -399,12 +661,57 @@
     "menu": [
       "Contas a pagar",
       "Contas a receber",
+      "DRE",
+      "Fluxo de caixa",
+      "Painel",
       "Parceiros",
       "Permissões",
       "Plano de contas",
       "Tesouraria"
     ],
     "pages": {
+      "dashboard": {
+        "headings": [
+          "Clientes que mais pagaram",
+          "Despesas por grupo",
+          "Doze meses até",
+          "Em aberto no mês",
+          "Painel",
+          "Painel de",
+          "Passou pelo caixa no mês",
+          "Receitas por grupo",
+          "Saldo das contas hoje",
+          "Vencido até hoje"
+        ],
+        "texts": [
+          "A pagar no mês",
+          "A receber no mês",
+          "De qualquer mês: não muda com o mês escolhido. O título que vence no mês e já passou do dia está também em “Em aberto no mês”, e por isso os dois não se somam.",
+          "O que falta receber e pagar dos títulos que vencem no mês.",
+          "Os grupos contam só o principal. Os juros, as multas e os descontos ficam fora deles, e por isso os grupos não somam o recebido e o pago.",
+          "Pago",
+          "Por caixa: o que foi recebido e pago, no mês em que o dinheiro se moveu, com juros e multas e sem os descontos. O estorno diminui o mês em que foi feito.",
+          "Recebido",
+          "Resultado",
+          "Valores em reais",
+          "Vencido a pagar",
+          "Vencido a receber"
+        ],
+        "buttons": [
+          "Mostrar mês"
+        ],
+        "columns": [
+          "Conta",
+          "Mês",
+          "Pago",
+          "Recebido",
+          "Resultado",
+          "Saldo"
+        ],
+        "fields": [
+          "Mês"
+        ]
+      },
       "payables": {
         "headings": [
           "Contas a pagar"
@@ -484,6 +791,55 @@
         ],
         "fields": [
           "Mostrar inativas"
+        ]
+      },
+      "incomeStatement": {
+        "headings": [
+          "DRE",
+          "DRE por competência em"
+        ],
+        "texts": [
+          "Cada título conta inteiro no mês a que pertence, pago ou não. Juros, multas e descontos contam no mês da liquidação ou do estorno.",
+          "Valores em reais"
+        ],
+        "buttons": [
+          "Caixa",
+          "Competência",
+          "Mostrar período"
+        ],
+        "columns": [
+          "Conta",
+          "Total"
+        ],
+        "fields": [
+          "Ano",
+          "Ver por"
+        ]
+      },
+      "cashFlow": {
+        "headings": [
+          "Fluxo de caixa",
+          "Fluxo de caixa de a"
+        ],
+        "texts": [
+          "Por caixa: até hoje, o que foi recebido e pago, no dia em que o dinheiro se moveu; de hoje em diante, os títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam.",
+          "Saldo previsto em",
+          "Saldo se os atrasados pagarem",
+          "Valores em reais",
+          "Vencido a receber"
+        ],
+        "buttons": [
+          "Mostrar período"
+        ],
+        "columns": [
+          "Dia",
+          "Entradas",
+          "Saídas",
+          "Saldo"
+        ],
+        "fields": [
+          "Até",
+          "De"
         ]
       },
       "parties": {

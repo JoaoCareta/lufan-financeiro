@@ -3,6 +3,8 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { AppShell } from "../packages/app/src/AppShell";
 import { ApiError } from "../packages/shared/src/api/http";
 import { brokenStorage } from "./support/brokenStorage";
+import { december } from "./support/dashboard";
+import { said } from "./support/serverTexts";
 
 const company = {
   id: "matriz",
@@ -329,6 +331,29 @@ test("a empresa escolhida nesta aba passa a ser a das abas novas", async () => {
   ]);
 });
 
+test.each([
+  ["de quem consulta os relatórios", ["reports.open", "parties.open", "admin.open"], "Painel", "?page=dashboard"],
+  ["de quem não consulta", ["parties.open", "admin.open"], "Parceiros", "?page=parties"],
+])("escolher ou trocar de empresa abre a primeira tela %s", async (_, actions, title, address) => {
+  const [first, other] = ["matriz", "filial"].map((id) => ({ ...company, id, name: id, actions }));
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (path: string) => {
+      if (path === "/api/me/context") return context([first, other]);
+      return Response.json(path.includes("/reports/") ? december : directory);
+    }),
+  );
+  shell();
+  for (const id of ["matriz", "filial"]) {
+    fireEvent.change(await screen.findByLabelText("Empresa"), { target: { value: id } });
+    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
+    expect(window.location.search).toBe(address);
+    // A troca parte de outra tela, e não da que ela abre.
+    await act(async () => screen.getByRole("button", { name: "Permissões" }).click());
+    expect(window.location.search).toBe("?page=access");
+  }
+});
+
 /**
  * O navegador pode bloquear o armazenamento (qualquer uso lança) ou estar sem espaço (só a gravação lança). A pessoa perde a
  * lembrança entre recargas, e nada mais: a empresa escolhida continua aberta, releitura após releitura, e Sair funciona.
@@ -392,7 +417,7 @@ describe("o aviso do envio recusado depois de sair do formulário", () => {
       reply: (status: number, body: string | null) => act(async () => answer(new Response(body, { status }))),
     };
   }
-  const refused = JSON.stringify({ error: "Já existe um parceiro com este documento." });
+  const refused = JSON.stringify({ error: said("Já existe um parceiro com este documento.") });
   const text = "Novo parceiro: operação recusada. Já existe um parceiro com este documento.";
   const shown = () => screen.queryByRole("alert")?.textContent;
 

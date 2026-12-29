@@ -20,6 +20,7 @@ const titles = (page: "payables" | "receivables") => (text: Read) => {
 
 /** Cada página lê só os seus parâmetros; os demais são ignorados. */
 const parsers: Record<Page, (text: Read) => Route> = {
+  dashboard: (text) => ({ page: "dashboard", month: text("month") }),
   parties: (text) => ({ page: "parties", partyId: text("partyId"), editing: text("editing") === "true" || undefined }),
   chart: (text) => {
     const form = text("form");
@@ -36,14 +37,20 @@ const parsers: Record<Page, (text: Read) => Route> = {
     if (form === "reversal" && transferId) return { page: "treasury", accountId, form, transferId, ...period };
     return { page: "treasury", accountId, ...period };
   },
+  incomeStatement: (text) => ({
+    page: "incomeStatement",
+    regime: text("regime") === "cash" ? "cash" : undefined,
+    period: text("period"),
+  }),
+  cashFlow: (text) => ({ page: "cashFlow", from: text("from"), until: text("until") }),
   access: () => ({ page: "access" }),
 };
 
-/** Lê a rota da URL. Uma página ausente ou desconhecida pede Parceiros, e o menu a troca pela primeira liberada. */
+/** Lê a rota da URL. Uma página ausente ou desconhecida pede o painel, e o menu a troca pela primeira liberada. */
 export function fromSearch(search: string): Route {
   const params = new URLSearchParams(search);
   const page = params.get("page") ?? "";
-  const parse = Object.hasOwn(parsers, page) ? parsers[page as Page] : parsers.parties;
+  const parse = Object.hasOwn(parsers, page) ? parsers[page as Page] : parsers.dashboard;
   return parse((key) => params.get(key) || undefined);
 }
 

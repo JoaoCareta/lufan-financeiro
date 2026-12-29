@@ -5,6 +5,7 @@ import { usePartyOptions } from "../packages/parties/src";
 import { ApiError } from "../packages/shared/src/api/http";
 import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
+import { refuse, said } from "./support/serverTexts";
 
 const papelaria = {
   id: "p1",
@@ -33,9 +34,6 @@ const WRITES = ["parties.open", "parties.write", "parties.data.contacts"];
 
 type Call = { path: string; method: string; body?: Record<string, unknown> };
 type Answer = (call: Call) => unknown;
-
-const refuse = (status: number, error?: string) =>
-  error === undefined ? new Response(null, { status }) : Response.json({ error }, { status });
 
 /**
  * O sistema aberto em [address] para quem pode [actions], com a papelaria e a Ângela no cadastro. [answer] responde antes; o
@@ -292,15 +290,15 @@ describe("cadastro", () => {
     expect((await field("Nome")).value).toBe("Cliente Novo");
   });
 
-  test("a falta do papel aparece nos papéis", async () => {
-    await open("/?page=parties&editing=true", ({ method }) =>
-      method === "POST" ? refuse(400, "Escolha ao menos um papel.") : undefined,
-    );
+  const roleRefusal = async (message: string) => {
+    await open("/?page=parties&editing=true", ({ method }) => (method === "POST" ? refuse(400, message) : undefined));
     await type("Nome", "Cliente Novo");
     await click("Salvar parceiro");
-    expect(await screen.findByText("Escolha ao menos um papel.")).toBeTruthy();
+    expect(await screen.findByText(message)).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole("checkbox", { name: "Cliente" }));
-  });
+  };
+  test("a falta do papel aparece nos papéis", () => roleRefusal("Escolha ao menos um papel."));
+  test("o papel que o servidor não conhece aparece nos papéis", () => roleRefusal("Papel desconhecido."));
 
   test("com o login fora do ar, o que foi digitado fica, e o reenvio leva a mesma chave", async () => {
     let up = false;
@@ -641,7 +639,7 @@ describe("as opções de parceiro para outra tela", () => {
   test("a busca que o servidor recusa traz o motivo, e não uma lista vazia; a seguinte volta a trazer opções", async () => {
     const refusal = "Busque com até 100 caracteres.";
     const { api } = server((_, search) => {
-      if ((search ?? "").length > 100) throw new ApiError(400, refusal);
+      if ((search ?? "").length > 100) throw new ApiError(400, said(refusal));
       return page(papelaria);
     });
     const roles: Roles = ["supplier", "employee"];

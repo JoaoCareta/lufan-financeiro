@@ -69,6 +69,7 @@ Os tipos vêm do contrato, e as peças, de `@finance/shared`. A tela não repete
 | o que a pessoa vê e faz decidido por `usePermission`, com o texto de quem não vê no lugar do campo vazio | **nada reprova**: o nulo de quem não tem permissão parece dado que falta |
 | estilo do `base.css`, em que todo `<section>` é um cartão; a tabela dentro de `.table-scroll`, com `role="region"`, nome e `tabIndex={0}` | `shared.test.tsx` reprova a tabela solta e a classe que ninguém usa |
 | `tests/<contexto>.test.tsx`: dois cliques com um envio só, cada recusa no campo dela, o servidor fora do ar, a resposta perdida que o reenvio confirma, também depois de sair e voltar, o conflito de revisão, a resposta que chega depois de sair e cada permissão | a cobertura (90% por pacote) reprova só o código que não roda |
+| a recusa que um teste de tela simula, com `refuse` ou `said` de `tests/support/serverTexts.ts`: a frase é a do código do servidor | `server-texts.test.ts` reprova a recusa montada à mão e o `cited` que não reconhece frase nenhuma; a frase que o servidor não diz reprova o próprio teste |
 | `e2e/<contexto>.spec.ts`, com a conta que não vê os campos protegidos, e as telas em `page-spacing.spec.ts` | **nada reprova** |
 | a jornada em `scripts/acceptance.py`, e as linhas em `## Telas e ações` do mapa | `python scripts/behavior_map.py` reprova o item do menu sem linha |
 | o retrato: `./scripts/verify.ps1 -Stage Portraits -Update`, com a diferença lida | `portrait.spec.ts` reprova |

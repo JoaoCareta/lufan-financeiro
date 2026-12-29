@@ -95,7 +95,7 @@ test("a busca e os filtros levam à ficha, e continuam depois do Voltar", async 
 
 test("quem não vê os contatos consulta o parceiro sem eles, e a tela diz por quê", async ({ page }) => {
   const hidden = page.getByText("Sem permissão para ver documento e contatos.");
-  await signIn(page, ACCOUNTS.clerk);
+  await signIn(page, ACCOUNTS.clerk, "/?page=parties");
   await expect(hidden).toBeVisible();
   await expect(page.getByRole("columnheader")).toHaveText(["Nome", "Papéis", "Situação"]);
   // Achar pelo documento o revelaria.
