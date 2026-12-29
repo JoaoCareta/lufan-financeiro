@@ -13,6 +13,9 @@ import java.time.LocalDate
  *
  * [closing] é o saldo prudente: desconta o [overduePayable] e não conta com o [overdueReceivable], que não tem data para entrar.
  * [closingIfCollected] soma os dois. No período que só começa depois de hoje, o [overduePayable] já saiu do [opening].
+ *
+ * As linhas de hoje ainda não descontam o [overduePayable], que sai logo depois delas. Sem linha depois de hoje, a última de [days]
+ * difere de [closing], e o saldo final é [closing].
  */
 data class CashFlow(
     val regime: Regime,

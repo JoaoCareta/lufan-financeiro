@@ -2042,7 +2042,7 @@
           "opening": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo no começo do período. No que só começa depois de hoje, é o de hoje, menos o vencido a pagar, mais o previsto até a véspera."},
           "overduePayable": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O vencido a pagar. Sai do saldo logo depois de hoje ou, no período que só começa depois, já saiu de `opening`. Zero no período que termina antes de hoje."},
           "days": {"type": "array", "items": {"$ref": "#/components/schemas/CashFlowReportDay"}, "description": "Os dias com valor, em ordem. Hoje vem também sem valor nenhum quando o período o contém e há vencido a pagar."},
-          "closing": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo no fim do período."},
+          "closing": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo no fim do período, já sem o vencido a pagar. O saldo final é este, e não o da última linha: as linhas de hoje ainda não descontam `overduePayable`, que sai logo depois delas."},
           "overdueReceivable": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O vencido a receber, fora de todo saldo. Zero no período que termina antes de hoje."},
           "closingIfCollected": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo no fim do período se o vencido a receber for pago."}
         }
@@ -2057,7 +2057,7 @@
           "opened": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo inicial das contas abertas no dia, que não é entrada."},
           "inflow": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O que entrou, sem as transferências entre as contas da empresa. O estorno de um pagamento é entrada."},
           "outflow": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O que saiu, positivo."},
-          "balance": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo depois da linha."}
+          "balance": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O saldo depois da linha. As linhas de hoje ainda não descontam `overduePayable`, que sai logo depois delas; o saldo final do período é `closing`."}
         }
       }
     }

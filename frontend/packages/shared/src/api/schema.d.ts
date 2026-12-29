@@ -4024,7 +4024,7 @@ export interface components {
             overduePayable: string;
             /** @description Os dias com valor, em ordem. Hoje vem também sem valor nenhum quando o período o contém e há vencido a pagar. */
             days: components["schemas"]["CashFlowReportDay"][];
-            /** @description O saldo no fim do período. */
+            /** @description O saldo no fim do período, já sem o vencido a pagar. O saldo final é este, e não o da última linha: as linhas de hoje ainda não descontam `overduePayable`, que sai logo depois delas. */
             closing: string;
             /** @description O vencido a receber, fora de todo saldo. Zero no período que termina antes de hoje. */
             overdueReceivable: string;
@@ -4043,7 +4043,7 @@ export interface components {
             inflow: string;
             /** @description O que saiu, positivo. */
             outflow: string;
-            /** @description O saldo depois da linha. */
+            /** @description O saldo depois da linha. As linhas de hoje ainda não descontam `overduePayable`, que sai logo depois delas; o saldo final do período é `closing`. */
             balance: string;
         };
     };
