@@ -23,7 +23,7 @@ O script usa uma sessão já aberta de quem administra o Keycloak. O `--server` 
 
 ### Sem parar nada: uma conta do realm do ERP
 
-Serve a conta que tem, no realm do ERP, o papel `realm-admin` do cliente `realm-management`. Ela administra só esse realm, e é com uma conta assim que o `scripts/check_onboarding.py` prova o cadastro.
+Serve a conta que tem, no realm do ERP, o papel `realm-admin` do cliente `realm-management`. Ela administra só esse realm, e é com uma conta assim que o `scripts/check_onboarding.py` prova o cadastro no CI, no Keycloak 26.8.4. Na 26.6.1, este caminho só foi conferido no guia e no código.
 
 ```bash
 kcadm.sh config credentials --config ~/kcadm-cadastro.config --server http://127.0.0.1:PORTA/auth --realm REALM --user CONTA
@@ -33,7 +33,7 @@ Um administrador permanente do realm `master` também serve, com `--realm master
 
 ### Sem conta que administre: um cliente temporário
 
-O Keycloak precisa estar parado enquanto o comando roda, e o login do ERP para junto: combine a hora. O comando recebe a mesma configuração com que o serviço sobe, como a do banco. Sem ela, ele grava em outro banco, e o cliente não aparece.
+O Keycloak precisa estar parado enquanto o comando roda, e o login do ERP para junto: combine a hora. O comando recebe a mesma configuração com que o serviço sobe, como a do banco. Sem ela, ele grava em outro banco, e o cliente não aparece. Nenhum comando desta seção foi exercitado ainda: ensaie no staging antes.
 
 1. Pare o serviço do Keycloak.
 2. Crie o cliente. Os parênteses deixam a configuração do serviço só nesse comando:
@@ -42,14 +42,14 @@ O Keycloak precisa estar parado enquanto o comando roda, e o login do ERP para j
    read -rs SEGREDO && export SEGREDO
    (
      set -a
-     . CAMINHO/kc.env
+     . CAMINHO/kc.env   # e cada um dos outros arquivos do serviço
      set +a
      CAMINHO/kc.sh bootstrap-admin service --optimized --client-id cadastro-temporario --client-secret:env=SEGREDO
    )
    ```
 
-   - Carregue todos os arquivos de `EnvironmentFile` do serviço, na mesma ordem, e repita as opções de execução que estiverem na linha do `start`. O `systemctl --user cat SERVICO` mostra os dois.
-   - O shell interpreta `$`, `&`, `;` e espaço. O valor que tiver um deles precisa estar entre aspas simples no arquivo, que o systemd também aceita.
+   - Carregue todos os arquivos de `EnvironmentFile` do serviço, na mesma ordem, exporte as linhas `Environment=` e repita as opções de execução que estiverem na linha do `start`. O `systemctl --user cat SERVICO` mostra os dois.
+   - O shell interpreta espaço e sinais como `$`, `&`, `;`, `|`, `<`, `>`, `(`, `\` e crase. O valor com qualquer caractere que não seja letra, número ou `-_./:=` precisa estar entre aspas simples no arquivo, que o systemd também aceita.
    - Use `--optimized` se o serviço sobe com `start --optimized`. Sem ela, o comando pode refazer a compilação do Keycloak e mudar a partida seguinte.
 3. Suba o serviço e abra a sessão; o `kcadm` pede o mesmo segredo:
 
