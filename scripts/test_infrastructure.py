@@ -12,10 +12,13 @@ from fnmatch import fnmatch
 from pathlib import Path
 
 import coverage
+from deploy_release import SITES
 from modules import KOTLIN_MAIN, ROOT, modules, present
 
 WORKFLOWS = present(sorted((ROOT / ".github/workflows").glob("*.y*ml")), "workflow")
 PINNED = re.compile(r"@[0-9a-f]{40}( |$)")
+# Os que publicam, na ordem. Vêm depois da "Verificação final": ela não os espera.
+DEPLOYS = ("merged-release", "staging", "deploy")
 PULL_REQUEST = re.compile(r"\$\{\{[^}]*\bgithub\.(event|head_ref)\b")
 
 
@@ -68,7 +71,7 @@ class WorkflowTest(unittest.TestCase):
         jobs = (ROOT / ".github/workflows/verify.yml").read_text(encoding="utf-8").split("\njobs:\n")[1]
         names = present(re.findall(r"^  ([\w-]+):$", jobs, re.M), "job no verify.yml")
         needs = jobs.split("\n  verify:\n")[1].split("needs: [")[1].split("]")[0].split(", ")
-        self.assertEqual([], [name for name in names if name not in (*needs, "verify")], "ponha o job no `needs` do `verify`")
+        self.assertEqual([], [name for name in names if name not in (*needs, "verify", *DEPLOYS)], "ponha o job no `needs` do `verify`")
         self.assertEqual([], [name for name in needs if name not in names], "o `needs` do `verify` cita um job que não existe")
 
     def test_the_final_check_only_forgives_the_sonar_that_is_off(self):
@@ -92,6 +95,63 @@ class WorkflowTest(unittest.TestCase):
                 with self.subTest(sonar=sonar_is_on, job=job, result=result):
                     refused = ending(sonar_is_on, **{"sonar": "skipped" if sonar_is_on == "false" else "success", job: result})
                     self.assertEqual((1, f"{job}: {result}"), (refused.returncode, refused.stderr.strip()))
+
+
+def job(name):
+    """O texto do job [name] do verify.yml."""
+    workflow = (ROOT / ".github/workflows/verify.yml").read_text(encoding="utf-8")
+    return re.search(rf"^  {name}:\n((?:(?:    .*)?\n)+)", workflow + "\n", re.M)[1]
+
+
+def runs(name, facts):
+    """Se o GitHub roda o job [name] com estes [facts], um por `contexto.campo`. Sem valor, o campo é um texto vazio, como lá."""
+    clauses = re.search(r"^    if: (.+)$", job(name), re.M)[1].split(" && ")
+    # O `!cancelled()` tira o success() implícito, que um job pulado lá atrás (o Sonar desligado) tornaria falso em toda a cadeia.
+    clauses.remove("!cancelled()")
+    return all(facts.get(field, "") == value for field, value in (re.fullmatch(r"([\w.-]+) == '([^']*)'", clause).groups() for clause in clauses))
+
+
+class DeployTest(unittest.TestCase):
+    READY = {"vars.DEPLOY_ENABLED": "true", "github.event_name": "push", "needs.verify.result": "success",
+             "needs.merged-release.outputs.merged": "true", "needs.staging.result": "success"}
+
+    def test_nothing_is_deployed_without_the_variable(self):
+        for name in DEPLOYS:
+            self.assertTrue(runs(name, self.READY), name)
+            for value in ("", "false", "1"):
+                self.assertFalse(runs(name, {**self.READY, "vars.DEPLOY_ENABLED": value}), name)
+
+    def test_each_job_waits_for_the_success_of_the_one_before(self):
+        for name, field, values in (("merged-release", "github.event_name", ("pull_request", "workflow_dispatch")),
+                                    ("merged-release", "needs.verify.result", ("failure", "skipped", "cancelled")),
+                                    ("staging", "needs.merged-release.outputs.merged", ("", "false")),
+                                    ("deploy", "needs.staging.result", ("failure", "skipped", "cancelled"))):
+            for value in values:
+                with self.subTest(job=name, field=field, value=value):
+                    self.assertFalse(runs(name, {**self.READY, field: value}))
+            if field.startswith("needs."):
+                self.assertIn(f"    needs: {field.split('.')[1]}\n", job(name))
+
+    def test_each_site_receives_its_own_package_in_its_own_environment(self):
+        for name, site in (("staging", "staging"), ("deploy", "production")):
+            with self.subTest(job=name):
+                text = job(name)
+                self.assertIn(f"    environment:\n      name: {site}\n      url: {SITES[site].origin}/\n", text)
+                # Um deploy por vez, e quem espera não perde a vez para o seguinte.
+                self.assertIn(f"    concurrency:\n      group: {SITES[site].package}\n      queue: max\n", text)
+                self.assertIn(f"{{name: '{SITES[site].package}-${{{{ github.run_attempt }}}}', path: ", text)
+                self.assertIn(f"run: python scripts/public_release.py {site}\n", text)
+
+    def test_production_receives_the_package_approved_in_staging(self):
+        text = job("deploy")
+        # A conferência vem antes de o pacote aparecer para o servidor.
+        self.assertLess(text.index('public_release.py staging --still-serves "$STAGED_PROOF"'), text.index("actions/upload-artifact@"))
+        self.assertIn("{artifact-ids: '${{ needs.staging.outputs.artifact }}', merge-multiple: true, path: package}", text)
+        self.assertNotIn("package_release.py", text)
+
+    def test_an_execution_that_waits_for_approval_does_not_hold_the_next_merge(self):
+        workflow = (ROOT / ".github/workflows/verify.yml").read_text(encoding="utf-8")
+        self.assertIn("\nconcurrency:\n  group: verify-${{ github.event.pull_request.number || github.run_id }}\n", workflow)
 
 
 def posix_shell():

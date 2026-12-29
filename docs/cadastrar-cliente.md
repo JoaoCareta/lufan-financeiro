@@ -7,14 +7,14 @@ Um cliente que já usa o ERP entra no Financeiro com o login que tem lá ([ADR 0
 - O Keycloak do ERP e o banco do Financeiro, com as migrações aplicadas, estão no ar.
 - Quem vai administrar a empresa já tem um login ativo no ERP.
 - O token do realm dura até 300 segundos: é o tempo que alguém desligado no ERP ainda fica no Financeiro.
-- O arquivo de configuração da instalação tem estas variáveis:
+- O arquivo de configuração da instalação, o `api.env` de [como publicar](deploy.md#no-servidor), tem estas variáveis:
 
 | Variável | O que é |
 |---|---|
 | `DB_URL`, `DB_USER`, `DB_PASSWORD` | O banco, com a conta da API, que só lê e grava dados |
 | `FINANCE_DIRECTORY_BASE` | O endereço do Keycloak visto do servidor, com `/auth` se ele usar |
 | `FINANCE_DIRECTORY_SECRETS` | A pasta dos segredos, um arquivo por realm |
-| `LOGIN_ORIGIN` | A origem do login, a mesma que a política da página libera ([ADR 0028](adr/0028-o-login-volta-sempre-para-a-raiz.md)) |
+| `LOGIN_ORIGIN` | A origem do login, a mesma que a política da página libera no `connect-src` do `.htaccess` ([ADR 0028](adr/0028-o-login-volta-sempre-para-a-raiz.md)) |
 
 ## O cadastro
 
