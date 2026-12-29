@@ -459,10 +459,10 @@ class PortContractTest @Autowired constructor(
     }
 
     /**
-     * O que o exemplo não tem: dois títulos no mesmo vencimento, entrada e saída no mesmo dia, a liquidação no primeiro e no último
-     * dia do mês, e dois clientes que pagaram o mesmo.
+     * O que o exemplo não tem: dois títulos no mesmo vencimento, entrada e saída no mesmo dia e a liquidação no primeiro e no último dia
+     * do mês.
      */
-    @Test fun theFactsOfTheSameDayAddUpAndEqualCustomersKeepTheirOrder() = with(Bookkeeping(db, company)) {
+    @Test fun theFactsOfTheSameDayAddUp() = with(Bookkeeping(db, company)) {
         val bank = financialAccount("Banco", "2026-01-01", "0.00")
         val sales = chartAccount(RECEIVABLE, "Vendas")
         val customers = listOf("Ana", "Bia", "Caio").map(::party)
@@ -484,14 +484,30 @@ class PortContractTest @Autowired constructor(
             listOf(DailyCash(day("2026-11-01"), money("40.00"), none), DailyCash(day("2026-11-30"), money("50.00"), money("10.00"))),
             cashReadings.daily(company, day("2026-11-01"), day("2026-11-30")),
         )
+        val received = listOf("40.00", "40.00", "0.00").zip(customers) { amount, customer -> ReceivedAmount(customer, money(amount)) }
+        assertSame(received.toSet(), titles.received(company, november, 8))
+    }
+
+    /**
+     * O empate segue o id, e não a ordem em que os clientes pagaram: aqui ela é a contrária. O corte no meio do empate leva sempre os
+     * mesmos, e o cliente que o estorno deixou em zero continua na lista.
+     */
+    @Test fun equalCustomersFollowTheirIds() = with(Bookkeeping(db, company)) {
+        val bank = financialAccount("Banco", "2026-01-01", "0.00")
+        val sales = chartAccount(RECEIVABLE, "Vendas")
+        repeat(TIED + 1) { party("Cliente $it") }
         val byId = db.query(
             "select id from party where company_id=? order by id",
             { row, _ -> PartyId(row.getObject(1, UUID::class.java)) },
             company.value,
         )
-        val tied = byId.filter { it != customers[2] }.map { ReceivedAmount(it, money("40.00")) }
-        assertEquals(tied + ReceivedAmount(customers[2], none), titles.received(company, november, 8))
-        assertEquals(tied.take(1), titles.received(company, november, 1))
+        fun pay(customer: PartyId) =
+            settle(title(RECEIVABLE, customer, sales, "2026-11", "2026-11-30", "40.00"), "2026-11-10", bank, "40.00")
+        byId.drop(1).reversed().forEach(::pay)
+        reverse(pay(byId.first()), "2026-11-20")
+        val expected = byId.drop(1).map { ReceivedAmount(it, money("40.00")) } + ReceivedAmount(byId.first(), Money.ZERO)
+        assertEquals(expected, titles.received(company, november, TIED + 1))
+        assertEquals(expected.take(3), titles.received(company, november, 3))
     }
 
     /** Cada leitura dos relatórios, com um período que alcança tudo o que o exemplo tem. */
@@ -528,3 +544,6 @@ class PortContractTest @Autowired constructor(
         assertEquals(expected.size, actual.size, "linha repetida")
     }
 }
+
+/** Quantos clientes pagaram o mesmo. */
+private const val TIED = 12

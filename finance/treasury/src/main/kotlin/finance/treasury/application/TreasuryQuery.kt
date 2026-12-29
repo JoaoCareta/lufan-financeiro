@@ -35,7 +35,7 @@ class TreasuryQuery(
         val sees = authorizer.scope(actor, Permission.TREASURY_OPEN, company).allowsField(Permission.TREASURY_BALANCES)
         val all = accounts.all(company)
         if (!sees) return AccountsView(all.map { FinancialAccountView.of(it, balance = null) }, total = null)
-        val sums = cash.sums(company, calendar.today(company))
+        val sums = cash.sums(company, Position.LAST.date)
         val balances = all.associateWith { it.balance(sums[it.id] ?: Money.ZERO) }
         return AccountsView(balances.map { (account, balance) -> FinancialAccountView.of(account, balance) }, totalOf(balances.values))
     }

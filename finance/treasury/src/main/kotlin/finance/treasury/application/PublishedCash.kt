@@ -17,9 +17,8 @@ import java.time.LocalDate
 class PublishedCash(private val accounts: AccountRepository, private val cash: CashRepository) : CashReadings {
     override fun balances(company: CompanyId, on: LocalDate): List<AccountBalance> {
         val sums = cash.sums(company, on)
-        return accounts.all(company).filter {
-            it.opening.date <= on
-        }.map { AccountBalance(it.summary, it.balance(sums[it.id] ?: Money.ZERO)) }
+        return accounts.all(company).filter { it.opening.date <= on }
+            .map { AccountBalance(it.summary, it.balance(sums[it.id] ?: Money.ZERO)) }
     }
 
     override fun daily(company: CompanyId, from: LocalDate, until: LocalDate): List<DailyCash> = cash.daily(company, from, until)

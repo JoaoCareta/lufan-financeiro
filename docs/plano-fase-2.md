@@ -97,10 +97,10 @@ interface CashReadings {
 ```
 
 - [x] **Passo 0:** o exemplo conferido, [fase-2-exemplo.md](qa/fase-2-exemplo.md), escrito antes do código e por quem não implementa o servidor. A seção 2 dele diz como cada definição se lê, e o dono a aceitou em 29/12/2026.
-- [ ] **Passo 0b:** partir do que já existe em `feature/fase-2` (as duas portas, as migrações V6 e V7, `ExampleQuarter` e os contratos): trazer a `master`, porque a branch saiu do meio da fase 1, e revisar o código contra esta tarefa antes de aproveitá-lo.
-- [ ] **Passo 1:** contratos em `PortContractTest` que falham: empresa sem dado devolve lista vazia; outra empresa não aparece; cancelado fora de `accrued` e `outstanding`; estorno negativo em `settled`; transferência e o estorno dela fora de `daily`; conta aberta depois do dia fora de `balances`.
-- [ ] **Passo 2:** implementar, com as somas por dia e conta no SQL do dono e nenhum `select` sem chave em tabela que cresce. Hoje `title` não tem chave por competência, nem `cash_movement` por dia sem a conta: as duas entram em migração nova, do dono de cada tabela.
-- [ ] **Passo 3:** `Fast` e `Integration` verdes. Commit: `Títulos e Tesouraria publicam o que os relatórios somam`.
+- [x] **Passo 0b:** partir do que já existe em `feature/fase-2` (as duas portas, as migrações V6 e V7, `ExampleQuarter` e os contratos): trazer a `master`, porque a branch saiu do meio da fase 1, e revisar o código contra esta tarefa antes de aproveitá-lo.
+- [x] **Passo 1:** contratos em `PortContractTest` que falham: empresa sem dado devolve lista vazia; outra empresa não aparece; cancelado fora de `accrued` e `outstanding`; estorno negativo em `settled`; transferência e o estorno dela fora de `daily`; conta aberta depois do dia fora de `balances`.
+- [x] **Passo 2:** implementar, com as somas por dia e conta no SQL do dono e nenhum `select` sem chave em tabela que cresce. Hoje `title` não tem chave por competência, nem `cash_movement` por dia sem a conta: as duas entram em migração nova, do dono de cada tabela.
+- [x] **Passo 3:** `Fast` e `Integration` verdes. Commit: `Títulos e Tesouraria publicam o que os relatórios somam`.
 
 ---
 

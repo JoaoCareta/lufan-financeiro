@@ -74,7 +74,7 @@ As permissões do módulo estão no catálogo, em `acesso.md`. Entram no histór
 
 - `financial_account`: as contas, com a chave `(company_id, id)`. Únicos por empresa: `name` e `request_id`. Não há coluna de saldo.
 - `treasury_transfer`: as transferências, com os estornos. Únicos por empresa: `request_id` e `reverses_id`, que é a rede contra dois estornos da mesma.
-- `cash_movement`: os lançamentos, com o valor com sinal. `entry_number` é a ordem de chegada, que desempata os do mesmo dia: tem buracos e não é número de documento. O índice `ix_cash_movement_statement` atende o extrato e os saldos, e o `ix_cash_movement_company_id_occurred_on`, a soma por dia.
+- `cash_movement`: os lançamentos, com o valor com sinal. `entry_number` é a ordem de chegada, que desempata os do mesmo dia: tem buracos e não é número de documento. O índice `ix_cash_movement_statement` atende o extrato e os saldos, e o `ix_cash_movement_company_id_occurred_on`, a soma por dia e os saldos de um dia antigo.
 
 Os outros contextos usam as portas de `finance/treasury-api`. `Cash` lança e estorna dentro da transação de quem chama, que já travou a empresa (`PortContractTest#theCashJoinsTheTransactionOfTheCaller()`). `FinancialAccounts` devolve o nome e a situação das contas (`PortContractTest#theAccountsAnswerWithTheSummariesOfTheCompany()`).
 

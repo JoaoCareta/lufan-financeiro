@@ -21,7 +21,7 @@ data class SettledAmount(
     val discount: Money,
 )
 
-/** O que o cliente pagou no mês, já com juros, multa, desconto e estornos: negativo, se os estornos passam do recebido. */
+/** O que o cliente pagou no mês, já com juros, multa, desconto e estornos: zero ou negativo, se os estornos alcançam o recebido. */
 data class ReceivedAmount(val party: PartyId, val amount: Money)
 
 /** O saldo em aberto dos títulos de uma natureza que vencem no mesmo dia. */
