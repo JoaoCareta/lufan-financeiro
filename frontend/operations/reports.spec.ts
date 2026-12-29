@@ -16,6 +16,8 @@ const OPEN = 3000;
 const OVERDUE = 2000;
 const CANCELLED = 500;
 const TRANSFERS = 1000;
+/** A soma dos saldos iniciais das quatro contas. */
+const OPENINGS = minorUnits("1000000.00");
 
 /** O dia corrente da empresa. */
 const TODAY = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format();
@@ -35,7 +37,8 @@ const kindOf = (number: number) => (number % 2 ? "receivables" : "payables");
 test.describe.configure({ mode: "serial", timeout: LIMIT_MILLIS });
 
 // Por SQL, como em titles.spec.ts. O ímpar é a receber, e o par, a pagar. Das liquidações, umas têm juros, multa e desconto, umas são
-// de metade do título e umas foram estornadas, quase todas noutro mês.
+// de metade do título e umas foram estornadas, quase todas noutro mês. Um título em cada três tem a competência no mês anterior
+// ao do vencimento.
 test.beforeAll(async () => {
   const amount = "(10 + seq % 9973 / 100)";
   const principal = `if(seq % 40 = 1, round(${amount} / 2, 2), ${amount})`;
@@ -48,7 +51,7 @@ test.beforeAll(async () => {
       amount, balance, cancellation_reason, revision)
     select '${COMPANY}', ${id("5", "seq")}, ${id("5", "seq")}, 1, 1, if(seq % 2, 'receivable', 'payable'),
       ${id("3", "1 + seq div 2 % 400")}, ${id("2", "1 + seq div 2 % 8 + if(seq % 2, 0, 8) + seq % 3 * 16")}, 'Carga',
-      date_format(${due}, '%Y-%m-01'), ${due}, ${amount}, ${balance}, ${cancelled}, 1
+      date_format(date_sub(${due}, interval if(seq % 3, 0, 1) month), '%Y-%m-01'), ${due}, ${amount}, ${balance}, ${cancelled}, 1
     from seq_${first}_to_${first + count - 1}`;
   const movements = (columns: string, rows: string) =>
     `insert into cash_movement (company_id, id, account_id, occurred_on, amount, description${columns})
@@ -185,7 +188,10 @@ class Client {
       `reports/cash-flow?from=${FROM}&until=${UNTIL}`,
       this.times["fluxo de caixa"],
     );
-    // Também no meio das liquidações, as linhas levam do saldo inicial ao final.
+    // O saldo sai do caixa, e o resultado, das liquidações: no meio delas, só um painel de um instante só tem os dois na mesma conta.
+    const results = sum(dashboard.evolution.map(({ result }) => result));
+    expect(minorUnits(dashboard.balances?.total ?? "0") - results).toBe(OPENINGS);
+    // As linhas do fluxo levam do saldo inicial ao final.
     const moved = flow.days.map(
       ({ opened, inflow, outflow }) => minorUnits(opened) + minorUnits(inflow) - minorUnits(outflow),
     );
@@ -197,7 +203,6 @@ class Client {
   /** Os livros batem entre si, e cada relatório, com eles. Os livros vêm direto das tabelas, e não das contas do servidor. */
   async expectReportsToAgree() {
     const ours = `company_id = '${COMPANY}'`;
-    const signed = (value: string) => `sum(if(kind = 'receivable', 1, -1) * (${value}))`;
     const year = `between '${FROM}' and '${UNTIL}'`;
     const month = `due_date between '${monthStart(0)}' and '${UNTIL}'`;
 
@@ -221,14 +226,17 @@ class Client {
     expect(minorUnits(cash.total)).toBe(sum(movements.map(([, amount]) => amount)));
 
     // Por competência, os títulos não cancelados, mais os juros, as multas e os descontos pela data do caixa.
-    const [[titles, extras]] = await rows(`select
-      (select ${signed("amount")} from title where ${ours} and cancellation_reason is null and competence ${year}),
-      (select ${signed("e.sign * (interest + fine - discount)")} from (
+    const accrued =
+      await rows(`select date_format(day, '%Y-%m') month, sum(if(kind = 'receivable', 1, -1) * value) from (
+      select competence day, kind, amount value from title where ${ours} and cancellation_reason is null
+      union all select e.day, t.kind, e.sign * (s.interest + s.fine - s.discount) from (
         select id, settled_on day, 1 sign from title_settlement where ${ours}
         union all select settlement_id, reversed_on, -1 from title_settlement_reversal where ${ours}) e
         join title_settlement s on s.company_id = '${COMPANY}' and s.id = e.id
-        join title t on t.company_id = s.company_id and t.id = s.title_id where e.day ${year})`);
-    expect(minorUnits(accrual.total)).toBe(sum([titles, extras]));
+        join title t on t.company_id = s.company_id and t.id = s.title_id) facts
+      where day ${year} group by month order by month`);
+    expect(accrual.result).toEqual(accrued.map(([, amount]) => amount));
+    expect(minorUnits(accrual.total)).toBe(sum(accrual.result));
 
     const due =
       await rows(`select kind, sum(if(${month}, balance, 0)), sum(if(due_date < '${TODAY}', balance, 0)) from title
