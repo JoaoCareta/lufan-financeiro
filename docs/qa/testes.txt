@@ -138,8 +138,11 @@ e2e|parties.spec.ts#o cadastro que mudou enquanto se editava avisa, e recarregar
 e2e|parties.spec.ts#quem não vê os contatos consulta o parceiro sem eles, e a tela diz por quê
 e2e|portrait.spec.ts#retrato das telas por perfil
 e2e|reports.spec.ts#confere o DRE de um mês por competência e por caixa, abre um grupo e lê por que um ano foi recusado
+e2e|reports.spec.ts#confere o fluxo de caixa de um mês que acabou e o do mês corrente, e lê por que um período foi recusado
 e2e|reports.spec.ts#no celular, nenhum valor para com um pedaço embaixo do nome da conta, por maior que seja
 e2e|reports.spec.ts#no celular, o DRE do ano rola na própria caixa, com o nome da conta à vista
+e2e|reports.spec.ts#no celular, o fluxo de caixa mostra o saldo sem rolar, e um valor grande nunca para coberto
+e2e|reports.spec.ts#quem não vê os saldos lê no fluxo de caixa por que ele não aparece
 e2e|titles.spec.ts#lança em 3 vezes, liquida em parte, confere o caixa, estorna e cancela uma parcela
 e2e|titles.spec.ts#quem só consulta vê as contas a pagar e a receber sem nenhum comando
 e2e|treasury.spec.ts#cria duas contas, transfere com a resposta perdida no caminho, confere os saldos e o extrato, e estorna
@@ -470,7 +473,6 @@ ui|tests/domain-access-history.test.ts#rótulo do histórico > a permissão usa 
 ui|tests/domain-access-history.test.ts#rótulo do histórico > toda ação gravada tem um rótulo próprio, no passado, sem repetir
 ui|tests/domain-access.test.ts#mensagem de people para Error: Entre novamente.
 ui|tests/domain-access.test.ts#mensagem de people para Error: Login já cadastrado
-ui|tests/domain-access.test.ts#mensagem de people para Error: Motivo que não se revela
 ui|tests/domain-access.test.ts#mensagem de people para Error: Nome inválido
 ui|tests/domain-access.test.ts#mensagem de people para Error: Operação indisponível.
 ui|tests/domain-access.test.ts#mensagem de people para Error: Pessoa não encontrada
