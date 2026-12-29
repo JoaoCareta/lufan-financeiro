@@ -167,12 +167,12 @@ class HarnessSelfTest {
         assertCites("rotas públicas []; permitAll", violations)
     }
 
-    /** O tipo sem o campo, o campo em texto e a lista solta são citados; o relatório que diz o regime e a rota de outro contexto, não. */
+    /** O tipo sem o campo, o campo que pode ser nulo, o em texto e a lista solta são citados; o relatório que diz o regime e a rota de outro contexto, não. */
     @Test fun reportsNameTheirRegime() {
         val violations = BoundariesTest.reportsNameTheirRegime(classes(ReportsFixture::class.java, ReadsFixture::class.java))
         val why = "a resposta de um relatório diz o regime: `regime: Regime`"
         val fixture = "finance.reports.adapters.web.ReportsFixture"
-        assertEquals(listOf("list", "nameless", "text").map { "$fixture.$it(): $why" }, violations.sorted())
+        assertEquals(listOf("list", "nameless", "nullable", "text").map { "$fixture.$it(): $why" }, violations.sorted())
     }
 
     @Test fun companyRoutesDeclareTheirModule() {
