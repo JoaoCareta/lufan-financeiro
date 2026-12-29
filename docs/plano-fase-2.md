@@ -172,12 +172,12 @@ data class CashFlowDay(val date: LocalDate, val forecast: Boolean, val opened: M
 **Arquivos:** criar `frontend/packages/reports/`, testes, `frontend/e2e/reports.spec.ts`, `docs/qa/fase-2-exemplo.md`; `Route` ganha `dashboard`, `incomeStatement` e `cashFlow`; o painel vira a primeira tela de quem tem `reports.open`.
 
 - [x] **Passo 1** (feito antes da Tarefa 1): `fase-2-exemplo.md`: um trimestre pequeno, escrito à mão, com lançamentos, parcelas, liquidação parcial, juros, desconto, estorno em outro mês, transferência, cancelamento, e todos os números esperados em cada relatório, com a conta mostrada. O mesmo exemplo é o dado dos testes das Tarefas 2 a 4 e da jornada.
-- [ ] **Passo 2:** testes de componente que falham: regime por extenso e alternável no DRE; valores negativos com sinal; tabela com cabeçalho de linha e coluna e rolagem própria em 375 px; gráfico com os mesmos números em tabela acessível; os dois saldos do fluxo, com o prudente em destaque, e um só quando não há vencido a receber; estado vazio.
-- [ ] **Passo 2b:** pendência da fase 1: um teste compara os textos de recusa do servidor com os que os testes de tela repetem. O filtro de títulos reconhece a recusa da busca pelo texto, e hoje nada reprova se o servidor mudar a frase.
-- [ ] **Passo 3:** implementar painel, DRE (mês ou ano, abrir e fechar grupo) e fluxo de caixa.
-- [ ] **Passo 4:** jornada: montar o exemplo pela API e conferir na tela o que não depende de hoje (os dois DRE e o fluxo passado), porque o relógio do servidor não se ajusta. O que depende de hoje é conferido na integração, com o relógio do teste. Retratos.
+- [x] **Passo 2:** testes de componente que falham: regime por extenso e alternável no DRE; valores negativos com sinal; tabela com cabeçalho de linha e coluna e rolagem própria em 375 px; gráfico com os mesmos números em tabela acessível; os dois saldos do fluxo, com o prudente em destaque, e um só quando não há vencido a receber; estado vazio.
+- [x] **Passo 2b:** pendência da fase 1: um teste compara os textos de recusa do servidor com os que os testes de tela repetem. O filtro de títulos reconhece a recusa da busca pelo texto, e hoje nada reprova se o servidor mudar a frase.
+- [x] **Passo 3:** implementar painel, DRE (mês ou ano, abrir e fechar grupo) e fluxo de caixa.
+- [x] **Passo 4:** jornada: montar o exemplo pela API e conferir na tela o que não depende de hoje (os dois DRE e o fluxo passado), porque o relógio do servidor não se ajusta. O que depende de hoje é conferido na integração, com o relógio do teste. Retratos.
 - [x] **Passo 5:** operação: painel e DRE de 12 meses sob carga de lançamentos.
-- [ ] **Passo 6:** portões do front, `E2E` e `Operations` verdes. Commit: `As telas de gestão dizem o regime e batem com o exemplo`.
+- [x] **Passo 6:** portões do front, `E2E` e `Operations` verdes. Commit: `As telas de gestão dizem o regime e batem com o exemplo`.
 
 ---
 
