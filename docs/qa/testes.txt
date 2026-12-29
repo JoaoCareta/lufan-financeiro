@@ -385,6 +385,8 @@ ui|tests/account-context.test.tsx#cada pedido recusado relê o contexto, e não 
 ui|tests/account-context.test.tsx#com a aba escondida a conferência espera; ao voltar, ela acontece
 ui|tests/account-context.test.tsx#com o armazenamento do navegador bloqueado, a empresa escolhida abre e continua aberta
 ui|tests/account-context.test.tsx#com o armazenamento do navegador cheio, a empresa escolhida abre e continua aberta
+ui|tests/account-context.test.tsx#escolher ou trocar de empresa abre a primeira tela de quem consulta os relatórios
+ui|tests/account-context.test.tsx#escolher ou trocar de empresa abre a primeira tela de quem não consulta
 ui|tests/account-context.test.tsx#fechar a tela cancela a leitura do contexto em andamento e deixa de ouvir o navegador
 ui|tests/account-context.test.tsx#o 401 de um pedido relê o contexto, e quem perdeu o acesso perde a tela aberta
 ui|tests/account-context.test.tsx#o 403 de um pedido relê o contexto, e quem perdeu o acesso perde a tela aberta
@@ -414,6 +416,10 @@ ui|tests/cash-flow.test.tsx#fluxo de caixa > quem deixa de ver os saldos com a t
 ui|tests/cash-flow.test.tsx#fluxo de caixa > quem não vê os saldos lê por quê, e a tela não pede o que o servidor recusaria
 ui|tests/cash-flow.test.tsx#fluxo de caixa > sem vencido a receber, há um saldo só
 ui|tests/cash-flow.test.tsx#sem consultar os relatórios, o fluxo não está no menu, e o endereço dele abre a primeira tela liberada
+ui|tests/chart-scale.test.ts#escala de um gráfico > a barra vai do zero ao valor: para cima dele o positivo, para baixo o negativo
+ui|tests/chart-scale.test.ts#escala de um gráfico > as linhas são números redondos, do menor ao maior valor, e o zero é sempre uma delas
+ui|tests/chart-scale.test.ts#escala de um gráfico > o valor além do inteiro seguro continua inteiro na caixa
+ui|tests/chart-scale.test.ts#escala de um gráfico > sem valor nenhum, ou só com zeros, não divide por zero
 ui|tests/chart.test.tsx#as opções de conta para outra tela > a conta de grupo inativo não é oferecida
 ui|tests/chart.test.tsx#as opções de conta para outra tela > a leitura que falha diz isso, e a nova tentativa traz as opções
 ui|tests/chart.test.tsx#as opções de conta para outra tela > para um filtro, a inativa e a de grupo inativo também vêm, marcadas
@@ -454,6 +460,20 @@ ui|tests/chart.test.tsx#situação > a resposta que chega depois não tira a pes
 ui|tests/chart.test.tsx#situação > a situação que outra pessoa mudou se recarrega na hora, e o aviso anterior não fica ao lado da recusa
 ui|tests/chart.test.tsx#situação > inativar e reativar uma conta gravam só a situação, e a tela acompanha
 ui|tests/chart.test.tsx#situação > inativar um grupo diz que as contas dele deixam de ser oferecidas
+ui|tests/dashboard.test.tsx#painel > a barra de cada grupo e de cada cliente sai do zero para o lado do sinal
+ui|tests/dashboard.test.tsx#painel > a conta inativa entra no total e diz que está inativa
+ui|tests/dashboard.test.tsx#painel > a empresa sem lançamento vê zeros e lê o que falta em cada bloco, sem gráfico
+ui|tests/dashboard.test.tsx#painel > a leitura que falha não mostra número nenhum e tenta de novo, sem perder o foco
+ui|tests/dashboard.test.tsx#painel > o gráfico dos meses tem o recebido e o pago de cada um, na mesma escala, com nome além da cor
+ui|tests/dashboard.test.tsx#painel > o menu abre o mês corrente, e o mês escolhido fica no endereço
+ui|tests/dashboard.test.tsx#painel > o mês em que os estornos passam do recebido tem a barra para baixo do zero
+ui|tests/dashboard.test.tsx#painel > o mês recusado diz o motivo no filtro, sem número nenhum: Dados inválidos.
+ui|tests/dashboard.test.tsx#painel > o mês recusado diz o motivo no filtro, sem número nenhum: Informe um período entre 2000 e 2100.
+ui|tests/dashboard.test.tsx#painel > o vencido e os saldos são os de hoje em qualquer mês, e a tela avisa que o vencido não se soma ao do mês
+ui|tests/dashboard.test.tsx#painel > os grupos além dos seis maiores são a linha Demais, no fim, também negativa
+ui|tests/dashboard.test.tsx#painel > sem a permissão dos saldos ou dos clientes, o bloco não aparece
+ui|tests/dashboard.test.tsx#painel > todo número é o do exemplo conferido à mão, com o regime por extenso
+ui|tests/dashboard.test.tsx#sem consultar os relatórios, o painel não está no menu, e o endereço dele abre a primeira tela liberada
 ui|tests/decimal-input.test.tsx#  10,5   colado de uma vez vale 10.5
 ui|tests/decimal-input.test.tsx#-5 é recusado com o motivo, fica no campo como foi escrito e não é enviado
 ui|tests/decimal-input.test.tsx#0.50 é recusado com o motivo, fica no campo como foi escrito e não é enviado
@@ -511,6 +531,9 @@ ui|tests/domain-chart.test.ts#as naturezas saem em português, com as receitas a
 ui|tests/domain-chart.test.ts#os caminhos levam o id codificado
 ui|tests/domain-chart.test.ts#para um filtro, a inativa e a de grupo inativo também são oferecidas, marcadas
 ui|tests/domain-chart.test.ts#só a conta ativa de grupo ativo da natureza é oferecida, na ordem do servidor
+ui|tests/domain-dashboard.test.ts#painel > a linha sem nome, dos grupos além dos maiores, é a Demais
+ui|tests/domain-dashboard.test.ts#painel > o mês corrente é o do dia de hoje
+ui|tests/domain-dashboard.test.ts#painel > um mês só com recebido ou só com pago já tem movimento, e o estorno também conta
 ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > 100,00 em 3 de 31/01: a diferença dos centavos fica na última, e o dia 31 volta depois de fevereiro
 ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > o mês curto usa o último dia dele, também no ano bissexto e na virada do ano
 ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > uma parcela é o valor inteiro, na data escolhida
@@ -672,6 +695,7 @@ ui|tests/reload-tab.test.tsx#o lançamento que fica na tela depois de confirmado
 ui|tests/reload-tab.test.tsx#o que se digita fora de um formulário, como a busca, não conta como alteração pendente
 ui|tests/reports.test.tsx#DRE > a conta sem código aparece só com o nome
 ui|tests/reports.test.tsx#DRE > a empresa sem lançamento vê os zeros e lê que não houve nada
+ui|tests/reports.test.tsx#DRE > a largura das colunas é a que o navegador mediu no texto mais comprido, e muda com a fonte
 ui|tests/reports.test.tsx#DRE > a leitura que falha não mostra número nenhum e tenta de novo, sem perder o foco
 ui|tests/reports.test.tsx#DRE > a moeda é dita uma vez, junto da tabela e na descrição dela, e não em cada valor
 ui|tests/reports.test.tsx#DRE > a tabela rola na própria caixa, pelo teclado também, e cada valor tem a linha e o mês dele
@@ -747,7 +771,7 @@ ui|tests/shared.test.tsx#rotas na URL > ida e volta de { page: 'parties', editin
 ui|tests/shared.test.tsx#rotas na URL > ida e volta de { page: 'parties', partyId: 'p/1' }
 ui|tests/shared.test.tsx#rotas na URL > ida e volta de { page: 'parties', …(2) }
 ui|tests/shared.test.tsx#rotas na URL > o link troca de tela sem recarregar, e com uma tecla de outra aba fica por conta do navegador
-ui|tests/shared.test.tsx#rotas na URL > página ausente ou desconhecida pede Parceiros
+ui|tests/shared.test.tsx#rotas na URL > página ausente ou desconhecida abre o painel de quem consulta os relatórios e, sem eles, a primeira liberada
 ui|tests/tenant.test.ts#a renovação falhou: sem rede, a tela avisa que volta sozinha
 ui|tests/tenant.test.ts#a renovação falhou: sessão encerrada, a tela pede para entrar de novo
 ui|tests/tenant.test.ts#a sessão sem token pede para entrar de novo, sem mostrar empresa nenhuma
@@ -887,6 +911,8 @@ ui|tests/treasury.test.tsx#estorno > a transferência estornada não oferece out
 ui|tests/treasury.test.tsx#estorno > cancelar volta ao extrato sem perder as páginas já lidas
 ui|tests/treasury.test.tsx#estorno > pede a data e diz o efeito, e volta ao extrato do mesmo período com o que mudou
 ui|tests/treasury.test.tsx#estorno > sem resposta, o reenvio leva a mesma chave; o extrato fora do ar não esconde o formulário
+ui|tests/treasury.test.tsx#extrato > a data Até apagada sai do endereço e da leitura: a que falta é o servidor que escolhe
+ui|tests/treasury.test.tsx#extrato > a data De apagada sai do endereço e da leitura: a que falta é o servidor que escolhe
 ui|tests/treasury.test.tsx#extrato > a leitura que falha não mostra saldo nenhum e tenta de novo
 ui|tests/treasury.test.tsx#extrato > mostra saldo anterior, corrente e final, e a página seguinte continua a conta
 ui|tests/treasury.test.tsx#extrato > mudar o período não é um cadastro por salvar: sair não pergunta nada
