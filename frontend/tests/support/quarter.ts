@@ -101,7 +101,7 @@ export const quarter: Record<Schemas["Regime"], Schemas["IncomeStatement"]> = {
 
 const EXAMPLE = resolve(import.meta.dirname, "../../../docs/qa/fase-2-exemplo.md");
 
-/** A tabela do exemplo na seção de título [title]: cada linha, com os valores dela como a tela os mostra. */
+/** A tabela do exemplo na seção de título [title]: cada linha, com os valores dela. */
 export function exampleTable(title: string): Record<string, string[]> {
   const [, after] = readFileSync(EXAMPLE, "utf8").split(`. ${title}`);
   const lines = checkNotNull(after, title)
@@ -111,7 +111,7 @@ export function exampleTable(title: string): Record<string, string[]> {
   return Object.fromEntries(
     lines.slice(2).map((text) => {
       const [name, ...cells] = text.replaceAll("*", "").split("|").slice(1, -1);
-      return [name.trim(), cells.map((cell) => cell.trim().replace(/^(-?)/, "$1R$ "))];
+      return [name.trim(), cells.map((cell) => cell.trim())];
     }),
   );
 }

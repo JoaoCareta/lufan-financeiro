@@ -45,6 +45,17 @@ export function monthlyPeriod(period: string, today: string) {
   return today.startsWith(period) ? today.replace(/-\d+$/, "") : period + "-01";
 }
 
+/** Todo valor do DRE, também os das contas de um grupo fechado: a largura das colunas não muda quando ele abre. */
+export function amountsOf({ revenues, expenses, result, total }: IncomeStatement): string[] {
+  const ofSection = ({ groups, financial, totals, total }: StatementSection) => [
+    ...totals,
+    total,
+    ...groups.flatMap((group) => [...group.totals, group.total]),
+    ...[...groups.flatMap(({ accounts }) => accounts), ...financial].flatMap((line) => [...line.amounts, line.total]),
+  ];
+  return [...result, total, ...ofSection(revenues), ...ofSection(expenses)];
+}
+
 /** Nenhum lançamento no período: a conta que soma zero, de um pagamento estornado, ainda é um. */
 export const isEmpty = ({ revenues, expenses }: Pick<IncomeStatement, "revenues" | "expenses">) =>
   [revenues, expenses].every(({ groups, financial }) => groups.length + financial.length === 0);

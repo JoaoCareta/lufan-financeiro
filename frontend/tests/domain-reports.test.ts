@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import {
+  amountsOf,
   isEmpty,
   monthlyPeriod,
   periodText,
@@ -9,6 +10,7 @@ import {
   type IncomeStatement,
 } from "../packages/reports/src/domain/incomeStatement";
 import { incomeStatementPath } from "../packages/reports/src/queries";
+import { quarter } from "./support/quarter";
 
 test("cada regime tem o nome por extenso, e a competência vem primeiro", () => {
   expect(regimeOptions).toEqual([
@@ -56,4 +58,13 @@ test("só está vazio o DRE sem nenhum grupo e nenhuma linha financeira", () => 
     expect(isEmpty(statement(part, {}))).toBe(false);
     expect(isEmpty(statement({}, part))).toBe(false);
   }
+});
+
+test("os valores do DRE são os de toda linha, também os das contas de um grupo fechado", () => {
+  const inside: string[] = [];
+  JSON.stringify(quarter.accrual, (key, value: unknown) => {
+    if (typeof value === "string" && /^-?\d+\.\d{2}$/.test(value) && key !== "code") inside.push(value);
+    return value;
+  });
+  expect([...amountsOf(quarter.accrual)].sort()).toEqual(inside.sort());
 });

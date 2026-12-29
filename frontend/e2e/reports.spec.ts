@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ACCOUNTS, signIn } from "./demo";
+import { cutValues } from "./cutValues";
 
 test.use({ contextOptions: { reducedMotion: "reduce" } });
 
@@ -24,30 +25,30 @@ test("confere o DRE de um mês por competência e por caixa, abre um grupo e lê
   await expect(page.getByRole("heading", { name: "DRE por competência em 11/2026" })).toBeVisible();
   // Conta o que foi lançado em novembro, pago ou não: a venda em três parcelas entra inteira, e o título cancelado, não.
   expect(await lines(page, "competência")).toEqual([
-    "Receitas R$ 900,00",
-    "Receita operacional R$ 900,00",
-    "Despesas R$ 370,00",
-    "Despesas fixas R$ 120,00",
-    "Despesas variáveis R$ 250,00",
-    "Resultado R$ 530,00",
+    "Receitas 900,00",
+    "Receita operacional 900,00",
+    "Despesas 370,00",
+    "Despesas fixas 120,00",
+    "Despesas variáveis 250,00",
+    "Resultado 530,00",
   ]);
   await button(page, "Receita operacional").click();
   expect((await lines(page, "competência")).slice(1, 4)).toEqual([
-    "Receita operacional R$ 900,00",
-    "1.01 Vendas R$ 100,00",
-    "1.02 Serviços R$ 800,00",
+    "Receita operacional 900,00",
+    "1.01 Vendas 100,00",
+    "1.02 Serviços 800,00",
   ]);
 
   // Por caixa, só o que se moveu em novembro: o serviço recebido e a parte paga do frete de dezembro.
   await button(page, "Caixa").click();
   await expect(page.getByRole("heading", { name: "DRE por caixa em 11/2026" })).toBeVisible();
   expect(await lines(page, "caixa")).toEqual([
-    "Receitas R$ 800,00",
-    "Receita operacional R$ 800,00",
-    "1.02 Serviços R$ 800,00",
-    "Despesas R$ 150,00",
-    "Despesas variáveis R$ 150,00",
-    "Resultado R$ 650,00",
+    "Receitas 800,00",
+    "Receita operacional 800,00",
+    "1.02 Serviços 800,00",
+    "Despesas 150,00",
+    "Despesas variáveis 150,00",
+    "Resultado 650,00",
   ]);
   await page.reload();
   await expect(page.getByRole("heading", { name: "DRE por caixa em 11/2026" })).toBeVisible();
@@ -67,8 +68,26 @@ test("no celular, o DRE do ano rola na própria caixa, com o nome da conta à vi
   const total = box.getByRole("columnheader", { name: "Total" });
   await expect(total).not.toBeInViewport();
   await box.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
-  // Inteiros, a menos da fração de pixel que a rolagem arredonda.
   await expect(total).toBeInViewport({ ratio: 0.99 });
   await expect(name).toBeInViewport({ ratio: 0.99 });
+  expect(await cutValues(box)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test("no celular, nenhum valor para com um pedaço embaixo do nome da conta, por maior que seja", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  // A resposta é a do servidor, com um valor negativo grande no lugar de cada um; o código da conta (`1.01`) não é valor.
+  await page.route("**/reports/income-statement?*", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/(?<!"code":)"-?\d+\.\d{2}"/g, '"-1234567.89"');
+    await route.fulfill({ response, body });
+  });
+  await signIn(page, ACCOUNTS.viewer, "/?page=incomeStatement&period=2026");
+  const box = statement(page, "competência");
+  await expect(box.getByText("-1.234.567,89").first()).toBeVisible();
+  for (const left of [0, 130, 333, 100_000]) {
+    await box.evaluate((el, x) => el.scrollTo({ left: x }), left);
+    // A caixa pode ainda estar se ajustando à coluna.
+    await expect(async () => expect(await cutValues(box)).toEqual([])).toPass({ timeout: 5_000 });
+  }
 });

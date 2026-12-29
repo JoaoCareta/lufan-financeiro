@@ -17,7 +17,7 @@ import { forgetAllCommands, useIdempotentCommand } from "../packages/shared/src/
 import { hasExtraPlaces, parseDecimal, TYPED_DECIMALS_REFUSAL } from "../packages/shared/src/domain/decimal";
 import { counted, pluralOf } from "../packages/shared/src/domain/plural";
 import { formatDate, formatDateTime, formatMonth, todayIn } from "../packages/shared/src/format/dates";
-import { amountText, minorUnits, money } from "../packages/shared/src/format/money";
+import { amountText, figure, minorUnits, money } from "../packages/shared/src/format/money";
 import { RouteLink } from "../packages/shared/src/navigation/RouteLink";
 import { toSearch, type Route } from "../packages/shared/src/navigation/routes";
 import { usePagedRead, type Page } from "../packages/shared/src/reads/usePagedRead";
@@ -102,6 +102,8 @@ describe("dinheiro", () => {
     expect(money("-0.05")).toBe("-R$\u00a00,05");
     expect(money("90071992547409.99")).toBe("R$\u00a090.071.992.547.409,99");
     expect(minorUnits("-12.345")).toBe(-1234n);
+    expect(figure("1234.5")).toBe("1.234,50");
+    expect(figure("-0.05")).toBe("-0,05");
   });
   test("o valor do servidor, com ponto nos centavos, vira o texto que o campo aceita de volta", () => {
     expect(["1234.5", "0.01", "7", ""].map(amountText)).toEqual(["1234,5", "0,01", "7", ""]);

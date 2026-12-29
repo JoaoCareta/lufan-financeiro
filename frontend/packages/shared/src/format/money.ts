@@ -24,5 +24,8 @@ export function currency(cents: bigint): string {
 /** `R$ 1.234,50`, com o negativo como em [currency]. */
 export const money = (value: string) => currency(minorUnits(value));
 
+/** `1.234,50`, para a tabela que diz a moeda uma vez só; o negativo leva o sinal, `-24,62`. */
+export const figure = (value: string) => money(value).replace(CURRENCY, "");
+
 /** O valor do servidor (`1234.5`) como se escreve num campo em reais (`1234,5`). O que a pessoa digita não passa por aqui. */
 export const amountText = (value: string) => value.replace(".", ",");

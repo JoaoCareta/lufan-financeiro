@@ -1,13 +1,14 @@
 import { Fragment, type ReactNode } from "react";
 import { formatMonth } from "@finance/shared/format/dates";
-import { minorUnits, money } from "@finance/shared/format/money";
+import { figure } from "@finance/shared/format/money";
 import {
+  amountsOf,
   regimeTexts,
   type IncomeStatement,
   type StatementGroup,
   type StatementSection,
 } from "../domain/incomeStatement";
-import "./reports.css";
+import { amountClass, ReportTable } from "./ReportTable";
 
 type Groups = { opened: string[]; setOpened: (opened: string[]) => void };
 
@@ -15,30 +16,28 @@ type Groups = { opened: string[]; setOpened: (opened: string[]) => void };
 export function IncomeStatementTable({ statement, ...groups }: Readonly<{ statement: IncomeStatement } & Groups>) {
   const { regime, months, revenues, expenses, result, total } = statement;
   return (
-    <div className="table-scroll" role="region" aria-label={regimeTexts[regime].title} tabIndex={0}>
-      <table className="report-table">
-        <thead>
-          <tr>
-            <th scope="col">Conta</th>
-            {months.map((month) => (
-              <th key={month} scope="col" className="amount">
-                <time dateTime={month}>{formatMonth(month)}</time>
-              </th>
-            ))}
-            {months.length > 1 && (
-              <th scope="col" className="amount">
-                Total
-              </th>
-            )}
-          </tr>
-        </thead>
-        <SectionRows name="Receitas" section={revenues} {...groups} />
-        <SectionRows name="Despesas" section={expenses} {...groups} />
-        <tbody>
-          <Row kind="report-total" name="Resultado" amounts={result} total={total} />
-        </tbody>
-      </table>
-    </div>
+    <ReportTable name={regimeTexts[regime].title} amounts={amountsOf(statement)}>
+      <thead>
+        <tr>
+          <th scope="col">Conta</th>
+          {months.map((month) => (
+            <th key={month} scope="col" className="amount">
+              <time dateTime={month}>{formatMonth(month)}</time>
+            </th>
+          ))}
+          {months.length > 1 && (
+            <th scope="col" className="amount">
+              Total
+            </th>
+          )}
+        </tr>
+      </thead>
+      <SectionRows name="Receitas" section={revenues} {...groups} />
+      <SectionRows name="Despesas" section={expenses} {...groups} />
+      <tbody>
+        <Row kind="report-total" name="Resultado" amounts={result} total={total} />
+      </tbody>
+    </ReportTable>
   );
 }
 
@@ -94,19 +93,13 @@ const GroupRows = ({ group, open, toggle }: Readonly<GroupProps>) => (
 
 type RowProps = { kind?: "report-total" | "report-account"; name: ReactNode; amounts: string[]; total: string };
 
-function amountClass(amount: string) {
-  const units = minorUnits(amount);
-  if (units === 0n) return "amount report-zero";
-  return units < 0n ? "amount report-negative" : "amount";
-}
-
 /** O valor de cada mês e, quando há mais de um, o total do período. */
 const Row = ({ kind, name, amounts, total }: Readonly<RowProps>) => (
   <tr className={kind}>
     <th scope="row">{name}</th>
     {(amounts.length > 1 ? [...amounts, total] : amounts).map((amount, at) => (
       <td key={at} className={amountClass(amount)}>
-        {money(amount)}
+        {figure(amount)}
       </td>
     ))}
   </tr>

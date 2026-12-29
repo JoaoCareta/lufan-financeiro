@@ -102,7 +102,8 @@ SCENARIOS = {
         "dre-que-bate-com-o-caixa": ("finance.ReportsTest", ["theCashResultIsTheSumOfTheMovements"]),
         "telas-do-dre": ("reports.spec.ts", [
             "confere o DRE de um mês por competência e por caixa, abre um grupo e lê por que um ano foi recusado",
-            "no celular, o DRE do ano rola na própria caixa, com o nome da conta à vista"]),
+            "no celular, o DRE do ano rola na própria caixa, com o nome da conta à vista",
+            "no celular, nenhum valor para com um pedaço embaixo do nome da conta, por maior que seja"]),
         "fluxo-de-caixa": ("finance.CashFlowReportTest", [
             "aPeriodAcrossTodayIsTheExample", "thePastAndTheFutureAreTheExample", "theFlowNeedsTheReportsAndTheBalances",
             "aFlowIsOfOneCompany"]),

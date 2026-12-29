@@ -1,17 +1,65 @@
+/* Registradas, as medidas se resolvem uma vez, na caixa: sem isso, `ch` seria o da letra de cada célula. */
+@property --column {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --name {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+/*
+ * As colunas de valor têm todas a mesma largura, a do valor mais comprido, e a do nome fica com o que sobra delas: na caixa
+ * cabe sempre um número inteiro de colunas. A rolagem para de coluna em coluna, também no fim, e nenhum valor descansa com um
+ * pedaço embaixo do nome, que esconderia o sinal ou os primeiros algarismos.
+ */
+.report-box {
+  container-type: inline-size;
+  width: 100%;
+}
+.report-box > p {
+  margin-bottom: 0.4rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: end;
+}
+.report-box > .table-scroll {
+  /* As duas bordas da caixa não são espaço para as colunas. */
+  --room: calc(100cqi - 2px);
+  /* O mínimo é o do mês no cabeçalho. */
+  --column: round(up, calc(max(var(--widest), 7.5) * 1ch + 0.7rem), 1px);
+  --name: calc(var(--room) - round(down, calc(var(--room) - min(13rem, 34cqi)), var(--column)));
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  scroll-padding-inline-start: var(--name);
+  scroll-snap-type: x mandatory;
+}
+.report-table th.amount {
+  scroll-snap-align: start;
+}
+.report-table :is(td, th) {
+  padding-inline: 0.35rem;
+}
+.report-table .amount {
+  width: var(--column);
+  min-width: var(--column);
+}
 /* O nome da linha acompanha a rolagem: um valor de dezembro ainda diz de que conta é. */
 .report-table tr > th:first-child {
   position: sticky;
   inset-inline-start: 0;
   z-index: 1;
-  min-width: min(17rem, 40vw);
-  max-width: 22rem;
+  width: var(--name);
+  min-width: var(--name);
+  padding-inline-start: 0.85rem;
   background: var(--panel);
   /* A sombra diz que há valores passando por baixo. */
   box-shadow: 0.5rem 0 0.5rem -0.35rem rgb(0 0 0 / 45%);
 }
 .report-table tbody th {
   color: var(--text);
-  font-size: 1rem;
+  font-size: inherit;
   font-weight: 400;
   overflow-wrap: anywhere;
 }
@@ -25,14 +73,14 @@
   background: var(--panel-inset);
 }
 .report-table .report-account > th:first-child {
-  padding-inline-start: 2.1rem;
+  padding-inline-start: 1.8rem;
   color: var(--muted);
 }
 /* O mês sem movimento recua, e os valores aparecem. */
 .report-zero {
   color: var(--muted);
 }
-/* Com a tabela rolada, a coluna do nome pode cobrir o sinal: a cor ainda diz que o valor é negativo. */
+/* A cor acha o negativo mais depressa; quem o diz é o sinal. */
 .report-table td.report-negative {
   color: var(--refusal);
 }
@@ -40,7 +88,7 @@
 .report-group {
   display: flex;
   align-items: baseline;
-  gap: 0.6rem;
+  gap: 0.5rem;
   width: 100%;
   min-height: 0;
   padding: 0;

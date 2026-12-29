@@ -107,7 +107,7 @@ describe("DRE", () => {
     expect(screen.getByText("Consultando o DRE…").closest("[role=status]")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
     await act(async () => answer());
-    expect((await lines()).Resultado).toEqual(["R$ 313,33", "-R$ 1.000,00", "R$ 54,00", "-R$ 632,67"]);
+    expect((await lines()).Resultado).toEqual(["313,33", "-1.000,00", "54,00", "-632,67"]);
   });
 
   test("os grupos começam fechados, abrem e fecham, e continuam como estavam no outro regime", async () => {
@@ -136,7 +136,7 @@ describe("DRE", () => {
       "2.02 Internet",
     ]);
     await click("Caixa");
-    expect((await lines())["2.01 Aluguel"]).toEqual(["R$ 0,00", "R$ 1.200,00", "R$ 1.200,00", "R$ 2.400,00"]);
+    expect((await lines())["2.01 Aluguel"]).toEqual(["0,00", "1.200,00", "1.200,00", "2.400,00"]);
     await click("Despesas fixas");
     expect(Object.keys(await lines())).not.toContain("2.01 Aluguel");
   });
@@ -183,9 +183,9 @@ describe("DRE", () => {
     await click("Mostrar período");
     expect(window.location.search).toBe(PAGE + "&period=2026-11");
     expect(await lines()).toEqual({
-      Receitas: ["R$ 2.700,00"],
-      Despesas: ["R$ 1.495,50"],
-      Resultado: ["R$ 1.204,50"],
+      Receitas: ["2.700,00"],
+      Despesas: ["1.495,50"],
+      Resultado: ["1.204,50"],
     });
     expect(await columns()).toEqual(["Conta", "11/2026"]);
     expect(heading()).toBe("DRE por competência em 11/2026");
@@ -244,6 +244,13 @@ describe("DRE", () => {
     expect(cells.filter((cell) => cell.classList.contains("report-negative"))).toEqual(negative);
   });
 
+  test("a moeda é dita uma vez, junto da tabela e na descrição dela, e não em cada valor", async () => {
+    await open();
+    const region = await table();
+    expect(screen.getByText("Valores em reais")).toBeTruthy();
+    expect(within(region).getByRole("table", { description: "Valores em reais" }).textContent).not.toContain("R$");
+  });
+
   test("a empresa sem lançamento vê os zeros e lê que não houve nada", async () => {
     const none = { groups: [], financial: [], totals: ["0.00", "0.00"], total: "0.00" };
     const empty = {
@@ -257,7 +264,7 @@ describe("DRE", () => {
     await open(PAGE, () => empty);
     const status = (await screen.findByText("Nenhuma receita nem despesa neste período.")).closest("[role=status]");
     expect(status?.className).toBe("empty");
-    const zeros = ["R$ 0,00", "R$ 0,00", "R$ 0,00"];
+    const zeros = ["0,00", "0,00", "0,00"];
     expect(await lines()).toEqual({ Receitas: zeros, Despesas: zeros, Resultado: zeros });
   });
 
