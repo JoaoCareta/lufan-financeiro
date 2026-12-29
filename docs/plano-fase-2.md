@@ -1,6 +1,6 @@
 # Fase 2, gestão: plano de implementação
 
-> **Revisto em 28/12/2026** pelo código da fase 1 (plano de contas, tesouraria e títulos). Em 29/12/2026 o dono abriu o planejamento e decidiu como o vencido entra no fluxo previsto. A implementação só começa quando ele mandar; da Tarefa 1 há um começo, sem revisão, na branch local `feature/fase-2`.
+> **Revisto em 28/12/2026** pelo código da fase 1 (plano de contas, tesouraria e títulos). Em 29/12/2026 o dono abriu o planejamento e decidiu como o vencido entra no fluxo previsto. No mesmo dia ele mandou implementar. A situação de cada tarefa está nas caixas.
 
 > **Para quem executa:** use superpowers:subagent-driven-development, tarefa por tarefa. Os passos usam caixas (`- [ ]`) para acompanhar.
 
