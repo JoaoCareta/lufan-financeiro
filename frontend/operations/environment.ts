@@ -79,7 +79,12 @@ export async function restoreDatabase(copy: string) {
   await database(`mariadb -u root finance < ${RESTORED}`);
 }
 
+/**
+ * Sobe a API que o teste derrubou. O Docker responde ao `kill` e ao `stop` um pouco antes de a lista de contêineres dizer que ele parou,
+ * e o `compose start` não sobe, nem avisa, o que a lista ainda dá como no ar: por isso espera por ela.
+ */
 export async function startApi(request: APIRequestContext) {
+  await expect.poll(() => compose("ps", "--quiet", "--status", "running", "api"), { timeout: 60_000 }).toBe("");
   await compose("start", "api");
   await expect
     .poll(async () => (await request.get("/api/ready")).status(), { timeout: LIMIT_MILLIS, intervals: [1000] })
