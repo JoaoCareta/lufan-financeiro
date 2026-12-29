@@ -5,7 +5,10 @@
   "type": "module",
   "dependencies": {
     "@finance/access": "*",
+    "@finance/chart": "*",
     "@finance/parties": "*",
-    "@finance/shared": "*"
+    "@finance/shared": "*",
+    "@finance/titles": "*",
+    "@finance/treasury": "*"
   }
 }

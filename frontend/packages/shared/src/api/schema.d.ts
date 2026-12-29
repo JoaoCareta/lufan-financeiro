@@ -1143,6 +1143,1936 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{company}/chart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plano de contas da empresa, inteiro
+         * @description Com os inativos. Os grupos vêm por natureza e nome; as contas de cada um, por código, com as sem código no fim, e nome.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Plano de contas */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Chart"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar o plano de contas */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/chart/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cadastrar grupo de contas
+         * @description O mesmo pedido enviado de novo, com os mesmos dados, devolve o grupo que já criou.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateChartGroup"];
+                };
+            };
+            responses: {
+                /** @description Grupo cadastrado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChartGroup"];
+                    };
+                };
+                /** @description Dados inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar o plano de contas */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Nome de outro grupo da mesma natureza, ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/chart/groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Renomear, inativar ou reativar grupo pela revisão do cadastro
+         * @description A natureza não muda. As contas de um grupo inativo deixam de ser oferecidas. A mesma edição enviada de novo devolve o grupo que ela gravou.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateChartGroup"];
+                };
+            };
+            responses: {
+                /** @description Grupo alterado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChartGroup"];
+                    };
+                };
+                /** @description Dados inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar o plano de contas */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Grupo não encontrado na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Revisão desatualizada, ou nome de outro grupo da mesma natureza */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/chart/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cadastrar conta num grupo ativo
+         * @description O mesmo pedido enviado de novo, com os mesmos dados, devolve a conta que já criou.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateChartAccount"];
+                };
+            };
+            responses: {
+                /** @description Conta cadastrada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChartAccount"];
+                    };
+                };
+                /** @description Dados inválidos, ou grupo que não está ativo na empresa */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar o plano de contas */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Nome de outra conta do grupo, código de outra conta da empresa, ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/chart/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Editar, mudar de grupo, inativar ou reativar conta pela revisão do cadastro
+         * @description Leva o cadastro inteiro: todo campo vai, com o código nulo quando a conta não tem um, e a falta de um deles é recusada. A conta só muda para um grupo ativo da mesma natureza. A mesma edição enviada de novo devolve a conta que ela gravou.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateChartAccount"];
+                };
+            };
+            responses: {
+                /** @description Conta alterada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChartAccount"];
+                    };
+                };
+                /** @description Dados inválidos, ou grupo inativo ou de outra natureza */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar o plano de contas */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conta não encontrada na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Revisão desatualizada, nome de outra conta do grupo ou código de outra conta da empresa */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/treasury/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contas financeiras da empresa, por nome
+         * @description Todas, com as inativas. O saldo inicial, o saldo e o total vêm nulos para quem não tem a permissão dos saldos. O total soma também as inativas: um estorno pode devolver saldo a uma delas.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Contas da empresa */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancialAccounts"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar a tesouraria */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        put?: never;
+        /**
+         * Cadastrar conta financeira
+         * @description O mesmo pedido enviado de novo, com os mesmos dados, devolve a conta que já criou.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateFinancialAccount"];
+                };
+            };
+            responses: {
+                /** @description Conta cadastrada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancialAccount"];
+                    };
+                };
+                /** @description Dados inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar contas, com os saldos */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Nome de outra conta da empresa, ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/treasury/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Alterar, inativar ou reativar conta financeira pela revisão do cadastro
+         * @description Grava o cadastro inteiro. A mudança do saldo inicial entra no histórico. A mesma edição enviada de novo devolve a conta que ela gravou.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateFinancialAccount"];
+                };
+            };
+            responses: {
+                /** @description Conta alterada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FinancialAccount"];
+                    };
+                };
+                /** @description Dados inválidos */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige cadastrar e alterar contas, com os saldos */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conta não encontrada na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Revisão desatualizada, nome de outra conta, saldo inicial depois do primeiro movimento, ou conta com saldo a inativar */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/treasury/accounts/{id}/statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Extrato de uma conta, em páginas de até 100 movimentos
+         * @description Do dia mais antigo para o mais novo, com o saldo depois de cada movimento. Sem datas, do primeiro dia do mês até hoje. Começa no dia do saldo inicial, se o período pedido começar antes. Para a página seguinte, envie o mesmo período e o cursor.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Primeiro dia; sem ele, o primeiro do mês do fim */
+                    from?: string;
+                    /** @description Último dia; sem ele, hoje. No máximo 1 ano depois do primeiro */
+                    until?: string;
+                    /** @description Cursor next da página anterior */
+                    after?: string;
+                };
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Página do extrato */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Statement"];
+                    };
+                };
+                /** @description Período ou página inválida */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar a tesouraria, com os saldos */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conta não encontrada na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/treasury/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Transferir entre duas contas da empresa
+         * @description Tira de uma conta e põe na outra, no mesmo dia. Não é receita nem despesa. O mesmo pedido enviado de novo, com os mesmos dados, devolve a transferência que já fez, sem mover o dinheiro outra vez.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateTransfer"];
+                };
+            };
+            responses: {
+                /** @description Transferência feita */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Transfer"];
+                    };
+                };
+                /** @description Dados inválidos, conta inativa ou de outra empresa, ou data anterior ao saldo inicial */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige transferir e estornar, com os saldos */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/treasury/transfers/{id}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estornar uma transferência
+         * @description Faz outra transferência, no sentido contrário, e a original fica como estava. Vale também entre contas já inativas. O mesmo pedido enviado de novo devolve o estorno que já fez.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateTransferReversal"];
+                };
+            };
+            responses: {
+                /** @description O estorno, que é uma transferência */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Transfer"];
+                    };
+                };
+                /** @description Data anterior à da transferência ou depois de hoje */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige transferir e estornar, com os saldos */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Transferência não encontrada na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Transferência já estornada, ou que já é um estorno, ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/payables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contas a pagar, por vencimento, em páginas de até 100
+         * @description Os totais são de tudo o que o filtro acha, e não só da página.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Busca na descrição e no documento */
+                    search?: string;
+                    /** @description Só os títulos nesta situação */
+                    status?: components["schemas"]["TitleStatus"];
+                    /** @description Só os em aberto que venceram antes de hoje (true); sem ele, ou com false, não filtra */
+                    overdue?: boolean;
+                    /** @description Primeiro vencimento */
+                    from?: string;
+                    /** @description Último vencimento */
+                    until?: string;
+                    /** @description Só os deste parceiro */
+                    party?: string;
+                    /** @description Só os desta conta do plano */
+                    account?: string;
+                    /** @description Cursor next da página anterior */
+                    after?: string;
+                };
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Página de títulos, com os totais do filtro */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitlePage"];
+                    };
+                };
+                /** @description Busca, situação, período ou página inválida */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar as contas a pagar */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        put?: never;
+        /**
+         * Lançar uma conta a pagar, em uma ou mais parcelas
+         * @description Cada parcela é um título. Devolve a ficha da primeira. O mesmo pedido enviado de novo devolve as parcelas que já lançou, também quando uma delas já foi liquidada.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateTitle"];
+                };
+            };
+            responses: {
+                /** @description A ficha da primeira parcela */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Campo inválido, parceiro que não é fornecedor ou colaborador ativo da empresa ou conta que não é de despesa ativa */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige lançar, alterar e cancelar as contas a pagar */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/payables/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ficha de uma conta a pagar, com as parcelas do mesmo lançamento */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ficha do título */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar as contas a pagar */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        /**
+         * Alterar uma conta a pagar
+         * @description Muda só esta parcela, com todos os dados. O parceiro e a conta que o título já citava continuam aceitos, mesmo inativos.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateTitle"];
+                };
+            };
+            responses: {
+                /** @description Ficha alterada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Campo, parceiro ou conta inválida */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige lançar, alterar e cancelar as contas a pagar */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Revisão antiga, título cancelado ou valor mudado com liquidação de pé */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/payables/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar uma conta a pagar
+         * @description O título continua no cadastro, com o motivo, e deixa de somar nos totais. O cancelamento enviado de novo com o mesmo motivo devolve a ficha.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CancelTitle"];
+                };
+            };
+            responses: {
+                /** @description Ficha do título cancelado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Motivo em branco ou longo demais */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige lançar, alterar e cancelar as contas a pagar */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Revisão antiga, título já cancelado com outro motivo ou com liquidação de pé */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/receivables": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contas a receber, por vencimento, em páginas de até 100
+         * @description Os totais são de tudo o que o filtro acha, e não só da página.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Busca na descrição e no documento */
+                    search?: string;
+                    /** @description Só os títulos nesta situação */
+                    status?: components["schemas"]["TitleStatus"];
+                    /** @description Só os em aberto que venceram antes de hoje (true); sem ele, ou com false, não filtra */
+                    overdue?: boolean;
+                    /** @description Primeiro vencimento */
+                    from?: string;
+                    /** @description Último vencimento */
+                    until?: string;
+                    /** @description Só os deste parceiro */
+                    party?: string;
+                    /** @description Só os desta conta do plano */
+                    account?: string;
+                    /** @description Cursor next da página anterior */
+                    after?: string;
+                };
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Página de títulos, com os totais do filtro */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitlePage"];
+                    };
+                };
+                /** @description Busca, situação, período ou página inválida */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar as contas a receber */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        put?: never;
+        /**
+         * Lançar uma conta a receber, em uma ou mais parcelas
+         * @description Cada parcela é um título. Devolve a ficha da primeira. O mesmo pedido enviado de novo devolve as parcelas que já lançou, também quando uma delas já foi liquidada.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateTitle"];
+                };
+            };
+            responses: {
+                /** @description A ficha da primeira parcela */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Campo inválido, parceiro que não é cliente ativo da empresa ou conta que não é de receita ativa */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige lançar, alterar e cancelar as contas a receber */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/receivables/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ficha de uma conta a receber, com as parcelas do mesmo lançamento */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Ficha do título */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar as contas a receber */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        /**
+         * Alterar uma conta a receber
+         * @description Muda só esta parcela, com todos os dados. O parceiro e a conta que o título já citava continuam aceitos, mesmo inativos.
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdateTitle"];
+                };
+            };
+            responses: {
+                /** @description Ficha alterada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Campo, parceiro ou conta inválida */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige lançar, alterar e cancelar as contas a receber */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Revisão antiga, título cancelado ou valor mudado com liquidação de pé */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/receivables/{id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancelar uma conta a receber
+         * @description O título continua no cadastro, com o motivo, e deixa de somar nos totais. O cancelamento enviado de novo com o mesmo motivo devolve a ficha.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CancelTitle"];
+                };
+            };
+            responses: {
+                /** @description Ficha do título cancelado */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Motivo em branco ou longo demais */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige lançar, alterar e cancelar as contas a receber */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Revisão antiga, título já cancelado com outro motivo ou com liquidação de pé */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/payables/{id}/settlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Liquidar uma conta a pagar, inteira ou em parte
+         * @description Baixa o principal do saldo do título. O dinheiro sai da conta financeira na mesma gravação. O mesmo pedido enviado de novo devolve a ficha, sem liquidar outra vez.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSettlement"];
+                };
+            };
+            responses: {
+                /** @description Ficha do título, com a liquidação */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Valor, data, conta ou meio de pagamento inválido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige liquidar e estornar as contas a pagar */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Título cancelado ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/payables/{id}/settlements/{settlement}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estornar a liquidação de uma conta a pagar
+         * @description Devolve o principal ao saldo do título e o dinheiro à conta financeira, também quando ela já está inativa. A liquidação continua na ficha, com o estorno. O mesmo pedido enviado de novo devolve a ficha.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                    settlement: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSettlementReversal"];
+                };
+            };
+            responses: {
+                /** @description Ficha do título, com a liquidação estornada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Motivo em branco ou longo demais, ou data anterior à da liquidação ou depois de hoje */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige liquidar e estornar as contas a pagar */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa, ou liquidação que não é dele */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Liquidação já estornada ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/receivables/{id}/settlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Liquidar uma conta a receber, inteira ou em parte
+         * @description Baixa o principal do saldo do título. O dinheiro entra na conta financeira na mesma gravação. O mesmo pedido enviado de novo devolve a ficha, sem liquidar outra vez.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSettlement"];
+                };
+            };
+            responses: {
+                /** @description Ficha do título, com a liquidação */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Valor, data, conta ou meio de pagamento inválido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige liquidar e estornar as contas a receber */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Título cancelado ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{company}/receivables/{id}/settlements/{settlement}/reversal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estornar a liquidação de uma conta a receber
+         * @description Devolve o principal ao saldo do título e o dinheiro à conta financeira, também quando ela já está inativa. A liquidação continua na ficha, com o estorno. O mesmo pedido enviado de novo devolve a ficha.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    company: string;
+                    id: string;
+                    settlement: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CreateSettlementReversal"];
+                };
+            };
+            responses: {
+                /** @description Ficha do título, com a liquidação estornada */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TitleRecord"];
+                    };
+                };
+                /** @description Motivo em branco ou longo demais, ou data anterior à da liquidação ou depois de hoje */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige liquidar e estornar as contas a receber */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Título não encontrado nesta natureza, na empresa, ou liquidação que não é dele */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Liquidação já estornada ou pedido já usado com outros dados */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1205,7 +3135,7 @@ export interface components {
          * @description Chave do catálogo de permissões: `<módulo>.<ação>` ou `<módulo>.data.<campo>`.
          * @enum {string}
          */
-        PermissionKey: "parties.open" | "parties.write" | "parties.data.contacts" | "admin.open";
+        PermissionKey: "parties.open" | "parties.write" | "parties.data.contacts" | "chart.open" | "chart.write" | "treasury.open" | "treasury.write" | "treasury.transfer" | "treasury.data.balances" | "payables.open" | "payables.write" | "payables.settle" | "receivables.open" | "receivables.write" | "receivables.settle" | "admin.open";
         DirectoryProfile: {
             /** Format: uuid */
             id: string;
@@ -1327,7 +3257,7 @@ export interface components {
              * @description Pede a página seguinte; nulo na última.
              */
             next: number | null;
-            /** @description Nome de cada pessoa que o alvo ou o motivo citam pelo id, e o dos perfis já excluídos. */
+            /** @description Nome de cada pessoa e de cada registro (parceiro, conta, título, transferência) que o alvo ou o motivo citam pelo id, e o dos perfis já excluídos. O de uma liquidação é a data dela. */
             names: {
                 [key: string]: string;
             };
@@ -1405,6 +3335,493 @@ export interface components {
              * @description A revisão lida do cadastro.
              */
             revision: number;
+        };
+        /**
+         * @description Receita ou despesa.
+         * @enum {string}
+         */
+        ChartNature: "revenue" | "expense";
+        Chart: {
+            groups: components["schemas"]["ChartBranch"][];
+        };
+        ChartBranch: {
+            group: components["schemas"]["ChartGroup"];
+            accounts: components["schemas"]["ChartAccount"][];
+        };
+        ChartGroup: {
+            /** Format: uuid */
+            id: string;
+            nature: components["schemas"]["ChartNature"];
+            name: string;
+            active: boolean;
+            /** Format: int32 */
+            revision: number;
+        };
+        ChartAccount: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            groupId: string;
+            /** @description Código da conta na empresa, em maiúsculas */
+            code: string | null;
+            name: string;
+            active: boolean;
+            /** Format: int32 */
+            revision: number;
+        };
+        CreateChartGroup: {
+            /**
+             * Format: uuid
+             * @description Chave do pedido, gerada na tela: uma por grupo novo, e a mesma no reenvio.
+             */
+            requestId: string;
+            nature: components["schemas"]["ChartNature"];
+            name: string;
+        };
+        UpdateChartGroup: {
+            name: string;
+            /** @description false inativa o grupo, e true reativa. */
+            active: boolean;
+            /**
+             * Format: int32
+             * @description A revisão lida do cadastro.
+             */
+            revision: number;
+        };
+        CreateChartAccount: {
+            /**
+             * Format: uuid
+             * @description Chave do pedido, gerada na tela: uma por conta nova, e a mesma no reenvio.
+             */
+            requestId: string;
+            /**
+             * Format: uuid
+             * @description O grupo, que tem de estar ativo quando a conta entra nele.
+             */
+            groupId: string;
+            /** @description Até 20 letras, números, pontos ou hífens. É gravado em maiúsculas. */
+            code?: string | null;
+            name: string;
+        };
+        UpdateChartAccount: {
+            /**
+             * Format: uuid
+             * @description O grupo, que tem de estar ativo quando a conta entra nele.
+             */
+            groupId: string;
+            /** @description Até 20 letras, números, pontos ou hífens. É gravado em maiúsculas. */
+            code: string | null;
+            name: string;
+            /** @description false inativa a conta, e true reativa. */
+            active: boolean;
+            /**
+             * Format: int32
+             * @description A revisão lida do cadastro.
+             */
+            revision: number;
+        };
+        /** @description Valor em reais, com duas casas e ponto. O negativo leva o sinal. */
+        Money: string;
+        /** @description Valor digitado em reais, sem sinal, com até duas casas e ponto. */
+        MoneyInput: string;
+        /**
+         * @description Conta em banco ou dinheiro em caixa.
+         * @enum {string}
+         */
+        FinancialAccountKind: "bank" | "cash";
+        /**
+         * @description Entrada na conta ou saída dela.
+         * @enum {string}
+         */
+        CashFlow: "inflow" | "outflow";
+        FinancialAccounts: {
+            items: components["schemas"]["FinancialAccount"][];
+            /** @description A soma dos saldos, também das inativas; nulo para quem não vê os saldos. */
+            total: string | null;
+        };
+        FinancialAccount: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            kind: components["schemas"]["FinancialAccountKind"];
+            bank: string | null;
+            branch: string | null;
+            accountNumber: string | null;
+            /**
+             * Format: date
+             * @description O dia do saldo inicial.
+             */
+            openedOn: string;
+            /** @description O saldo inicial, com sinal; nulo para quem não vê os saldos. */
+            opening: string | null;
+            /** @description O saldo com todos os movimentos; nulo para quem não vê os saldos. */
+            balance: string | null;
+            active: boolean;
+            /** Format: int32 */
+            revision: number;
+        };
+        CreateFinancialAccount: {
+            /**
+             * Format: uuid
+             * @description Chave do pedido, gerada na tela: uma por conta nova, e a mesma no reenvio.
+             */
+            requestId: string;
+            name: string;
+            kind: components["schemas"]["FinancialAccountKind"];
+            /** @description Obrigatório na conta em banco, até 80 caracteres; nulo no dinheiro em caixa. */
+            bank?: string | null;
+            /** @description Agência, até 20 caracteres. */
+            branch?: string | null;
+            /** @description Número da conta, até 20 caracteres. */
+            accountNumber?: string | null;
+            /**
+             * Format: date
+             * @description O dia do saldo inicial, até hoje. Nenhum movimento é anterior a ele.
+             */
+            openedOn: string;
+            opening: components["schemas"]["MoneyInput"];
+            /** @description true quando o saldo inicial é negativo: o valor vai sempre positivo. */
+            overdrawn: boolean;
+        };
+        UpdateFinancialAccount: {
+            name: string;
+            kind: components["schemas"]["FinancialAccountKind"];
+            /** @description Obrigatório na conta em banco, até 80 caracteres; nulo no dinheiro em caixa. */
+            bank: string | null;
+            /** @description Agência, até 20 caracteres. */
+            branch: string | null;
+            /** @description Número da conta, até 20 caracteres. */
+            accountNumber: string | null;
+            /**
+             * Format: date
+             * @description O dia do saldo inicial, até hoje. Nenhum movimento é anterior a ele.
+             */
+            openedOn: string;
+            opening: components["schemas"]["MoneyInput"];
+            /** @description true quando o saldo inicial é negativo: o valor vai sempre positivo. */
+            overdrawn: boolean;
+            /** @description false inativa a conta, que tem de estar zerada, e true reativa. */
+            active: boolean;
+            /**
+             * Format: int32
+             * @description A revisão lida do cadastro.
+             */
+            revision: number;
+        };
+        Statement: {
+            account: components["schemas"]["StatementAccount"];
+            /**
+             * Format: date
+             * @description O primeiro dia que valeu.
+             */
+            from: string;
+            /**
+             * Format: date
+             * @description O último dia que valeu.
+             */
+            until: string;
+            /** @description O saldo antes do primeiro movimento desta página. */
+            previous: string;
+            items: components["schemas"]["StatementLine"][];
+            /** @description Cursor da próxima página; nulo na última. */
+            next: string | null;
+            /** @description O saldo no fim do período, igual em todas as páginas. */
+            closing: string;
+        };
+        StatementAccount: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            active: boolean;
+        };
+        StatementLine: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            date: string;
+            flow: components["schemas"]["CashFlow"];
+            /** @description Sempre positivo: o sentido está em flow. */
+            amount: string;
+            description: string;
+            /** @description O saldo da conta depois deste movimento. */
+            balance: string;
+            /**
+             * Format: uuid
+             * @description A transferência de que este movimento é um lado.
+             */
+            transferId: string | null;
+            /**
+             * Format: uuid
+             * @description O movimento que este estorna.
+             */
+            reversesId: string | null;
+            /**
+             * Format: uuid
+             * @description O movimento que estornou este.
+             */
+            reversedById: string | null;
+        };
+        Transfer: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            fromAccountId: string;
+            /** Format: uuid */
+            toAccountId: string;
+            /** Format: date */
+            date: string;
+            amount: components["schemas"]["Money"];
+            description: string;
+            /**
+             * Format: uuid
+             * @description A transferência que esta estorna; nulo na que não é estorno.
+             */
+            reversesId: string | null;
+        };
+        CreateTransfer: {
+            /**
+             * Format: uuid
+             * @description Chave do pedido, gerada na tela: uma por transferência nova, e a mesma no reenvio.
+             */
+            requestId: string;
+            /**
+             * Format: uuid
+             * @description A conta de onde sai.
+             */
+            fromAccountId: string;
+            /**
+             * Format: uuid
+             * @description A conta onde entra, diferente da primeira.
+             */
+            toAccountId: string;
+            /**
+             * Format: date
+             * @description Até hoje, e nunca antes do saldo inicial de nenhuma das duas.
+             */
+            date: string;
+            amount: components["schemas"]["MoneyInput"];
+            description: string;
+        };
+        CreateTransferReversal: {
+            /**
+             * Format: uuid
+             * @description Chave do pedido, gerada na tela: uma por estorno, e a mesma no reenvio.
+             */
+            requestId: string;
+            /**
+             * Format: date
+             * @description Do dia da transferência até hoje.
+             */
+            date: string;
+        };
+        /**
+         * @description Em aberto, liquidado ou cancelado. O vencido continua `open`: quem o diz é `overdue`.
+         * @enum {string}
+         */
+        TitleStatus: "open" | "settled" | "cancelled";
+        TitlePage: {
+            items: components["schemas"]["Title"][];
+            /** @description Cursor da próxima página; nulo na última. */
+            next: string | null;
+            totals: components["schemas"]["TitleTotals"];
+        };
+        TitleTotals: {
+            /** @description Quantos títulos o filtro acha, em todas as páginas, com os cancelados. */
+            count: number;
+            /** @description A soma dos valores, sem os cancelados. */
+            amount: string;
+            /** @description O que falta liquidar, sem os cancelados. */
+            balance: string;
+        };
+        Title: {
+            /** Format: uuid */
+            id: string;
+            /** @description O número desta parcela. */
+            installment: number;
+            /** @description Quantas parcelas o lançamento tem. */
+            installments: number;
+            /** @description O parceiro, também quando já inativo. Nulo no título a pagar sem parceiro. */
+            party: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                active: boolean;
+            } | null;
+            /** @description A conta do plano, também quando já inativa. */
+            account: {
+                /** Format: uuid */
+                id: string;
+                code: string | null;
+                name: string;
+                /** @description Ela e o grupo dela estão ativos. */
+                usable: boolean;
+            };
+            description: string;
+            document: string | null;
+            note: string | null;
+            /** @description Mês de competência, como `2027-01`: aquele a que a receita ou a despesa pertence. De 2000 a 2100. */
+            competence: string;
+            /** Format: date */
+            dueDate: string;
+            amount: components["schemas"]["Money"];
+            /** @description O que falta liquidar. Menor que o valor quando há liquidação de pé. */
+            balance: string;
+            status: components["schemas"]["TitleStatus"];
+            /** @description Em aberto e com vencimento antes do dia corrente da empresa. */
+            overdue: boolean;
+            /** @description O motivo do cancelamento; nulo no que não foi cancelado. */
+            cancellation: string | null;
+            /** @description Conta as edições e o cancelamento. A liquidação não a muda. */
+            revision: number;
+        };
+        TitleRecord: {
+            title: components["schemas"]["Title"];
+            /** @description As parcelas do mesmo lançamento, na ordem, com o próprio título. */
+            installments: components["schemas"]["TitleInstallment"][];
+            /** @description As liquidações do título, por data, também as estornadas. */
+            settlements: components["schemas"]["Settlement"][];
+        };
+        TitleInstallment: {
+            /** Format: uuid */
+            id: string;
+            installment: number;
+            /** Format: date */
+            dueDate: string;
+            amount: components["schemas"]["Money"];
+            balance: components["schemas"]["Money"];
+            status: components["schemas"]["TitleStatus"];
+            overdue: boolean;
+        };
+        CreateTitle: {
+            /**
+             * Format: uuid
+             * @description Escolhido pela tela, um por lançamento: o reenvio do mesmo pedido leva o mesmo.
+             */
+            requestId: string;
+            /** @description Parcelas mensais. A diferença dos centavos fica na última. */
+            installments: number;
+            /**
+             * Format: uuid
+             * @description Obrigatório no título a receber, que exige um cliente. No título a pagar, um fornecedor, um colaborador ou nenhum.
+             */
+            partyId?: string | null;
+            /**
+             * Format: uuid
+             * @description Conta ativa do plano: de receita no título a receber, de despesa no título a pagar.
+             */
+            accountId: string;
+            description: string;
+            document?: string | null;
+            note?: string | null;
+            /** @description Mês de competência, como `2027-01`: aquele a que a receita ou a despesa pertence. De 2000 a 2100. */
+            competence: string;
+            /**
+             * Format: date
+             * @description O primeiro vencimento. As outras parcelas vencem no mesmo dia dos meses seguintes, ou no último dia do mês mais curto.
+             */
+            dueDate: string;
+            amount: components["schemas"]["MoneyInput"];
+        };
+        UpdateTitle: {
+            /**
+             * Format: uuid
+             * @description Obrigatório no título a receber, que exige um cliente. No título a pagar, um fornecedor, um colaborador ou nenhum.
+             */
+            partyId: string | null;
+            /**
+             * Format: uuid
+             * @description Conta ativa do plano: de receita no título a receber, de despesa no título a pagar.
+             */
+            accountId: string;
+            description: string;
+            document: string | null;
+            note: string | null;
+            /** @description Mês de competência, como `2027-01`: aquele a que a receita ou a despesa pertence. De 2000 a 2100. */
+            competence: string;
+            /** Format: date */
+            dueDate: string;
+            amount: components["schemas"]["MoneyInput"];
+            /** @description A revisão lida. */
+            revision: number;
+        };
+        CancelTitle: {
+            reason: string;
+            /** @description A revisão lida: o título que mudou depois não se cancela às cegas. */
+            revision: number;
+        };
+        /**
+         * @description Dinheiro, Pix, cartão, boleto ou transferência.
+         * @enum {string}
+         */
+        PaymentMethod: "cash" | "pix" | "card" | "boleto" | "transfer";
+        Settlement: {
+            /**
+             * Format: uuid
+             * @description O mesmo do movimento dela no extrato da conta.
+             */
+            id: string;
+            /** Format: date */
+            date: string;
+            /** @description O que baixou do saldo do título. */
+            principal: string;
+            interest: components["schemas"]["Money"];
+            fine: components["schemas"]["Money"];
+            discount: components["schemas"]["Money"];
+            /** @description O que passou pelo caixa: principal, juros e multa, menos o desconto. */
+            cash: string;
+            /** @description A conta financeira, também quando já inativa. */
+            account: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                active: boolean;
+            };
+            method: components["schemas"]["PaymentMethod"];
+            /** @description O estorno, que devolveu o principal ao saldo e o dinheiro ao caixa. Nulo na liquidação de pé. */
+            reversal: {
+                /** Format: date */
+                date: string;
+                reason: string;
+            } | null;
+        };
+        CreateSettlement: {
+            /**
+             * Format: uuid
+             * @description Escolhido pela tela, um por liquidação: o reenvio do mesmo pedido leva o mesmo.
+             */
+            requestId: string;
+            /**
+             * Format: date
+             * @description O dia em que o dinheiro passou pela conta: até hoje e não antes do saldo inicial dela.
+             */
+            date: string;
+            /** @description Maior que zero e até o saldo do título. */
+            principal: string;
+            /** @description Zero quando não há. */
+            interest: string;
+            /** @description Zero quando não há. */
+            fine: string;
+            /** @description Zero quando não há. Menor que a soma dos outros três. */
+            discount: string;
+            /**
+             * Format: uuid
+             * @description Conta financeira ativa da empresa.
+             */
+            accountId: string;
+            method: components["schemas"]["PaymentMethod"];
+        };
+        CreateSettlementReversal: {
+            /**
+             * Format: uuid
+             * @description Escolhido pela tela, um por estorno: o reenvio do mesmo pedido leva o mesmo.
+             */
+            requestId: string;
+            /**
+             * Format: date
+             * @description Da data da liquidação até hoje.
+             */
+            date: string;
+            reason: string;
         };
     };
     responses: {

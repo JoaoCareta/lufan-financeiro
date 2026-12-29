@@ -13,10 +13,25 @@ enum class Permission(override val key: String) : Keyed {
     /** CPF ou CNPJ, e-mail, telefone e endereço do parceiro. */
     PARTIES_CONTACTS("parties.data.contacts"),
 
+    CHART_OPEN("chart.open"),
+    CHART_WRITE("chart.write"),
+    TREASURY_OPEN("treasury.open"),
+    TREASURY_WRITE("treasury.write"),
+    TREASURY_TRANSFER("treasury.transfer"),
+
+    /** O saldo inicial e o atual de cada conta, o total e o extrato. */
+    TREASURY_BALANCES("treasury.data.balances"),
+
+    PAYABLES_OPEN("payables.open"),
+    PAYABLES_WRITE("payables.write"),
+    PAYABLES_SETTLE("payables.settle"),
+    RECEIVABLES_OPEN("receivables.open"),
+    RECEIVABLES_WRITE("receivables.write"),
+    RECEIVABLES_SETTLE("receivables.settle"),
     ADMIN_OPEN("admin.open"),
     ;
 
-    /** Módulo dono da chave (`parties`, `admin`). */
+    /** Módulo dono da chave (`parties`, `chart`, `treasury`, `payables`, `receivables`, `admin`). */
     val module: String get() = key.substringBefore('.')
 
     override fun toString() = key

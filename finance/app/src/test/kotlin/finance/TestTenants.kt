@@ -64,3 +64,49 @@ fun personEdit(name: String, login: String, revision: Int, vararg changes: Pair<
     "rules" to emptyList<Any>(),
     "revision" to revision,
 ) + changes
+
+/** Parceiro novo da [company], ativo, com os [roles] pela chave deles. */
+fun JdbcTemplate.addParty(company: String, name: String, vararg roles: String): UUID {
+    val id = UUID.randomUUID()
+    update("insert into party(company_id,id,name,active,revision,request_id) values(?,?,?,true,1,?)", company, id, name, id)
+    for (role in roles) update("insert into party_role(company_id,party_id,role) values(?,?,?)", company, id, role)
+    return id
+}
+
+/** Conta nova no plano da [company], num grupo só dela com a mesma [nature]. */
+fun JdbcTemplate.addChartAccount(company: String, nature: String, name: String): UUID {
+    val (group, id) = listOf(UUID.randomUUID(), UUID.randomUUID())
+    update(
+        "insert into chart_group(company_id,id,nature,name,active,revision,request_id) values(?,?,?,?,true,1,?)",
+        company,
+        group,
+        nature,
+        "Grupo $name",
+        group,
+    )
+    update(
+        "insert into chart_account(company_id,id,group_id,name,active,revision,request_id) values(?,?,?,?,true,1,?)",
+        company,
+        id,
+        group,
+        name,
+        id,
+    )
+    return id
+}
+
+/** Conta financeira nova da [company], em dinheiro, aberta em 10/01/2026 com o saldo inicial [opening]. */
+fun JdbcTemplate.openFinancialAccount(company: String, name: String, opening: String = "0.00", active: Boolean = true): UUID {
+    val id = UUID.randomUUID()
+    update(
+        """insert into financial_account(company_id,id,name,kind,opened_on,opening,active,revision,request_id)
+            values(?,?,?,'cash','2026-01-10',?,?,1,?)""",
+        company,
+        id,
+        name,
+        opening,
+        active,
+        id,
+    )
+    return id
+}

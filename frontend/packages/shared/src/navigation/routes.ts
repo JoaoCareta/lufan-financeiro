@@ -3,7 +3,27 @@
  * identificadores compostos em texto. `editing` é o formulário aberto: o do registro ou, sem o id, o de um novo. Ele está no
  * endereço para o Voltar sair dele e para o envio sem resposta reaparecer depois de uma recarga.
  */
-export type Route = { page: "parties"; partyId?: string; editing?: true } | { page: "access" };
+export type Route =
+  | { page: "parties"; partyId?: string; editing?: true }
+  // `form` é o formulário aberto: o do registro `id` ou, sem ele, o de um novo.
+  | { page: "chart"; form?: "group" | "account"; id?: string }
+  // `titleId` sozinho é a ficha dele. `form` sem ele lança um título, e `settlementId` é a liquidação que se estorna.
+  | {
+      page: "payables" | "receivables";
+      titleId?: string;
+      form?: "title" | "settlement" | "cancellation" | "reversal";
+      settlementId?: string;
+    }
+  // `accountId` sozinho é o extrato dela, no período `from` a `until`; com `form`, a conta que se edita ou a do estorno.
+  | {
+      page: "treasury";
+      accountId?: string;
+      form?: "account" | "transfer" | "reversal";
+      transferId?: string;
+      from?: string;
+      until?: string;
+    }
+  | { page: "access" };
 
 export type Page = Route["page"];
 

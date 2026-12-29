@@ -11,6 +11,9 @@ Ele roda no fim de `./scripts/verify.ps1` e do CI, porque lê os resultados que 
 - [Plataforma](plataforma.md): o que vale para todo contexto, como erros, limites, dinheiro, datas, migrações e a peça comum dos formulários.
 - [Acesso](acesso.md): login, empresa escolhida, permissões, pessoas, perfis e histórico.
 - [Parceiros](parceiros.md): clientes, fornecedores e colaboradores.
+- [Plano de contas](plano-de-contas.md): os grupos e as contas que classificam receitas e despesas.
+- [Tesouraria](tesouraria.md): as contas financeiras, as transferências, os estornos e o extrato.
+- [Títulos](titulos.md): as contas a pagar e a receber, as parcelas, a liquidação e o estorno dela, e o cancelamento.
 
 ## Formato
 

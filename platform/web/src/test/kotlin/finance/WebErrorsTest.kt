@@ -15,10 +15,17 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
+import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.setup.MockMvcBuilders
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.ModelAttribute
+import org.springframework.web.bind.annotation.RestController
 import java.net.URI
+import java.time.LocalDate
 
 /** O que cada falha do domínio vira em HTTP, sem repetir o texto interno de uma biblioteca. */
 @Tag("unit")
@@ -30,6 +37,25 @@ class WebErrorsTest {
         assertEquals(ErrorBody("Dados inválidos."), ErrorHandler().invalid(error))
         assertTrue("Pedido recusado como inválido: java.lang.IllegalArgumentException em java.base/java.net.URI.create" in output.out)
         assertFalse("digitado" in output.out)
+    }
+
+    /** Os filtros de uma lista chegam juntos num objeto, e o que não se lê neles é o mesmo 400 de um parâmetro solto. */
+    @Test fun aFilterThatCannotBeReadGetsTheFixedMessage() {
+        val mvc = MockMvcBuilders.standaloneSetup(Filtered()).setControllerAdvice(ErrorHandler()).build()
+        assertEquals(200, mvc.perform(get("/filtered?day=2027-01-31")).andReturn().response.status)
+        val refused = mvc.perform(get("/filtered?day=ontem")).andReturn().response
+        assertEquals(400 to """{"error":"Dados inválidos."}""", refused.status to refused.getContentAsString(Charsets.UTF_8))
+    }
+
+    private class Filters {
+        @field:DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+        var day: LocalDate? = null
+    }
+
+    @RestController
+    private class Filtered {
+        @GetMapping("/filtered")
+        fun list(@ModelAttribute filters: Filters) = "${filters.day}"
     }
 
     /** A chave única violada é um 409 de mensagem fixa, não um 500 que cita a chave. */

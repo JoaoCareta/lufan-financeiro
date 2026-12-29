@@ -1,5 +1,8 @@
 package finance.shared.kernel
 
+/** A revisão do cadastro que ninguém editou ainda. */
+const val FIRST_REVISION = 1
+
 /** Toda edição de cadastro informa a revisão que a pessoa leu; uma revisão diferente indica edição concorrente. */
 fun requireRevision(actual: Int, expected: Int) {
     if (actual != expected) staleRecord()

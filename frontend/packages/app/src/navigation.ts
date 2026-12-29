@@ -8,9 +8,34 @@ import { toSearch, type Navigate, type Page, type Route } from "@finance/shared/
  */
 type Read = (key: string) => string | undefined;
 
+/** A lista, a ficha de um título, ou um formulário: o de lançar não tem título, e os outros são de um. */
+const titles = (page: "payables" | "receivables") => (text: Read) => {
+  const [titleId, form, settlementId] = [text("titleId"), text("form"), text("settlementId")];
+  if (form === "title") return { page, titleId, form } as const;
+  if (!titleId) return { page };
+  if (form === "settlement" || form === "cancellation") return { page, titleId, form } as const;
+  if (form === "reversal" && settlementId) return { page, titleId, form, settlementId } as const;
+  return { page, titleId };
+};
+
 /** Cada página lê só os seus parâmetros; os demais são ignorados. */
 const parsers: Record<Page, (text: Read) => Route> = {
   parties: (text) => ({ page: "parties", partyId: text("partyId"), editing: text("editing") === "true" || undefined }),
+  chart: (text) => {
+    const form = text("form");
+    return form === "group" || form === "account" ? { page: "chart", form, id: text("id") } : { page: "chart" };
+  },
+  payables: titles("payables"),
+  receivables: titles("receivables"),
+  treasury: (text) => {
+    const [accountId, form, transferId] = [text("accountId"), text("form"), text("transferId")];
+    if (form === "transfer") return { page: "treasury", form };
+    if (form === "account") return { page: "treasury", form, accountId };
+    if (!accountId) return { page: "treasury" };
+    const period = { from: text("from"), until: text("until") };
+    if (form === "reversal" && transferId) return { page: "treasury", accountId, form, transferId, ...period };
+    return { page: "treasury", accountId, ...period };
+  },
   access: () => ({ page: "access" }),
 };
 

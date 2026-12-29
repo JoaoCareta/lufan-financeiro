@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.validation.BindException
 import org.springframework.web.bind.MissingServletRequestParameterException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -46,6 +47,7 @@ class ErrorHandler {
         HttpMessageNotReadableException::class,
         MethodArgumentTypeMismatchException::class,
         MissingServletRequestParameterException::class,
+        BindException::class,
     )
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     fun invalid(error: Exception): ErrorBody {

@@ -1,8 +1,10 @@
 package finance.shared.adapters.persistence
 
+import finance.shared.kernel.CompanyId
 import finance.shared.kernel.DomainError
 import org.springframework.jdbc.core.JdbcOperations
 import org.springframework.jdbc.core.RowMapper
+import java.util.UUID
 
 /**
  * Consulta que sempre devolve um valor (`count(*)`, `coalesce`, linha recém-gravada ou travada).
@@ -35,3 +37,16 @@ const val ALPHABETICAL = "collate utf8mb4_unicode_ci"
 
 /** Os `?` de um `in (...)`, um por valor. */
 fun placeholders(values: Collection<*>): String = values.joinToString(",") { "?" }
+
+/**
+ * O nome dos registros de [ids] que são da [company], numa consulta só. Cada um dos [selects] devolve o id e o nome, e acaba no `from` de
+ * uma tabela com as colunas `company_id` e `id`.
+ */
+fun JdbcOperations.namesOf(company: CompanyId, ids: Set<UUID>, vararg selects: String): Map<UUID, String> =
+    ids.chunked(IN_CHUNK).flatMap { chunk ->
+        query(
+            selects.joinToString(" union all ") { "$it where company_id=? and id in (${placeholders(chunk)})" },
+            { row, _ -> row.getObject(1, UUID::class.java) to row.getString(2) },
+            *selects.flatMap { listOf<Any>(company.value) + chunk }.toTypedArray(),
+        )
+    }.toMap()

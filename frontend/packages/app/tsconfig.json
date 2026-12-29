@@ -7,5 +7,12 @@
     "outDir": "../../node_modules/.tsc/app"
   },
   "include": ["src"],
-  "references": [{ "path": "../access" }, { "path": "../parties" }, { "path": "../shared" }]
+  "references": [
+    { "path": "../access" },
+    { "path": "../chart" },
+    { "path": "../parties" },
+    { "path": "../shared" },
+    { "path": "../titles" },
+    { "path": "../treasury" }
+  ]
 }

@@ -36,7 +36,15 @@ class PermissionRulesTest {
     @Test fun theCatalogNamesEveryPermissionOnce() {
         assertEquals(Permission.entries.map { it.key }.sorted(), options.map { it.key.key }.sorted())
         assertEquals(Permission.entries.map { it.key }.toSet(), PermissionCatalog.keys)
-        assertEquals(listOf("parties" to "Parceiros", "admin" to "Permissões"), PermissionCatalog.modules.map { it.id to it.name })
+        val names = listOf(
+            "parties" to "Parceiros",
+            "chart" to "Plano de contas",
+            "treasury" to "Tesouraria",
+            "payables" to "Contas a pagar",
+            "receivables" to "Contas a receber",
+            "admin" to "Permissões",
+        )
+        assertEquals(names, PermissionCatalog.modules.map { it.id to it.name })
         val parties = PermissionCatalog.modules.first()
         assertEquals(listOf("Consultar", "Cadastrar e alterar"), parties.actions.map { it.label })
         assertEquals(listOf("Documentos e contatos"), parties.fields.map { it.label })
@@ -54,6 +62,15 @@ class PermissionRulesTest {
             }
         }
         assertEquals(listOf(Permission.PARTIES_OPEN, Permission.PARTIES_CONTACTS), PermissionCatalog.requires("parties.write"))
+        assertEquals(listOf(Permission.CHART_OPEN), PermissionCatalog.requires("chart.write"))
+        for (key in listOf("treasury.write", "treasury.transfer")) {
+            assertEquals(listOf(Permission.TREASURY_OPEN, Permission.TREASURY_BALANCES), PermissionCatalog.requires(key), key)
+        }
+        for ((module, consult) in listOf("payables" to Permission.PAYABLES_OPEN, "receivables" to Permission.RECEIVABLES_OPEN)) {
+            for (action in listOf("write", "settle")) {
+                assertEquals(listOf(consult), PermissionCatalog.requires("$module.$action"), "$module.$action")
+            }
+        }
         assertEquals(emptyList<Permission>(), PermissionCatalog.requires("inexistente.open"))
     }
 

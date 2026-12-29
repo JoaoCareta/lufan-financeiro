@@ -6,6 +6,7 @@ import finance.LedgerTest
 import finance.MigrationLayoutTest
 import finance.PermissionKeysTest
 import finance.ProtectedFieldsTest
+import finance.RecentUpgradeTest
 import finance.TableOwnershipTest
 import finance.VocabularyTest
 import finance.access.adapters.persistence.JdbcLoopFixture
@@ -559,6 +560,25 @@ class HarnessSelfTest {
 
             fun right(db: JdbcTemplate) = db.update("update title set pending=pending-? where id=? and pending>=?", 1, 2, 1) == 1
 
+            fun split(db: JdbcTemplate) = db.update(
+                "update title set " +
+                    "parts=parts-? where id=?",
+                1,
+                2,
+            ) == 1
+
+            fun joined(db: JdbcTemplate) = db.update(
+                "update title set parts=parts-? " +
+                    "where id=? and parts>=?",
+                1,
+                2,
+                1,
+            ) == 1
+
+            fun cut(db: JdbcTemplate) = db.update("update " + TABLE + " set parts=parts-? where code=?", 1, "c") == 1
+
+            fun neighbour(db: JdbcTemplate) = db.update("update title set parts=parts-? where line=?", 1, "and parts>=?") == 1
+
             fun shift(db: JdbcTemplate, delta: Int, paidChange: Long) =
                 db.update("update title set parts=parts+?,paid=paid+? where id=?", delta, paidChange, 1)
         """.trimIndent()
@@ -566,6 +586,9 @@ class HarnessSelfTest {
             listOf(
                 "DebitFixture.kt: \"update title set pending=pending-? where company_id=?\"",
                 "DebitFixture.kt: \"update title set pending = pending - ? where company_id=? and pending >= ?\"",
+                "DebitFixture.kt: \"update title set parts=parts-? where id=?\"",
+                "DebitFixture.kt: \" set parts=parts-? where code=?\"",
+                "DebitFixture.kt: \"update title set parts=parts-? where line=?\"",
                 "DebitFixture.kt: shift recebe delta com sinal",
             ),
             BoundariesTest.debitsHaveACeiling(listOf(file("DebitFixture.kt", text))),
@@ -773,6 +796,16 @@ class HarnessSelfTest {
         assertFalse(QueryChecks.scans(QueryChecks.Plan("a", "ALL", null), "select a.id from account a"))
         val reused = "select a.id from account a where exists (select 1 from access_audit a where a.reason=?)"
         assertTrue(QueryChecks.scans(QueryChecks.Plan("a", "ALL", null), reused))
+        fun paged(cursor: String, table: String = "title") = QueryChecks.scans(
+            QueryChecks.Plan("t", "ref", "ix_title"),
+            "select t.id from $table t where t.company_id=? and $cursor limit ?",
+        )
+        val byRow = listOf("(t.due_date,t.id)>(?,?)", "(t.due_date, t.id) <= (?, ?)", "row(t.due_date,t.id)>row(?,?)")
+        assertEquals(emptyList<String>(), byRow.filterNot { paged(it) })
+        assertFalse(paged(byRow.first(), table = "chart_account"))
+        val byColumn = listOf("t.due_date>=? and (t.due_date>? or t.id>?)", "(t.due_date,t.id)=(?,?)", "coalesce(t.balance,0)>(select 1)")
+        val byName = "(t.description collate utf8mb4_uca1400_ai_ci,t.id)>(?,?)"
+        assertEquals(emptyList<String>(), (byColumn + byName).filter { paged(it) })
     }
 
     /**
@@ -1000,6 +1033,24 @@ class HarnessSelfTest {
             listOf(":finance:parties-api tem 260 linhas", "Long.kt tem 251 linhas"),
             ModuleGraphTest.contractsAndFilesStaySmall(modules).sorted(),
         )
+    }
+
+    /** O ensaio aceita o direito novo, e só ele: o que some, o trocado por outro e a tabela com outra contagem reprovam. */
+    @Test fun theUpgradeOnlyAddsRights() {
+        val open = "access_profile_right {profile_id=1, permission_key=parties.open}"
+        val contacts = "access_profile_right {profile_id=1, permission_key=parties.data.contacts}"
+        val added = "access_profile_right {profile_id=1, permission_key=chart.open}"
+        val before = listOf("party=10", open, contacts)
+        assertEquals(emptyList<String>(), RecentUpgradeTest.changed(before, listOf("party=10", "chart_group=7", open, added, contacts)))
+        assertEquals(listOf(contacts), RecentUpgradeTest.changed(before, listOf("party=10", open)))
+        assertEquals(listOf(contacts), RecentUpgradeTest.changed(before, listOf("party=10", open, added)))
+        for (rows in listOf("party=9", "party=11")) {
+            assertEquals(listOf("party=10"), RecentUpgradeTest.changed(before, listOf(rows, open, contacts)))
+        }
+        // O direito que já existia, dado a mais um perfil ou a uma pessoa, alarga o acesso de quem não o tinha.
+        for (widened in listOf(contacts.replace("profile_id=1", "profile_id=2"), "person_rule {permission_key=parties.open}")) {
+            assertEquals(listOf(widened), RecentUpgradeTest.changed(before, before + added + widened))
+        }
     }
 
     /** Vale para a permissão e para a ação do histórico, de qualquer prefixo que o back conhece. */

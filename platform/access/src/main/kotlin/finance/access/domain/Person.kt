@@ -1,5 +1,6 @@
 package finance.access.domain
 
+import finance.access.api.changedFields
 import finance.shared.kernel.Email
 import finance.shared.kernel.GroupId
 import finance.shared.kernel.Login
@@ -116,7 +117,7 @@ fun personHistory(prior: AdminPerson?, input: PersonInput): List<AccessChange> =
         if (prior == null) {
             AccessChange(AuditAction.ACCOUNT_CREATE)
         } else {
-            AccessChange(AuditAction.ACCOUNT_UPDATE, changed(accountFields(prior, input) + policyFields(prior, input)))
+            AccessChange(AuditAction.ACCOUNT_UPDATE, changedFields(accountFields(prior, input) + policyFields(prior, input)))
         },
     )
 }
@@ -127,7 +128,7 @@ fun personHistory(prior: AdminPerson?, input: PersonInput): List<AccessChange> =
  */
 fun identityHistory(prior: AdminPerson, input: PersonInput): List<AccessChange> = listOfNotNull(
     input.temporaryPassword?.let { AccessChange(AuditAction.ACCOUNT_PASSWORD_RESET) },
-    changed(accountFields(prior, input)).ifEmpty { null }?.let { AccessChange(AuditAction.ACCOUNT_UPDATE, it) },
+    changedFields(accountFields(prior, input)).ifEmpty { null }?.let { AccessChange(AuditAction.ACCOUNT_UPDATE, it) },
 )
 
 private fun shown(profile: UUID?) = profile?.toString() ?: "-"
@@ -146,12 +147,3 @@ private fun policyFields(prior: AdminPerson, input: PersonInput) = listOf(
     Field("profile", shown(prior.profileId), shown(input.profileId)),
     Field("administrator", prior.administrator.toString(), input.administrator.toString()),
 )
-
-/**
- * `chave=antes → depois;...` dos [fields] que mudaram, com o `%` e o `;` do texto codificados. Vazio quando nenhum mudou: as
- * regras têm linhas próprias.
- */
-private fun changed(fields: List<Field>): String = fields.filter { (_, before, after) -> before != after }
-    .joinToString(";") { (key, before, after) -> "$key=${encoded(before)} → ${encoded(after)}" }
-
-private fun encoded(text: String) = text.replace("%", "%25").replace(";", "%3B")

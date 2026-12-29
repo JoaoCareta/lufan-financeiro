@@ -103,6 +103,7 @@ architecture|finance.harness.HarnessSelfTest#sqlNumbersHaveNames
 architecture|finance.harness.HarnessSelfTest#sqlStaysInPersistenceAdapters
 architecture|finance.harness.HarnessSelfTest#theCollationCallbackIsTheOnlyFileOutsideTheModules
 architecture|finance.harness.HarnessSelfTest#theFrontTypesListEveryKeyTheBackSends
+architecture|finance.harness.HarnessSelfTest#theUpgradeOnlyAddsRights
 architecture|finance.harness.HarnessSelfTest#transactionsBelongToUseCases
 architecture|finance.harness.HarnessSelfTest#viewsReadOtherContextsOnlyThroughPublishedViews
 architecture|finance.harness.ModuleGraphTest#apiModulesStayPlain
@@ -118,12 +119,17 @@ e2e|access.spec.ts#o cabeçalho cabe do celular ao monitor largo
 e2e|access.spec.ts#o endereço antigo abre o sistema, com a política de segurança da página ativa
 e2e|access.spec.ts#quem não tem concessão entra na empresa e não vê tela nenhuma
 e2e|access.spec.ts#quem só consulta entra na empresa, sem tela nem API de administração
+e2e|chart.spec.ts#cria um grupo e uma conta com a resposta perdida no caminho, renomeia, inativa e reativa
+e2e|chart.spec.ts#quem só consulta vê o plano da empresa, sem nenhum comando
 e2e|history.spec.ts#o histórico guarda quem fez o quê, com a tentativa negada
 e2e|operations/parties.spec.ts#a parada forçada da API não perde cadastro confirmado, e o reenvio do que ficou sem resposta não duplica
 e2e|operations/parties.spec.ts#leituras e cadastros simultâneos respondem no prazo, e cada leitura traz todo cadastro já confirmado
 e2e|operations/parties.spec.ts#o banco refeito do zero com a cópia volta igual, e o reenvio de um pedido antigo não duplica
+e2e|operations/titles.spec.ts#a parada forçada da API não perde liquidação confirmada, e o reenvio das que ficaram sem resposta não dobra nenhuma
+e2e|operations/titles.spec.ts#com 5.000 lançamentos e 5.000 títulos na base, liquidações e leituras simultâneas respondem no prazo, e os livros batem
+e2e|operations/titles.spec.ts#o banco refeito com a cópia tirada no meio das liquidações volta com os livros batendo, e o reenvio não dobra nenhuma
 e2e|page-spacing.spec.ts#as telas de acesso separam o título do conteúdo e cabem no celular
-e2e|page-spacing.spec.ts#as telas de parceiros separam o título do conteúdo e cabem no celular, com os campos na largura toda
+e2e|page-spacing.spec.ts#as telas de cadastro separam o título do conteúdo e cabem no celular, com os campos na largura toda
 e2e|page-spacing.spec.ts#o estilo da tela vem depois do comum: sob o mouse, a pessoa escolhida mantém a cor, e o botão principal, o destaque
 e2e|parties.spec.ts#a busca e os filtros levam à ficha, e continuam depois do Voltar
 e2e|parties.spec.ts#cadastra com a resposta perdida no caminho, edita, inativa e reativa um parceiro
@@ -131,6 +137,10 @@ e2e|parties.spec.ts#com o formulário alterado, o Voltar, o menu e a troca de em
 e2e|parties.spec.ts#o cadastro que mudou enquanto se editava avisa, e recarregar mostra o que está gravado
 e2e|parties.spec.ts#quem não vê os contatos consulta o parceiro sem eles, e a tela diz por quê
 e2e|portrait.spec.ts#retrato das telas por perfil
+e2e|titles.spec.ts#lança em 3 vezes, liquida em parte, confere o caixa, estorna e cancela uma parcela
+e2e|titles.spec.ts#quem só consulta vê as contas a pagar e a receber sem nenhum comando
+e2e|treasury.spec.ts#cria duas contas, transfere com a resposta perdida no caminho, confere os saldos e o extrato, e estorna
+e2e|treasury.spec.ts#quem não vê os saldos lê os nomes das contas sem os valores, e a tela diz por quê
 e2e|user-administration.spec.ts#a pessoa com perfil entra só com o que ele concede e, excluída, perde o acesso com a tela aberta
 e2e|user-administration.spec.ts#um administrador cadastra outro, que entra, deixa o papel com a tela aberta e recebe senha nova
 integration|finance.AccessDecisionsTest#anUnknownAccountOrOneOutsideTheCompanyIsRefused
@@ -145,6 +155,7 @@ integration|finance.AccessSchemaTest#addressesAndLoginsAreStoredInLowercase
 integration|finance.AccessSchemaTest#auditPreservesUtcMicrosecondsAfter2038
 integration|finance.AccessSchemaTest#oidcIdentityUsesExactStringComparison
 integration|finance.AccessSchemaTest#onlyTheRemovedAccountHasNoLogin
+integration|finance.ApplicationTest#aMissingDatabaseIsToldInSeconds
 integration|finance.ApplicationTest#theMainFunctionStartsAReadyApplication
 integration|finance.AuditTrailTest#aPageOfTheHistoryReadsOnlyItsOwnRows
 integration|finance.AuditTrailTest#aPersonOfAnotherClientIsNeverNamedInTheHistory
@@ -152,6 +163,15 @@ integration|finance.AuditTrailTest#eachEntryNamesWhoWhereAndInWhichGroup
 integration|finance.AuditTrailTest#historyAndRemovedRecordsOnlyAcceptNewRows
 integration|finance.AuditTrailTest#repeatedDenialsWithinAMinuteBecomeOneLineWithACounter
 integration|finance.AuditTrailTest#theApiAccountCannotChangeTheSchemaOrDropTheGuards
+integration|finance.ChartRacesTest#oneRequestSentTwiceLeavesOneRecord
+integration|finance.ChartRacesTest#twoEditsOfOneRevisionLeaveOne
+integration|finance.ChartRacesTest#twoRecordsWithOneNameLeaveOne
+integration|finance.ChartRoutesTest#aRepeatedRequestReturnsTheFirstResult
+integration|finance.ChartRoutesTest#onlyTheDeactivationEntersTheHistory
+integration|finance.ChartRoutesTest#refusalsSayWhatToFix
+integration|finance.ChartRoutesTest#theSameIdInAnotherCompanyIsAnotherAccount
+integration|finance.ChartRoutesTest#theTreeIsRegisteredReadAndEdited
+integration|finance.ChartRoutesTest#whoOnlyReadsDoesNotWrite
 integration|finance.CommandRacesTest#oneCreationSentTwiceLeavesOnePerson
 integration|finance.CommandRacesTest#peopleRaceToOneLoginOneRevisionAndOneRemoval
 integration|finance.CommandRacesTest#profilesRaceToOneNameOneRevisionAndOneRemoval
@@ -184,11 +204,16 @@ integration|finance.PartiesTest#theSameIdInAnotherCompanyIsAnotherParty
 integration|finance.PartyRacesTest#oneRequestSentTwiceLeavesOneParty
 integration|finance.PartyRacesTest#twoEditsOfOneRevisionLeaveOne
 integration|finance.PartyRacesTest#twoPartiesWithOneDocumentLeaveOne
+integration|finance.PortContractTest#everyContextNamesItsRecordsForTheHistory
 integration|finance.PortContractTest#everyPublishedPortIsExercisedHere
 integration|finance.PortContractTest#lockingACompanyOutsideATransactionIsRefused
 integration|finance.PortContractTest#onlyTheIssuerOfAnActiveClientHasKeys
 integration|finance.PortContractTest#recordingAnOperationOutsideATransactionIsRefused
+integration|finance.PortContractTest#theAccountsAnswerWithTheSummariesOfTheCompany
 integration|finance.PortContractTest#theAuthorizerAnswersWithTheGrantOrRefuses
+integration|finance.PortContractTest#theCashJoinsTheTransactionOfTheCaller
+integration|finance.PortContractTest#theCashRefusesWhatTheAccountCannotTake
+integration|finance.PortContractTest#theChartAnswersWithTheAccountsOfTheCompany
 integration|finance.PortContractTest#theDayOfACompanyFollowsItsTimeZone
 integration|finance.PortContractTest#theLockedCompanyWaitsForTheCommand
 integration|finance.PortContractTest#theOperationIsRecordedInTheCompanyOfTheTarget
@@ -202,9 +227,31 @@ integration|finance.RecentUpgradeTest#readsEveryCompanyAfterTheUpgrade
 integration|finance.RecentUpgradeTest#recordsTheRecentInstallation
 integration|finance.ResponseContractTest#anEditNamesEveryField
 integration|finance.ResponseContractTest#theAdministrationMatchesItsSchemas
+integration|finance.ResponseContractTest#theChartMatchesItsSchemas
 integration|finance.ResponseContractTest#theOpenRoutesMatchTheirSchemas
 integration|finance.ResponseContractTest#thePartiesMatchTheirSchemas
+integration|finance.ResponseContractTest#theSettlementsMatchTheirSchemas
+integration|finance.ResponseContractTest#theTitlesMatchTheirSchemas
+integration|finance.ResponseContractTest#theTreasuryMatchesItsSchemas
 integration|finance.ServerCollationTest#migratesADatabaseCreatedWithTheServerDefaultCollation
+integration|finance.SettlementRacesTest#aSettlementAndACancellationNeverBothHold
+integration|finance.SettlementRacesTest#oneRequestSentTwiceCountsOnce
+integration|finance.SettlementRacesTest#twoReversalsLeaveOne
+integration|finance.SettlementRacesTest#twoSettlementsNeverPassTheBalance
+integration|finance.SettlementsTest#aFailureAfterTheCashUndoesEverything
+integration|finance.SettlementsTest#aLostAnswerIsRepeatedAfterTheBalanceIsGone
+integration|finance.SettlementsTest#aPayableLeavesTheCashAndAReceivableEnters
+integration|finance.SettlementsTest#aRefusalOfTheTreasuryLeavesNothingBehind
+integration|finance.SettlementsTest#aRepeatedSettlementCountsOnce
+integration|finance.SettlementsTest#aReversalReachesAnInactiveAccountAndItsKeyServesOneSettlement
+integration|finance.SettlementsTest#aSettledTitleKeepsItsAmountAndIsNotCancelled
+integration|finance.SettlementsTest#aSettlementOfAnotherTitleDoesNotExist
+integration|finance.SettlementsTest#settlingNeedsItsOwnPermission
+integration|finance.SettlementsTest#theBooksAgree
+integration|finance.SettlementsTest#theLedgersRefuseUpdateAndDelete
+integration|finance.SettlementsTest#theRecordListsTheSettlementsByDate
+integration|finance.SettlementsTest#theReversalReopensTheTitleAndReturnsTheCash
+integration|finance.SettlementsTest#theSettlementIsRefusedByWhatItSays
 integration|finance.TenantIsolationTest#aSuspendedClientLosesAccessAtOnceAndComesBackWhenReactivated
 integration|finance.TenantIsolationTest#aTokenOfAnUnknownIssuerIsRefused
 integration|finance.TenantIsolationTest#anAccountOnlyCountsWithTheIssuerOfItsOwnGroup
@@ -212,6 +259,46 @@ integration|finance.TenantIsolationTest#anAdministratorOfOneClientReachesNothing
 integration|finance.TenantIsolationTest#idsOfTheOtherClientAreNotFoundThroughTheOwnCompany
 integration|finance.TenantIsolationTest#noListShowsARecordOfTheOtherClient
 integration|finance.TenantIsolationTest#theLoginPageFindsTheClientByItsAddressAndRevealsNoOther
+integration|finance.TitleRacesTest#aCancellationAndAnEditNeverBothHold
+integration|finance.TitleRacesTest#noTitleIsIssuedToAnInactivePartyOrAccount
+integration|finance.TitleRacesTest#oneRequestSentTwiceIssuesOnce
+integration|finance.TitleRacesTest#twoEditsOfOneRevisionLeaveOne
+integration|finance.TitleSnapshotTest#theRecordAgreesWithItsInstallments
+integration|finance.TitleSnapshotTest#theRecordAgreesWithItsSettlements
+integration|finance.TitleSnapshotTest#theTotalsAreOfTheListedTitles
+integration|finance.TitlesTest#aCancellationOfAnotherRevisionIsRefused
+integration|finance.TitlesTest#aLostAnswerIsRepeatedAfterASettlement
+integration|finance.TitlesTest#aPartyOrAnAccountOfAnotherCompanyIsRefused
+integration|finance.TitlesTest#aPlanIsIssuedReadAndEdited
+integration|finance.TitlesTest#aRefusedIssueOrEditLeavesNoHistory
+integration|finance.TitlesTest#aTitleOfTheOtherKindDoesNotExist
+integration|finance.TitlesTest#anInactivePartyStaysReadableAndIsRefusedInANewTitle
+integration|finance.TitlesTest#cancellingTwiceEntersTheHistoryOnce
+integration|finance.TitlesTest#issuingAndEditingEnterTheHistoryOnce
+integration|finance.TitlesTest#overdueFollowsTheDayOfTheCompany
+integration|finance.TitlesTest#theListFiltersAndTotals
+integration|finance.TitlesTest#thePagesCoverEveryTitleOnce
+integration|finance.TitlesTest#theSameRequestWithOtherDataConflicts
+integration|finance.TitlesTest#whoOnlySeesReceivablesIsRefusedAtPayables
+integration|finance.TreasuryFieldsTest#balancesLeaveOnlyForWhoMaySeeThem
+integration|finance.TreasuryRacesTest#anInactiveAccountNeverGetsATransfer
+integration|finance.TreasuryRacesTest#oneRequestSentTwiceMovesTheCashOnce
+integration|finance.TreasuryRacesTest#twoEditsOfOneRevisionLeaveOne
+integration|finance.TreasuryRacesTest#twoReversalsLeaveOne
+integration|finance.TreasurySnapshotTest#theStatementClosesOnItsLastLine
+integration|finance.TreasurySnapshotTest#theTotalIsOfTheListedAccounts
+integration|finance.TreasuryTest#aRepeatedTransferMovesTheCashOnce
+integration|finance.TreasuryTest#aReversalMayLeaveAnInactiveAccountWithBalance
+integration|finance.TreasuryTest#aTransferIsRefusedByItsAccounts
+integration|finance.TreasuryTest#aTransferMovesBothBalancesAndItsReversalReturnsThem
+integration|finance.TreasuryTest#anAccountIsRegisteredListedAndEdited
+integration|finance.TreasuryTest#anOldReversalLeavesTheClosedMonthAlone
+integration|finance.TreasuryTest#onlyTheDeactivationOfAnAccountEntersTheHistory
+integration|finance.TreasuryTest#theLedgerRefusesUpdateAndDelete
+integration|finance.TreasuryTest#theOpeningChangeEntersTheHistoryOnce
+integration|finance.TreasuryTest#thePagesFollowTheDayAndNotTheArrival
+integration|finance.TreasuryTest#theRunningBalanceContinuesAcrossPagesOfOneDay
+integration|finance.TreasuryTest#theStatementReadsIsoDatesInAnyLanguage
 integration|finance.UserAdministrationTest#aRefusalOfTheDirectoryUndoesTheWholeCommand
 integration|finance.UserAdministrationTest#aRepeatedCreationReturnsThePersonAndAChangedOneIsStale
 integration|finance.UserAdministrationTest#aRepeatedEditOrRemovalAnswersLikeTheFirst
@@ -251,11 +338,54 @@ ui|tests/account-context.test.tsx#com o armazenamento do navegador cheio, a empr
 ui|tests/account-context.test.tsx#fechar a tela cancela a leitura do contexto em andamento e deixa de ouvir o navegador
 ui|tests/account-context.test.tsx#o 401 de um pedido relê o contexto, e quem perdeu o acesso perde a tela aberta
 ui|tests/account-context.test.tsx#o 403 de um pedido relê o contexto, e quem perdeu o acesso perde a tela aberta
+ui|tests/account-context.test.tsx#o aviso do envio recusado depois de sair do formulário > continua na tela quando as permissões mudam
+ui|tests/account-context.test.tsx#o aviso do envio recusado depois de sair do formulário > continua na tela quando o próprio 403 mostra que a permissão foi tirada
+ui|tests/account-context.test.tsx#o aviso do envio recusado depois de sair do formulário > só aparece na empresa dele, também quando a resposta chega com outra aberta
 ui|tests/account-context.test.tsx#o servidor fora do ar na releitura mantém a empresa aberta e o que foi digitado
 ui|tests/account-context.test.tsx#recarregar a aba mantém a empresa dela, e só a aba nova abre a última escolhida no navegador
 ui|tests/account-context.test.tsx#sem rede, a empresa continua na tela, e o primeiro acesso avisa em português
 ui|tests/account-context.test.tsx#só a mudança das permissões remonta a empresa: a releitura igual mantém o que a pessoa digitou
 ui|tests/account-context.test.tsx#trocar a empresa em outra aba do navegador não troca a desta nem apaga o que foi digitado
+ui|tests/chart.test.tsx#as opções de conta para outra tela > a conta de grupo inativo não é oferecida
+ui|tests/chart.test.tsx#as opções de conta para outra tela > a leitura que falha diz isso, e a nova tentativa traz as opções
+ui|tests/chart.test.tsx#as opções de conta para outra tela > para um filtro, a inativa e a de grupo inativo também vêm, marcadas
+ui|tests/chart.test.tsx#as opções de conta para outra tela > quem não consulta o Plano de contas não lê nada
+ui|tests/chart.test.tsx#cadastro > a conta entra num grupo ativo, e o código em branco vai nulo
+ui|tests/chart.test.tsx#cadastro > a recusa "A conta só muda para um grupo da mesma natureza." ao gravar uma conta aparece no campo Grupo
+ui|tests/chart.test.tsx#cadastro > a recusa "Escolha um grupo ativo." ao gravar uma conta aparece no campo Grupo
+ui|tests/chart.test.tsx#cadastro > a recusa "Informe um código de até 20 letras, números, pontos ou hífens." ao gravar uma conta aparece no campo Código
+ui|tests/chart.test.tsx#cadastro > a recusa "Informe um nome de até 160 caracteres." ao gravar um grupo aparece no campo Nome
+ui|tests/chart.test.tsx#cadastro > a recusa "Informe um nome de até 160 caracteres." ao gravar uma conta aparece no campo Nome
+ui|tests/chart.test.tsx#cadastro > a recusa "Já existe um grupo com este nome." ao gravar um grupo aparece no campo Nome
+ui|tests/chart.test.tsx#cadastro > a recusa "Já existe uma conta com este código." ao gravar uma conta aparece no campo Código
+ui|tests/chart.test.tsx#cadastro > a recusa "Já existe uma conta com este nome neste grupo." ao gravar uma conta aparece no campo Nome
+ui|tests/chart.test.tsx#cadastro > com o login fora do ar, o que foi digitado fica, e o reenvio leva a mesma chave
+ui|tests/chart.test.tsx#cadastro > dois cliques em Salvar mandam um pedido só; o grupo novo aparece, com o aviso
+ui|tests/chart.test.tsx#edição > a conta de um grupo inativo é editada sem sair dele
+ui|tests/chart.test.tsx#edição > a conta manda o cadastro inteiro, com a situação e a revisão lidas, e só muda para grupo da mesma natureza
+ui|tests/chart.test.tsx#edição > a edição sem resposta se confirma no reenvio de quem saiu e voltou, com a revisão lida antes dela
+ui|tests/chart.test.tsx#edição > o cadastro que outra pessoa mudou se recarrega, depois de perguntar: account&id=a2
+ui|tests/chart.test.tsx#edição > o cadastro que outra pessoa mudou se recarrega, depois de perguntar: group&id=g2
+ui|tests/chart.test.tsx#edição > o endereço de um cadastro que não existe diz isso e leva de volta: account
+ui|tests/chart.test.tsx#edição > o endereço de um cadastro que não existe diz isso e leva de volta: group
+ui|tests/chart.test.tsx#edição > o grupo muda só de nome: a natureza é dita e não vai
+ui|tests/chart.test.tsx#lista > a leitura que falha avisa e tenta de novo
+ui|tests/chart.test.tsx#lista > a natureza sem grupo e o grupo só com inativos dizem o que falta
+ui|tests/chart.test.tsx#lista > a natureza só com grupos inativos diz isso
+ui|tests/chart.test.tsx#lista > esconde os inativos até a pessoa pedir
+ui|tests/chart.test.tsx#lista > sem grupo ativo, não oferece cadastrar conta
+ui|tests/chart.test.tsx#lista > sem nenhum grupo, convida a criar o primeiro: para quem pode [ 'chart.open' ]
+ui|tests/chart.test.tsx#lista > sem nenhum grupo, convida a criar o primeiro: para quem pode [ 'chart.open', 'chart.write' ]
+ui|tests/chart.test.tsx#lista > separa receitas e despesas, com as contas dentro de cada grupo
+ui|tests/chart.test.tsx#quem só consulta não vê botão de gravar nem abre o formulário pelo endereço: &form=account
+ui|tests/chart.test.tsx#quem só consulta não vê botão de gravar nem abre o formulário pelo endereço: &form=account&id=a2
+ui|tests/chart.test.tsx#quem só consulta não vê botão de gravar nem abre o formulário pelo endereço: &form=group
+ui|tests/chart.test.tsx#quem só consulta não vê botão de gravar nem abre o formulário pelo endereço: &form=group&id=g2
+ui|tests/chart.test.tsx#situação > a inativação sem resposta se confirma no reenvio de quem saiu e voltou
+ui|tests/chart.test.tsx#situação > a resposta que chega depois não tira a pessoa do formulário que ela abriu
+ui|tests/chart.test.tsx#situação > a situação que outra pessoa mudou se recarrega na hora, e o aviso anterior não fica ao lado da recusa
+ui|tests/chart.test.tsx#situação > inativar e reativar uma conta gravam só a situação, e a tela acompanha
+ui|tests/chart.test.tsx#situação > inativar um grupo diz que as contas dele deixam de ser oferecidas
 ui|tests/decimal-input.test.tsx#  10,5   colado de uma vez vale 10.5
 ui|tests/decimal-input.test.tsx#-5 é recusado com o motivo, fica no campo como foi escrito e não é enviado
 ui|tests/decimal-input.test.tsx#0.50 é recusado com o motivo, fica no campo como foi escrito e não é enviado
@@ -275,6 +405,7 @@ ui|tests/decimal-input.test.tsx#1500,5 digitado tecla por tecla fica como foi es
 ui|tests/decimal-input.test.tsx#R$ 1.234,56 colado de uma vez vale 1234.56
 ui|tests/decimal-input.test.tsx#o valor do servidor abre com vírgula e volta o mesmo
 ui|tests/domain-access-history.test.ts#a alteração do cadastro sai em campos, com vazio, tipo de acesso e perfil por extenso
+ui|tests/domain-access-history.test.ts#a operação de negócio diz o registro pelo nome, e o detalhe, em português
 ui|tests/domain-access-history.test.ts#o alvo sai sem a empresa e com nomes no lugar dos ids
 ui|tests/domain-access-history.test.ts#o id sem nome sai do alvo, e sem nada a mostrar fica o travessão
 ui|tests/domain-access-history.test.ts#o motivo troca decisões e ids por palavras e nomes
@@ -299,25 +430,81 @@ ui|tests/domain-access.test.ts#regra pessoal > a regra decide; sem ela, vale o p
 ui|tests/domain-access.test.ts#regra pessoal > grava só a diferença para o perfil
 ui|tests/domain-access.test.ts#regra pessoal > o perfil concede só o que está nele, e só o escolhido
 ui|tests/domain-access.test.ts#regra pessoal > troca só a regra da própria permissão, e sem decisão a remove
+ui|tests/domain-chart.test.ts#a conta gravada só muda para grupo ativo da mesma natureza, e o dela continua na lista mesmo inativo
+ui|tests/domain-chart.test.ts#a conta leva o código na frente, quando há
+ui|tests/domain-chart.test.ts#a conta nova entra em qualquer grupo ativo, com a natureza dita
+ui|tests/domain-chart.test.ts#as naturezas saem em português, com as receitas antes
+ui|tests/domain-chart.test.ts#os caminhos levam o id codificado
+ui|tests/domain-chart.test.ts#para um filtro, a inativa e a de grupo inativo também são oferecidas, marcadas
+ui|tests/domain-chart.test.ts#só a conta ativa de grupo ativo da natureza é oferecida, na ordem do servidor
+ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > 100,00 em 3 de 31/01: a diferença dos centavos fica na última, e o dia 31 volta depois de fevereiro
+ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > o mês curto usa o último dia dele, também no ano bissexto e na virada do ano
+ui|tests/domain-installments.test.ts#a prévia das parcelas dá o mesmo que o servidor > uma parcela é o valor inteiro, na data escolhida
+ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > a data que não existe, e o vencimento antes de 2000 ou depois de 2100
+ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > o número de parcelas fora de 1 a 60
+ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > o valor acima do teto do servidor, mesmo que cada parcela caiba nele
+ui|tests/domain-installments.test.ts#enquanto não dá para calcular, não há prévia > o valor que não se lê, ou que não alcança um centavo por parcela
 ui|tests/domain-parties.test.ts#filtro da lista > o pedido leva só o que foi preenchido
 ui|tests/domain-parties.test.ts#filtro da lista > vale quando algo foi escolhido ou digitado; só espaços não contam
 ui|tests/domain-parties.test.ts#o documento aparece com a pontuação, com letras quando houver
 ui|tests/domain-parties.test.ts#os papéis e a situação saem em português, na ordem do servidor
+ui|tests/domain-settlement.test.ts#o caixa leva o principal com os juros e a multa, menos o desconto
+ui|tests/domain-settlement.test.ts#o desconto que alcança a soma não dá caixa nenhum
+ui|tests/domain-settlement.test.ts#o que fica em branco vale zero, menos o principal
+ui|tests/domain-settlement.test.ts#o que não se lê não vira valor: 1,00   -1
+ui|tests/domain-settlement.test.ts#o que não se lê não vira valor: 1,00  0,001 
+ui|tests/domain-settlement.test.ts#o que não se lê não vira valor: 1,00 x  
+ui|tests/domain-settlement.test.ts#o que não se lê não vira valor: 1.5   
+ui|tests/domain-settlement.test.ts#sem principal, só os acréscimos não se liquidam
+ui|tests/domain-titles.test.ts#filtro > começa em aberto, e só leva o que foi preenchido
+ui|tests/domain-titles.test.ts#filtro > há filtro quando a lista não é a dos títulos em aberto
+ui|tests/domain-titles.test.ts#filtro > os vencidos são os em aberto com o vencimento passado
+ui|tests/domain-titles.test.ts#liquidação > diz o que foi liquidado, e a estornada diz quando e por quê
+ui|tests/domain-titles.test.ts#liquidação > o estorno do que se pagou volta para a conta, e o do que se recebeu sai dela
+ui|tests/domain-titles.test.ts#liquidação > todo meio de pagamento tem nome
+ui|tests/domain-titles.test.ts#título > a falta de permissão diz só o que falta
+ui|tests/domain-titles.test.ts#título > a opção escolhida continua entre as outras, sem se repetir
+ui|tests/domain-titles.test.ts#título > a parcela diz qual é, e a de um lançamento só é única
+ui|tests/domain-titles.test.ts#título > a situação é dita por palavra, e o vencido vem antes de em aberto
+ui|tests/domain-titles.test.ts#título > cada natureza tem a página, as permissões e quem pode estar nela
+ui|tests/domain-titles.test.ts#título > há liquidação de pé quando o saldo não é o valor inteiro
+ui|tests/domain-titles.test.ts#título > o cancelado não tem saldo a pagar nem a receber, embora o servidor ainda diga o de antes
+ui|tests/domain-titles.test.ts#título > o lançamento e o cancelamento falam das outras parcelas só quando elas existem
+ui|tests/domain-titles.test.ts#título > o parceiro e a conta que o título cita dizem quando estão inativos
+ui|tests/domain-treasury.test.ts#a inativa só aparece com os inativos ou com saldo, mesmo negativo; só a ativa recebe lançamento
+ui|tests/domain-treasury.test.ts#a página continua o extrato quando o saldo anterior dela é o da linha logo antes
+ui|tests/domain-treasury.test.ts#a saída leva o sinal, e a entrada, não
+ui|tests/domain-treasury.test.ts#cada tipo de conta tem nome, e a conta em banco diz a agência e o número que tem
+ui|tests/domain-treasury.test.ts#o efeito do estorno diz para que lado o valor volta
+ui|tests/domain-treasury.test.ts#o saldo inicial vira o valor sem sinal e a situação dele
+ui|tests/domain-treasury.test.ts#os caminhos levam só o período que há
+ui|tests/domain-treasury.test.ts#só a transferência que não é estorno nem foi estornada se estorna, e a linha diz o que ela é
+ui|tests/entry-form.test.tsx#a busca de um campo > Enter na busca não envia o formulário
+ui|tests/entry-form.test.tsx#a busca de um campo > a busca não vai no envio
+ui|tests/entry-form.test.tsx#a busca de um campo > a opção escolhida continua na lista, com o nome, quando a busca muda as opções
 ui|tests/entry-form.test.tsx#a chave é uma só até o servidor confirmar, também depois de uma recusa, e o formulário seguinte leva outra
 ui|tests/entry-form.test.tsx#a escolha múltipla vai como lista, e o campo opcional diz que é
 ui|tests/entry-form.test.tsx#a nova tentativa apaga a mensagem da anterior enquanto grava: só fica a da última ação
+ui|tests/entry-form.test.tsx#a prévia > a prévia acompanha o que se digita
+ui|tests/entry-form.test.tsx#a prévia > com o envio pendente, a prévia é a do que foi enviado
 ui|tests/entry-form.test.tsx#a recusa que cita um campo aparece junto dele, marcado e com o foco, até ele mudar; o que foi digitado fica
 ui|tests/entry-form.test.tsx#a recusa sem texto do servidor orienta a conferir os dados e a permissão
+ui|tests/entry-form.test.tsx#a resposta que chega depois de sair do formulário > a confirmação que chega depois de sair não avisa
+ui|tests/entry-form.test.tsx#a resposta que chega depois de sair do formulário > a recusa que chega depois de sair do formulário avisa com o nome dele e o motivo
 ui|tests/entry-form.test.tsx#a revisão lida vai com o envio pendente: a leitura mais nova não a troca debaixo do que foi digitado
 ui|tests/entry-form.test.tsx#com o armazenamento bloqueado, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
 ui|tests/entry-form.test.tsx#com o armazenamento cheio, o aviso pede para reenviar antes de sair, e o reenvio leva a mesma chave
+ui|tests/entry-form.test.tsx#num navegador sem campo de mês, o texto fora do formato diz como escrever
 ui|tests/entry-form.test.tsx#o cadastro que outra pessoa mudou > o comando sem campos recarrega na hora; outra recusa, ou quem não sabe recarregar, não oferece
 ui|tests/entry-form.test.tsx#o cadastro que outra pessoa mudou > oferece recarregar, e só troca o que foi digitado depois de perguntar
 ui|tests/entry-form.test.tsx#o campo barrado pelo navegador sai como frase da tela, marcado e com o foco, até mudar
 ui|tests/entry-form.test.tsx#o comando com pergunta só vai depois da confirmação, e o reenvio não pergunta de novo
 ui|tests/entry-form.test.tsx#o envio que voltou com a tela e foi recusado mantém o que foi digitado; o confirmado limpa
+ui|tests/entry-form.test.tsx#o formulário que cancela um registro dá outro nome a quem desiste, nele e na pergunta
+ui|tests/entry-form.test.tsx#o mês vai no formato do contrato
 ui|tests/entry-form.test.tsx#o rascunho guardado em outro formato não volta à tela
 ui|tests/entry-form.test.tsx#o texto longo demais é recusado pela tela, sem ser cortado nem enviado
+ui|tests/entry-form.test.tsx#o tipo do que se envia acompanha cada campo, e o da lista que não diz os campos aceita qualquer um deles
 ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > diz o que cabe, com a data em português; sem violação, não há recusa
 ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > diz o que falta, com o nome do campo
 ui|tests/entry-form.test.tsx#recusa do campo antes de enviar > o texto só com espaços é recusado quando obrigatório, e o longo diz quanto tem
@@ -338,6 +525,8 @@ ui|tests/navigation.test.ts#o endereço antigo /dashboard?periodo=mes abre a pri
 ui|tests/navigation.test.ts#o endereço antigo /lancamentos abre a primeira tela liberada
 ui|tests/navigation.test.ts#o endereço antigo /login abre a primeira tela liberada
 ui|tests/navigation.test.ts#o endereço leva só os parâmetros preenchidos da página aberta
+ui|tests/navigation.test.ts#os endereços dos títulos levam só o que cada tela usa: payables
+ui|tests/navigation.test.ts#os endereços dos títulos levam só o que cada tela usa: receivables
 ui|tests/navigation.test.ts#quem não abre módulo nenhum vê que nada está liberado
 ui|tests/package-graph.test.ts#casos negativos do grafo de pacotes > D1: shared não depende de contexto
 ui|tests/package-graph.test.ts#casos negativos do grafo de pacotes > D2: import do interior de outro contexto, pelo pacote ou por caminho relativo
@@ -349,6 +538,15 @@ ui|tests/package-graph.test.ts#pacotes do front > seguem D1 a D5
 ui|tests/parties.test.tsx#a resposta que chega depois > de quem já abriu outro parceiro não tira a tela nem o que se digita
 ui|tests/parties.test.tsx#a resposta que chega depois > de quem já trocou de empresa não abre na empresa nova o parceiro da outra
 ui|tests/parties.test.tsx#a resposta que chega depois > durante o envio, Cancelar espera: ele não desfaz o que já foi
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > a busca que o servidor recusa traz o motivo, e não uma lista vazia; a seguinte volta a trazer opções
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > a busca vai ao servidor depois de uma pausa, e as opções anteriores ficam até a resposta
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > de dois papéis, junta em ordem alfabética, e quem tem os dois aparece uma vez
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > de um papel, lê só os ativos dele
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > diz que há mais quando a leitura de employee tem página seguinte
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > diz que há mais quando a leitura de supplier tem página seguinte
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > para um filtro, lê também os inativos, marcados
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > quem não consulta Parceiros não lê nada
+ui|tests/parties.test.tsx#as opções de parceiro para outra tela > uma leitura que falha diz isso, e a nova tentativa traz as opções
 ui|tests/parties.test.tsx#cadastro > Cancelar volta à lista sem gravar nem perguntar
 ui|tests/parties.test.tsx#cadastro > a falta do papel aparece nos papéis
 ui|tests/parties.test.tsx#cadastro > a recusa "CPF ou CNPJ inválido." aparece no campo CPF ou CNPJ, e o que foi digitado fica
@@ -419,13 +617,20 @@ ui|tests/shared.test.tsx#estilo > toda tabela rola na própria caixa e a célula
 ui|tests/shared.test.tsx#estilo > todo seletor de classe tem quem o use
 ui|tests/shared.test.tsx#estilo > todo texto se lê sobre todo fundo, e a borda do campo se vê no cartão
 ui|tests/shared.test.tsx#leituras > Mostrar mais junta a página seguinte à lista, e some na última
+ui|tests/shared.test.tsx#leituras > a lista que recomeça > pela página que não se encaixa, diz isso numa região que já estava na tela, e de novo a cada vez
+ui|tests/shared.test.tsx#leituras > a lista que recomeça > pela página recusada, diz isso numa região que já estava na tela, e de novo a cada vez
+ui|tests/shared.test.tsx#leituras > a lista que recomeça > quando a primeira página falha, o aviso não aparece
+ui|tests/shared.test.tsx#leituras > a lista que recomeça > sem botão na lista nova, o foco vai para o aviso
 ui|tests/shared.test.tsx#leituras > a página seguinte que falha não tira a lista da tela, e a nova tentativa lê só ela
+ui|tests/shared.test.tsx#leituras > a página seguinte recusada recomeça a lista da primeira, sem apagar o que estava na tela
 ui|tests/shared.test.tsx#leituras > a recusa com o motivo do servidor guarda o motivo; a lista paginada fica de pé, vazia e com o aviso
 ui|tests/shared.test.tsx#leituras > a resposta atrasada de um caminho anterior, boa ou ruim, é descartada
+ui|tests/shared.test.tsx#leituras > a última página traz o que vem além dos itens, e some com a recusa e com a falha da primeira
 ui|tests/shared.test.tsx#leituras > o filtro novo volta à primeira página e mantém a lista na tela até a resposta
 ui|tests/shared.test.tsx#leituras > o registro que mudou de página entre uma leitura e outra aparece uma vez, como está agora
 ui|tests/shared.test.tsx#leituras > refresh mantém o valor na tela até a nova leitura; reload volta a consultar
 ui|tests/shared.test.tsx#leituras > voltar a um filtro anterior começa da primeira página, e não da última que ele mostrou
+ui|tests/shared.test.tsx#o aviso da empresa fica na tela nova até ser fechado
 ui|tests/shared.test.tsx#o redirecionamento atrasado não desfaz a tela que o menu abriu
 ui|tests/shared.test.tsx#porta para o servidor > a mensagem do domínio vem só do corpo do contrato; o corpo padrão do servidor usa o texto da tela
 ui|tests/shared.test.tsx#porta para o servidor > o pedido leva o token e o corpo, dentro da empresa, e a resposta vazia vira indefinido
@@ -452,6 +657,153 @@ ui|tests/tenant.test.ts#quando o login não abre, a página avisa que ele está 
 ui|tests/tenant.test.ts#quando o servidor não responde em 10 s, a página avisa e abre sozinha quando ele volta
 ui|tests/tenant.test.ts#quando o servidor responde com erro, a página avisa e abre sozinha quando ele volta
 ui|tests/tenant.test.ts#sair esquece os comandos guardados e volta ao endereço da página
+ui|tests/titles.test.tsx#ficha > a conta e o parceiro inativos continuam escolhidos na edição
+ui|tests/titles.test.tsx#ficha > a edição de quem leu outra revisão oferece recarregar
+ui|tests/titles.test.tsx#ficha > a liquidação sem resposta é reenviada mesmo depois de o título ser cancelado, e a nova não sugere o saldo
+ui|tests/titles.test.tsx#ficha > cancelar pede o motivo e diz o efeito
+ui|tests/titles.test.tsx#ficha > mostra as parcelas irmãs e leva a cada uma
+ui|tests/titles.test.tsx#ficha > o endereço da edição de um título cancelado mostra a ficha
+ui|tests/titles.test.tsx#ficha > o título que não existe diz isso e volta à lista; o que falhou tenta de novo
+ui|tests/titles.test.tsx#ficha > o título único não tem lista de parcelas
+ui|tests/titles.test.tsx#ficha > o valor não se edita com liquidação de pé, e a tela diz por quê
+ui|tests/titles.test.tsx#ficha > quem só consulta vê a ficha sem comando, e o endereço do formulário não o abre
+ui|tests/titles.test.tsx#lançamento > a busca recusada diz o motivo junto dela, sem oferecer tentar de novo, e o formulário continua
+ui|tests/titles.test.tsx#lançamento > a pagar aceita sem parceiro, e a receber exige um cliente
+ui|tests/titles.test.tsx#lançamento > a prévia mostra cada parcela com a data e o valor
+ui|tests/titles.test.tsx#lançamento > a receber não vai sem cliente
+ui|tests/titles.test.tsx#lançamento > a recusa "Escolha um cliente." aparece no campo Cliente
+ui|tests/titles.test.tsx#lançamento > a recusa "Escolha um parceiro ativo." aparece no campo Cliente
+ui|tests/titles.test.tsx#lançamento > a recusa "Escolha uma conta ativa do plano." aparece no campo Conta do plano
+ui|tests/titles.test.tsx#lançamento > a recusa "Escolha uma conta de receita." aparece no campo Conta do plano
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe de 1 a 60 parcelas." aparece no campo Parcelas
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe um documento de até 60 caracteres." aparece no campo Documento
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe um valor maior que zero, com até duas casas decimais." aparece no campo Valor
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe um vencimento entre 2000 e 2100." aparece no campo Primeiro vencimento
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe uma competência entre 2000 e 2100." aparece no campo Competência
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe uma descrição de até 160 caracteres." aparece no campo Descrição
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe uma observação de até 500 caracteres." aparece no campo Observação
+ui|tests/titles.test.tsx#lançamento > a recusa "O valor não alcança um centavo por parcela." aparece no campo Valor
+ui|tests/titles.test.tsx#lançamento > a resposta perdida se confirma no reenvio, também depois de sair e voltar
+ui|tests/titles.test.tsx#lançamento > dois cliques lançam uma vez, e a tela vai para a ficha da primeira parcela
+ui|tests/titles.test.tsx#lançamento > os cadastros fora do ar são ditos, e tentar de novo não apaga o que foi digitado
+ui|tests/titles.test.tsx#lançamento > quem não está entre os primeiros 100 é achado pela busca, e o que já foi digitado continua
+ui|tests/titles.test.tsx#lançamento > sem consultar Parceiros ou o Plano de contas, a tela diz o que pedir ao administrador: Parceiros
+ui|tests/titles.test.tsx#lançamento > sem consultar Parceiros ou o Plano de contas, a tela diz o que pedir ao administrador: Parceiros e o Plano de contas
+ui|tests/titles.test.tsx#lançamento > sem consultar Parceiros ou o Plano de contas, a tela diz o que pedir ao administrador: o Plano de contas
+ui|tests/titles.test.tsx#lançamento > sem conta da natureza no plano, o formulário diz o que falta
+ui|tests/titles.test.tsx#lançamento já gravado > o reenvio que encontra um título já mudado leva à lista para conferir, e não a lançar de novo
+ui|tests/titles.test.tsx#liquidação > a liquidação que o endereço cita e não existe mostra a ficha
+ui|tests/titles.test.tsx#liquidação > a recusa "A conta Banco Modelo está inativa." aparece no campo Conta
+ui|tests/titles.test.tsx#liquidação > a recusa "A data é anterior ao saldo inicial da conta Banco Modelo." aparece no campo Data
+ui|tests/titles.test.tsx#liquidação > a recusa "Escolha uma conta da empresa." aparece no campo Conta
+ui|tests/titles.test.tsx#liquidação > a recusa "Informe juros, multa e desconto com até duas casas decimais." aparece no campo Juros
+ui|tests/titles.test.tsx#liquidação > a recusa "Informe o principal de até R$ 33,33." aparece no campo Principal
+ui|tests/titles.test.tsx#liquidação > a recusa "Informe uma data entre 01/01/2000 e hoje." aparece no campo Data
+ui|tests/titles.test.tsx#liquidação > a recusa "Meio de pagamento desconhecido." aparece no campo Meio de pagamento
+ui|tests/titles.test.tsx#liquidação > a recusa "O desconto precisa ser menor que a soma do principal, dos juros e da multa." aparece no campo Desconto
+ui|tests/titles.test.tsx#liquidação > depois de liquidar, a Tesouraria lê de novo os saldos e o extrato
+ui|tests/titles.test.tsx#liquidação > estornar pede data e motivo, e a liquidação continua no histórico, marcada
+ui|tests/titles.test.tsx#liquidação > no estorno, a recusa "Informe o motivo com até 500 caracteres." aparece no campo Motivo
+ui|tests/titles.test.tsx#liquidação > no estorno, a recusa "Informe uma data entre 01/01/2000 e hoje." aparece no campo Data do estorno
+ui|tests/titles.test.tsx#liquidação > no estorno, a recusa "O estorno não pode ser anterior à liquidação." aparece no campo Data do estorno
+ui|tests/titles.test.tsx#liquidação > o principal acima do saldo é recusado no campo, e a tela mostra o saldo de agora
+ui|tests/titles.test.tsx#liquidação > o principal acima do saldo é recusado no campo, e a tela sem a leitura, mantém o saldo lido
+ui|tests/titles.test.tsx#liquidação > o principal começa com o saldo, e a prévia mostra o que passa pelo caixa
+ui|tests/titles.test.tsx#liquidação > o que se paga sai do caixa
+ui|tests/titles.test.tsx#liquidação > o título cancelado com o formulário aberto não mostra mais saldo, e o que foi digitado continua
+ui|tests/titles.test.tsx#liquidação > quem chega depois de o título ser liquidado vê a ficha de agora e o aviso, e não um formulário sem saída
+ui|tests/titles.test.tsx#liquidação > quem não liquida não vê os botões
+ui|tests/titles.test.tsx#liquidação > quem saiu antes da resposta também fica sabendo que a liquidação não foi registrada
+ui|tests/titles.test.tsx#liquidação > sem consultar a Tesouraria, a tela diz o que pedir ao administrador
+ui|tests/titles.test.tsx#liquidação > sem conta ativa, ou com a Tesouraria fora do ar, o formulário diz isso
+ui|tests/titles.test.tsx#liquidação > sem resposta, o reenvio leva a mesma chave, mesmo com o título já liquidado
+ui|tests/titles.test.tsx#lista > a busca de parceiro recusada diz o motivo junto dela
+ui|tests/titles.test.tsx#lista > a busca recusada marca a busca, e não as datas
+ui|tests/titles.test.tsx#lista > a leitura que falha diz isso, sem total nenhum, e tenta de novo
+ui|tests/titles.test.tsx#lista > a segunda página continua as linhas, e os totais são os de todo o filtro
+ui|tests/titles.test.tsx#lista > abre nos títulos em aberto, com os totais do filtro: ?page=payables
+ui|tests/titles.test.tsx#lista > abre nos títulos em aberto, com os totais do filtro: ?page=receivables
+ui|tests/titles.test.tsx#lista > com filtro que não acha nada, limpar volta aos títulos em aberto
+ui|tests/titles.test.tsx#lista > o cancelado continua com o valor, mas sem saldo
+ui|tests/titles.test.tsx#lista > o parceiro e a conta escolhidos continuam à vista quando a leitura falha, e depois de tentar de novo
+ui|tests/titles.test.tsx#lista > o período recusado marca as datas, e não a busca: A data inicial não pode ser posterior à data final.
+ui|tests/titles.test.tsx#lista > o período recusado marca as datas, e não a busca: Dados inválidos.
+ui|tests/titles.test.tsx#lista > o período recusado marca as datas, e não a busca: Informe um vencimento entre 2000 e 2100.
+ui|tests/titles.test.tsx#lista > o vencido é dito por texto, e não só pela cor
+ui|tests/titles.test.tsx#lista > os filtros de parceiro e de conta que não carregam dizem isso, cada um com nova tentativa
+ui|tests/titles.test.tsx#lista > os filtros oferecem também o parceiro e a conta inativos, marcados; o lançamento, não
+ui|tests/titles.test.tsx#lista > os filtros vão ao servidor e continuam quando se volta da ficha
+ui|tests/titles.test.tsx#lista > quem não está entre os primeiros parceiros é achado pela busca do filtro, e o escolhido não some
+ui|tests/titles.test.tsx#lista > sem consultar Parceiros nem o Plano de contas, a lista fica sem os filtros deles
+ui|tests/titles.test.tsx#lista > sem nenhum título em aberto, a tela diz isso: ?page=payables
+ui|tests/titles.test.tsx#lista > sem nenhum título em aberto, a tela diz isso: ?page=receivables
+ui|tests/treasury.test.tsx#as opções de conta para outra tela > quem não consulta a Tesouraria não lê nada
+ui|tests/treasury.test.tsx#as opções de conta para outra tela > só as ativas são oferecidas, e a leitura que falha tenta de novo
+ui|tests/treasury.test.tsx#cadastro de conta > a conta com saldo não se inativa, e a zerada pergunta antes e se reativa
+ui|tests/treasury.test.tsx#cadastro de conta > a edição começa com o que está gravado e manda o cadastro inteiro, com a situação e a revisão lidas
+ui|tests/treasury.test.tsx#cadastro de conta > a edição sem resposta se confirma no reenvio de quem saiu e voltou, com a revisão lida antes dela
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Dados bancários são só de conta em banco." aparece no campo Banco
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Informe agência e conta com até 20 caracteres." aparece no campo Agência
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Informe o banco com até 80 caracteres." aparece no campo Banco
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Informe o saldo inicial com até duas casas decimais." aparece no campo Saldo inicial
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Informe um nome de até 160 caracteres." aparece no campo Nome
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Informe uma data entre 01/01/2000 e hoje." aparece no campo Data do saldo inicial
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Já existe uma conta com este nome." aparece no campo Nome
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "O saldo inicial não pode ser depois do primeiro movimento." aparece no campo Data do saldo inicial
+ui|tests/treasury.test.tsx#cadastro de conta > a recusa "Zere o saldo antes de inativar a conta." aparece no campo Saldo inicial
+ui|tests/treasury.test.tsx#cadastro de conta > o cadastro que outra pessoa mudou se recarrega, depois de perguntar
+ui|tests/treasury.test.tsx#cadastro de conta > o endereço de uma conta que não existe diz isso e leva de volta
+ui|tests/treasury.test.tsx#cadastro de conta > o saldo inicial negativo vai com overdrawn, e dois cliques mandam um pedido só
+ui|tests/treasury.test.tsx#contas > a conta inativa com saldo aparece mesmo com os inativos escondidos, e a zerada, só quando a pessoa pede
+ui|tests/treasury.test.tsx#contas > a leitura que falha não mostra saldo nenhum e tenta de novo
+ui|tests/treasury.test.tsx#contas > cada permissão mostra só os comandos dela: treasury.transfer
+ui|tests/treasury.test.tsx#contas > cada permissão mostra só os comandos dela: treasury.write
+ui|tests/treasury.test.tsx#contas > com a permissão dos saldos retirada antes de a tela saber, nenhuma coluna troca de lugar
+ui|tests/treasury.test.tsx#contas > com menos de duas contas ativas não há o que transferir
+ui|tests/treasury.test.tsx#contas > mostra o saldo de cada conta e o total
+ui|tests/treasury.test.tsx#contas > o saldo negativo tem o sinal, e não só a cor
+ui|tests/treasury.test.tsx#contas > quem grava mas teve os saldos negados não abre formulário nem vê comando: account
+ui|tests/treasury.test.tsx#contas > quem grava mas teve os saldos negados não abre formulário nem vê comando: reversal&accountId=c1&transferId=t1
+ui|tests/treasury.test.tsx#contas > quem grava mas teve os saldos negados não abre formulário nem vê comando: transfer
+ui|tests/treasury.test.tsx#contas > quem só consulta não vê comando nem abre o formulário pelo endereço: account
+ui|tests/treasury.test.tsx#contas > quem só consulta não vê comando nem abre o formulário pelo endereço: account&accountId=c1
+ui|tests/treasury.test.tsx#contas > quem só consulta não vê comando nem abre o formulário pelo endereço: reversal&accountId=c1&transferId=t1
+ui|tests/treasury.test.tsx#contas > quem só consulta não vê comando nem abre o formulário pelo endereço: transfer
+ui|tests/treasury.test.tsx#contas > sem nenhuma conta, a tela diz isso: [ 'treasury.open', …(1) ]
+ui|tests/treasury.test.tsx#contas > sem nenhuma conta, a tela diz isso: [ 'treasury.open', …(3) ]
+ui|tests/treasury.test.tsx#contas > sem ver os saldos, a lista diz que falta a permissão e não abre o extrato
+ui|tests/treasury.test.tsx#contas > só com inativas zeradas, a lista diz por que está vazia
+ui|tests/treasury.test.tsx#estorno > a recusa "Esta transferência já foi estornada." lê de novo o extrato quando a pessoa pede
+ui|tests/treasury.test.tsx#estorno > a recusa "Informe uma data entre 01/01/2000 e hoje." aparece no campo da data
+ui|tests/treasury.test.tsx#estorno > a recusa "O estorno não pode ser anterior ao movimento." aparece no campo da data
+ui|tests/treasury.test.tsx#estorno > a recusa "Um estorno não pode ser estornado." lê de novo o extrato quando a pessoa pede
+ui|tests/treasury.test.tsx#estorno > a transferência estornada não oferece outro estorno, nem o estorno, nem o que não é transferência
+ui|tests/treasury.test.tsx#estorno > cancelar volta ao extrato sem perder as páginas já lidas
+ui|tests/treasury.test.tsx#estorno > pede a data e diz o efeito, e volta ao extrato do mesmo período com o que mudou
+ui|tests/treasury.test.tsx#estorno > sem resposta, o reenvio leva a mesma chave; o extrato fora do ar não esconde o formulário
+ui|tests/treasury.test.tsx#extrato > a leitura que falha não mostra saldo nenhum e tenta de novo
+ui|tests/treasury.test.tsx#extrato > mostra saldo anterior, corrente e final, e a página seguinte continua a conta
+ui|tests/treasury.test.tsx#extrato > mudar o período não é um cadastro por salvar: sair não pergunta nada
+ui|tests/treasury.test.tsx#extrato > o movimento gravado entre duas páginas faz o extrato recomeçar da primeira, e a tela diz isso
+ui|tests/treasury.test.tsx#extrato > o período escolhido vai no endereço e na leitura; os campos começam com o que valeu
+ui|tests/treasury.test.tsx#extrato > o período recusado diz o motivo no filtro: A data inicial não pode ser posterior à data final.
+ui|tests/treasury.test.tsx#extrato > o período recusado diz o motivo no filtro: Informe um período entre 2000 e 2100.
+ui|tests/treasury.test.tsx#extrato > o período recusado diz o motivo no filtro: O período máximo é de 1 ano.
+ui|tests/treasury.test.tsx#extrato > o período recusado diz o motivo no filtro: O período é anterior ao saldo inicial da conta.
+ui|tests/treasury.test.tsx#extrato > sem movimento no período, diz isso e mantém os saldos
+ui|tests/treasury.test.tsx#quem desiste do estorno sem resposta e o abre de novo reenvia com a mesma chave
+ui|tests/treasury.test.tsx#transferência > a recusa "A conta Informe uma data está inativa." aparece no campo De qual conta
+ui|tests/treasury.test.tsx#transferência > a recusa "A data é anterior ao saldo inicial da conta Escolha do Valor." aparece no campo Data
+ui|tests/treasury.test.tsx#transferência > a recusa "Escolha duas contas diferentes." aparece no campo Para qual conta
+ui|tests/treasury.test.tsx#transferência > a recusa "Escolha uma conta da empresa." aparece no campo De qual conta
+ui|tests/treasury.test.tsx#transferência > a recusa "Informe um valor maior que zero, com até duas casas decimais." aparece no campo Valor
+ui|tests/treasury.test.tsx#transferência > a recusa "Informe uma data entre 01/01/2000 e hoje." aparece no campo Data
+ui|tests/treasury.test.tsx#transferência > a recusa "Informe uma descrição de até 160 caracteres." aparece no campo Descrição
+ui|tests/treasury.test.tsx#transferência > a resposta que chega depois não tira a pessoa da tela que ela abriu
+ui|tests/treasury.test.tsx#transferência > começa com a data de hoje, só oferece as contas ativas e volta à lista com os saldos novos
+ui|tests/treasury.test.tsx#transferência > o valor zero é recusado antes de enviar
+ui|tests/treasury.test.tsx#transferência > para a mesma conta é recusada antes de enviar
+ui|tests/treasury.test.tsx#transferência > sem resposta, o reenvio de quem saiu e voltou leva a mesma chave
 ui|tests/ui.test.tsx#a tela proibida aberta pelo endereço troca o endereço pelo da tela que abriu
 ui|tests/ui.test.tsx#menu pelas permissões > a rota sem permissão vira a primeira liberada, ou nenhuma
 ui|tests/ui.test.tsx#menu pelas permissões > cada item aparece só com a permissão que o abre, e Permissões fica por último
@@ -567,6 +919,21 @@ unit|finance.AuthorizationServiceTest#theContextListsTheCompaniesWithWhatHoldsIn
 unit|finance.AuthorizationServiceTest#theHistoryNamesWhoItCites
 unit|finance.AuthorizationServiceTest#thePublishedPortsAnswerForTheCompany
 unit|finance.AuthorizationServiceTest#whoIsOutsideTheCompanyIsDeniedTheContext
+unit|finance.ChartTest#aCodeIsOptionalUppercasedAndUnique
+unit|finance.ChartTest#aGroupNameIsUniqueWithinItsNature
+unit|finance.ChartTest#aNameHasUpTo160Characters
+unit|finance.ChartTest#aReplayComparesEveryField
+unit|finance.ChartTest#anAccountEntersOnlyAnActiveGroup
+unit|finance.ChartTest#anAccountIsUsableWhileItAndItsGroupAreActive
+unit|finance.ChartTest#anAccountNameIsUniqueWithinItsGroup
+unit|finance.ChartTest#anAccountStaysWithinItsNature
+unit|finance.ChartTest#anEditOfAnotherRevisionIsRefused
+unit|finance.ChartTest#onlyAnActiveRecordIsDeactivated
+unit|finance.ClassificationTest#aPayableTakesNobodyASupplierOrAnEmployee
+unit|finance.ClassificationTest#aReceivableNeedsACustomer
+unit|finance.ClassificationTest#theAccountIsAUsableOneOfTheSameNature
+unit|finance.ClassificationTest#thePartyIsAnActiveOneOfTheCompany
+unit|finance.ClassificationTest#whatTheTitleAlreadyCitesStaysAccepted
 unit|finance.CompanyProjectionGuardTest#explicitProjectionsOwnTheirChecksAndOtherHandlersPass
 unit|finance.CompanyProjectionGuardTest#theControllerModuleGoesToTheWholeRecordsCheck
 unit|finance.CompanyProjectionGuardTest#withoutAnAccountOrACompanyInThePathTheRouteIsDenied
@@ -596,15 +963,34 @@ unit|finance.FilteredQueryTest#aSearchFindsTheTextAnywhereAndReadsWildcardsLiter
 unit|finance.FilteredQueryTest#aSearchInSeveralColumnsTakesTheOnesWithText
 unit|finance.FilteredQueryTest#anAlphabeticalPageContinuesAfterTheLastName
 unit|finance.FilteredQueryTest#onlyTheFiltersWithAValueEnterTheTextAndTheArguments
+unit|finance.FilteredQueryTest#theWholeQueryHasTheSameFiltersAndNoLimit
 unit|finance.FinanceSchemaTest#demoOnlyWhenEnabled
 unit|finance.FinanceSchemaTest#demoWithoutItsLoginDoesNotStart
+unit|finance.FinancialAccountTest#aNameIsUniqueInTheCompany
+unit|finance.FinancialAccountTest#aReplayComparesEveryField
+unit|finance.FinancialAccountTest#anAccountIsBornActiveInItsFirstRevision
+unit|finance.FinancialAccountTest#anEditOfAnotherRevisionIsRefused
+unit|finance.FinancialAccountTest#anEntryNeedsAnActiveAccountAlreadyOpened
+unit|finance.FinancialAccountTest#anInactiveAccountIsStillEdited
+unit|finance.FinancialAccountTest#onlyABankAccountHasBankDetails
+unit|finance.FinancialAccountTest#onlyAnActiveAccountIsDeactivated
+unit|finance.FinancialAccountTest#onlyAnEmptyAccountIsDeactivated
+unit|finance.FinancialAccountTest#theBalanceIsTheOpeningAndTheMovements
+unit|finance.FinancialAccountTest#theOpeningHasALimitAndADateUntilToday
+unit|finance.FinancialAccountTest#theOpeningMayBeOverdrawn
+unit|finance.FinancialAccountTest#theOpeningStaysUntilTheFirstMovement
 unit|finance.FoundationRulesTest#applicationClockIsUtc
 unit|finance.FoundationRulesTest#clientAddressIsTheCurrentRequestAddressUpTo45Characters
 unit|finance.IdentityChangeTest#anIdentityChangeKnowsWhatChanged
 unit|finance.IdentityChangeTest#directoryRefusalsHaveNames
 unit|finance.IdentityChangeTest#onlyTheOwnerChangesHowAnAdministratorSignsIn
+unit|finance.InstallmentPlanTest#aPlanHasFromOneToSixtyInstallments
+unit|finance.InstallmentPlanTest#aReplayRebuildsTheSamePlan
+unit|finance.InstallmentPlanTest#oneHundredInThree
 unit|finance.KernelInputsTest#aCeilingIsWrittenAsTheScreenWritesAmounts
+unit|finance.KernelInputsTest#aDescriptionHasUpTo160Characters
 unit|finance.KernelInputsTest#aListInAMessageReadsLikeASentence
+unit|finance.KernelInputsTest#aNameHasUpTo160Characters
 unit|finance.KernelInputsTest#aPeriodStartsNoLaterThanItEnds
 unit|finance.KernelInputsTest#aRefusalEndsWithAFullStop
 unit|finance.KernelInputsTest#anEmailLooksLikeAnAddress
@@ -682,6 +1068,29 @@ unit|finance.RehydratedTest#aStoredRecordOutsideTheRuleIsAServerFailure
 unit|finance.RevisionTest#aCreationReplaysTheSavedRecordAndRefusesAnIdTakenElsewhere
 unit|finance.RevisionTest#anEditReplaysOnlyTheNextRevisionThatAlreadyHoldsIt
 unit|finance.RevisionTest#staleRevisionsAreConflicts
+unit|finance.SettlementTest#aCancelledTitleIsNotSettled
+unit|finance.SettlementTest#aRepeatedReversalHasTheSameSettlementDayAndReason
+unit|finance.SettlementTest#aReplayComparesEveryField
+unit|finance.SettlementTest#aReversalNeedsAReasonAndADayFromTheSettlementOn
+unit|finance.SettlementTest#aReversedSettlementStillConfirmsItsRequest
+unit|finance.SettlementTest#aSettlementIsReversedOnce
+unit|finance.SettlementTest#everyMethodIsTheTextOfItsEntry
+unit|finance.SettlementTest#interestFineAndDiscountGoFromZeroToTheCap
+unit|finance.SettlementTest#theCashFollowsTheKind
+unit|finance.SettlementTest#theDayIsPastAndTheMethodIsKnown
+unit|finance.SettlementTest#theDiscountIsSmallerThanTheSum
+unit|finance.SettlementTest#thePrincipalIsPositiveAndUpToTheBalance
+unit|finance.SettlementTest#theWholeCycle
+unit|finance.StatementTest#aMovementIsRefusedByItsAmountDateOrAccount
+unit|finance.StatementTest#aMovementKeepsWhatWasAsked
+unit|finance.StatementTest#aPositionPointsAtTheEntriesAlreadyCounted
+unit|finance.StatementTest#aReversalUndoesOneMovementOnce
+unit|finance.StatementTest#aStatementCoversUpToOneYear
+unit|finance.StatementTest#aStoredMovementReadsItsFlowFromTheSign
+unit|finance.StatementTest#aTypedAmountIsPositiveWithUpToTwoPlaces
+unit|finance.StatementTest#theBalanceOfEachDay
+unit|finance.StatementTest#theStatementStartsAtTheOpening
+unit|finance.StatementTest#withoutDatesItIsTheCurrentMonth
 unit|finance.TaxDocumentTest#aBlankDocumentIsTheLackOfOne
 unit|finance.TaxDocumentTest#acceptsEveryCheckDigit
 unit|finance.TaxDocumentTest#acceptsTheAlphanumericCnpj
@@ -694,7 +1103,30 @@ unit|finance.TenantLoginsTest#aSingleClientAnswersAnyAddressButNotWhenAnotherIsS
 unit|finance.TenantLoginsTest#anIssuerThatDoesNotEndInTheRealmIsRefused
 unit|finance.TenantLoginsTest#theAddressChoosesItsClientIgnoringCase
 unit|finance.TenantLoginsTest#theLoginAddressIsTheIssuerWithoutTheRealm
+unit|finance.TitleFilterTest#overdueIsBeforeToday
+unit|finance.TitleFilterTest#theFilterKeepsWhatWasAsked
+unit|finance.TitleFilterTest#thePeriodIsInOrderAndInTheCentury
+unit|finance.TitleTest#aCancellationNeedsAReasonAndNoSettlement
+unit|finance.TitleTest#aRepeatedCancellationHasTheSameReason
+unit|finance.TitleTest#aRepeatedEditIsTheOneThatWasSaved
+unit|finance.TitleTest#anEditChangesTheDetailsAndCountsTheRevision
+unit|finance.TitleTest#dueTodayIsNotOverdueAndYesterdayIs
+unit|finance.TitleTest#everyKeyIsTheTextOfItsEntry
+unit|finance.TitleTest#theAmountIsKeptWhileASettlementStands
+unit|finance.TitleTest#theAmountIsPositiveAndHasTwoDecimals
+unit|finance.TitleTest#theCompetenceAndTheDueDateStayInTheCentury
+unit|finance.TitleTest#theDetailsKeepWhatTheTextSays
+unit|finance.TitleTest#theStatusComesFromTheBalanceAndTheCancellation
+unit|finance.TitleTest#theTextsAreCleanedAndLimited
+unit|finance.TransferTest#aReplayComparesEveryField
+unit|finance.TransferTest#aTransferIsReversedOnceBetweenItsDateAndToday
+unit|finance.TransferTest#aTransferLeavesOneAccountAndEntersTheOther
+unit|finance.TransferTest#aTransferNeedsTwoAccountsAnAmountAndADescription
+unit|finance.TransferTest#bothAccountsAcceptTheDate
+unit|finance.TransferTest#oneSideOfATransferIsNotReversedAlone
+unit|finance.TransferTest#theReversalSwapsTheAccounts
 unit|finance.WebErrorsTest#aDuplicateKeyIsAConflictThatDoesNotQuoteTheKey
+unit|finance.WebErrorsTest#aFilterThatCannotBeReadGetsTheFixedMessage
 unit|finance.WebErrorsTest#eachDomainErrorHasItsStatusAndTheDenialHasNoBody
 unit|finance.WebErrorsTest#everyRefusalEndsWithAFullStop
 unit|finance.WebErrorsTest#malformedInputGetsAFixedMessageAndItsKindGoesToTheLog
@@ -714,6 +1146,7 @@ unit|finance.shared.web.SecurityTest#theLoginOutOfReachIsAnOutageAndNotTheEndOfT
 unit|finance.shared.web.TenantAuthenticationTest#aWellSignedTokenStillNeedsTheAudienceTheIssuerAndToBeInForce
 unit|finance.shared.web.TenantAuthenticationTest#anUnknownOrSuspendedIssuerIsRefused
 unit|finance.shared.web.TenantAuthenticationTest#onlyTokensIssuedForTheFinanceApiAreAccepted
+unit|finance.shared.web.ValueJsonTest#aMonthTravelsAsYearAndMonth
 unit|finance.shared.web.ValueJsonTest#anEnumIsReadByItsKeyAndNeverByItsPosition
 unit|finance.shared.web.ValueJsonTest#jsonReadingHasLimits
 unit|finance.shared.web.ValueJsonTest#moneyTravelsAsDecimalText

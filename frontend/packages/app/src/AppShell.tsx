@@ -1,6 +1,6 @@
-import React, { type ReactNode } from "react";
+import React, { useState, type ReactNode } from "react";
 import type { Company } from "@finance/shared/session/CompanySession";
-import { CompanyWorkspace, AppHeader } from "./CompanyWorkspace";
+import { CompanyWorkspace, AppHeader, type CompanyNotice } from "./CompanyWorkspace";
 import { useRoute } from "./navigation";
 import { LOADING, Notice, OFFLINE, type NoticeText } from "./Notice";
 import type { Ask } from "./ReloadGuard";
@@ -107,6 +107,7 @@ const leaveNow: Ask = (proceed) => proceed();
 export function AppShell({ token, logout }: Readonly<{ token: () => Promise<string>; logout: () => void }>) {
   const { api, context, selected, choose, fault } = useAccountContext(token);
   const { route, navigate, replace } = useRoute();
+  const [companyNotice, setCompanyNotice] = useState<CompanyNotice | null>(null);
   const company = context?.companies.find((c) => c.id === selected);
   function change(id: string) {
     choose(id);
@@ -123,12 +124,14 @@ export function AppShell({ token, logout }: Readonly<{ token: () => Promise<stri
   if (context && company) {
     return (
       <CompanyWorkspace
-        // Uma permissão alterada remonta a empresa: descarta dados, detalhes e rascunhos, mas mantém a rota.
+        // Uma permissão alterada remonta a empresa: descarta dados, detalhes e rascunhos, mas mantém a rota e o aviso.
         key={context.accountId + "/" + company.id + "/" + JSON.stringify(company.actions)}
         session={{ company, accountId: context.accountId, api, navigate }}
         route={route}
         redirect={replace}
         controls={controls}
+        notice={companyNotice}
+        setNotice={setCompanyNotice}
       />
     );
   }

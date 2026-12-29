@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from "react";
 import { RouteLink } from "@finance/shared/navigation/RouteLink";
 import { useDebounced, usePagedRead } from "@finance/shared/reads/usePagedRead";
 import { useApi, useCompanySession, usePermission } from "@finance/shared/session/CompanySession";
+import { FilterSelect } from "@finance/shared/ui/FilterSelect";
 import { ReadError } from "@finance/shared/ui/ReadError";
 import {
   documentText,
@@ -88,29 +89,6 @@ export function PartyList({ filter, setFilter }: Readonly<Props>) {
       />
       {list.nav}
     </>
-  );
-}
-
-type FilterSelectProps = {
-  label: string;
-  options: { value: string; label: string }[];
-  value: string;
-  choose: (value: string) => void;
-};
-
-function FilterSelect({ label, options, value, choose }: Readonly<FilterSelectProps>) {
-  return (
-    <label>
-      {label}
-      <select value={value} onChange={(e) => choose(e.target.value)}>
-        <option value="">Todos</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
   );
 }
 

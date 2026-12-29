@@ -3,8 +3,12 @@ package finance
 import finance.access.domain.AUDIT_ALLOWED
 import finance.access.domain.AUDIT_DENIED
 import finance.access.domain.Decision
+import finance.chart.api.Nature
 import finance.parties.api.PartyRole
 import finance.shared.kernel.Keyed
+import finance.titles.api.TitleKind
+import finance.titles.domain.PaymentMethod
+import finance.treasury.domain.AccountKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -19,6 +23,10 @@ import org.springframework.jdbc.core.JdbcTemplate
 class EnumColumnsTest @Autowired constructor(private val db: JdbcTemplate) {
     /** Uma coluna nova entra aqui com o enum dela. As duas do Acesso com texto fixo são preenchidas pelo SQL, sem enum no código. */
     private val expected = mapOf(
+        "chart_group.nature" to keys(Nature.entries),
+        "financial_account.kind" to keys(AccountKind.entries),
+        "title.kind" to keys(TitleKind.entries),
+        "title_settlement.method" to keys(PaymentMethod.entries),
         "party_role.role" to keys(PartyRole.entries),
         "person_rule.decision" to keys(Decision.entries),
         "access_audit.result" to setOf(AUDIT_ALLOWED, AUDIT_DENIED),

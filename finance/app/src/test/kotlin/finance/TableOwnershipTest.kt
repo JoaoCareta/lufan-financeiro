@@ -159,8 +159,8 @@ class TableOwnershipTest {
 
         /** Cadastros pequenos, que uma leitura pode varrer inteiros. */
         val bounded = setOf(
-            "access_profile", "access_profile_right", "account", "account_display", "business_group", "company", "person_rule",
-            "tenant", "user_policy",
+            "access_profile", "access_profile_right", "account", "account_display", "business_group", "chart_account", "chart_group",
+            "company", "financial_account", "person_rule", "tenant", "user_policy",
         )
 
         /**

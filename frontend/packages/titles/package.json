@@ -1,0 +1,15 @@
+{
+  "name": "@finance/titles",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@finance/chart": "*",
+    "@finance/parties": "*",
+    "@finance/shared": "*",
+    "@finance/treasury": "*"
+  }
+}

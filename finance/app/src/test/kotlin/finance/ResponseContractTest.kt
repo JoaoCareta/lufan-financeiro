@@ -27,6 +27,10 @@ import java.util.UUID
 
 private const val ADMINISTRATION = "/api/companies/{company}/administration"
 private const val PARTIES = "/api/companies/{company}/parties"
+private const val CHART = "/api/companies/{company}/chart"
+private const val TREASURY = "/api/companies/{company}/treasury"
+private const val PAYABLES = "/api/companies/{company}/payables"
+private const val RECEIVABLES = "/api/companies/{company}/receivables"
 
 /**
  * Cada resposta da API, e cada corpo que ela aceita, cabe no esquema que o `docs/openapi.json` declara, sem campo a mais. Toda rota do contrato, que o
@@ -78,7 +82,7 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         query: String = "",
         body: Map<String, Any?>? = null,
     ): JsonNode {
-        val path = RouteSamples.fill(id?.let { template.replace("{id}", it) } ?: template, Demo.COMPANY) + query
+        val path = RouteSamples.fill(template, Demo.COMPANY, id) + query
         val actual = mvc.request(method, path) {
             by?.let { with(Demo.token(it)) }
             if (body != null) {
@@ -185,6 +189,144 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
         )) {
             call(method, route, 401, by = null, id = id, body = request)
             call(method, route, 403, by = Demo.ungranted, id = id, body = request)
+        }
+    }
+
+    @Test fun theChartMatchesItsSchemas() {
+        val group = mapOf("requestId" to UUID.randomUUID(), "nature" to "expense", "name" to "Contrato")
+        val groupId = call(HttpMethod.POST, "$CHART/groups", 200, body = group)["id"].stringValue()
+        call(HttpMethod.POST, "$CHART/groups", 400, body = group + ("name" to ""))
+        call(HttpMethod.POST, "$CHART/groups", 409, body = group + ("name" to "Outro"))
+        val account = mapOf("requestId" to UUID.randomUUID(), "groupId" to groupId, "code" to "con-1", "name" to "Contrato")
+        val accountId = call(HttpMethod.POST, "$CHART/accounts", 200, body = account)["id"].stringValue()
+        call(
+            HttpMethod.POST,
+            "$CHART/accounts",
+            200,
+            body =
+            account + mapOf("requestId" to UUID.randomUUID(), "code" to null, "name" to "Sem"),
+        )
+        call(HttpMethod.POST, "$CHART/accounts", 400, body = account + ("code" to "a_b"))
+        call(HttpMethod.POST, "$CHART/accounts", 409, body = account + ("name" to "Outra"))
+        call(HttpMethod.GET, CHART, 200)
+        val groupEdit = mapOf("name" to "Contratos", "active" to true, "revision" to 1)
+        val accountEdit = account - "requestId" + mapOf("active" to false, "revision" to 1)
+        for ((route, id, edit) in listOf(
+            Triple("$CHART/groups/{id}", groupId, groupEdit),
+            Triple("$CHART/accounts/{id}", accountId, accountEdit),
+        )) {
+            call(HttpMethod.PUT, route, 200, id = id, body = edit)
+            call(HttpMethod.PUT, route, 400, id = id, body = edit - "active")
+            call(HttpMethod.PUT, route, 404, id = UUID.randomUUID().toString(), body = edit)
+            call(HttpMethod.PUT, route, 409, id = id, body = edit + ("name" to "Outra"))
+        }
+        for ((method, route) in listOf(
+            HttpMethod.GET to CHART,
+            HttpMethod.POST to "$CHART/groups",
+            HttpMethod.PUT to "$CHART/groups/{id}",
+            HttpMethod.POST to "$CHART/accounts",
+            HttpMethod.PUT to "$CHART/accounts/{id}",
+        )) {
+            call(method, route, 401, by = null, id = groupId, body = groupEdit)
+            call(method, route, 403, by = Demo.ungranted, id = groupId, body = groupEdit)
+        }
+    }
+
+    @Test fun theTreasuryMatchesItsSchemas() {
+        val account = checkNotNull(RouteSamples.body("POST", "$TREASURY/accounts")).let { json.readValue<Map<String, Any?>>(it) }
+        val accountId = call(HttpMethod.POST, "$TREASURY/accounts", 200, body = account)["id"].stringValue()
+        call(HttpMethod.POST, "$TREASURY/accounts", 400, body = account + ("opening" to "-1"))
+        call(HttpMethod.POST, "$TREASURY/accounts", 409, body = account + ("name" to "Outra"))
+        for (person in listOf(Demo.reader, Demo.restricted)) call(HttpMethod.GET, "$TREASURY/accounts", 200, by = person)
+        val edit = account - "requestId" + mapOf("active" to true, "revision" to 1)
+        call(HttpMethod.PUT, "$TREASURY/accounts/{id}", 200, id = accountId, body = edit + ("overdrawn" to true))
+        call(HttpMethod.PUT, "$TREASURY/accounts/{id}", 400, id = accountId, body = edit - "active")
+        call(HttpMethod.PUT, "$TREASURY/accounts/{id}", 404, id = UUID.randomUUID().toString(), body = edit)
+        call(HttpMethod.PUT, "$TREASURY/accounts/{id}", 409, id = accountId, body = edit)
+        val transfer = checkNotNull(RouteSamples.body("POST", "$TREASURY/transfers")).let { json.readValue<Map<String, Any?>>(it) }
+        val reversal = mapOf("requestId" to UUID.randomUUID(), "date" to "2026-11-28")
+        val transferId = call(HttpMethod.POST, "$TREASURY/transfers", 200, body = transfer)["id"].stringValue()
+        call(HttpMethod.POST, "$TREASURY/transfers", 400, body = transfer + ("amount" to "0"))
+        call(HttpMethod.POST, "$TREASURY/transfers", 409, body = transfer + ("amount" to "11.00"))
+        val undo = "$TREASURY/transfers/{id}/reversal"
+        call(HttpMethod.POST, undo, 400, id = transferId, body = reversal + ("date" to "2026-11-27"))
+        call(HttpMethod.POST, undo, 200, id = transferId, body = reversal)
+        call(HttpMethod.POST, undo, 404, id = UUID.randomUUID().toString(), body = reversal)
+        call(HttpMethod.POST, undo, 409, id = transferId, body = reversal + ("requestId" to UUID.randomUUID()))
+        val statement = "$TREASURY/accounts/{id}/statement"
+        call(HttpMethod.GET, statement, 200, id = Demo.financialAccount.toString(), query = "?from=2026-11-01&until=2026-11-30")
+        call(HttpMethod.GET, statement, 400, query = "?after=x")
+        call(HttpMethod.GET, statement, 404, id = UUID.randomUUID().toString())
+        for ((method, route) in listOf(
+            HttpMethod.GET to "$TREASURY/accounts",
+            HttpMethod.POST to "$TREASURY/accounts",
+            HttpMethod.PUT to "$TREASURY/accounts/{id}",
+            HttpMethod.GET to statement,
+            HttpMethod.POST to "$TREASURY/transfers",
+            HttpMethod.POST to undo,
+        )) {
+            call(method, route, 401, by = null, id = accountId, body = edit)
+            call(method, route, 403, by = Demo.ungranted, id = accountId, body = edit)
+        }
+    }
+
+    /** Liquida e estorna nas duas naturezas: a ficha leva a liquidação de pé, com o estorno nulo, e a estornada. */
+    @Test fun theSettlementsMatchTheirSchemas() {
+        for (titles in listOf(PAYABLES, RECEIVABLES)) {
+            val settle = "$titles/{id}/settlements"
+            val reverse = "$settle/{settlement}/reversal"
+            fun sample(route: String) = checkNotNull(RouteSamples.body("POST", route)).let { json.readValue<Map<String, Any?>>(it) } +
+                ("requestId" to UUID.randomUUID())
+            val (paid, undone) = sample(settle) to sample(reverse)
+            call(HttpMethod.POST, settle, 400, body = paid + ("principal" to "0"))
+            call(HttpMethod.POST, settle, 200, body = paid)
+            call(HttpMethod.GET, "$titles/{id}", 200)
+            call(HttpMethod.POST, settle, 409, body = paid + ("principal" to "11.00"))
+            call(HttpMethod.POST, reverse, 400, body = undone + ("reason" to " "))
+            call(HttpMethod.POST, reverse, 200, body = undone)
+            call(HttpMethod.POST, reverse, 409, body = undone + ("requestId" to UUID.randomUUID()))
+            for ((route, body) in listOf(settle to paid, reverse to undone)) {
+                call(HttpMethod.POST, route, 404, id = UUID.randomUUID().toString(), body = body)
+                call(HttpMethod.POST, route, 401, by = null, body = body)
+                call(HttpMethod.POST, route, 403, by = Demo.ungranted, body = body)
+            }
+        }
+    }
+
+    /** As duas naturezas têm as mesmas rotas, com os mesmos esquemas. */
+    @Test fun theTitlesMatchTheirSchemas() {
+        for (titles in listOf(PAYABLES, RECEIVABLES)) {
+            val request = checkNotNull(RouteSamples.body("POST", titles)).let { json.readValue<Map<String, Any?>>(it) }
+            val whole = request + mapOf("requestId" to UUID.randomUUID(), "document" to "NF 1", "note" to "Sala 2", "installments" to 2)
+            val issued = call(HttpMethod.POST, titles, 200, body = whole)["title"]["id"].stringValue()
+            call(HttpMethod.POST, titles, 200, body = request + ("requestId" to UUID.randomUUID()))
+            call(HttpMethod.POST, titles, 400, body = request + mapOf("requestId" to UUID.randomUUID(), "installments" to 0))
+            call(HttpMethod.POST, titles, 409, body = whole + ("amount" to "11.00"))
+            call(HttpMethod.GET, titles, 200, by = Demo.reader)
+            call(HttpMethod.GET, titles, 400, query = "?status=x")
+            val (title, cancellation) = "$titles/{id}" to "$titles/{id}/cancellation"
+            call(HttpMethod.GET, title, 200, id = issued)
+            val edit = whole - "requestId" - "installments" + ("revision" to 1)
+            call(HttpMethod.PUT, title, 200, id = issued, body = edit + ("amount" to "12.00"))
+            call(HttpMethod.PUT, title, 400, id = issued, body = edit - "revision")
+            call(HttpMethod.PUT, title, 409, id = issued, body = edit)
+            val reason = mapOf("reason" to "Lançado em dobro", "revision" to 2)
+            call(HttpMethod.POST, cancellation, 400, id = issued, body = reason + ("reason" to " "))
+            call(HttpMethod.POST, cancellation, 200, id = issued, body = reason)
+            call(HttpMethod.POST, cancellation, 409, id = issued, body = reason + ("reason" to "Outro"))
+            for ((method, route) in listOf(HttpMethod.GET to title, HttpMethod.PUT to title, HttpMethod.POST to cancellation)) {
+                call(method, route, 404, id = UUID.randomUUID().toString(), body = edit + reason)
+            }
+            for ((method, route) in listOf(
+                HttpMethod.GET to titles,
+                HttpMethod.POST to titles,
+                HttpMethod.GET to title,
+                HttpMethod.PUT to title,
+                HttpMethod.POST to cancellation,
+            )) {
+                call(method, route, 401, by = null, id = issued, body = edit)
+                call(method, route, 403, by = Demo.ungranted, id = issued, body = edit)
+            }
         }
     }
 

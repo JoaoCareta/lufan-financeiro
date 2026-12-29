@@ -1,6 +1,6 @@
 # Documentação do Lufan Financeiro
 
-O Lufan Financeiro cuida de contas a pagar e a receber, tesouraria, resultado e fluxo de caixa de pequenas e médias empresas. O back-end é Kotlin com Spring, o front é React com TypeScript, e o banco é MariaDB. Hoje ele tem a fundação: login, empresas, pessoas, perfis de acesso e histórico, e o cadastro de parceiros (clientes, fornecedores e colaboradores). O que vem depois está no [plano mestre](plano-mestre.md).
+O Lufan Financeiro cuida de contas a pagar e a receber, tesouraria, resultado e fluxo de caixa de pequenas e médias empresas. O back-end é Kotlin com Spring, o front é React com TypeScript, e o banco é MariaDB. Hoje ele tem a fundação (login, empresas, pessoas, perfis de acesso, histórico e o cadastro de parceiros) e o núcleo financeiro: plano de contas, tesouraria e contas a pagar e a receber, com parcelas, liquidação e estorno. O que vem depois está no [plano mestre](plano-mestre.md).
 
 ## Por onde começar
 
@@ -46,11 +46,13 @@ O [mapa de comportamento](comportamento/README.md) é conferido no fim da verifi
 | [Glossário](glossario.md) | O nome de cada coisa, igual na tela e no código |
 | [Mapa de comportamento](comportamento/README.md) | O que o sistema faz hoje, e o que prova |
 | [Sabotagens da fundação](qa/fundacao-sabotagens.md) | Que erro cada conferência automática já provou que barra |
+| [Sabotagens da fase 1](qa/fase-1-sabotagens.md) | O mesmo, para títulos, liquidação e caixa |
+| [Exemplo da fase 2](qa/fase-2-exemplo.md) | Que números o DRE, o fluxo de caixa e o painel têm de mostrar, com a conta de cada um |
 | [Decisões de arquitetura](adr/README.md) | Por que é assim |
 | [Catálogo de versões](versoes.md) | Que bibliotecas usamos, em que versão, e o manual de cada uma |
 | [Contrato da API](openapi.json) | Rotas, campos e respostas. Um teste o confere contra a API, e a tela é compilada contra ele |
 | [Inventário de testes](qa/testes.txt) | Todo teste que existe. É gerado, e nenhum some sem aparecer no PR |
-| [Plano mestre](plano-mestre.md) e [plano da fundação](plano-fundacao.md) | O que será construído, e em que ordem |
+| [Plano mestre](plano-mestre.md), [plano da fundação](plano-fundacao.md) e [plano da fase 1](plano-fase-1.md) | O que será construído, e em que ordem |
 | [Origem da base](origem-da-base.md) | De onde veio a base técnica |
 
 ## Onde está o código

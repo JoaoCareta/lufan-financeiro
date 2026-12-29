@@ -5,13 +5,13 @@ type Props = {
   children: ReactNode;
   /** Rótulo do botão que confirma; o outro botão, Esc e o fechar da janela desistem. */
   confirm: string;
-  cancel: string;
+  cancel?: string;
   onConfirm: () => void;
   close: () => void;
 };
 
 /** Janela modal que pede confirmação antes de uma ação que descarta ou apaga dados. */
-export function ConfirmDialog({ title, children, confirm, cancel, onConfirm, close }: Readonly<Props>) {
+export function ConfirmDialog({ title, children, confirm, cancel = "Cancelar", onConfirm, close }: Readonly<Props>) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   // O modo estrito roda o efeito duas vezes; abrir uma janela já aberta é erro.

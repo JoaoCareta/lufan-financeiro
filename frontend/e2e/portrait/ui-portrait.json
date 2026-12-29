@@ -1,10 +1,83 @@
 {
   "administrador": {
     "menu": [
+      "Contas a pagar",
+      "Contas a receber",
       "Parceiros",
-      "Permissões"
+      "Permissões",
+      "Plano de contas",
+      "Tesouraria"
     ],
     "pages": {
+      "payables": {
+        "headings": [
+          "Contas a pagar"
+        ],
+        "texts": [
+          "Saldo em aberto",
+          "Títulos",
+          "Valor total"
+        ],
+        "buttons": [
+          "Lançar conta a pagar"
+        ],
+        "columns": [
+          "Descrição",
+          "Parceiro",
+          "Parcela",
+          "Saldo",
+          "Situação",
+          "Valor",
+          "Vencimento"
+        ],
+        "fields": [
+          "Buscar por descrição ou documento",
+          "Conta do plano",
+          "Parceiro",
+          "Situação",
+          "Vence até",
+          "Vence de"
+        ]
+      },
+      "receivables": {
+        "headings": [
+          "Contas a receber"
+        ],
+        "texts": [],
+        "buttons": [
+          "Lançar conta a receber"
+        ],
+        "columns": [],
+        "fields": [
+          "Buscar por descrição ou documento",
+          "Cliente",
+          "Conta do plano",
+          "Situação",
+          "Vence até",
+          "Vence de"
+        ]
+      },
+      "treasury": {
+        "headings": [
+          "Tesouraria"
+        ],
+        "texts": [
+          "Saldo total:"
+        ],
+        "buttons": [
+          "Cadastrar conta"
+        ],
+        "columns": [
+          "Ações",
+          "Nome",
+          "Onde está",
+          "Saldo",
+          "Situação"
+        ],
+        "fields": [
+          "Mostrar inativas"
+        ]
+      },
       "parties": {
         "headings": [
           "Parceiros"
@@ -25,6 +98,24 @@
           "Situação"
         ]
       },
+      "chart": {
+        "headings": [
+          "Despesas",
+          "Plano de contas",
+          "Receitas"
+        ],
+        "texts": [],
+        "buttons": [
+          "Cadastrar conta",
+          "Cadastrar grupo",
+          "Editar grupo",
+          "Inativar grupo"
+        ],
+        "columns": [],
+        "fields": [
+          "Mostrar inativos"
+        ]
+      },
       "access": {
         "headings": [
           "Acesso efetivo",
@@ -34,8 +125,12 @@
         ],
         "texts": [
           "Consulte o que cada pessoa pode ver e fazer.",
+          "Contas a pagar",
+          "Contas a receber",
           "Parceiros",
-          "Permissões"
+          "Permissões",
+          "Plano de contas",
+          "Tesouraria"
         ],
         "buttons": [
           "Cadastrar pessoa",
@@ -53,9 +148,87 @@
   },
   "consulta": {
     "menu": [
-      "Parceiros"
+      "Contas a pagar",
+      "Contas a receber",
+      "Parceiros",
+      "Plano de contas",
+      "Tesouraria"
     ],
     "pages": {
+      "payables": {
+        "headings": [
+          "Contas a pagar"
+        ],
+        "texts": [
+          "Saldo em aberto",
+          "Títulos",
+          "Valor total"
+        ],
+        "buttons": [],
+        "columns": [
+          "Descrição",
+          "Parceiro",
+          "Parcela",
+          "Saldo",
+          "Situação",
+          "Valor",
+          "Vencimento"
+        ],
+        "fields": [
+          "Buscar por descrição ou documento",
+          "Conta do plano",
+          "Parceiro",
+          "Situação",
+          "Vence até",
+          "Vence de"
+        ]
+      },
+      "receivables": {
+        "headings": [
+          "Contas a receber"
+        ],
+        "texts": [
+          "Saldo em aberto",
+          "Títulos",
+          "Valor total"
+        ],
+        "buttons": [],
+        "columns": [
+          "Cliente",
+          "Descrição",
+          "Parcela",
+          "Saldo",
+          "Situação",
+          "Valor",
+          "Vencimento"
+        ],
+        "fields": [
+          "Buscar por descrição ou documento",
+          "Cliente",
+          "Conta do plano",
+          "Situação",
+          "Vence até",
+          "Vence de"
+        ]
+      },
+      "treasury": {
+        "headings": [
+          "Tesouraria"
+        ],
+        "texts": [
+          "Saldo total:"
+        ],
+        "buttons": [],
+        "columns": [
+          "Nome",
+          "Onde está",
+          "Saldo",
+          "Situação"
+        ],
+        "fields": [
+          "Mostrar inativas"
+        ]
+      },
       "parties": {
         "headings": [
           "Parceiros"
@@ -73,14 +246,104 @@
           "Papel",
           "Situação"
         ]
+      },
+      "chart": {
+        "headings": [
+          "Despesas",
+          "Plano de contas",
+          "Receitas"
+        ],
+        "texts": [],
+        "buttons": [],
+        "columns": [],
+        "fields": [
+          "Mostrar inativos"
+        ]
       }
     }
   },
   "cadastro": {
     "menu": [
-      "Parceiros"
+      "Contas a pagar",
+      "Contas a receber",
+      "Parceiros",
+      "Plano de contas",
+      "Tesouraria"
     ],
     "pages": {
+      "payables": {
+        "headings": [
+          "Contas a pagar"
+        ],
+        "texts": [
+          "Saldo em aberto",
+          "Títulos",
+          "Valor total"
+        ],
+        "buttons": [],
+        "columns": [
+          "Descrição",
+          "Parceiro",
+          "Parcela",
+          "Saldo",
+          "Situação",
+          "Valor",
+          "Vencimento"
+        ],
+        "fields": [
+          "Buscar por descrição ou documento",
+          "Conta do plano",
+          "Parceiro",
+          "Situação",
+          "Vence até",
+          "Vence de"
+        ]
+      },
+      "receivables": {
+        "headings": [
+          "Contas a receber"
+        ],
+        "texts": [
+          "Saldo em aberto",
+          "Títulos",
+          "Valor total"
+        ],
+        "buttons": [],
+        "columns": [
+          "Cliente",
+          "Descrição",
+          "Parcela",
+          "Saldo",
+          "Situação",
+          "Valor",
+          "Vencimento"
+        ],
+        "fields": [
+          "Buscar por descrição ou documento",
+          "Cliente",
+          "Conta do plano",
+          "Situação",
+          "Vence até",
+          "Vence de"
+        ]
+      },
+      "treasury": {
+        "headings": [
+          "Tesouraria"
+        ],
+        "texts": [
+          "Sem permissão para ver saldos e extratos."
+        ],
+        "buttons": [],
+        "columns": [
+          "Nome",
+          "Onde está",
+          "Situação"
+        ],
+        "fields": [
+          "Mostrar inativas"
+        ]
+      },
       "parties": {
         "headings": [
           "Parceiros"
@@ -98,6 +361,19 @@
           "Buscar por nome",
           "Papel",
           "Situação"
+        ]
+      },
+      "chart": {
+        "headings": [
+          "Despesas",
+          "Plano de contas",
+          "Receitas"
+        ],
+        "texts": [],
+        "buttons": [],
+        "columns": [],
+        "fields": [
+          "Mostrar inativos"
         ]
       }
     }
@@ -120,10 +396,95 @@
   },
   "administrador-outro": {
     "menu": [
+      "Contas a pagar",
+      "Contas a receber",
       "Parceiros",
-      "Permissões"
+      "Permissões",
+      "Plano de contas",
+      "Tesouraria"
     ],
     "pages": {
+      "payables": {
+        "headings": [
+          "Contas a pagar"
+        ],
+        "texts": [
+          "Saldo em aberto",
+          "Títulos",
+          "Valor total"
+        ],
+        "buttons": [
+          "Lançar conta a pagar"
+        ],
+        "columns": [
+          "Descrição",
+          "Parceiro",
+          "Parcela",
+          "Saldo",
+          "Situação",
+          "Valor",
+          "Vencimento"
+        ],
+        "fields": [
+          "Buscar por descrição ou documento",
+          "Conta do plano",
+          "Parceiro",
+          "Situação",
+          "Vence até",
+          "Vence de"
+        ]
+      },
+      "receivables": {
+        "headings": [
+          "Contas a receber"
+        ],
+        "texts": [
+          "Saldo em aberto",
+          "Títulos",
+          "Valor total"
+        ],
+        "buttons": [
+          "Lançar conta a receber"
+        ],
+        "columns": [
+          "Cliente",
+          "Descrição",
+          "Parcela",
+          "Saldo",
+          "Situação",
+          "Valor",
+          "Vencimento"
+        ],
+        "fields": [
+          "Buscar por descrição ou documento",
+          "Cliente",
+          "Conta do plano",
+          "Situação",
+          "Vence até",
+          "Vence de"
+        ]
+      },
+      "treasury": {
+        "headings": [
+          "Tesouraria"
+        ],
+        "texts": [
+          "Saldo total:"
+        ],
+        "buttons": [
+          "Cadastrar conta"
+        ],
+        "columns": [
+          "Ações",
+          "Nome",
+          "Onde está",
+          "Saldo",
+          "Situação"
+        ],
+        "fields": [
+          "Mostrar inativas"
+        ]
+      },
       "parties": {
         "headings": [
           "Parceiros"
@@ -144,6 +505,24 @@
           "Situação"
         ]
       },
+      "chart": {
+        "headings": [
+          "Despesas",
+          "Plano de contas",
+          "Receitas"
+        ],
+        "texts": [],
+        "buttons": [
+          "Cadastrar conta",
+          "Cadastrar grupo",
+          "Editar grupo",
+          "Inativar grupo"
+        ],
+        "columns": [],
+        "fields": [
+          "Mostrar inativos"
+        ]
+      },
       "access": {
         "headings": [
           "Acesso efetivo",
@@ -153,8 +532,12 @@
         ],
         "texts": [
           "Consulte o que cada pessoa pode ver e fazer.",
+          "Contas a pagar",
+          "Contas a receber",
           "Parceiros",
-          "Permissões"
+          "Permissões",
+          "Plano de contas",
+          "Tesouraria"
         ],
         "buttons": [
           "Cadastrar pessoa",

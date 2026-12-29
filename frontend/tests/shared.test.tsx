@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { useState } from "react";
 import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { CompanyWorkspace, type CompanyNotice } from "../packages/app/src/CompanyWorkspace";
 import { fromSearch, useRoute } from "../packages/app/src/navigation";
 import {
   ApiError,
@@ -14,15 +16,16 @@ import {
 import { forgetAllCommands, useIdempotentCommand } from "../packages/shared/src/commands/useIdempotentCommand";
 import { hasExtraPlaces, parseDecimal, TYPED_DECIMALS_REFUSAL } from "../packages/shared/src/domain/decimal";
 import { counted, pluralOf } from "../packages/shared/src/domain/plural";
-import { formatDate, formatDateTime, todayIn } from "../packages/shared/src/format/dates";
+import { formatDate, formatDateTime, formatMonth, todayIn } from "../packages/shared/src/format/dates";
 import { amountText, minorUnits, money } from "../packages/shared/src/format/money";
 import { RouteLink } from "../packages/shared/src/navigation/RouteLink";
 import { toSearch, type Route } from "../packages/shared/src/navigation/routes";
-import { usePagedRead } from "../packages/shared/src/reads/usePagedRead";
+import { usePagedRead, type Page } from "../packages/shared/src/reads/usePagedRead";
 import { useRead } from "../packages/shared/src/reads/useRead";
-import { useCompanySession, usePermission } from "../packages/shared/src/session/CompanySession";
+import { useCompanySession, usePermission, type Action } from "../packages/shared/src/session/CompanySession";
 import { formText } from "../packages/shared/src/ui/forms";
 import { brokenStorage } from "./support/brokenStorage";
+import { checkNotNull } from "./support/checkNotNull";
 import { renderWithCompany } from "./support/renderWithCompany";
 
 afterEach(() => vi.restoreAllMocks());
@@ -86,6 +89,8 @@ describe("datas no fuso da empresa", () => {
     expect(formatDateTime("2026-11-29T02:30:05Z", "America/Sao_Paulo", true)).toBe("28/11/2026, 23:30:05");
     expect(formatDate("2026-12-01")).toBe("01/12/2026");
     for (const other of ["2026-12", "amanhã", "26-12-01", "a-b-c"]) expect(formatDate(other)).toBe(other);
+    expect(formatMonth("2027-01")).toBe("01/2027");
+    for (const other of ["", "2027-01-31", "1/2027", "27-01"]) expect(formatMonth(other)).toBe(other);
   });
 });
 
@@ -173,6 +178,56 @@ describe("rotas na URL", () => {
     fireEvent.click(link);
     expect(view.navigate.mock.calls).toEqual([[to]]);
   });
+});
+
+test("o aviso da empresa fica na tela nova até ser fechado", async () => {
+  const refusals: ((error: ApiError) => void)[] = [];
+  // Só a recusa responde: as leituras das telas ficam em curso.
+  const api = ((_path: string, method?: string) =>
+    new Promise((_, fail) => method === "POST" && refusals.push(fail))) as unknown as ApiClient;
+  const company = { id: "matriz", name: "Matriz", groupName: "Grupo", timeZone: "America/Sao_Paulo" };
+  const actions: Action[] = ["parties.open", "parties.write", "admin.open"];
+  function Opened() {
+    const [notice, setNotice] = useState<CompanyNotice | null>(null);
+    const { route, navigate, replace } = useRoute();
+    const session = { company: { ...company, actions }, accountId: "a", api, navigate };
+    return (
+      <CompanyWorkspace
+        session={session}
+        route={route}
+        redirect={replace}
+        controls={() => null}
+        notice={notice}
+        setNotice={setNotice}
+      />
+    );
+  }
+  window.history.replaceState(null, "", "/?page=parties&editing=true");
+  const view = render(<Opened />);
+  const press = (name: string) => act(async () => view.getByRole("button", { name }).click());
+  const title = () => view.getByRole("heading", { level: 1 });
+  /** Envia e sai antes da resposta. */
+  const sendAndLeave = async () => {
+    fireEvent.change(view.getByLabelText("Nome"), { target: { value: "Cliente Novo" } });
+    await press("Salvar parceiro");
+    await press("Permissões");
+    await press("Sair e descartar");
+  };
+  await sendAndLeave();
+  await act(async () => refusals[0](new ApiError(409, "Já existe um parceiro com este documento.")));
+  const text = "Novo parceiro: operação recusada. Já existe um parceiro com este documento.";
+  expect(view.getByRole("alert").textContent).toContain(text);
+  // Quem já faz outra coisa não perde o foco para o aviso.
+  expect(view.getByRole("alert").contains(document.activeElement)).toBe(false);
+  await press("Parceiros");
+  expect(title().textContent).toBe("Parceiros");
+  expect(view.getByRole("alert").textContent).toContain(text);
+  const focus = vi.spyOn(HTMLElement.prototype, "focus");
+  await press("Fechar aviso");
+  expect(view.queryByRole("alert")).toBeNull();
+  // O botão saiu da tela com o foco: ele vai para o título, sem rolar até lá quem está no meio de uma lista.
+  expect(document.activeElement).toBe(title());
+  expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
 });
 
 describe("comando idempotente", () => {
@@ -350,6 +405,128 @@ describe("leituras", () => {
     expect(render(<>{paged.result.current.nav}</>).getByRole("alert").textContent).toBe("Confira o período.");
     const failed = renderHook(() => usePagedRead<{ id: string }>(refuse(503), "list"));
     await waitFor(() => expect(failed.result.current.items).toBe("error"));
+  });
+
+  test("a última página traz o que vem além dos itens, e some com a recusa e com a falha da primeira", async () => {
+    type Line = { id: string };
+    type Statement = Page<Line> & { closing: string };
+    const answers: Record<string, () => Promise<Statement>> = {
+      ok: async () => ({ items: [{ id: "1" }], next: "c", closing: "10.00" }),
+      "ok?after=c": async () => ({ items: [{ id: "2" }], next: null, closing: "12.00" }),
+      recusada: () => Promise.reject(new ApiError(400, "Confira o período.")),
+      falha: () => Promise.reject(new ApiError(503)),
+    };
+    const api = ((path: string) => answers[path]()) as unknown as ApiClient;
+    const { result, rerender } = renderHook(({ path }) => usePagedRead<Line, Statement>(api, path), {
+      initialProps: { path: "ok" as string | null },
+    });
+    expect(result.current.page).toBeNull();
+    await waitFor(() => expect(result.current.page?.closing).toBe("10.00"));
+    const nav = render(<>{result.current.nav}</>);
+    act(() => nav.getByRole("button", { name: "Mostrar mais" }).click());
+    // Como os itens, a página anterior fica na tela até a resposta.
+    expect(result.current.page?.closing).toBe("10.00");
+    await waitFor(() => expect(result.current.page?.closing).toBe("12.00"));
+    for (const path of ["recusada", "ok", "falha", "ok", null]) {
+      rerender({ path });
+      await waitFor(() => expect(result.current.page?.closing).toBe(path === "ok" ? "10.00" : undefined));
+    }
+    expect(result.current.page).toBeNull();
+  });
+
+  test("a página seguinte recusada recomeça a lista da primeira, sem apagar o que estava na tela", async () => {
+    const asked: string[] = [];
+    const api = ((path: string) => {
+      asked.push(path);
+      if (path.includes("after=")) return Promise.reject(new ApiError(400, "Página inválida"));
+      return Promise.resolve({ items: [{ id: "leitura " + asked.length }], next: "c" });
+    }) as unknown as ApiClient;
+    const { result } = renderHook(() => usePagedRead<{ id: string }>(api, "list"));
+    await waitFor(() => expect(result.current.items).toEqual([{ id: "leitura 1" }]));
+    const seen: unknown[] = [];
+    const nav = render(<>{result.current.nav}</>);
+    act(() => nav.getByRole("button", { name: "Mostrar mais" }).click());
+    await waitFor(() => {
+      seen.push(result.current.items);
+      expect(result.current.items).toEqual([{ id: "leitura 3" }]);
+    });
+    expect(seen).not.toContainEqual([]);
+    expect([result.current.refusal, result.current.more, result.current.loading]).toEqual([null, true, false]);
+    expect(asked).toEqual(["list", "list?after=c", "list"]);
+  });
+
+  describe("a lista que recomeça", () => {
+    const NOTICE = "A lista mudou e recomeçou do início.";
+    /** A lista na tela. A página seguinte é recusada ou, com [fits], não se encaixa; [first] responde a primeira. */
+    async function restarting(first: (read: number) => unknown, fits?: () => boolean) {
+      let reads = 0;
+      const api = (async (path: string) => {
+        if (!path.includes("after=")) return first(++reads);
+        if (!fits) throw new ApiError(400, "Página inválida");
+        return { items: [{ id: "outra" }], next: null };
+      }) as unknown as ApiClient;
+      const List = ({ path }: { path: string }) => {
+        const { items, nav } = usePagedRead<{ id: string }>(api, path, 0, fits);
+        return (
+          <>
+            <p data-testid="items">{Array.isArray(items) ? items.map(({ id }) => id).join() : items}</p>
+            {nav}
+          </>
+        );
+      };
+      const view = render(<List path="list" />);
+      const region = checkNotNull(view.container.querySelector("[aria-live]"), "região do aviso");
+      const more = async () => {
+        const button = await view.findByRole("button", { name: "Mostrar mais" });
+        button.focus();
+        await act(async () => button.click());
+      };
+      return {
+        region,
+        more,
+        items: () => view.getByTestId("items").textContent,
+        show: (path: string) => view.rerender(<List path={path} />),
+      };
+    }
+    const page = (read: number, next: string | null = "c") => ({ items: [{ id: "leitura " + read }], next });
+
+    test.each([
+      ["recusada", undefined],
+      ["que não se encaixa", () => false],
+    ])("pela página %s, diz isso numa região que já estava na tela, e de novo a cada vez", async (_why, fits) => {
+      let arrive: () => void = () => undefined;
+      const { region, more, items, show } = await restarting(
+        (read) => (read === 3 ? new Promise((done) => (arrive = () => done(page(read)))) : page(read)),
+        fits,
+      );
+      expect(region.textContent).toBe("");
+      await more();
+      expect([items(), region.textContent]).toEqual(["leitura 2", NOTICE]);
+      // Pedir outra página cala o aviso: só assim o próximo é anunciado. As linhas antigas não são chamadas de novas.
+      await more();
+      expect([items(), region.textContent]).toEqual(["leitura 2", ""]);
+      await act(async () => arrive());
+      expect([items(), region.textContent]).toEqual(["leitura 3", NOTICE]);
+      expect(region.isConnected).toBe(true);
+      await act(async () => show("outra"));
+      expect(region.textContent).toBe("");
+    });
+
+    test("sem botão na lista nova, o foco vai para o aviso", async () => {
+      const { region, more } = await restarting((read) => page(read, read === 1 ? "c" : null));
+      await more();
+      expect(region.textContent).toBe(NOTICE);
+      expect(document.activeElement).toBe(region);
+    });
+
+    test("quando a primeira página falha, o aviso não aparece", async () => {
+      const { region, more, items } = await restarting((read) => {
+        if (read > 1) throw new ApiError(503);
+        return page(read);
+      });
+      await more();
+      expect([items(), region.textContent]).toEqual(["error", ""]);
+    });
   });
 
   /** Uma lista de duas páginas por filtro; [held] guarda o que ainda não respondeu. */
@@ -549,7 +726,7 @@ describe("estilo", () => {
 
   test("toda tabela rola na própria caixa e a célula não parte palavra", () => {
     expect(flat("shared/src/ui/base.css")).toContain(
-      "td, th { text-align: left; vertical-align: top; padding: 0.65rem 0.85rem; border-bottom: 1px solid var(--edge); overflow-wrap: normal; }",
+      "td, th { text-align: left; vertical-align: baseline; padding: 0.65rem 0.85rem; border-bottom: 1px solid var(--edge); overflow-wrap: normal; }",
     );
     const tables = files(".tsx").filter((file) => read(file).includes("<table"));
     expect(tables.length).toBeGreaterThan(0);

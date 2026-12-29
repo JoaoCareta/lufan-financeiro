@@ -1,5 +1,6 @@
 import { useApi } from "@finance/shared/session/CompanySession";
 import { EntryForm, type EntryField, type EntryValues } from "@finance/shared/ui/EntryForm";
+import { orNull, revisionField } from "@finance/shared/ui/entryValues";
 import { editParty, registerParty, type PartyDetails } from "../commands";
 import { documentText, roleOptions, type Party } from "../domain/party";
 
@@ -53,19 +54,6 @@ const partyFields = (party?: Party) =>
       cited: /endereço/i,
     },
   ] as const satisfies readonly EntryField[];
-
-/** A revisão que a pessoa leu. Vai escondida, para o envio pendente não a trocar pela de outra leitura. */
-export const revisionField = ({ revision }: Party) =>
-  ({
-    name: "revision",
-    label: "Revisão",
-    kind: "integer",
-    hidden: true,
-    defaultValue: String(revision),
-  }) as const satisfies EntryField;
-
-/** O campo deixado em branco vai nulo. */
-const orNull = (text: string) => text.trim() || null;
 
 function partyDetails(values: EntryValues<ReturnType<typeof partyFields>>): PartyDetails {
   const { name, roles, document, email, phone, address } = values;

@@ -32,12 +32,55 @@ object PermissionCatalog {
             ),
         ),
         PermissionModule(
+            Permission.CHART_OPEN.module,
+            "Plano de contas",
+            actions = listOf(
+                PermissionOption(Permission.CHART_OPEN, "Consultar"),
+                PermissionOption(Permission.CHART_WRITE, "Cadastrar e alterar", requires = listOf(Permission.CHART_OPEN)),
+            ),
+            fields = emptyList(),
+        ),
+        PermissionModule(
+            Permission.TREASURY_OPEN.module,
+            "Tesouraria",
+            actions = listOf(
+                PermissionOption(Permission.TREASURY_OPEN, "Consultar"),
+                PermissionOption(
+                    Permission.TREASURY_WRITE,
+                    "Cadastrar e alterar contas",
+                    requires = listOf(Permission.TREASURY_OPEN, Permission.TREASURY_BALANCES),
+                ),
+                PermissionOption(
+                    Permission.TREASURY_TRANSFER,
+                    "Transferir e estornar",
+                    requires = listOf(Permission.TREASURY_OPEN, Permission.TREASURY_BALANCES),
+                ),
+            ),
+            fields = listOf(
+                PermissionOption(Permission.TREASURY_BALANCES, "Saldos e extrato", requires = listOf(Permission.TREASURY_OPEN)),
+            ),
+        ),
+        titles("Contas a pagar", Permission.PAYABLES_OPEN, Permission.PAYABLES_WRITE, Permission.PAYABLES_SETTLE),
+        titles("Contas a receber", Permission.RECEIVABLES_OPEN, Permission.RECEIVABLES_WRITE, Permission.RECEIVABLES_SETTLE),
+        PermissionModule(
             Permission.ADMIN_OPEN.module,
             "Permissões",
             // O administrador alcança tudo: pessoas, perfis e o papel de administrador não têm chave própria.
             actions = listOf(PermissionOption(Permission.ADMIN_OPEN, "Administrar pessoas")),
             fields = emptyList(),
         ),
+    )
+
+    /** As duas naturezas de título têm as mesmas ações, cada uma no próprio módulo: quem paga pode não ver o que se recebe. */
+    private fun titles(name: String, open: Permission, write: Permission, settle: Permission) = PermissionModule(
+        open.module,
+        name,
+        actions = listOf(
+            PermissionOption(open, "Consultar"),
+            PermissionOption(write, "Lançar, alterar e cancelar", requires = listOf(open)),
+            PermissionOption(settle, "Liquidar e estornar", requires = listOf(open)),
+        ),
+        fields = emptyList(),
     )
 
     private val options = modules.flatMap { it.actions + it.fields }.associateBy { it.key.key }
