@@ -63,6 +63,15 @@ object PermissionCatalog {
         titles("Contas a pagar", Permission.PAYABLES_OPEN, Permission.PAYABLES_WRITE, Permission.PAYABLES_SETTLE),
         titles("Contas a receber", Permission.RECEIVABLES_OPEN, Permission.RECEIVABLES_WRITE, Permission.RECEIVABLES_SETTLE),
         PermissionModule(
+            Permission.REPORTS_OPEN.module,
+            "Gestão",
+            // O rótulo diz o que ela mostra além do próprio módulo: os totais dos títulos, sem a permissão deles.
+            actions = listOf(
+                PermissionOption(Permission.REPORTS_OPEN, "Consultar os relatórios e os totais de contas a pagar e a receber"),
+            ),
+            fields = emptyList(),
+        ),
+        PermissionModule(
             Permission.ADMIN_OPEN.module,
             "Permissões",
             // O administrador alcança tudo: pessoas, perfis e o papel de administrador não têm chave própria.

@@ -1145,6 +1145,31 @@
           "503": {"$ref": "#/components/responses/LoginUnavailable"}
         }
       }
+    },
+    "/api/companies/{company}/reports/income-statement": {
+      "get": {
+        "summary": "DRE de um período de até 12 meses, por competência ou por caixa",
+        "description": "Por competência, cada título não cancelado conta inteiro no mês a que pertence. Por caixa, conta o principal liquidado, e o estorno, negativo, cada um pela própria data. A conta aparece com o nome e o grupo que tem agora, também a inativa.",
+        "parameters": [
+          {"name": "company", "in": "path", "required": true, "schema": {"type": "string"}},
+          {"name": "regime", "in": "query", "required": false, "schema": {"$ref": "#/components/schemas/Regime"}, "description": "Sem ele, competência"},
+          {"name": "from", "in": "query", "required": false, "schema": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$"}, "description": "Primeiro mês; sem ele, janeiro do ano do último, ou do ano corrente"},
+          {"name": "until", "in": "query", "required": false, "schema": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$"}, "description": "Último mês; sem ele, dezembro do ano do primeiro"}
+        ],
+        "responses": {
+          "200": {
+            "description": "O DRE, com o regime em que conta",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/IncomeStatement"}}}
+          },
+          "400": {
+            "description": "Regime ou período inválido",
+            "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorBody"}}}
+          },
+          "401": {"description": "Credencial inválida"},
+          "403": {"description": "Exige consultar os relatórios"},
+          "503": {"$ref": "#/components/responses/LoginUnavailable"}
+        }
+      }
     }
   },
   "components": {
@@ -1242,7 +1267,7 @@
       "PermissionKey": {
         "type": "string",
         "description": "Chave do catálogo de permissões: `<módulo>.<ação>` ou `<módulo>.data.<campo>`.",
-        "enum": ["parties.open", "parties.write", "parties.data.contacts", "chart.open", "chart.write", "treasury.open", "treasury.write", "treasury.transfer", "treasury.data.balances", "payables.open", "payables.write", "payables.settle", "receivables.open", "receivables.write", "receivables.settle", "admin.open"]
+        "enum": ["parties.open", "parties.write", "parties.data.contacts", "chart.open", "chart.write", "treasury.open", "treasury.write", "treasury.transfer", "treasury.data.balances", "payables.open", "payables.write", "payables.settle", "receivables.open", "receivables.write", "receivables.settle", "reports.open", "admin.open"]
       },
       "DirectoryProfile": {
         "type": "object",
@@ -1930,6 +1955,56 @@
           },
           "date": {"type": "string", "format": "date", "description": "Da data da liquidação até hoje."},
           "reason": {"type": "string", "minLength": 1, "maxLength": 500}
+        }
+      },
+      "Regime": {
+        "type": "string",
+        "description": "Como o relatório conta: `accrual` é competência, pelo mês a que o título pertence; `cash` é caixa, pelo dia em que o dinheiro se moveu.",
+        "enum": ["accrual", "cash"]
+      },
+      "IncomeStatement": {
+        "type": "object",
+        "description": "O DRE. Toda lista de valores tem um para cada mês de `months`, na mesma ordem.",
+        "required": ["regime", "months", "revenues", "expenses", "result", "total"],
+        "properties": {
+          "regime": {"$ref": "#/components/schemas/Regime"},
+          "months": {"type": "array", "items": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}$"}, "minItems": 1, "maxItems": 12, "description": "Os meses do período, em ordem."},
+          "revenues": {"$ref": "#/components/schemas/IncomeStatementSection"},
+          "expenses": {"$ref": "#/components/schemas/IncomeStatementSection"},
+          "result": {"type": "array", "items": {"$ref": "#/components/schemas/Money"}, "description": "As receitas menos as despesas de cada mês."},
+          "total": {"type": "string", "pattern": "^-?[0-9]+[.][0-9]{2}$", "description": "O resultado do período."}
+        }
+      },
+      "IncomeStatementSection": {
+        "type": "object",
+        "description": "As receitas ou as despesas. A despesa vem positiva; a negativa é um estorno.",
+        "required": ["groups", "financial", "totals", "total"],
+        "properties": {
+          "groups": {"type": "array", "items": {"$ref": "#/components/schemas/IncomeStatementGroup"}, "description": "Os grupos do plano, por nome."},
+          "financial": {"type": "array", "items": {"$ref": "#/components/schemas/IncomeStatementLine"}, "description": "Os juros e multas e os descontos, pela data da liquidação ou do estorno nos dois regimes. A linha que é zero em todos os meses não vem."},
+          "totals": {"type": "array", "items": {"$ref": "#/components/schemas/Money"}, "description": "Os grupos e as linhas financeiras somados, mês a mês."},
+          "total": {"$ref": "#/components/schemas/Money"}
+        }
+      },
+      "IncomeStatementGroup": {
+        "type": "object",
+        "description": "Um grupo do plano, com as contas que tiveram lançamento no período.",
+        "required": ["name", "accounts", "totals", "total"],
+        "properties": {
+          "name": {"type": "string"},
+          "accounts": {"type": "array", "items": {"$ref": "#/components/schemas/IncomeStatementLine"}, "description": "As contas por código, com as sem código no fim, e nome. A que soma zero continua, e a sem lançamento não vem."},
+          "totals": {"type": "array", "items": {"$ref": "#/components/schemas/Money"}, "description": "As contas somadas, mês a mês."},
+          "total": {"$ref": "#/components/schemas/Money"}
+        }
+      },
+      "IncomeStatementLine": {
+        "type": "object",
+        "description": "Uma conta do plano, com o nome que tem agora, ou uma linha financeira.",
+        "required": ["name", "amounts", "total"],
+        "properties": {
+          "name": {"type": "string"},
+          "amounts": {"type": "array", "items": {"$ref": "#/components/schemas/Money"}, "description": "O valor de cada mês."},
+          "total": {"$ref": "#/components/schemas/Money"}
         }
       }
     }

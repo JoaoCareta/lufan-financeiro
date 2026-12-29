@@ -7,6 +7,7 @@ import finance.shared.adapters.persistence.one
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInfo
@@ -31,6 +32,7 @@ private const val CHART = "/api/companies/{company}/chart"
 private const val TREASURY = "/api/companies/{company}/treasury"
 private const val PAYABLES = "/api/companies/{company}/payables"
 private const val RECEIVABLES = "/api/companies/{company}/receivables"
+private const val REPORTS = "/api/companies/{company}/reports"
 
 /**
  * Cada resposta da API, e cada corpo que ela aceita, cabe no esquema que o `docs/openapi.json` declara, sem campo a mais. Toda rota do contrato, que o
@@ -328,6 +330,18 @@ class ResponseContractTest @Autowired constructor(private val mvc: MockMvc, priv
                 call(method, route, 403, by = Demo.ungranted, id = issued, body = edit)
             }
         }
+    }
+
+    /** O trimestre em que a demonstração tem títulos e liquidações: as listas não vêm vazias. */
+    @Test fun theReportsMatchTheirSchemas() {
+        val statement = "$REPORTS/income-statement"
+        for (regime in listOf("accrual", "cash")) {
+            val read = call(HttpMethod.GET, statement, 200, by = Demo.reader, query = "?regime=$regime&from=2026-10&until=2026-12")
+            for (section in listOf("revenues", "expenses")) assertFalse(read[section]["groups"].isEmpty, "$regime, $section")
+        }
+        call(HttpMethod.GET, statement, 400, query = "?regime=x")
+        call(HttpMethod.GET, statement, 401, by = null)
+        call(HttpMethod.GET, statement, 403, by = Demo.ungranted)
     }
 
     /**

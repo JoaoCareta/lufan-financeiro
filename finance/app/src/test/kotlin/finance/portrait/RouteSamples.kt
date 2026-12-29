@@ -76,6 +76,7 @@ object RouteSamples {
             mapOf("id" to Demo.transfer.toString()),
             """{"requestId":"00000000-0000-4000-8000-000000000498","date":"2026-11-28"}""",
         ),
+        "/api/companies/{company}/reports/income-statement" to Sample(emptyMap()),
     ) + titles("payables", Demo.payable, Demo.party, Demo.expenseAccount) +
         titles("receivables", Demo.receivable, Demo.customer, Demo.chartAccount) +
         settlements("payables", Demo.payable, Demo.settledPayable, Demo.payableSettlement) +

@@ -123,11 +123,11 @@ data class StatementLine(val name: String, val amounts: List<Money>, val total: 
 
 `GET /api/companies/{company}/reports/income-statement?regime&from&until` (meses `AAAA-MM`; padrão: competência, ano corrente). Permissão `reports.open`, módulo `reports`, "Gestão". O grupo sai de `ChartAccountSummary` (`nature` e `groupName`, únicos juntos na empresa); grupos por nome, contas por código e nome. Conta sem valor nenhum no período não tem linha; a que soma zero tem. Juros, multas e descontos são linhas próprias ("Juros e multas recebidos", "Descontos obtidos", "Juros e multas pagos", "Descontos concedidos").
 
-- [ ] **Passo 1:** a regra nova do harness, `reportsNameTheirRegime`: todo `data class` de resposta em `finance.reports` devolvido por rota tem `regime: Regime`. Caso errado em `HarnessSelfTest` primeiro.
-- [ ] **Passo 2:** testes unitários que falham, com o exemplo de `docs/qa/fase-2-exemplo.md` (Tarefa 5) e os pontos de atenção 1 a 3; período maior que 12 meses recusa com `O período máximo é de 12 meses`; fim antes do início recusa com a mensagem do kernel.
-- [ ] **Passo 3:** implementar; mutação ≥ 90%.
-- [ ] **Passo 4:** integração: fluxo, isolamento, 403 sem a permissão, e a prova "resultado do DRE de caixa = soma dos movimentos de liquidação e estorno".
-- [ ] **Passo 5:** `Fast`, `Integration` e `Portraits -Update` verdes. Commit: `O DRE sai por competência ou por caixa, e diz qual`.
+- [x] **Passo 1:** a regra nova do harness, `reportsNameTheirRegime`: todo `data class` de resposta em `finance.reports` devolvido por rota tem `regime: Regime`. Caso errado em `HarnessSelfTest` primeiro.
+- [x] **Passo 2:** testes unitários que falham, com o exemplo de `docs/qa/fase-2-exemplo.md` (Tarefa 5) e os pontos de atenção 1 a 3; período maior que 12 meses recusa com `O período máximo é de 12 meses`; fim antes do início recusa com a mensagem do kernel.
+- [x] **Passo 3:** implementar; mutação ≥ 90%.
+- [x] **Passo 4:** integração: fluxo, isolamento, 403 sem a permissão, e a prova "resultado do DRE de caixa = soma dos movimentos de liquidação e estorno".
+- [x] **Passo 5:** `Fast`, `Integration` e `Portraits -Update` verdes. Commit: `O DRE sai por competência ou por caixa, e diz qual`.
 
 ---
 

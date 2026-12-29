@@ -36,6 +36,7 @@ enum class CompanyModule(override val key: String) : Keyed {
     TREASURY("treasury"),
     PAYABLES("payables"),
     RECEIVABLES("receivables"),
+    REPORTS("reports"),
     ;
 
     override fun toString() = key

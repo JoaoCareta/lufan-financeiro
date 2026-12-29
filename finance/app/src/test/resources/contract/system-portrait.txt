@@ -13,6 +13,7 @@ route|GET /api/companies/{company}/payables/{id}|finance.titles.adapters.web.Pay
 route|GET /api/companies/{company}/payables|finance.titles.adapters.web.PayableController#page|auth=RequiresAction:payables.open|module=payables
 route|GET /api/companies/{company}/receivables/{id}|finance.titles.adapters.web.ReceivableController#title|auth=RequiresAction:receivables.open|module=receivables
 route|GET /api/companies/{company}/receivables|finance.titles.adapters.web.ReceivableController#page|auth=RequiresAction:receivables.open|module=receivables
+route|GET /api/companies/{company}/reports/income-statement|finance.reports.adapters.web.ReportController#incomeStatement|auth=RequiresAction:reports.open|module=reports
 route|GET /api/companies/{company}/treasury/accounts/{id}/statement|finance.treasury.adapters.web.TreasuryController#statement|auth=RequiresAction:treasury.data.balances|module=treasury
 route|GET /api/companies/{company}/treasury/accounts|finance.treasury.adapters.web.TreasuryController#accounts|auth=Authorizer|module=treasury
 route|GET /api/me/context|finance.access.adapters.web.WorkContextController#context|auth=SignedInRoute|module=-
@@ -106,6 +107,8 @@ bean|readLimits|finance.shared.web.ReadLimits
 bean|readiness|finance.shared.web.Readiness
 bean|receivableController|finance.titles.adapters.web.ReceivableController
 bean|recordNames|finance.Application$recordNames$1
+bean|reportController|finance.reports.adapters.web.ReportController
+bean|reportQuery|finance.reports.application.ReportQuery
 bean|security|finance.shared.web.Security
 bean|settlementCommands|finance.titles.application.SettlementCommands
 bean|tenantController|finance.access.adapters.web.TenantController
@@ -133,6 +136,7 @@ permission|payables.write
 permission|receivables.open
 permission|receivables.settle
 permission|receivables.write
+permission|reports.open
 permission|treasury.data.balances
 permission|treasury.open
 permission|treasury.transfer
@@ -167,6 +171,7 @@ flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|5|V5
 flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|6|V6__access_demo_treasury_rights.sql|-808896413
 flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|7|V7__demo_titles.sql|1200750340
 flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|8|V8__access_demo_title_rights.sql|-1240241640
+flyway|3|demo|classpath:db/callback,classpath:seed/demo|flyway_history_demo|9|V9__access_demo_report_rights.sql|-1906216758
 property|server.forward-headers-strategy=native
 property|server.tomcat.max-swallow-size=1MB
 property|spring.datasource.hikari.connection-init-sql=set session max_statement_time=30
@@ -361,6 +366,25 @@ class|finance.parties.domain.PartyRoles
 class|finance.parties.domain.PartyRoles$Companion
 class|finance.parties.domain.TaxDocument
 class|finance.parties.domain.TaxDocument$Companion
+class|finance.reports.adapters.web.ReportController
+class|finance.reports.application.ReportQuery
+class|finance.reports.application.ReportQuery$WhenMappings
+class|finance.reports.domain.AccountAmount
+class|finance.reports.domain.IncomeStatement
+class|finance.reports.domain.IncomeStatement$Companion
+class|finance.reports.domain.IncomeStatementKt
+class|finance.reports.domain.IncomeStatementKt$special$$inlined$compareBy$1
+class|finance.reports.domain.IncomeStatementKt$special$$inlined$thenBy$1
+class|finance.reports.domain.Regime
+class|finance.reports.domain.Regime$Companion
+class|finance.reports.domain.ReportPeriod
+class|finance.reports.domain.ReportPeriod$Companion
+class|finance.reports.domain.ReportPeriodKt
+class|finance.reports.domain.StatementGroup
+class|finance.reports.domain.StatementLine
+class|finance.reports.domain.StatementLines
+class|finance.reports.domain.StatementLines$groups$$inlined$sortedBy$1
+class|finance.reports.domain.StatementSection
 class|finance.shared.adapters.persistence.DatabaseStatus
 class|finance.shared.adapters.persistence.FilteredQuery
 class|finance.shared.adapters.persistence.FilteredQueryKt
@@ -592,3 +616,4 @@ resource|seed/demo/V5__demo_treasury.sql|50e4fd820377efc7078ca44539a6e2e0aba4cf6
 resource|seed/demo/V6__access_demo_treasury_rights.sql|303230d4c638d0557c001b5646f6b87da1165aaa180486bb5c7f4b9b00879784
 resource|seed/demo/V7__demo_titles.sql|c24d39b99dbf6bd9c78547ec8da8a0f0560ba54de2cc5e5496407a691eb3493e
 resource|seed/demo/V8__access_demo_title_rights.sql|009cc478aa69e8deee36125b778c14f68cc086fd4017c47852db1810c60df8dc
+resource|seed/demo/V9__access_demo_report_rights.sql|bf5238a8a49fd9985d0829a5ac70f515e0dc591a21ed48d1cfc4805b3d9b9046

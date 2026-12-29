@@ -74,6 +74,8 @@ class AdministrationJsonTest {
                 """"requires":["treasury.open","treasury.data.balances"]}],""" +
                 """"fields":[{"key":"treasury.data.balances","label":"Saldos e extrato","requires":["treasury.open"]}]},""" +
                 titles("payables", "Contas a pagar") + titles("receivables", "Contas a receber") +
+                """{"id":"reports","name":"Gestão","actions":[{"key":"reports.open",""" +
+                """"label":"Consultar os relatórios e os totais de contas a pagar e a receber","requires":[]}],"fields":[]},""" +
                 """{"id":"admin","name":"Permissões","actions":[{"key":"admin.open","label":"Administrar pessoas","requires":[]}],""" +
                 """"fields":[]}],"profiles":[{"id":"${uuid(3)}","name":"Líder","description":"Escritório","rights":["parties.open"],""" +
                 """"revision":2,"members":5}]}""",

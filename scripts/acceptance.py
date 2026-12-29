@@ -13,7 +13,7 @@ SCENARIOS = {
             "theAdvertisedActionsFollowEachChangeWithTheSameToken"]),
         "isolamento-entre-clientes": ("finance.TenantIsolationTest", [
             "anAdministratorOfOneClientReachesNothingOfTheOther", "idsOfTheOtherClientAreNotFoundThroughTheOwnCompany",
-            "noListShowsARecordOfTheOtherClient",
+            "noListShowsARecordOfTheOtherClient", "noReportCountsAFactOfTheOtherClient",
             "aSuspendedClientLosesAccessAtOnceAndComesBackWhenReactivated"]),
         "administracao-de-pessoas": ("finance.UserAdministrationTest", [
             "promotionRenunciationAndRemovalTakeEffectOnTheNextRequest", "anAdministratorCannotTakeOverTheAccountOfAnother",
@@ -95,11 +95,19 @@ SCENARIOS = {
             "twoReversalsLeaveOne"]),
         "livros-que-batem": ("finance.SettlementsTest", ["theBooksAgree"]),
     },
+    "reports": {
+        "dre": ("finance.ReportsTest", [
+            "theAccrualStatementIsTheExample", "theCashStatementIsTheExample", "aMovedAccountTakesItsPastToTheCurrentGroup",
+            "aReportIsOfOneCompany", "onlyWhoOpensTheReportsSeesThem"]),
+        "dre-que-bate-com-o-caixa": ("finance.ReportsTest", ["theCashResultIsTheSumOfTheMovements"]),
+        "relatorio-de-um-instante": ("finance.ReportSnapshotTest", ["theIncomeStatementIsOfOneInstant"]),
+    },
     # O que vale para a aplicação inteira.
     "shared": {
         "contrato-da-api": ("finance.ResponseContractTest", [
             "theOpenRoutesMatchTheirSchemas", "theAdministrationMatchesItsSchemas", "thePartiesMatchTheirSchemas",
-            "theChartMatchesItsSchemas", "theTreasuryMatchesItsSchemas", "theTitlesMatchTheirSchemas"]),
+            "theChartMatchesItsSchemas", "theTreasuryMatchesItsSchemas", "theTitlesMatchTheirSchemas",
+            "theReportsMatchTheirSchemas"]),
         "atualizacao-do-banco": ("finance.RecentUpgradeTest", [
             "migratesTheRecentInstallationToTheCurrentSchema", "keepsEveryRecordOfTheRecentInstallation",
             "readsEveryCompanyAfterTheUpgrade"]),

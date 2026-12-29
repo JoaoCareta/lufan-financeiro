@@ -3073,6 +3073,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{company}/reports/income-statement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * DRE de um período de até 12 meses, por competência ou por caixa
+         * @description Por competência, cada título não cancelado conta inteiro no mês a que pertence. Por caixa, conta o principal liquidado, e o estorno, negativo, cada um pela própria data. A conta aparece com o nome e o grupo que tem agora, também a inativa.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Sem ele, competência */
+                    regime?: components["schemas"]["Regime"];
+                    /** @description Primeiro mês; sem ele, janeiro do ano do último, ou do ano corrente */
+                    from?: string;
+                    /** @description Último mês; sem ele, dezembro do ano do primeiro */
+                    until?: string;
+                };
+                header?: never;
+                path: {
+                    company: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description O DRE, com o regime em que conta */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["IncomeStatement"];
+                    };
+                };
+                /** @description Regime ou período inválido */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
+                /** @description Credencial inválida */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Exige consultar os relatórios */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                503: components["responses"]["LoginUnavailable"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3135,7 +3207,7 @@ export interface components {
          * @description Chave do catálogo de permissões: `<módulo>.<ação>` ou `<módulo>.data.<campo>`.
          * @enum {string}
          */
-        PermissionKey: "parties.open" | "parties.write" | "parties.data.contacts" | "chart.open" | "chart.write" | "treasury.open" | "treasury.write" | "treasury.transfer" | "treasury.data.balances" | "payables.open" | "payables.write" | "payables.settle" | "receivables.open" | "receivables.write" | "receivables.settle" | "admin.open";
+        PermissionKey: "parties.open" | "parties.write" | "parties.data.contacts" | "chart.open" | "chart.write" | "treasury.open" | "treasury.write" | "treasury.transfer" | "treasury.data.balances" | "payables.open" | "payables.write" | "payables.settle" | "receivables.open" | "receivables.write" | "receivables.settle" | "reports.open" | "admin.open";
         DirectoryProfile: {
             /** Format: uuid */
             id: string;
@@ -3822,6 +3894,49 @@ export interface components {
              */
             date: string;
             reason: string;
+        };
+        /**
+         * @description Como o relatório conta: `accrual` é competência, pelo mês a que o título pertence; `cash` é caixa, pelo dia em que o dinheiro se moveu.
+         * @enum {string}
+         */
+        Regime: "accrual" | "cash";
+        /** @description O DRE. Toda lista de valores tem um para cada mês de `months`, na mesma ordem. */
+        IncomeStatement: {
+            regime: components["schemas"]["Regime"];
+            /** @description Os meses do período, em ordem. */
+            months: string[];
+            revenues: components["schemas"]["IncomeStatementSection"];
+            expenses: components["schemas"]["IncomeStatementSection"];
+            /** @description As receitas menos as despesas de cada mês. */
+            result: components["schemas"]["Money"][];
+            /** @description O resultado do período. */
+            total: string;
+        };
+        /** @description As receitas ou as despesas. A despesa vem positiva; a negativa é um estorno. */
+        IncomeStatementSection: {
+            /** @description Os grupos do plano, por nome. */
+            groups: components["schemas"]["IncomeStatementGroup"][];
+            /** @description Os juros e multas e os descontos, pela data da liquidação ou do estorno nos dois regimes. A linha que é zero em todos os meses não vem. */
+            financial: components["schemas"]["IncomeStatementLine"][];
+            /** @description Os grupos e as linhas financeiras somados, mês a mês. */
+            totals: components["schemas"]["Money"][];
+            total: components["schemas"]["Money"];
+        };
+        /** @description Um grupo do plano, com as contas que tiveram lançamento no período. */
+        IncomeStatementGroup: {
+            name: string;
+            /** @description As contas por código, com as sem código no fim, e nome. A que soma zero continua, e a sem lançamento não vem. */
+            accounts: components["schemas"]["IncomeStatementLine"][];
+            /** @description As contas somadas, mês a mês. */
+            totals: components["schemas"]["Money"][];
+            total: components["schemas"]["Money"];
+        };
+        /** @description Uma conta do plano, com o nome que tem agora, ou uma linha financeira. */
+        IncomeStatementLine: {
+            name: string;
+            /** @description O valor de cada mês. */
+            amounts: components["schemas"]["Money"][];
+            total: components["schemas"]["Money"];
         };
     };
     responses: {

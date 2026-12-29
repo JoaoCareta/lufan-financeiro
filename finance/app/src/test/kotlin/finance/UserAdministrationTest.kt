@@ -153,7 +153,7 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
             post("/api/companies/$other/administration/people", person(UUID.randomUUID(), "maria")).answers(403)
         }
         get(path).answers(200).andExpect {
-            jsonPath("$.modules[*].id") { value(contains("parties", "chart", "treasury", "payables", "receivables", "admin")) }
+            jsonPath("$.modules[*].id") { value(contains("parties", "chart", "treasury", "payables", "receivables", "reports", "admin")) }
             jsonPath("$.people") { doesNotExist() }
         }
         get("$path/people").andExpect { jsonPath("$.items[?(@.id == '$admin' && @.administrator == true)]") { isNotEmpty() } }
@@ -177,8 +177,8 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         get("$path/people?after=x").answers(400)
         get("$path/people/${ids.first()}").answers(200).andExpect {
             jsonPath("$.name") { value("Zz~Página 001") }
-            jsonPath("$.effective[?(@.access == 'Sem acesso' && @.granted == false)]") { value(hasSize<Any>(6)) }
-            jsonPath("$.effective") { value(hasSize<Any>(6)) }
+            jsonPath("$.effective[?(@.access == 'Sem acesso' && @.granted == false)]") { value(hasSize<Any>(7)) }
+            jsonPath("$.effective") { value(hasSize<Any>(7)) }
         }
         get("$path/people/${UUID.randomUUID()}").answers(404, "Pessoa não encontrada.")
     }

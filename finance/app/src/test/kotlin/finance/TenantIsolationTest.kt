@@ -1,5 +1,8 @@
 package finance
 
+import finance.access.api.CompanyDirectory
+import finance.access.api.CompanyModule
+import finance.access.api.CompanyRoutes
 import finance.access.application.AuditLog
 import finance.access.domain.AUDIT_ALLOWED
 import finance.access.domain.AuditAction
@@ -7,6 +10,7 @@ import finance.portrait.Route
 import finance.portrait.RouteSamples
 import finance.portrait.routes
 import finance.shared.adapters.persistence.one
+import finance.shared.kernel.CompanyId
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -34,6 +38,7 @@ class TenantIsolationTest @Autowired constructor(
     private val mvc: MockMvc,
     private val db: JdbcTemplate,
     private val audit: AuditLog,
+    private val calendar: CompanyDirectory,
     @param:Qualifier("requestMappingHandlerMapping") private val mapping: RequestMappingHandlerMapping,
 ) {
     private fun answer(method: HttpMethod, path: String, by: UUID, body: String? = null) = mvc.request(method, path) {
@@ -77,12 +82,45 @@ class TenantIsolationTest @Autowired constructor(
             assertEquals(200, page.status, "${route.key} em $company")
             return id.findAll(page.contentAsString).map { it.value }.toSet()
         }
-        for (route in companyRoutes().filter { it.method == "GET" && !RouteSamples.pointsToARecord(it.path) }) {
+        for (route in companyRoutes().filter { it.method == "GET" && !RouteSamples.pointsToARecord(it.path) && !isReport(it) }) {
             val own = ids(route, Demo.COMPANY, Demo.administrator)
             assertTrue(own.isNotEmpty(), "${route.key}: ponha em seed/demo um registro de ${Demo.COMPANY} que a lista mostre")
             val leaked = own intersect ids(route, Demo.OTHER_COMPANY, Demo.otherAdministrator)
             assertEquals(emptySet<String>(), leaked, "${route.key} mostra registro de outro cliente: falta a empresa no `where`")
         }
+    }
+
+    private fun isReport(route: Route) = route.handler.beanType.getAnnotation(CompanyRoutes::class.java)?.module == CompanyModule.REPORTS
+
+    /** O relatório soma, e não traz id que denuncie o vazamento: o título novo de um cliente muda o dele, e não o do outro. */
+    @Test fun noReportCountsAFactOfTheOtherClient() {
+        val reports = companyRoutes().filter(::isReport)
+        assertTrue(reports.isNotEmpty())
+        val clients = listOf(Demo.COMPANY to Demo.administrator, Demo.OTHER_COMPANY to Demo.otherAdministrator)
+        fun read() = clients.map { (company, by) ->
+            reports.map { route ->
+                val page = answer(HttpMethod.valueOf(route.method), RouteSamples.fill(route.path, company), by)
+                assertEquals(200, page.status, "${route.key} em $company")
+                "${route.key} ${page.contentAsString}"
+            }
+        }
+        val (own, other) = read()
+        val today = calendar.today(CompanyId(Demo.COMPANY))
+        val title = UUID.randomUUID()
+        db.update(
+            """insert into title(company_id,id,plan_id,installment,installments,kind,party_id,account_id,description,competence,due_date,
+                amount,balance,revision) values(?,?,?,1,1,'receivable',?,?,'Ensaio',?,?,7.77,7.77,1)""",
+            Demo.COMPANY,
+            title,
+            title,
+            Demo.customer,
+            Demo.chartAccount,
+            today.withDayOfMonth(1),
+            today,
+        )
+        val (ownAfter, otherAfter) = read()
+        assertEquals(emptySet<String>(), own.toSet() intersect ownAfter.toSet(), "o título novo não mudou o relatório de quem o lançou")
+        assertEquals(other, otherAfter, "o relatório conta o título de outro cliente: falta a empresa no `where`")
     }
 
     /** Suspender o cliente fecha o acesso de todas as contas do grupo na hora, sem esperar o token vencer. */

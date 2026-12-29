@@ -60,6 +60,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 - `everyRouteDeclaresItsAuthorization`: toda rota exige uma ação, chama o `Authorizer` ou se declara pública ou da própria conta.
 - `companyRoutesDeclareTheirModule`: o controller das rotas de empresa declara o módulo com `@CompanyRoutes`.
 - `routesReceiveEnumKeysAsText`: a rota recebe a chave do enum como texto.
+- `reportsNameTheirRegime`: toda resposta de relatório diz o regime em que conta (`regime: Regime`).
 - `everyPermissionLiteralIsInTheCatalog`: toda permissão citada existe no catálogo.
 - `theFrontTypesListEveryKeyTheBackSends`: o contrato lista as chaves que o back manda.
 

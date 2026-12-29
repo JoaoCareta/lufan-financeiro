@@ -18,8 +18,22 @@ class Bookkeeping(private val db: JdbcTemplate, val company: CompanyId) {
 
     fun party(name: String) = PartyId(db.addParty(company.value, name, "customer", "supplier"))
 
-    fun chartAccount(kind: TitleKind, name: String) =
-        ChartAccountId(db.addChartAccount(company.value, if (kind == RECEIVABLE) "revenue" else "expense", name))
+    /** Uma conta do plano sem código, num grupo só dela. */
+    fun chartAccount(kind: TitleKind, name: String) = ChartAccountId(db.addChartAccount(company.value, nature(kind), name))
+
+    /** As contas de um grupo do plano, cada uma com o código e o nome juntos, como em `1.01 Vendas`. */
+    fun chartGroup(kind: TitleKind, name: String, vararg accounts: String): List<ChartAccountId> {
+        val group = db.addChartGroup(company.value, nature(kind), name)
+        return accounts.map {
+            ChartAccountId(db.addChartAccount(company.value, nature(kind), it.substringAfter(' '), it.substringBefore(' '), group))
+        }
+    }
+
+    private fun nature(kind: TitleKind) = if (kind == RECEIVABLE) "revenue" else "expense"
+
+    fun deactivate(account: ChartAccountId) {
+        db.update("update chart_account set active=false where company_id=? and id=?", company.value, account.value)
+    }
 
     fun financialAccount(name: String, opened: String, opening: String): UUID =
         db.openFinancialAccount(company.value, name, opening, opened = opened)
@@ -145,19 +159,23 @@ class ExampleQuarter(db: JdbcTemplate, company: CompanyId) {
     val bank = books.financialAccount("Banco Exemplo", "2026-09-30", "10000.00")
     val safe = books.financialAccount("Caixa", "2026-09-30", "500.00")
     val newBank = books.financialAccount("Banco Novo", "2026-11-16", "2000.00")
-    val rental = books.chartAccount(RECEIVABLE, "Locação de equipamentos")
-    val sales = books.chartAccount(RECEIVABLE, "Vendas")
-    val services = books.chartAccount(RECEIVABLE, "Serviços")
-    val rent = books.chartAccount(PAYABLE, "Aluguel")
-    val internet = books.chartAccount(PAYABLE, "Internet")
-    val suppliers = books.chartAccount(PAYABLE, "Fornecedores")
-    val freight = books.chartAccount(PAYABLE, "Fretes")
+    val rental = books.chartGroup(RECEIVABLE, "Outras receitas", "1.10 Locação de equipamentos").single()
+    private val operating = books.chartGroup(RECEIVABLE, "Receita operacional", "1.01 Vendas", "1.02 Serviços")
+    val sales = operating[0]
+    val services = operating[1]
+    private val fixed = books.chartGroup(PAYABLE, "Despesas fixas", "2.01 Aluguel", "2.02 Internet")
+    val rent = fixed[0]
+    val internet = fixed[1]
+    private val variable = books.chartGroup(PAYABLE, "Despesas variáveis", "3.01 Fornecedores", "3.02 Fretes")
+    val suppliers = variable[0]
+    val freight = variable[1]
     val aurora = books.party("Cliente Aurora")
     val bromelia = books.party("Cliente Bromélia")
     val cedro = books.party("Cliente Cedro")
 
     init {
         issueAndSettle()
+        books.deactivate(internet)
         val transfer = books.transfer("2026-11-12", bank, safe, "1000.00")
         books.transfer("2026-12-02", safe, bank, "1000.00", reverses = transfer)
     }
