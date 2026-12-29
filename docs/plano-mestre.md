@@ -45,7 +45,7 @@ Monólito modular, como o ERP: um módulo Gradle por contexto e um pacote npm po
 | `finance/chart` | **Plano de contas** gerencial | nenhum | 1 |
 | `finance/treasury` | **Tesouraria**: contas, movimentos, transferências, saldo | nenhum | 1 |
 | `finance/titles` | **Títulos**: a pagar, a receber, parcelamento, liquidação, estorno | `parties`, `chart`, `treasury` | 1 |
-| `finance/reports` | **Gestão**: painel, DRE, fluxo de caixa. Só leitura | `titles`, `treasury`, `chart` | 2 |
+| `finance/reports` | **Gestão**: painel, DRE, fluxo de caixa. Só leitura | `titles`, `treasury`, `chart`, `parties` | 2 |
 | `finance/integration` | Leitura de compras, vendas e terceiros do ERP | `titles`, `parties` | 5 |
 
 **Liquidação e caixa na mesma transação.** Liquidar um título chama a Tesouraria pela `treasury-api` e grava os dois juntos. Não é evento: uma queda entre um e outro deixaria o título pago sem saída no caixa. Os eventos só avisam telas abertas, como no ERP.
@@ -228,7 +228,7 @@ Fora deste repositório: o plano de publicação é próprio e só começa depoi
 
 ## 7. Fases
 
-**Agora:** a fundação e a fase 1 estão prontas. Em 28/12/2026 o dono pediu para parar aqui: a fase 2 só começa quando ele mandar.
+**Agora:** a fundação e a fase 1 estão prontas. Em 28/12/2026 o dono pediu para parar aqui: a fase 2 só começa quando ele mandar. Em 29/12/2026 ele abriu o planejamento dela.
 
 | Etapa | Fase | Entrega | Pronta quando |
 |---|---|---|---|
@@ -240,7 +240,7 @@ Fora deste repositório: o plano de publicação é próprio e só começa depoi
 | | **5. Dados do ERP** | Títulos gerados a partir de compras e vendas | ler duas vezes não duplica título |
 | **Vender** | **6. Venda avulsa** | Segundo cliente; mensalidades, se fizer falta | cliente novo entra só com script e painel |
 
-Cada fase de construção tem o próprio plano de tarefas. O da fundação é o [plano-fundacao.md](plano-fundacao.md), com a situação de cada tarefa. O da [fase 1](plano-fase-1.md) está concluído. O da [fase 2](plano-fase-2.md) foi revisto contra o código da fase 1 e tem um [exemplo](qa/fase-2-exemplo.md) à espera da sua conferência.
+Cada fase de construção tem o próprio plano de tarefas. O da fundação é o [plano-fundacao.md](plano-fundacao.md), com a situação de cada tarefa. O da [fase 1](plano-fase-1.md) está concluído. O da [fase 2](plano-fase-2.md) foi revisto contra o código da fase 1 e tem um [exemplo](qa/fase-2-exemplo.md), com as regras de leitura aceitas em 29/12/2026.
 
 ---
 
@@ -260,5 +260,7 @@ Cada fase de construção tem o próprio plano de tarefas. O da fundação é o 
 | Cancelar | só sem liquidação; com liquidação, estornar antes | cancelado entra nos totais |
 | Vencido | a partir do dia seguinte ao vencimento | no próprio dia |
 | Despesa recorrente | fora da primeira versão | não existe |
+
+**Depois da fase 2:** como registrar a perda de um título que não será pago. Hoje só dá para cancelá-lo, e isso tira a receita do mês antigo, em vez de lançar a perda no mês em que ela é reconhecida.
 
 **Antes da fase 5:** a venda vira título ao ser confirmada ou expedida? De onde vêm vencimento e condição de pagamento?
