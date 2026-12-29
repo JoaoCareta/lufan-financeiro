@@ -1,0 +1,7 @@
+[Unit]
+Description=Backup do banco do Financeiro
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/lufan-financeiro/api.env
+ExecStart=%h/.local/lib/lufan-financeiro/backup.sh

@@ -110,6 +110,7 @@ Os scripts de publicação vieram depois, do commit `69abe72a`, de 29/12/2026, e
 - saiu a conferência do login antes e depois de ativar (`check_directory.py`): o login é do ERP, e a queda dele não pode devolver uma versão boa daqui. O cadastro de um cliente já prova o diretório, e o job confere o emissor pelo endereço público;
 - a página chega à pasta pública como `index.page`, para o nginx da hospedagem não a entregar sem os cabeçalhos, e o `public_release.py` os confere em `/` e em `/index.html`;
 - do `upload_release.py` ficou só a montagem do pacote, em `package_release.py`. O envio por SSH saiu, porque é o servidor que busca o pacote: nenhum dado de acesso a ele chega ao GitHub;
+- o `infra/backup/backup.sh` copia só o banco do Financeiro, com o nome tirado do `DB_URL`; o do login é do ERP, que já o copia;
 - `configure_directory.py`, `rotate_secrets.py` e `offboard_tenant.py` não vieram. O `onboard_tenant.py` cria o cliente do diretório.
 
 ## Como trazer uma correção do ERP

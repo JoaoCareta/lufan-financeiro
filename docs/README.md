@@ -67,5 +67,5 @@ O [mapa de comportamento](comportamento/README.md) é conferido no fim da verifi
 | `finance/` | Os contextos do negócio, e o `app`, que junta tudo e guarda os testes do sistema inteiro |
 | `frontend/packages/` | Um pacote por contexto, o `shared`, com as peças comuns, e o `app`, com o menu e o cabeçalho |
 | `frontend/tests/`, `frontend/e2e/`, `frontend/operations/` | Os testes das telas, as jornadas no navegador e o teste de operação |
-| `infra/` | O servidor da página, o login local e o banco da verificação |
+| `infra/` | O servidor da página, o login local e o banco da verificação. Em `production/`, `staging/` e `backup/`, o que se instala no servidor |
 | `scripts/` | Os comandos acima e os conferidores |
