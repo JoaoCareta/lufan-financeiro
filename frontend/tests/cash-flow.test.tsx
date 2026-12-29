@@ -56,7 +56,9 @@ describe("fluxo de caixa", () => {
   test("o período que atravessa hoje é o do exemplo, linha por linha, com o vencido a pagar logo depois de hoje", async () => {
     await open();
     expect(await heading()).toBe("Fluxo de caixa de 01/11/2026 a 31/12/2026");
-    expect(screen.getByText(/^Por caixa: /)).toBeTruthy();
+    expect(screen.getByText(/^Por caixa: /).textContent).toContain(
+      "O estorno não muda o valor original: no dia em que foi feito, o de um recebimento é uma saída, e o de um pagamento, uma entrada.",
+    );
     expect(await columns()).toEqual(["Dia", "Entradas", "Saídas", "Saldo"]);
     expect((await lines())[3][0]).toBe("16/11/2026 RealizadoSaldo inicial de contas novas: 2.000,00");
     expect(await lines()).toEqual([

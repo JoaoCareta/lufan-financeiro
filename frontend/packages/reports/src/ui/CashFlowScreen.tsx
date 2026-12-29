@@ -57,7 +57,9 @@ function CashFlowReport({ route }: Readonly<Props>) {
             </h2>
             <p>
               Por caixa: até hoje, o que foi recebido e pago, no dia em que o dinheiro se moveu; de hoje em diante, os
-              títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam.
+              títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam. O
+              estorno não muda o valor original: no dia em que foi feito, o de um recebimento é uma saída, e o de um
+              pagamento, uma entrada.
             </p>
           </div>
           <CashFlowSummary flow={flow} period={period} />

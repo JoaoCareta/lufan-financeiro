@@ -1,7 +1,7 @@
 import { minorUnits } from "./money";
 
 /** Onde algo fica num gráfico, de 0 a 100 a partir do menor valor da escala. */
-export type Place = { from: number; size: number };
+type Place = { from: number; size: number };
 export type Scale = {
   /** As linhas do gráfico, com o valor de cada uma por extenso curto: `1 mil`. */
   marks: { label: string; at: number }[];

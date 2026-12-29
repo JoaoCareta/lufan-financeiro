@@ -30,7 +30,7 @@ data class CashFlow(
     companion object {
         /**
          * As [balances] são as do dia [CashPeriod.base], [cash] e [opened] vão até hoje, e [outstanding] traz os saldos em aberto que
-         * vencem até o fim do período, com os vencidos. O que vence hoje ainda não venceu.
+         * vencem até o fim do período, com os vencidos.
          */
         fun of(
             period: CashPeriod,
@@ -39,7 +39,7 @@ data class CashFlow(
             opened: List<OpenedAccount>,
             outstanding: List<OutstandingAmount>,
         ): CashFlow {
-            val (overdue, due) = outstanding.filter { period.until >= period.today }.partition { it.dueDate < period.today }
+            val (overdue, due) = outstanding.filter { period.until >= period.today }.partition { it.isOverdue(period.today) }
             val (before, within) = due.partition { it.dueDate < period.from }
             val payable = overdue.total(TitleKind.PAYABLE)
             val deducted = if (period.from > period.today) payable else Money.ZERO
@@ -88,5 +88,8 @@ data class CashFlowDay(
     val outflow: Money,
     val balance: Money,
 )
+
+/** O que vence hoje ainda não venceu. */
+internal fun OutstandingAmount.isOverdue(today: LocalDate): Boolean = dueDate < today
 
 internal fun List<OutstandingAmount>.total(kind: TitleKind): Money = filter { it.kind == kind }.map { it.balance }.total()

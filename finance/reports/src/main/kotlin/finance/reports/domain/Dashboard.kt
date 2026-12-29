@@ -54,7 +54,7 @@ data class Dashboard(
             val principal = ofMonth.map { AccountAmount(it.month, it.account, it.principal) }
             val statement = IncomeStatement.of(Regime.CASH, listOf(asked.month), principal, ofMonth, accounts)
             val due = outstanding.filter { YearMonth.from(it.dueDate) == asked.month }
-            val overdue = outstanding.filter { it.dueDate < asked.today }
+            val overdue = outstanding.filter { it.isOverdue(asked.today) }
             return Dashboard(
                 regime = Regime.CASH,
                 month = asked.month,

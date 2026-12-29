@@ -24,7 +24,9 @@ export const regimeTexts: Record<Regime, RegimeTexts> = {
     name: "Caixa",
     title: "DRE por caixa",
     explanation:
-      "Conta o que foi recebido e pago, no mês em que o dinheiro se moveu. O estorno diminui o mês em que foi feito.",
+      "Conta o principal do que foi recebido e pago, no mês em que o dinheiro se moveu. " +
+      "Juros, multas e descontos têm linhas próprias: o desconto concedido não diminui a receita, conta como despesa. " +
+      "O estorno diminui o mês em que foi feito.",
   },
 };
 

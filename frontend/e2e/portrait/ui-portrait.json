@@ -152,7 +152,7 @@
           "Fluxo de caixa de a"
         ],
         "texts": [
-          "Por caixa: até hoje, o que foi recebido e pago, no dia em que o dinheiro se moveu; de hoje em diante, os títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam.",
+          "Por caixa: até hoje, o que foi recebido e pago, no dia em que o dinheiro se moveu; de hoje em diante, os títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam. O estorno não muda o valor original: no dia em que foi feito, o de um recebimento é uma saída, e o de um pagamento, uma entrada.",
           "Saldo previsto em",
           "Valores em reais"
         ],
@@ -396,7 +396,7 @@
           "Fluxo de caixa de a"
         ],
         "texts": [
-          "Por caixa: até hoje, o que foi recebido e pago, no dia em que o dinheiro se moveu; de hoje em diante, os títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam.",
+          "Por caixa: até hoje, o que foi recebido e pago, no dia em que o dinheiro se moveu; de hoje em diante, os títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam. O estorno não muda o valor original: no dia em que foi feito, o de um recebimento é uma saída, e o de um pagamento, uma entrada.",
           "Saldo previsto em",
           "Saldo se os atrasados pagarem",
           "Valores em reais",
@@ -822,7 +822,7 @@
           "Fluxo de caixa de a"
         ],
         "texts": [
-          "Por caixa: até hoje, o que foi recebido e pago, no dia em que o dinheiro se moveu; de hoje em diante, os títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam.",
+          "Por caixa: até hoje, o que foi recebido e pago, no dia em que o dinheiro se moveu; de hoje em diante, os títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam. O estorno não muda o valor original: no dia em que foi feito, o de um recebimento é uma saída, e o de um pagamento, uma entrada.",
           "Saldo previsto em",
           "Saldo se os atrasados pagarem",
           "Valores em reais",
