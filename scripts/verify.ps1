@@ -45,6 +45,8 @@ Invoke-Isolated {
     $env:DB_PORT = "$DatabasePort"
     $env:WEB_PORT = "$WebPort"
     $env:WEB_ORIGIN = "http://localhost:$WebPort"
+    # O login fica em outro endereço que não o da página, como na instalação de quem já tem um: para o navegador são duas origens.
+    $env:LOGIN_ORIGIN = "http://127.0.0.1:$WebPort"
     $env:DB_URL = "jdbc:mariadb://localhost:$DatabasePort/finance"
     $env:DB_USER = 'finance'
     $env:DB_PASSWORD = New-Secret
@@ -54,7 +56,7 @@ Invoke-Isolated {
     # A verificação usa os dados inventados (seed/demo). O emissor e o endereço das chaves são os que o compose.yaml dá à API: ela
     # pode subir depois sobre o banco que os testes migraram. Os testes não contatam o diretório; só conferem que está configurado.
     $env:FINANCE_DEMO = 'true'
-    $env:FINANCE_DEMO_ISSUER = "$env:WEB_ORIGIN/auth/realms/demonstracao"
+    $env:FINANCE_DEMO_ISSUER = "$env:LOGIN_ORIGIN/auth/realms/demonstracao"
     $env:FINANCE_DEMO_JWKS = 'http://identity:8080/auth/realms/demonstracao/protocol/openid-connect/certs'
     $env:FINANCE_DIRECTORY_BASE = 'http://identity:8080/auth'
     $env:FINANCE_DIRECTORY_SECRETS = '/run/secrets'

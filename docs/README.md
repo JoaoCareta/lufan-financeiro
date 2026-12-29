@@ -21,6 +21,8 @@ Você precisa de Git, Docker com o Compose, JDK 25, Node.js 24, Python 3.10 ou m
 
 A página abre em <http://localhost:18090>. As contas de demonstração e a senha delas estão em `infra/realm.json`, o arquivo que monta o servidor de login local (Keycloak), e só valem no ambiente local: `administrador` alcança tudo, `cadastro` e `consulta` têm menos acesso, e `sem-concessao` não tem nenhum.
 
+O login local guarda a configuração do dia em que foi criado. Quando o `infra/realm.json` ou a versão do Keycloak muda, `./scripts/down.ps1 -Volumes` seguido de `./scripts/up.ps1` o refaz, junto com o banco.
+
 ## Como verificar
 
 Um **retrato** é um arquivo versionado com o que o sistema faz hoje: as rotas, as permissões e as respostas. Um teste o compara com o sistema no ar, e qualquer diferença reprova.

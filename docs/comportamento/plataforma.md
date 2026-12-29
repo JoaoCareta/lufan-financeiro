@@ -45,7 +45,8 @@ A plataforma não tem tela própria. Estas são as peças que toda tela usa.
 | O corpo do pedido tem limite de tamanho, profundidade e dígitos | 400 "Dados inválidos." | `ValueJsonTest#jsonReadingHasLimits()` `ReadLimitsTest#theSpringMapperIsBornWithTheReadLimits()` |
 | O contrato publicado é o que a API responde, e a tela é compilada contra ele | nenhuma | `ContractTest#openApiMatchesHandlers()` `ContractTest#declaredResponsesAreTheOnesTheRoutesProduce()` `ResponseContractTest#theAdministrationMatchesItsSchemas()` |
 | A página só chama `/api/` no próprio endereço | "Endereço inválido." | `shared.test.tsx › porta para o servidor > o pedido nunca sai de /api/ na própria origem` |
-| As páginas do sistema só carregam e chamam o que é do próprio endereço: todas levam a política de segurança (CSP), e nada do sistema esbarra nela, nem a ida ao login. O endereço que não existe abre o sistema | o navegador bloqueia | `access.spec.ts › o endereço antigo abre o sistema, com a política de segurança da página ativa` |
+| As páginas do sistema só carregam o que é do próprio endereço, e só chamam a ele e ao login que a instalação declara: todas levam a política de segurança (CSP), e nada do sistema esbarra nela, nem a ida ao login, nem a renovação da sessão com ele em outro endereço. O endereço que não existe abre o sistema | o navegador bloqueia | `access.spec.ts › o endereço antigo abre o sistema, com a política de segurança da página ativa` `access.spec.ts › com o login em outro endereço, o link direto volta à tela pedida, a sessão se renova e o Sair encerra` |
+| Do destino guardado na aba enquanto a pessoa entra só sai uma tela do sistema, no próprio endereço | abre a raiz ou o painel | `login-return.test.tsx › do destino guardado só sai uma rota da aplicação: %s` |
 | O endereço gravado no histórico é o da conexão, com até 45 caracteres, e nunca o que o pedido diz em `X-Forwarded-For` | nenhuma | `FoundationRulesTest#clientAddressIsTheCurrentRequestAddressUpTo45Characters()` `history.spec.ts › o histórico guarda quem fez o quê, com a tentativa negada` |
 
 ### Comando repetido
@@ -115,5 +116,6 @@ A plataforma não publica fatos.
 | `DB_MIGRATE_USER`, `DB_MIGRATE_PASSWORD` | A conta que aplica as migrações. Sem elas, vale a da API |
 | `FINANCE_DEMO` | `true` carrega os dados de demonstração |
 | `FINANCE_DEMO_ISSUER`, `FINANCE_DEMO_JWKS` | O login do cliente de demonstração |
+| `LOGIN_ORIGIN`, do servidor da página | A origem do login, quando ele fica em outro endereço, como `https://login.exemplo.com`. Vazia, a página só fala com o próprio endereço; o que não for uma origem a impede de subir |
 
-O servidor da página (`infra/nginx.conf`) entrega os arquivos, repassa `/api/` e `/auth/`, envia os cabeçalhos de segurança e grava o endereço da conexão no lugar do que o navegador disser. Sem o login no ar, ele mostra uma página própria, "Login indisponível", com o mesmo código do erro. O `scripts/test_infrastructure.py` confere esses dois últimos pontos.
+O servidor da página (`infra/nginx.conf`) entrega os arquivos, repassa `/api/` e `/auth/`, envia os cabeçalhos de segurança e grava o endereço da conexão no lugar do que o navegador disser. Sem o login no ar, ele mostra uma página própria, "Login indisponível", com o mesmo código do erro. O `scripts/test_infrastructure.py` confere esses dois últimos pontos e o `LOGIN_ORIGIN`.

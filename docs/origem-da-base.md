@@ -76,7 +76,7 @@ Entraram:
 
 No front:
 
-- o endereço do login vem do `authUrl` do cliente, e não da página;
+- o endereço do login vem do `authUrl` do cliente, e não da página, e a origem dele entra na política de segurança por `LOGIN_ORIGIN`;
 - saiu `EntryArea`, que guardava a confirmação do formulário que some da tela: nenhuma tela daqui a usa;
 - o armazenamento do navegador, bloqueado ou cheio, não derruba a tela nem trava o formulário. O envio sem resposta fica então na memória da página e volta com a tela; só recarregar ou fechar a página o perde, e ela avisa e pergunta antes. A empresa escolhida é esquecida na recarga;
 - sem o servidor, a página avisa e abre sozinha quando ele responde; sem o login, o proxy mostra uma página própria (`login-indisponivel.html`);

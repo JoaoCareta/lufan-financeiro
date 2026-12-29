@@ -116,6 +116,7 @@ architecture|finance.harness.ModuleGraphTest#everyModuleHoldsCodeOfItsOwnPackage
 architecture|finance.harness.ModuleGraphTest#onlyTheAppDependsOnImplementations
 architecture|finance.harness.ModuleGraphTest#platformNeverDependsOnFinance
 e2e|access.spec.ts#a troca de pessoa no mesmo computador não mostra nada da anterior
+e2e|access.spec.ts#com o login em outro endereço, o link direto volta à tela pedida, a sessão se renova e o Sair encerra
 e2e|access.spec.ts#o administrador escolhe e retoma a empresa, e não alcança a do outro grupo
 e2e|access.spec.ts#o cabeçalho cabe do celular ao monitor largo
 e2e|access.spec.ts#o endereço antigo abre o sistema, com a política de segurança da página ativa
@@ -632,6 +633,15 @@ ui|tests/lint-rules.test.ts#lint do front > reprova nome da fábrica ou do siste
 ui|tests/lint-rules.test.ts#lint do front > reprova número solto e aceita 0, 1, -1 e 100
 ui|tests/lint-rules.test.ts#lint do front > reprova o ! de não nulo também em testes e em e2e
 ui|tests/lint-rules.test.ts#lint do front > reprova soma, desconto e texto de dinheiro montados fora de @finance/shared
+ui|tests/login-return.test.tsx#com o armazenamento do navegador bloqueado, o login segue e abre na raiz
+ui|tests/login-return.test.tsx#com o armazenamento do navegador cheio, o login segue e abre na raiz
+ui|tests/login-return.test.tsx#do destino guardado só sai uma rota da aplicação: %
+ui|tests/login-return.test.tsx#do destino guardado só sai uma rota da aplicação: //outro.exemplo/?page=parties
+ui|tests/login-return.test.tsx#do destino guardado só sai uma rota da aplicação: ?page=desconhecida&next=https://outro.exemplo
+ui|tests/login-return.test.tsx#do destino guardado só sai uma rota da aplicação: https://outro.exemplo/?page=parties
+ui|tests/login-return.test.tsx#do destino guardado só sai uma rota da aplicação: javascript:alert(1)
+ui|tests/login-return.test.tsx#o endereço sem tela não guarda nada
+ui|tests/login-return.test.tsx#o link direto volta do login pela raiz e retoma a tela pedida, uma vez só
 ui|tests/navigation.test.ts#o endereço antigo /?page=contas abre a primeira tela liberada
 ui|tests/navigation.test.ts#o endereço antigo /dashboard abre a primeira tela liberada
 ui|tests/navigation.test.ts#o endereço antigo /dashboard?periodo=mes abre a primeira tela liberada

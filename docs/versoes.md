@@ -77,7 +77,7 @@ As bibliotecas são fixadas nos arquivos de lock (`gradle.lockfile` de cada mód
 | Gradle | 9.1.0 | Compila e testa o back-end | gradle/wrapper/gradle-wrapper.properties | [API](https://docs.gradle.org/9.1.0/userguide/userguide.html) | [Release](https://docs.gradle.org/9.1.0/release-notes.html) |
 | Eclipse Temurin | 25-jre | O Java que roda a API | compose.yaml | [API](https://docs.oracle.com/en/java/javase/25/) | [Release](https://hub.docker.com/_/eclipse-temurin) |
 | MariaDB | 11.8.10 | O banco | compose.yaml | [API](https://mariadb.com/docs/server) | [Release](https://mariadb.com/docs/release-notes/community-server/11.8/11.8.10) |
-| Keycloak | 26.6.1 | O login e o diretório de pessoas | compose.yaml | [API](https://www.keycloak.org/documentation) | [Release](https://github.com/keycloak/keycloak/releases/tag/26.6.1) |
+| Keycloak | 26.8.4 | O login e o diretório de pessoas | compose.yaml | [API](https://www.keycloak.org/documentation) | [Release](https://github.com/keycloak/keycloak/releases/tag/26.8.4) |
 | nginx | 1.28-alpine | Entrega a página e repassa a API e o login | compose.yaml | [API](https://nginx.org/en/docs/) | [Release](https://hub.docker.com/_/nginx) |
 | Node.js | 24.12.0 | Compila e testa o front | .github/workflows/verify.yml | [API](https://nodejs.org/docs/latest-v24.x/api/) | [Release](https://nodejs.org/en/blog/release/v24.12.0) |
 
