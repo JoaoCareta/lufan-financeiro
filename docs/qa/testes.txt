@@ -138,6 +138,7 @@ e2e|parties.spec.ts#o cadastro que mudou enquanto se editava avisa, e recarregar
 e2e|parties.spec.ts#quem não vê os contatos consulta o parceiro sem eles, e a tela diz por quê
 e2e|portrait.spec.ts#retrato das telas por perfil
 e2e|reports.spec.ts#confere o DRE de um mês por competência e por caixa, abre um grupo e lê por que um ano foi recusado
+e2e|reports.spec.ts#no celular, nenhum valor para com um pedaço embaixo do nome da conta, por maior que seja
 e2e|reports.spec.ts#no celular, o DRE do ano rola na própria caixa, com o nome da conta à vista
 e2e|titles.spec.ts#lança em 3 vezes, liquida em parte, confere o caixa, estorna e cancela uma parcela
 e2e|titles.spec.ts#quem só consulta vê as contas a pagar e a receber sem nenhum comando
@@ -382,6 +383,24 @@ ui|tests/account-context.test.tsx#recarregar a aba mantém a empresa dela, e só
 ui|tests/account-context.test.tsx#sem rede, a empresa continua na tela, e o primeiro acesso avisa em português
 ui|tests/account-context.test.tsx#só a mudança das permissões remonta a empresa: a releitura igual mantém o que a pessoa digitou
 ui|tests/account-context.test.tsx#trocar a empresa em outra aba do navegador não troca a desta nem apaga o que foi digitado
+ui|tests/cash-flow.test.tsx#fluxo de caixa > a leitura que falha não mostra número nenhum e tenta de novo, sem perder o foco
+ui|tests/cash-flow.test.tsx#fluxo de caixa > a tabela rola na própria caixa, pelo teclado também, e diz a moeda uma vez
+ui|tests/cash-flow.test.tsx#fluxo de caixa > escolher o período não é um cadastro por salvar: sair não pergunta nada
+ui|tests/cash-flow.test.tsx#fluxo de caixa > no período que começa depois de hoje, o saldo inicial diz que já vem sem o vencido a pagar
+ui|tests/cash-flow.test.tsx#fluxo de caixa > no período que termina hoje, o saldo previsto é o do servidor, e o vencido a pagar explica a diferença
+ui|tests/cash-flow.test.tsx#fluxo de caixa > o menu abre o mês corrente, e o período escolhido fica no endereço
+ui|tests/cash-flow.test.tsx#fluxo de caixa > o período que atravessa hoje é o do exemplo, linha por linha, com o vencido a pagar logo depois de hoje
+ui|tests/cash-flow.test.tsx#fluxo de caixa > o período que já acabou tem um saldo final, e nada nele é previsto
+ui|tests/cash-flow.test.tsx#fluxo de caixa > o período recusado diz o motivo no filtro, sem número nenhum: A data inicial não pode ser posterior à data final.
+ui|tests/cash-flow.test.tsx#fluxo de caixa > o período recusado diz o motivo no filtro, sem número nenhum: Dados inválidos.
+ui|tests/cash-flow.test.tsx#fluxo de caixa > o período recusado diz o motivo no filtro, sem número nenhum: Informe um período entre 2000 e 2100.
+ui|tests/cash-flow.test.tsx#fluxo de caixa > o período recusado diz o motivo no filtro, sem número nenhum: O período máximo é de 12 meses.
+ui|tests/cash-flow.test.tsx#fluxo de caixa > o período sem valor nenhum diz isso e mostra o saldo
+ui|tests/cash-flow.test.tsx#fluxo de caixa > o saldo previsto vem em destaque, com os atrasados embaixo dele e fora dele
+ui|tests/cash-flow.test.tsx#fluxo de caixa > quem deixa de ver os saldos com a tela aberta lê o mesmo, e não que o relatório falhou
+ui|tests/cash-flow.test.tsx#fluxo de caixa > quem não vê os saldos lê por quê, e a tela não pede o que o servidor recusaria
+ui|tests/cash-flow.test.tsx#fluxo de caixa > sem vencido a receber, há um saldo só
+ui|tests/cash-flow.test.tsx#sem consultar os relatórios, o fluxo não está no menu, e o endereço dele abre a primeira tela liberada
 ui|tests/chart.test.tsx#as opções de conta para outra tela > a conta de grupo inativo não é oferecida
 ui|tests/chart.test.tsx#as opções de conta para outra tela > a leitura que falha diz isso, e a nova tentativa traz as opções
 ui|tests/chart.test.tsx#as opções de conta para outra tela > para um filtro, a inativa e a de grupo inativo também vêm, marcadas
@@ -454,6 +473,7 @@ ui|tests/domain-access.test.ts#mensagem de people para Error: Login já cadastra
 ui|tests/domain-access.test.ts#mensagem de people para Error: Motivo que não se revela
 ui|tests/domain-access.test.ts#mensagem de people para Error: Nome inválido
 ui|tests/domain-access.test.ts#mensagem de people para Error: Operação indisponível.
+ui|tests/domain-access.test.ts#mensagem de people para Error: Pessoa não encontrada
 ui|tests/domain-access.test.ts#mensagem de people para Error: rede
 ui|tests/domain-access.test.ts#mensagem de profiles para Error: Operação indisponível.
 ui|tests/domain-access.test.ts#papel da pessoa > é administrador, o perfil dela ou nenhum dos dois
@@ -466,6 +486,12 @@ ui|tests/domain-access.test.ts#regra pessoal > a regra decide; sem ela, vale o p
 ui|tests/domain-access.test.ts#regra pessoal > grava só a diferença para o perfil
 ui|tests/domain-access.test.ts#regra pessoal > o perfil concede só o que está nele, e só o escolhido
 ui|tests/domain-access.test.ts#regra pessoal > troca só a regra da própria permissão, e sem decisão a remove
+ui|tests/domain-cash-flow.test.ts#a leitura leva as duas datas
+ui|tests/domain-cash-flow.test.ts#o período que termina hoje ainda é previsão; o que terminou ontem, não
+ui|tests/domain-cash-flow.test.ts#o saldo inicial só vem sem o vencido a pagar no período que começa depois de hoje
+ui|tests/domain-cash-flow.test.ts#o vencido a pagar vem logo depois das linhas de hoje, e o saldo dele explica a diferença
+ui|tests/domain-cash-flow.test.ts#sem período no endereço, vale o mês corrente inteiro, também o de fevereiro e o de dezembro
+ui|tests/domain-cash-flow.test.ts#sem vencido a pagar, no passado e no futuro, as linhas são só os dias
 ui|tests/domain-chart.test.ts#a conta gravada só muda para grupo ativo da mesma natureza, e o dela continua na lista mesmo inativo
 ui|tests/domain-chart.test.ts#a conta leva o código na frente, quando há
 ui|tests/domain-chart.test.ts#a conta nova entra em qualquer grupo ativo, com a natureza dita
@@ -487,7 +513,9 @@ ui|tests/domain-parties.test.ts#os papéis e a situação saem em português, na
 ui|tests/domain-reports.test.ts#cada regime tem o nome por extenso, e a competência vem primeiro
 ui|tests/domain-reports.test.ts#de um ano para o mês, vai ao mês corrente se é o ano dele, ou a janeiro; de um mês para o ano, ao ano dele
 ui|tests/domain-reports.test.ts#o ano pede os doze meses dele, e o mês, só ele
+ui|tests/domain-reports.test.ts#os valores do DRE são os de toda linha, também os das contas de um grupo fechado
 ui|tests/domain-reports.test.ts#só está vazio o DRE sem nenhum grupo e nenhuma linha financeira
+ui|tests/domain-reports.test.ts#só o ano com o mês é um mês; o resto fica no campo do ano, com a recusa do servidor
 ui|tests/domain-settlement.test.ts#o caixa leva o principal com os juros e a multa, menos o desconto
 ui|tests/domain-settlement.test.ts#o desconto que alcança a soma não dá caixa nenhum
 ui|tests/domain-settlement.test.ts#o que fica em branco vale zero, menos o principal
@@ -597,6 +625,7 @@ ui|tests/parties.test.tsx#cadastro > a recusa "Informe um telefone de até 40 ca
 ui|tests/parties.test.tsx#cadastro > a recusa "Já existe um parceiro com este documento." aparece no campo CPF ou CNPJ, e o que foi digitado fica
 ui|tests/parties.test.tsx#cadastro > cadastra com uma chave só em dois cliques, abre a ficha e avisa; o Voltar vai à lista
 ui|tests/parties.test.tsx#cadastro > com o login fora do ar, o que foi digitado fica, e o reenvio leva a mesma chave
+ui|tests/parties.test.tsx#cadastro > o papel que o servidor não conhece aparece nos papéis
 ui|tests/parties.test.tsx#edição > a edição sem resposta é reenviada como foi, e o reenvio confirma
 ui|tests/parties.test.tsx#edição > a ficha que não carrega avisa
 ui|tests/parties.test.tsx#edição > a ficha que não existe diz isso, e a que falhou tenta de novo
@@ -632,10 +661,12 @@ ui|tests/reload-tab.test.tsx#o que se digita fora de um formulário, como a busc
 ui|tests/reports.test.tsx#DRE > a conta sem código aparece só com o nome
 ui|tests/reports.test.tsx#DRE > a empresa sem lançamento vê os zeros e lê que não houve nada
 ui|tests/reports.test.tsx#DRE > a leitura que falha não mostra número nenhum e tenta de novo, sem perder o foco
+ui|tests/reports.test.tsx#DRE > a moeda é dita uma vez, junto da tabela e na descrição dela, e não em cada valor
 ui|tests/reports.test.tsx#DRE > a tabela rola na própria caixa, pelo teclado também, e cada valor tem a linha e o mês dele
 ui|tests/reports.test.tsx#DRE > começa por competência, no ano corrente, e a troca do regime fica no endereço
 ui|tests/reports.test.tsx#DRE > enquanto o outro regime não chega, nenhum número do anterior fica na tela
 ui|tests/reports.test.tsx#DRE > escolher o período não é um cadastro por salvar: sair não pergunta nada
+ui|tests/reports.test.tsx#DRE > o ano negativo é recusado como ano, e não como um mês vazio
 ui|tests/reports.test.tsx#DRE > o mês é escolhido no filtro, fica no endereço e não repete a coluna do total
 ui|tests/reports.test.tsx#DRE > o período recusado diz o motivo no filtro, sem número nenhum: Dados inválidos.
 ui|tests/reports.test.tsx#DRE > o período recusado diz o motivo no filtro, sem número nenhum: Informe um período entre 2000 e 2100.
@@ -648,6 +679,7 @@ ui|tests/reports.test.tsx#o DRE aparece no menu só de quem consulta os relatór
 ui|tests/server-texts.test.ts#textos do servidor > a frase repetida é a do servidor, inteira, com o limite dela
 ui|tests/server-texts.test.ts#textos do servidor > a tela só reconhece recusas que o servidor diz
 ui|tests/server-texts.test.ts#textos do servidor > o teste de tela que simula outra frase reprova
+ui|tests/server-texts.test.ts#textos do servidor > só é frase do servidor a que ele responde numa recusa
 ui|tests/server-texts.test.ts#textos do servidor > todo teste de tela responde a recusa pelo mesmo caminho
 ui|tests/shared.test.tsx#a palavra acompanha o número
 ui|tests/shared.test.tsx#a permissão é a que a empresa anuncia, inclusive o campo protegido
@@ -735,6 +767,7 @@ ui|tests/titles.test.tsx#lançamento > a recusa "Escolha um cliente." aparece no
 ui|tests/titles.test.tsx#lançamento > a recusa "Escolha um parceiro ativo." aparece no campo Cliente
 ui|tests/titles.test.tsx#lançamento > a recusa "Escolha uma conta ativa do plano." aparece no campo Conta do plano
 ui|tests/titles.test.tsx#lançamento > a recusa "Escolha uma conta de receita." aparece no campo Conta do plano
+ui|tests/titles.test.tsx#lançamento > a recusa "Informe ao menos uma parcela." aparece no campo Parcelas
 ui|tests/titles.test.tsx#lançamento > a recusa "Informe de 1 a 60 parcelas." aparece no campo Parcelas
 ui|tests/titles.test.tsx#lançamento > a recusa "Informe um documento de até 60 caracteres." aparece no campo Documento
 ui|tests/titles.test.tsx#lançamento > a recusa "Informe um valor maior que zero, com até duas casas decimais." aparece no campo Valor
@@ -743,6 +776,7 @@ ui|tests/titles.test.tsx#lançamento > a recusa "Informe uma competência entre 
 ui|tests/titles.test.tsx#lançamento > a recusa "Informe uma descrição de até 160 caracteres." aparece no campo Descrição
 ui|tests/titles.test.tsx#lançamento > a recusa "Informe uma observação de até 500 caracteres." aparece no campo Observação
 ui|tests/titles.test.tsx#lançamento > a recusa "O valor não alcança um centavo por parcela." aparece no campo Valor
+ui|tests/titles.test.tsx#lançamento > a recusa "Uma parcela não vence antes da primeira." aparece no campo Parcelas
 ui|tests/titles.test.tsx#lançamento > a resposta perdida se confirma no reenvio, também depois de sair e voltar
 ui|tests/titles.test.tsx#lançamento > dois cliques lançam uma vez, e a tela vai para a ficha da primeira parcela
 ui|tests/titles.test.tsx#lançamento > os cadastros fora do ar são ditos, e tentar de novo não apaga o que foi digitado
@@ -886,9 +920,14 @@ ui|tests/user-administration.test.tsx#a lista diz o papel de cada um, e a pessoa
 ui|tests/user-administration.test.tsx#a lista que não pôde ser lida oferece nova tentativa, e nenhuma pessoa parece estar em consulta
 ui|tests/user-administration.test.tsx#a pessoa recém-salva só volta a ser editável com os valores e a revisão da leitura nova
 ui|tests/user-administration.test.tsx#a primeira pessoa da lista não toma o lugar de uma escolhida antes de o efeito rodar
+ui|tests/user-administration.test.tsx#a recusa 400 E-mail inválido marca o campo dela, sem Recarregar cadastros, até o campo mudar
+ui|tests/user-administration.test.tsx#a recusa 400 Informe uma senha temporária entre 12 e 128 caracteres marca o campo dela, sem Recarregar cadastros, até o campo mudar
 ui|tests/user-administration.test.tsx#a recusa 400 Nome inválido marca o campo dela, sem Recarregar cadastros, até o campo mudar
+ui|tests/user-administration.test.tsx#a recusa 400 Use de 12 a 128 caracteres na senha temporária marca o campo dela, sem Recarregar cadastros, até o campo mudar
+ui|tests/user-administration.test.tsx#a recusa 400 Use no login de 3 a 64 letras minúsculas sem acento, números, ponto, hífen ou sublinhado marca o campo dela, sem Recarregar cadastros, até o campo mudar
 ui|tests/user-administration.test.tsx#a recusa 400 Use uma senha temporária diferente do login marca o campo dela, sem Recarregar cadastros, até o campo mudar
 ui|tests/user-administration.test.tsx#a recusa 409 E-mail em uso marca o campo dela, sem Recarregar cadastros, até o campo mudar
+ui|tests/user-administration.test.tsx#a recusa 409 Login em uso marca o campo dela, sem Recarregar cadastros, até o campo mudar
 ui|tests/user-administration.test.tsx#a recusa 409 Login já cadastrado marca o campo dela, sem Recarregar cadastros, até o campo mudar
 ui|tests/user-administration.test.tsx#a recusa 409 Login ou e-mail em uso marca o campo dela, sem Recarregar cadastros, até o campo mudar
 ui|tests/user-administration.test.tsx#a recusa do papel de administrador aparece como o servidor a mandou (DELETE: A empresa precisa de ao menos um administrador.)
@@ -920,6 +959,7 @@ ui|tests/user-administration.test.tsx#o e-mail de recuperação se edita
 ui|tests/user-administration.test.tsx#o histórico indisponível oferece nova tentativa
 ui|tests/user-administration.test.tsx#o histórico mostra quem fez o quê, soma negativas, troca ids por nomes e pagina para trás
 ui|tests/user-administration.test.tsx#o nome acima de 128 caracteres fica inteiro no campo, marcado, e não é enviado
+ui|tests/user-administration.test.tsx#o nome de perfil que o servidor não aceita fica marcado até mudar
 ui|tests/user-administration.test.tsx#o nome de perfil repetido fica marcado até mudar
 ui|tests/user-administration.test.tsx#o perfil em uso avisa quantos o usam ao editar e ao excluir, e a exclusão leva a revisão
 ui|tests/user-administration.test.tsx#o perfil escolhido já marca o que concede, e a pessoa grava só a diferença para ele

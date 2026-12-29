@@ -4,6 +4,7 @@
       "Contas a pagar",
       "Contas a receber",
       "DRE",
+      "Fluxo de caixa",
       "Parceiros",
       "Permissões",
       "Plano de contas",
@@ -102,6 +103,30 @@
           "Ver por"
         ]
       },
+      "cashFlow": {
+        "headings": [
+          "Fluxo de caixa",
+          "Fluxo de caixa de a"
+        ],
+        "texts": [
+          "Por caixa: até hoje, o que foi recebido e pago, no dia em que o dinheiro se moveu; de hoje em diante, os títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam.",
+          "Saldo previsto em",
+          "Valores em reais"
+        ],
+        "buttons": [
+          "Mostrar período"
+        ],
+        "columns": [
+          "Dia",
+          "Entradas",
+          "Saídas",
+          "Saldo"
+        ],
+        "fields": [
+          "Até",
+          "De"
+        ]
+      },
       "parties": {
         "headings": [
           "Parceiros"
@@ -176,6 +201,7 @@
       "Contas a pagar",
       "Contas a receber",
       "DRE",
+      "Fluxo de caixa",
       "Parceiros",
       "Plano de contas",
       "Tesouraria"
@@ -278,6 +304,32 @@
           "Ver por"
         ]
       },
+      "cashFlow": {
+        "headings": [
+          "Fluxo de caixa",
+          "Fluxo de caixa de a"
+        ],
+        "texts": [
+          "Por caixa: até hoje, o que foi recebido e pago, no dia em que o dinheiro se moveu; de hoje em diante, os títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam.",
+          "Saldo previsto em",
+          "Saldo se os atrasados pagarem",
+          "Valores em reais",
+          "Vencido a receber"
+        ],
+        "buttons": [
+          "Mostrar período"
+        ],
+        "columns": [
+          "Dia",
+          "Entradas",
+          "Saídas",
+          "Saldo"
+        ],
+        "fields": [
+          "Até",
+          "De"
+        ]
+      },
       "parties": {
         "headings": [
           "Parceiros"
@@ -316,6 +368,7 @@
       "Contas a pagar",
       "Contas a receber",
       "DRE",
+      "Fluxo de caixa",
       "Parceiros",
       "Plano de contas",
       "Tesouraria"
@@ -417,6 +470,17 @@
           "Ver por"
         ]
       },
+      "cashFlow": {
+        "headings": [
+          "Fluxo de caixa"
+        ],
+        "texts": [
+          "Sem permissão para ver saldos e extratos."
+        ],
+        "buttons": [],
+        "columns": [],
+        "fields": []
+      },
       "parties": {
         "headings": [
           "Parceiros"
@@ -472,6 +536,7 @@
       "Contas a pagar",
       "Contas a receber",
       "DRE",
+      "Fluxo de caixa",
       "Parceiros",
       "Permissões",
       "Plano de contas",
@@ -580,6 +645,32 @@
         "fields": [
           "Ano",
           "Ver por"
+        ]
+      },
+      "cashFlow": {
+        "headings": [
+          "Fluxo de caixa",
+          "Fluxo de caixa de a"
+        ],
+        "texts": [
+          "Por caixa: até hoje, o que foi recebido e pago, no dia em que o dinheiro se moveu; de hoje em diante, os títulos em aberto, no dia do vencimento. As transferências entre as contas da empresa não contam.",
+          "Saldo previsto em",
+          "Saldo se os atrasados pagarem",
+          "Valores em reais",
+          "Vencido a receber"
+        ],
+        "buttons": [
+          "Mostrar período"
+        ],
+        "columns": [
+          "Dia",
+          "Entradas",
+          "Saídas",
+          "Saldo"
+        ],
+        "fields": [
+          "Até",
+          "De"
         ]
       },
       "parties": {
