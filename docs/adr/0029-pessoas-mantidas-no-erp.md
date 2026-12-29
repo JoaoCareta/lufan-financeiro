@@ -1,4 +1,4 @@
-# 0029: O cliente que divide o login com o ERP mantém as pessoas lá
+# 0029: O cliente que divide o login com o ERP mantém as pessoas lá, e o Financeiro só decide o acesso
 
 Data: 29/12/2026. Situação: aceita.
 
