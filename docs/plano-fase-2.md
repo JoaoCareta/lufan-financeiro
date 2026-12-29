@@ -183,7 +183,7 @@ data class CashFlowDay(val date: LocalDate, val forecast: Boolean, val opened: M
 
 ### Tarefa 6: provas negativas e fechamento
 
-- [ ] **Passo 1:** em cópia descartável, registrar em `docs/qa/fase-2-sabotagens.md` quem reprova: cancelado no DRE; transferência no fluxo; estorno na data da liquidação; relatório sem `regime`; consulta que grava; vencido a pagar descontado duas vezes; vencido a receber somado no saldo previsto; retirar `company_id` de uma leitura; relatório sem `REPEATABLE_READ`; fluxo de caixa sem exigir `treasury.data.balances`.
+- [x] **Passo 1:** em cópia descartável, registrar em `docs/qa/fase-2-sabotagens.md` quem reprova: cancelado no DRE; transferência no fluxo; estorno na data da liquidação; relatório sem `regime`; consulta que grava; vencido a pagar descontado duas vezes; vencido a receber somado no saldo previsto; retirar `company_id` de uma leitura; relatório sem `REPEATABLE_READ`; fluxo de caixa sem exigir `treasury.data.balances`.
 - [ ] **Passo 2:** `./scripts/verify.ps1` completo. PR `Painel, DRE e fluxo de caixa`, tudo verde, merge.
 
 ## Fim da fase
