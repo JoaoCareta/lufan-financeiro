@@ -116,6 +116,6 @@ A plataforma não publica fatos.
 | `DB_MIGRATE_USER`, `DB_MIGRATE_PASSWORD` | A conta que aplica as migrações. Sem elas, vale a da API |
 | `FINANCE_DEMO` | `true` carrega os dados de demonstração |
 | `FINANCE_DEMO_ISSUER`, `FINANCE_DEMO_JWKS` | O login do cliente de demonstração |
-| `LOGIN_ORIGIN`, do servidor da página | A origem do login, quando ele fica em outro endereço, como `https://login.exemplo.com`. Vazia, a página só fala com o próprio endereço; o que não for uma origem a impede de subir |
+| `LOGIN_ORIGIN`, do servidor da página | A origem do login, quando ele fica em outro endereço, como `https://login.exemplo.com`; `http://` só vale para `localhost` e `127.0.0.1`. Vazia, a página só fala com o próprio endereço; o que não for uma origem a impede de subir |
 
 O servidor da página (`infra/nginx.conf`) entrega os arquivos, repassa `/api/` e `/auth/`, envia os cabeçalhos de segurança e grava o endereço da conexão no lugar do que o navegador disser. Sem o login no ar, ele mostra uma página própria, "Login indisponível", com o mesmo código do erro. O `scripts/test_infrastructure.py` confere esses dois últimos pontos e o `LOGIN_ORIGIN`.

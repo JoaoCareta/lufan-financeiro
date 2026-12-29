@@ -113,7 +113,8 @@ class ProxyTest(unittest.TestCase):
         conf = (ROOT / "infra/nginx.conf").read_text(encoding="utf-8")
         self.assertIn("connect-src 'self'${LOGIN_SOURCE};", conf)
         for origin, source in ((None, ""), ("", ""), ("https://login.exemplo.com", " https://login.exemplo.com"),
-                               ("http://127.0.0.1:18091", " http://127.0.0.1:18091")):
+                               ("http://127.0.0.1:18091", " http://127.0.0.1:18091"), ("http://localhost:18090", " http://localhost:18090"),
+                               ("https://127.0.0.1", " https://127.0.0.1")):
             with self.subTest(origin=origin):
                 ran = login_source(origin)
                 self.assertEqual((0, source), (ran.returncode, ran.stdout.rstrip("\r\n")), ran.stderr)
@@ -123,7 +124,10 @@ class ProxyTest(unittest.TestCase):
                        "https://login.exemplo.com/auth", "https://login.exemplo.com https://outro.exemplo", "https://login.exemplo.com; script-src *",
                        "https://login.exemplo.com\nhttps://outro.exemplo", "https://login.exemplo.com\n", 'https://login.exemplo.com"',
                        "https://pessoa@login.exemplo.com", "https://login.exemplo.com:porta", "https://login..exemplo.com", "https://-login.exemplo.com",
-                       "ftp://login.exemplo.com", "'unsafe-inline'", " "):
+                       "ftp://login.exemplo.com", "'unsafe-inline'", " ",
+                       # Sem o TLS, só a própria máquina: em qualquer outro endereço o login passaria aberto pela rede.
+                       "http://login.exemplo.com", "http://192.168.0.10:8080", "http://localhost.exemplo.com", "http://127.0.0.1.exemplo.com",
+                       "http://127.0.0.10", "http://127a0b0c1"):
             with self.subTest(origin=origin):
                 ran = login_source(origin)
                 self.assertEqual((1, ""), (ran.returncode, ran.stdout))
@@ -151,6 +155,8 @@ class RealmTest(unittest.TestCase):
         # A tela guarda a rota e volta sempre à raiz: um curinga aqui aceitaria um retorno que ela nunca pede.
         realm = json.loads((ROOT / "infra/realm.json").read_text(encoding="utf-8"))
         web, directory = realm["clients"]
+        # Só a página fala com o login pelo navegador: um "+" ou um curinga aqui abriria o CORS a outra origem.
+        self.assertEqual(["${WEB_ORIGIN}"], web["webOrigins"])
         self.assertEqual((["${WEB_ORIGIN}/"], "${WEB_ORIGIN}/"), (web["redirectUris"], web["attributes"]["post.logout.redirect.uris"]))
         # Sem o escopo, o Keycloak recusa com 401 o cadastro de pessoas. A lista troca a de fábrica: os outros dois dão ao token quem ele é e os papéis.
         self.assertEqual(["basic", "roles", "kc-admin-api"], directory["defaultClientScopes"])

@@ -11,7 +11,7 @@ O login pode ficar em outro endereço que não o da página ([0008](0008-login-p
 - **Um endereço de volta só:** a origem com a barra (`https://endereço/`), na entrada e no "Sair" (`redirectUri` em `frontend/packages/app/src/main.tsx`). O realm aceita só esse, sem curinga.
 - **A tela pedida fica na aba.** `rememberRoute` (`loginReturn.ts`) guarda a query string no `sessionStorage` antes de ir ao login, e `resumeRoute` a devolve ao endereço depois de entrar, uma vez só.
 - **O texto guardado não vira endereço.** A tela retomada é lida e remontada pelas rotas da aplicação (`fromSearch` e `toSearch`): a origem nunca muda, e o que não é rota se perde.
-- **A origem do login é declarada na instalação**, em `LOGIN_ORIGIN`, e entra no `connect-src` ao lado de `'self'`. Vazia, a página só fala com o próprio endereço. O que não for uma origem, como um curinga ou um endereço com caminho, impede a página de subir (`infra/login-origin.sh`).
+- **A origem do login é declarada na instalação**, em `LOGIN_ORIGIN`, e entra no `connect-src` ao lado de `'self'`. Vazia, a página só fala com o próprio endereço. O que não for uma origem, como um curinga ou um endereço com caminho, e o `http://` fora de `localhost` e `127.0.0.1` impedem a página de subir (`infra/login-origin.sh`).
 - **O diretório leva o escopo `kc-admin-api`.** O Keycloak passou à 26.8.4, e desde a 26.8.2 a API administrativa dele recusa o cliente sem esse escopo.
 
 ## Consequências
