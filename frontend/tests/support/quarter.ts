@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import type { components } from "../../packages/shared/src/api/schema";
 import { checkNotNull } from "./checkNotNull";
+import { exampleRows } from "./example";
 
 type Schemas = components["schemas"];
 
@@ -99,19 +98,6 @@ export const quarter: Record<Schemas["Regime"], Schemas["IncomeStatement"]> = {
   },
 };
 
-const EXAMPLE = resolve(import.meta.dirname, "../../../docs/qa/fase-2-exemplo.md");
-
 /** A tabela do exemplo na seção de título [title]: cada linha, com os valores dela. */
-export function exampleTable(title: string): Record<string, string[]> {
-  const [, after] = readFileSync(EXAMPLE, "utf8").split(`. ${title}`);
-  const lines = checkNotNull(after, title)
-    .slice(after.indexOf("|"))
-    .split(/\r?\n(?!\|)/)[0]
-    .split(/\r?\n/);
-  return Object.fromEntries(
-    lines.slice(2).map((text) => {
-      const [name, ...cells] = text.replaceAll("*", "").split("|").slice(1, -1);
-      return [name.trim(), cells.map((cell) => cell.trim())];
-    }),
-  );
-}
+export const exampleTable = (title: string): Record<string, string[]> =>
+  Object.fromEntries(exampleRows(title).map(([name, ...cells]) => [name, cells]));

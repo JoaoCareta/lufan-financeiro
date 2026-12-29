@@ -141,6 +141,7 @@ describe("menu pelas permissões", () => {
     expect(pages(["parties.open", "reports.open", "treasury.open"])).toEqual([
       "treasury",
       "incomeStatement",
+      "cashFlow",
       "parties",
     ]);
     expect(pages(["parties.write"])).toEqual([]);

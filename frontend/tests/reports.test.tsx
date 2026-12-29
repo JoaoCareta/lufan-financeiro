@@ -1,42 +1,27 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { AppShell } from "../packages/app/src/AppShell";
+import { button, click, openReport, plain, type } from "./support/openReport";
 import { exampleTable, quarter } from "./support/quarter";
 import { refuse } from "./support/serverTexts";
 
 const PAGE = "?page=incomeStatement";
-type Answer = (path: string) => unknown;
 
 /** O sistema aberto em [address]. O que [answer] não responde, o trimestre do exemplo responde, no regime pedido. */
-async function open(address = PAGE, answer: Answer = () => undefined, actions = ["reports.open"], title = "DRE") {
-  window.history.replaceState(null, "", "/" + address);
-  const read: string[] = [];
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string) => {
-      const company = { id: "Matriz", name: "Matriz", groupName: "Grupo", timeZone: "America/Sao_Paulo", actions };
-      if (url === "/api/me/context") return Response.json({ accountId: "a", companies: [company] });
-      const path = url.replace(/^\/api\/companies\/\w+\//, "");
-      read.push(path);
-      const answered = await answer(path);
-      if (answered instanceof Response) return answered;
-      if (!path.startsWith("reports")) return Response.json({ items: [], total: null });
-      return Response.json(answered ?? quarter[path.includes("regime=cash") ? "cash" : "accrual"]);
-    }),
-  );
-  render(<AppShell token={async () => "jwt"} logout={() => undefined} />);
-  await screen.findByRole("heading", { level: 1, name: title });
-  return { read };
-}
+const open = (
+  address = PAGE,
+  answer: (path: string) => unknown = () => undefined,
+  actions = ["reports.open"],
+  title = "DRE",
+) =>
+  openReport({
+    address,
+    title,
+    actions,
+    answer: async (path) =>
+      (await answer(path)) ??
+      (path.startsWith("reports") ? quarter[path.includes("regime=cash") ? "cash" : "accrual"] : undefined),
+  });
 
-const plain = (text: string | null) => (text ?? "").replace(/\s/g, " ");
-const button = (name: string) => screen.findByRole("button", { name });
-const click = async (name: string) => {
-  const target = await button(name);
-  await act(async () => void fireEvent.click(target));
-};
-const type = async (label: string, value: string) =>
-  fireEvent.change(await screen.findByLabelText(label), { target: { value } });
 const table = () => screen.findByRole("region", { name: /^DRE por/ });
 /** Cada linha da tabela: o nome dela e os valores. */
 const lines = async () =>

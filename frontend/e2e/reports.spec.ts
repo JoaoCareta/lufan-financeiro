@@ -91,3 +91,74 @@ test("no celular, nenhum valor para com um pedaço embaixo do nome da conta, por
     await expect(async () => expect(await cutValues(box)).toEqual([])).toPass({ timeout: 5_000 });
   }
 });
+
+const flow = (page: Page) => page.getByRole("region", { name: "Fluxo de caixa dia a dia" });
+/** As linhas do fluxo, do saldo inicial ao final: o nome, as entradas, as saídas e o saldo de cada uma. */
+const flowLines = async (page: Page) => {
+  const rows = await flow(page).getByRole("row").all();
+  return Promise.all(rows.slice(1).map((row) => row.locator("th, td").allInnerTexts()));
+};
+
+/** O serviço recebido e a parte paga do frete são os únicos movimentos de novembro na demonstração. */
+test("confere o fluxo de caixa de um mês que acabou e o do mês corrente, e lê por que um período foi recusado", async ({
+  page,
+}) => {
+  await signIn(page, ACCOUNTS.viewer);
+  await button(page, "Fluxo de caixa").click();
+  // O mês corrente: os atrasados da demonstração venceram, e o que falta pagar sai do saldo logo depois de hoje.
+  await expect(page.getByText(/^Saldo previsto em/)).toBeVisible();
+  await expect(page.getByText("Vencido a receber", { exact: true })).toBeVisible();
+  await expect(page.getByText("Saldo se os atrasados pagarem", { exact: true })).toBeVisible();
+  await expect(flow(page).getByRole("rowheader", { name: "Vencido a pagar Previsto" })).toBeVisible();
+
+  await page.getByLabel("De", { exact: true }).fill("2026-11-01");
+  await page.getByLabel("Até", { exact: true }).fill("2026-11-30");
+  await button(page, "Mostrar período").click();
+  await expect(page.getByRole("heading", { name: "Fluxo de caixa de 01/11/2026 a 30/11/2026" })).toBeVisible();
+  await expect(page.getByText(/^Saldo final em 30\/11\/2026/)).toBeVisible();
+  await expect(page.getByText("Vencido a receber", { exact: true })).toHaveCount(0);
+  const lines = await flowLines(page);
+  expect(lines.map((cells) => cells.slice(0, 3))).toEqual([
+    ["Saldo inicial", "", ""],
+    ["16/11/2026 Realizado", "800,00", "0,00"],
+    ["20/11/2026 Realizado", "0,00", "150,00"],
+    ["Saldo final", "", ""],
+  ]);
+  expect(lines[3][3]).toBe(lines[2][3]);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Fluxo de caixa de 01/11/2026 a 30/11/2026" })).toBeVisible();
+
+  await page.getByLabel("Até", { exact: true }).fill("2027-11-30");
+  await button(page, "Mostrar período").click();
+  await expect(page.getByRole("alert")).toHaveText("O período máximo é de 12 meses.");
+  await expect(page.getByRole("table")).toHaveCount(0);
+});
+
+test("no celular, o fluxo de caixa mostra o saldo sem rolar, e um valor grande nunca para coberto", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await signIn(page, ACCOUNTS.viewer, "/?page=cashFlow&from=2026-11-01&until=2026-11-30");
+  const balance = flow(page).getByRole("columnheader", { name: "Saldo" });
+  await balance.scrollIntoViewIfNeeded();
+  await expect(balance).toBeInViewport({ ratio: 0.99 });
+  expect(await flow(page).evaluate((el) => el.scrollLeft)).toBe(0);
+
+  await page.route("**/reports/cash-flow?*", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replace(/"-?\d+\.\d{2}"/g, '"-1234567.89"') });
+  });
+  await page.reload();
+  await expect(flow(page).getByText("-1.234.567,89").first()).toBeVisible();
+  for (const left of [0, 61, 130, 100_000]) {
+    await flow(page).evaluate((el, x) => el.scrollTo({ left: x }), left);
+    await expect(async () => expect(await cutValues(flow(page))).toEqual([])).toPass({ timeout: 5_000 });
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test("quem não vê os saldos lê no fluxo de caixa por que ele não aparece", async ({ page }) => {
+  await signIn(page, ACCOUNTS.clerk, "/?page=cashFlow");
+  await expect(page.getByText("Sem permissão para ver saldos e extratos.")).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+});

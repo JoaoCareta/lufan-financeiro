@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { formatDate } from "@finance/shared/format/dates";
 import { money } from "@finance/shared/format/money";
 import { RouteLink } from "@finance/shared/navigation/RouteLink";
 import type { Route } from "@finance/shared/navigation/routes";
 import type { usePagedRead } from "@finance/shared/reads/usePagedRead";
 import { useCompanySession } from "@finance/shared/session/CompanySession";
+import { DateFilter } from "@finance/shared/ui/DateFilter";
 import { ReadError } from "@finance/shared/ui/ReadError";
 import { canReverse, lineText, signedAmount, type Statement, type StatementLine } from "../domain/treasury";
 import type { Period } from "../queries";
@@ -49,9 +50,10 @@ export function StatementView({ accountId, period, reversing, saved }: Readonly<
     <>
       <RouteLink to={{ page: "treasury" }}>Voltar às contas</RouteLink>
       <h2>Extrato{first && <AccountName {...first.account} />}</h2>
-      <PeriodFilter
-        asked={period}
-        page={page}
+      {/* Sem escolha, os campos dizem o período que o servidor usou. */}
+      <DateFilter
+        from={period.from ?? page?.from ?? ""}
+        until={period.until ?? page?.until ?? ""}
         refused={list.refusal !== null}
         choose={(chosen) => navigate({ page: "treasury", accountId, ...chosen }, true)}
       />
@@ -70,52 +72,6 @@ const AccountName = ({ id, name, active }: Statement["account"]) => (
     {!active && " (inativa)"}
   </>
 );
-
-type FilterProps = {
-  asked: Period;
-  page: Statement | null;
-  refused: boolean;
-  choose: (period: Period) => void;
-};
-
-/** O período só vale no botão: a data digitada pela metade não é consulta. Sem escolha, os campos dizem o que o servidor usou. */
-function PeriodFilter({ asked, page, refused, choose }: Readonly<FilterProps>) {
-  const [typed, setTyped] = useState<Period>({});
-  const { from = page?.from ?? "", until = page?.until ?? "" } = { ...asked, ...typed };
-  return (
-    <form
-      role="search"
-      className="filters"
-      // A consulta não é um cadastro por salvar: a pergunta de quem sai não vale para ela.
-      onChange={(e) => e.stopPropagation()}
-      onSubmit={(e) => {
-        e.preventDefault();
-        setTyped({});
-        choose({ from: from || undefined, until: until || undefined });
-      }}
-    >
-      <label>
-        De
-        <input
-          type="date"
-          value={from}
-          aria-invalid={refused}
-          onChange={(e) => setTyped({ ...typed, from: e.target.value })}
-        />
-      </label>
-      <label>
-        Até
-        <input
-          type="date"
-          value={until}
-          aria-invalid={refused}
-          onChange={(e) => setTyped({ ...typed, until: e.target.value })}
-        />
-      </label>
-      <button type="submit">Mostrar período</button>
-    </form>
-  );
-}
 
 const Balance = ({ name, children }: Readonly<{ name: string; children: ReactNode }>) => (
   <div>

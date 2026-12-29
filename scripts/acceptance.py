@@ -107,6 +107,10 @@ SCENARIOS = {
         "fluxo-de-caixa": ("finance.CashFlowReportTest", [
             "aPeriodAcrossTodayIsTheExample", "thePastAndTheFutureAreTheExample", "theFlowNeedsTheReportsAndTheBalances",
             "aFlowIsOfOneCompany"]),
+        "telas-do-fluxo-de-caixa": ("reports.spec.ts", [
+            "confere o fluxo de caixa de um mês que acabou e o do mês corrente, e lê por que um período foi recusado",
+            "no celular, o fluxo de caixa mostra o saldo sem rolar, e um valor grande nunca para coberto",
+            "quem não vê os saldos lê no fluxo de caixa por que ele não aparece"]),
         "fluxo-que-bate-com-os-saldos": ("finance.CashFlowReportTest", [
             "theRealizedBalanceOfTodayIsTheSumOfTheAccounts", "onePeriodOpensWhereTheOtherClosed"]),
         "relatorio-de-um-instante": ("finance.ReportSnapshotTest", [

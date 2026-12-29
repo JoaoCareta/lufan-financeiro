@@ -2,7 +2,7 @@ import type { JSX } from "react";
 import { UserAdministration } from "@finance/access";
 import { ChartScreen } from "@finance/chart";
 import { PartiesScreen } from "@finance/parties";
-import { IncomeStatementScreen } from "@finance/reports";
+import { CashFlowScreen, IncomeStatementScreen } from "@finance/reports";
 import { TitlesScreen } from "@finance/titles";
 import { TreasuryScreen } from "@finance/treasury";
 import type { Route } from "@finance/shared/navigation/routes";
@@ -23,6 +23,8 @@ export function Screen({ route }: Readonly<{ route: Route }>): JSX.Element {
       return <TreasuryScreen route={route} />;
     case "incomeStatement":
       return <IncomeStatementScreen route={route} />;
+    case "cashFlow":
+      return <CashFlowScreen route={route} />;
     case "access":
       return <UserAdministration />;
   }

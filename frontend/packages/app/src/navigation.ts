@@ -41,6 +41,7 @@ const parsers: Record<Page, (text: Read) => Route> = {
     regime: text("regime") === "cash" ? "cash" : undefined,
     period: text("period"),
   }),
+  cashFlow: (text) => ({ page: "cashFlow", from: text("from"), until: text("until") }),
   access: () => ({ page: "access" }),
 };
 

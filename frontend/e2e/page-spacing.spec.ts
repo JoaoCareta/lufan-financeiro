@@ -59,6 +59,7 @@ test("as telas de cadastro separam o título do conteúdo e cabem no celular, co
       content: main.getByRole("link", { name: "Voltar às contas" }),
     },
     { address: "?page=incomeStatement", content: main.getByRole("group", { name: "Regime" }) },
+    { address: "?page=cashFlow", content: main.getByRole("search") },
     { address: "?page=parties&editing=true", content: main.locator(".entry-form") },
   ];
   for (const { address, content } of screens) {

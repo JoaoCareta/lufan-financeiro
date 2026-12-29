@@ -9,6 +9,7 @@ export const menu: Entry[] = [
   { page: "receivables", label: "Contas a receber", action: "receivables.open" },
   { page: "treasury", label: "Tesouraria", action: "treasury.open" },
   { page: "incomeStatement", label: "DRE", action: "reports.open" },
+  { page: "cashFlow", label: "Fluxo de caixa", action: "reports.open" },
   { page: "parties", label: "Parceiros", action: "parties.open" },
   { page: "chart", label: "Plano de contas", action: "chart.open" },
   { page: "access", label: "Permissões", action: "admin.open" },

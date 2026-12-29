@@ -20,6 +20,7 @@
     "./session/CompanySession": "./src/session/CompanySession.tsx",
     "./ui/AmountInput": "./src/ui/AmountInput.tsx",
     "./ui/ConfirmDialog": "./src/ui/ConfirmDialog.tsx",
+    "./ui/DateFilter": "./src/ui/DateFilter.tsx",
     "./ui/Detail": "./src/ui/Detail.tsx",
     "./ui/EntryForm": "./src/ui/EntryForm.tsx",
     "./ui/Feedback": "./src/ui/Feedback.tsx",
