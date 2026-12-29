@@ -24,6 +24,9 @@ class ChartAccount private constructor(
         return ChartAccount(id, edit.details, edit.active, revision + 1)
     }
 
+    /** A edição para [next] tira a conta de uso. Só essa entra no histórico. */
+    fun deactivatedBy(next: ChartAccount) = active && !next.active
+
     /** Um pedido repetido com os mesmos dados devolve a conta já criada, desde que ela ainda não tenha sido editada. */
     fun replays(details: AccountDetails) = revision == FIRST_REVISION && this.details == details
 

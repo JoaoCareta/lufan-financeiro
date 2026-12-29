@@ -53,4 +53,29 @@ test("o endereço leva só os parâmetros preenchidos da página aberta", () => 
   expect(reopened("?page=chart&form=account&id=a1&outro=1")).toBe("?page=chart&form=account&id=a1");
   expect(reopened("?page=chart&form=group&id=")).toBe("?page=chart&form=group");
   expect(reopened("?page=chart&form=outro&id=a1")).toBe("?page=chart");
+  const statement = "?page=treasury&accountId=c1&from=2026-11-01&until=2026-11-30";
+  expect(reopened(statement + "&transferId=t1&form=outro")).toBe(statement);
+  expect(reopened(statement + "&form=reversal")).toBe(statement);
+  expect(reopened(statement + "&form=reversal&transferId=t1")).toBe(
+    "?page=treasury&accountId=c1&form=reversal&transferId=t1&from=2026-11-01&until=2026-11-30",
+  );
+  expect(reopened("?page=treasury&from=2026-11-01&form=reversal&transferId=t1")).toBe("?page=treasury");
+  expect(reopened("?page=treasury&form=account&accountId=c1&from=2026-11-01")).toBe(
+    "?page=treasury&form=account&accountId=c1",
+  );
+  expect(reopened("?page=treasury&form=transfer&accountId=c1")).toBe("?page=treasury&form=transfer");
+});
+
+test.each(["payables", "receivables"])("os endereços dos títulos levam só o que cada tela usa: %s", (page) => {
+  const list = "?page=" + page;
+  const record = list + "&titleId=t1";
+  const reopened = (search: string) => toSearch(fromSearch(search));
+  expect(reopened(list + "&settlementId=s1&form=outro")).toBe(list);
+  expect(reopened(list + "&form=settlement")).toBe(list);
+  expect(reopened(list + "&form=title&settlementId=s1")).toBe(list + "&form=title");
+  expect(reopened(record + "&settlementId=s1")).toBe(record);
+  for (const form of ["title", "settlement", "cancellation"])
+    expect(reopened(record + "&form=" + form + "&settlementId=s1")).toBe(record + "&form=" + form);
+  expect(reopened(record + "&form=reversal")).toBe(record);
+  expect(reopened(record + "&form=reversal&settlementId=s1")).toBe(record + "&form=reversal&settlementId=s1");
 });

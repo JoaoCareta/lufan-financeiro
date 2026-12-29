@@ -109,15 +109,21 @@ class AuthorizationServiceTest {
         denied { query.history(reader, matriz, null) }
     }
 
-    /** O histórico vem em páginas e com o nome de quem ele cita pelo id, para a tela não mostrar o id. */
+    /** O histórico vem em páginas e com o nome das pessoas e dos registros que ele cita pelo id, para a tela não mostrar o id. */
     @Test fun theHistoryNamesWhoItCites() {
+        access.audit.record(boss, AuditedOperation.PARTY_DEACTIVATE, "matriz/${access.recordId}", "allowed", "Revisão 2")
         access.audit.record(boss, AuditedOperation.PARTY_DEACTIVATE, "matriz/$readerId", "allowed", "${UUID(0, 7)} → -")
         repeat(50) { access.audit.record(boss, AuditedOperation.PARTY_DEACTIVATE, "matriz", "allowed", "outra") }
         val first = access.query.history(boss, matriz, null)
-        assertEquals(50 to 2L, first.entries.size to first.next)
+        assertEquals(50 to 3L, first.entries.size to first.next)
         assertTrue(first.names.isEmpty())
         val last = access.query.history(boss, matriz, first.next)
-        assertEquals(mapOf(readerId to Shown.Account("Leitor", false), UUID(0, 7) to Shown.Plain("Perfil antigo")), last.names)
+        val names = mapOf(
+            readerId to Shown.Account("Leitor", false),
+            UUID(0, 7) to Shown.Plain("Perfil antigo"),
+            access.recordId to Shown.Plain("Papelaria"),
+        )
+        assertEquals(names, last.names)
     }
 
     /** O que os outros contextos usam: a trava, a auditoria da operação e o dia no fuso da empresa. */

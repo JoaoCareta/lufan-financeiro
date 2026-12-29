@@ -3,6 +3,7 @@ package finance.titles.application
 import finance.access.api.AuditedOperation
 import finance.access.api.CompanyAccess
 import finance.access.api.CompanyLock
+import finance.access.api.changedFields
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.notFound
 import finance.shared.kernel.replayedCreation
@@ -38,6 +39,8 @@ class TitleCommands(
     fun issue(access: CompanyAccess, kind: TitleKind, request: UUID, total: TitleDetails, installments: Int): TitleRecordView {
         val company = access.company
         companies.lock(company)
+        // O único 409 deste comando é o do pedido que já lançou: a tela, ao recebê-lo, avisa que a primeira tentativa foi gravada. Outra
+        // recusa com 409 aqui tornaria o aviso falso.
         replayedCreation(titles.issuedBy(company, request).ifEmpty { null }) { InstallmentPlan.replays(it, kind, total, installments) }
             ?.let { return records.of(company, it.first()) }
         names.require(company, kind, total, prior = null)
@@ -48,7 +51,10 @@ class TitleCommands(
         return gate.done(access, AuditedOperation.TITLE_ISSUE, first, detail)
     }
 
-    /** Muda só esta parcela. A mesma edição, reenviada por quem não recebeu a resposta, devolve a ficha como ela a deixou. */
+    /**
+     * Muda só esta parcela. A mesma edição, reenviada por quem não recebeu a resposta, devolve a ficha como ela a deixou. O histórico
+     * guarda o valor de antes e o novo, porque a edição grava por cima; sem mudança de valor, só a revisão.
+     */
     fun edit(access: CompanyAccess, kind: TitleKind, id: TitleId, edit: TitleEdit): TitleRecordView {
         val company = access.company
         val prior = locked(company, kind, id)
@@ -56,7 +62,8 @@ class TitleCommands(
         val title = prior.change(edit)
         names.require(company, kind, edit.details, prior.details)
         titles.update(company, title)
-        return gate.done(access, AuditedOperation.TITLE_EDIT, title, revision(title))
+        val change = changedFields(listOf(Triple("amount", prior.details.amount, title.details.amount)))
+        return gate.done(access, AuditedOperation.TITLE_EDIT, title, change.ifEmpty { revision(title) })
     }
 
     /** O cancelamento repetido com o mesmo motivo devolve a ficha, sem outra linha no histórico. */

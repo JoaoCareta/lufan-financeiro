@@ -1,6 +1,6 @@
 # Fase 1, núcleo: plano de implementação
 
-> **Situação em 28/12/2026:** detalhado contra o código da `master` (`459e930`) e a documentação das bibliotecas. O dono pediu a construção no mesmo dia.
+> **Situação em 28/12/2026:** detalhado contra o código da `master` (`459e930`) e a documentação das bibliotecas. O dono pediu a construção no mesmo dia, e as 10 tarefas estão prontas. Os quatro PRs previstos nos passos viraram um só, com a fase inteira.
 
 > **Para quem executa:** use superpowers:subagent-driven-development ou superpowers:executing-plans, tarefa por tarefa. Os passos usam caixas (`- [ ]`) para acompanhar.
 
@@ -17,7 +17,7 @@
 - Valem as do [plano da fundação](plano-fundacao.md): código em inglês, telas e mensagens em português; nenhuma supressão de lint; arquivo Kotlin e módulo `-api` até 250 linhas, arquivo do front até 200; 90% de cobertura de linhas e desvios por módulo; 90% de mutação do domínio; teste primeiro; commit em uma frase no presente, sem prefixo.
 - Nenhum teste parametrizado no Kotlin: o inventário perde o nome do método.
 - Todo comando trava a empresa (`CompanyLock.lock`) antes da primeira leitura que decide, usa `Isolation.READ_COMMITTED`, grava, audita e só então publica o fato. A repetição não grava, não audita e não publica.
-- Numa rota com `{id}`, o registro que não existe responde 404 antes de qualquer outra regra: é o que esconde o de outra empresa.
+- Numa rota com `{id}`, o registro que não existe responde 404 antes de qualquer outra regra: é o que esconde o de outra empresa. Antes dele vem só a forma do corpo: um `PUT` com corpo inválido responde 400 sem procurar o registro, exista ele ou não, e por isso não revela nada.
 - Dinheiro chega como texto, vira `Money` por `moneyText` e sai como texto com duas casas. Conta de saldo, só no domínio: `application` não subtrai, e `R$` só aparece pelo `Caps.amount`.
 - Lançamento (`treasury_transfer`, `cash_movement`, `title_settlement`, `title_settlement_reversal`) só aceita inclusão, com os dois gatilhos na migração que cria a tabela e sem chave estrangeira em cascata.
 - Nenhum cadastro é excluído: inativa. "Vencido" nunca é gravado nem é chave de enum: é o booleano `overdue`, calculado com o dia da empresa.
@@ -105,14 +105,14 @@ notify: (text: string) => void;
 type ValueOf<F extends EntryField> = string extends F["name"] ? string | number | string[] : /* os casos de hoje */;
 ```
 
-- [ ] **Passo 1: a recusa que chega depois de sair.** Em `entry-form.test.tsx`, que falham:
+- [x] **Passo 1: a recusa que chega depois de sair.** Em `entry-form.test.tsx`, que falham:
   - `a recusa que chega depois de sair do formulário avisa com o nome dele e o motivo`: envia, desmonta o formulário, responde 409 `Já existe um parceiro com este documento.`; `notify` é chamado uma vez com `Novo parceiro: operação recusada. Já existe um parceiro com este documento.`;
   - `a confirmação que chega depois de sair não avisa`: `notify` não é chamado.
-- [ ] **Passo 2:** em `shared.test.tsx`, `o aviso da empresa fica na tela nova até ser fechado`: texto em `role="alert"`, continua depois de trocar de rota, e o botão `Fechar aviso` o tira.
-- [ ] **Passo 3:** implementar. Em `EntryForm.send`, o `if (!formRef.current)` avisa quando `outcome.status === "refused"` e sai. `CompanyWorkspace` guarda o texto, põe `notify` na sessão e mostra o aviso acima do `<main>`; a propriedade `session` dele vira `Omit<CompanySession, "notify">`. O aviso seguinte substitui o anterior.
-- [ ] **Passo 4: o tipo da lista larga.** Em `entry-form.test.tsx`, com `expectTypeOf`: `EntryValues<EntryField[]>[string]` é `string | number | string[]`; um campo `integer` literal continua `number`, o opcional `number | ""`, o de várias escolhas a lista das chaves, e o de texto `string`. Ver o `typecheck` falhar, aplicar o tipo acima, ver passar.
-- [ ] **Passo 5: a baixa partida por `+`.** Em `HarnessSelfTest.debitsHaveACeiling`, acrescentar o texto partido em dois literais: sem `>= ?` reprova; com `>= ?` e `== 1` passa. Ver falhar. Em `KotlinText`, extrair de `codeLiterals` a função `joinedLiterals(text: String): List<Pair<String, Int>>` (texto junto e posição do primeiro), fazer `codeLiterals` usá-la, e trocar `literals` por ela em `debitsHaveACeiling`.
-- [ ] **Passo 6: 503 em segundos.** Em `ApplicationTest`, `aMissingDatabaseIsToldInSeconds`: `dataSource.unwrap(HikariDataSource::class.java)` tem `connectionTimeout == 5000L` e `validationTimeout == 3000L`. Ver falhar com 30000. Em `application.properties`:
+- [x] **Passo 2:** em `shared.test.tsx`, `o aviso da empresa fica na tela nova até ser fechado`: texto em `role="alert"`, continua depois de trocar de rota, e o botão `Fechar aviso` o tira.
+- [x] **Passo 3:** implementar. Em `EntryForm.send`, o `if (!formRef.current)` avisa quando `outcome.status === "refused"` e sai. `CompanyWorkspace` guarda o texto, põe `notify` na sessão e mostra o aviso acima do `<main>`; a propriedade `session` dele vira `Omit<CompanySession, "notify">`. O aviso seguinte substitui o anterior.
+- [x] **Passo 4: o tipo da lista larga.** Em `entry-form.test.tsx`, com `expectTypeOf`: `EntryValues<EntryField[]>[string]` é `string | number | string[]`; um campo `integer` literal continua `number`, o opcional `number | ""`, o de várias escolhas a lista das chaves, e o de texto `string`. Ver o `typecheck` falhar, aplicar o tipo acima, ver passar.
+- [x] **Passo 5: a baixa partida por `+`.** Em `HarnessSelfTest.debitsHaveACeiling`, acrescentar o texto partido em dois literais: sem `>= ?` reprova; com `>= ?` e `== 1` passa. Ver falhar. Em `KotlinText`, extrair de `codeLiterals` a função `joinedLiterals(text: String): List<Pair<String, Int>>` (texto junto e posição do primeiro), fazer `codeLiterals` usá-la, e trocar `literals` por ela em `debitsHaveACeiling`.
+- [x] **Passo 6: 503 em segundos.** Em `ApplicationTest`, `aMissingDatabaseIsToldInSeconds`: `dataSource.unwrap(HikariDataSource::class.java)` tem `connectionTimeout == 5000L` e `validationTimeout == 3000L`. Ver falhar com 30000. Em `application.properties`:
 
 ```properties
 # Sem banco, a resposta sai em 5 s. A conferência de uma conexão precisa durar menos que a espera por ela.
@@ -120,8 +120,8 @@ spring.datasource.hikari.connection-timeout=5000
 spring.datasource.hikari.validation-timeout=3000
 ```
 
-- [ ] **Passo 7:** linhas do aviso e dos 5 s em `docs/comportamento/plataforma.md`. `./scripts/verify.ps1 -Stage Fast` e `-Stage Integration` verdes.
-- [ ] **Passo 8:** um commit por assunto. PR `Pendências da fundação`, tudo verde, merge.
+- [x] **Passo 7:** linhas do aviso e dos 5 s em `docs/comportamento/plataforma.md`. `./scripts/verify.ps1 -Stage Fast` e `-Stage Integration` verdes.
+- [x] **Passo 8:** um commit por assunto. PR `Pendências da fundação`, tudo verde, merge.
 
 ---
 
@@ -209,7 +209,7 @@ create table chart_account (
 
 As duas entram em `TableOwnershipTest.bounded`: a árvore é lida inteira.
 
-- [ ] **Passo 1:** `ChartTest` (`@Tag("unit")`), que falha:
+- [x] **Passo 1:** `ChartTest` (`@Tag("unit")`), que falha:
 
 | Teste | Confere |
 |---|---|
@@ -222,8 +222,8 @@ As duas entram em `TableOwnershipTest.bounded`: a árvore é lida inteira.
 | `anEditOfAnotherRevisionIsRefused` | revisão 1 sobre 2 recusa; sobre 1 devolve 2 |
 | `aReplayComparesEveryField` | `replays` falso ao mudar cada campo, um por vez: nome, código, grupo e situação |
 
-- [ ] **Passo 2:** `./gradlew :finance:chart:test -PtestSuite=unit`: falha por não compilar. Implementar o domínio. `./gradlew :finance:chart:pitest -PmutationThreshold=90` verde.
-- [ ] **Passo 3:** testes de banco, que falham:
+- [x] **Passo 2:** `./gradlew :finance:chart:test -PtestSuite=unit`: falha por não compilar. Implementar o domínio. `./gradlew :finance:chart:pitest -PmutationThreshold=90` verde.
+- [x] **Passo 3:** testes de banco, que falham:
 
 | Teste | Confere |
 |---|---|
@@ -234,10 +234,10 @@ As duas entram em `TableOwnershipTest.bounded`: a árvore é lida inteira.
 | `PortContractTest.theChartAnswersWithTheAccountsOfTheCompany` | id desconhecido e de outra empresa fora do mapa; `usable` falso com a conta inativa e com o grupo inativo |
 | `ChartRacesTest`, com `@Races` nas 4 rotas | a mesma chave duas vezes cria um; dois nomes iguais, 200 e 409; duas edições da revisão 1, 200 e 409 |
 
-- [ ] **Passo 4:** migração, `JdbcChart`, casos de uso, controller, contrato e listas do harness. Amostras: grupo `0301`, conta `0311`.
-- [ ] **Passo 5:** demonstração. `matriz`: grupos `0301` "Receita operacional", `0302` "Despesas fixas", `0303` "Despesas variáveis"; contas `0311` Vendas, `0312` Serviços, `0313` Pessoal, `0314` Aluguel e contas, `0315` Fornecedores, `0316` Impostos e `0317` Conta Antiga, inativa. `filial` (`033x`) e `outra` (`034x`): um grupo e uma conta de cada natureza. O mesmo arquivo dá `chart.open` ao perfil "Consulta".
-- [ ] **Passo 6:** ADR 0022: o título se classifica sempre numa conta; o grupo organiza o DRE e dá a natureza; dois níveis, sem árvore livre. Glossário: Plano de contas, Grupo de contas, Conta do plano, Natureza. Mapa e cenários de aceite `plano-de-contas` e `plano-de-contas-em-corrida`.
-- [ ] **Passo 7:** `Fast`, `Integration` e `Portraits -Update` verdes, com a diferença lida. Commit: `O plano de contas classifica receitas e despesas em grupos e contas`.
+- [x] **Passo 4:** migração, `JdbcChart`, casos de uso, controller, contrato e listas do harness. Amostras: grupo `0301`, conta `0311`.
+- [x] **Passo 5:** demonstração. `matriz`: grupos `0301` "Receita operacional", `0302` "Despesas fixas", `0303` "Despesas variáveis"; contas `0311` Vendas, `0312` Serviços, `0313` Pessoal, `0314` Aluguel e contas, `0315` Fornecedores, `0316` Impostos e `0317` Conta Antiga, inativa. `filial` (`033x`) e `outra` (`034x`): um grupo e uma conta de cada natureza. O mesmo arquivo dá `chart.open` ao perfil "Consulta".
+- [x] **Passo 6:** ADR 0022: o título se classifica sempre numa conta; o grupo organiza o DRE e dá a natureza; dois níveis, sem árvore livre. Glossário: Plano de contas, Grupo de contas, Conta do plano, Natureza. Mapa e cenários de aceite `plano-de-contas` e `plano-de-contas-em-corrida`.
+- [x] **Passo 7:** `Fast`, `Integration` e `Portraits -Update` verdes, com a diferença lida. Commit: `O plano de contas classifica receitas e despesas em grupos e contas`.
 
 ---
 
@@ -260,11 +260,11 @@ export function useAccountOptions(nature: Nature): { options: { value: string; l
 
 Menu, na ordem final: Contas a pagar, Contas a receber, Tesouraria, Parceiros, Plano de contas, Permissões. A tela inicial continua Parceiros até o painel da fase 2. Um `form` desconhecido no endereço é ignorado.
 
-- [ ] **Passo 1:** testes que falham: `separa receitas e despesas, com as contas dentro de cada grupo`; `esconde os inativos até a pessoa pedir`; `quem só consulta não vê botão de gravar nem abre o formulário pelo endereço`; `dois cliques em Salvar mandam um pedido só`; cada recusa da tabela da Tarefa 2 no campo dela; `inativar um grupo diz que as contas dele deixam de ser oferecidas`; `a conta de grupo inativo não é oferecida`; `sem nenhum grupo, convida a criar o primeiro`; `a leitura que falha avisa e tenta de novo`.
-- [ ] **Passo 2:** implementar. A situação muda por comando próprio, no molde do `SituationCommand` de Parceiros.
-- [ ] **Passo 3:** jornada `chart.spec.ts`: cria grupo e conta, renomeia, inativa e reativa; a conta "consulta" só vê. Conferir a tela em 1280 e 375 px, pelo teclado e com nomes de 160 caracteres.
-- [ ] **Passo 4:** em `frontend/`, `npm run lint`, `npm run typecheck`, `npx vitest run` e `npm run mutation -- chart`; depois `-Stage E2E` e `-Stage Portraits -Update`. Commit: `A tela organiza o plano de contas por natureza e grupo`.
-- [ ] **Passo 5:** `python -m graphify update .`; `verify.ps1 -Stage All`; `inventory.py --update`. PR `Plano de contas`, tudo verde, merge.
+- [x] **Passo 1:** testes que falham: `separa receitas e despesas, com as contas dentro de cada grupo`; `esconde os inativos até a pessoa pedir`; `quem só consulta não vê botão de gravar nem abre o formulário pelo endereço`; `dois cliques em Salvar mandam um pedido só`; cada recusa da tabela da Tarefa 2 no campo dela; `inativar um grupo diz que as contas dele deixam de ser oferecidas`; `a conta de grupo inativo não é oferecida`; `sem nenhum grupo, convida a criar o primeiro`; `a leitura que falha avisa e tenta de novo`.
+- [x] **Passo 2:** implementar. A situação muda por comando próprio, no molde do `SituationCommand` de Parceiros.
+- [x] **Passo 3:** jornada `chart.spec.ts`: cria grupo e conta, renomeia, inativa e reativa; a conta "consulta" só vê. Conferir a tela em 1280 e 375 px, pelo teclado e com nomes de 160 caracteres.
+- [x] **Passo 4:** em `frontend/`, `npm run lint`, `npm run typecheck`, `npx vitest run` e `npm run mutation -- chart`; depois `-Stage E2E` e `-Stage Portraits -Update`. Commit: `A tela organiza o plano de contas por natureza e grupo`.
+- [x] **Passo 5:** `python -m graphify update .`; `verify.ps1 -Stage All`; `inventory.py --update`. PR `Plano de contas`, tudo verde, merge.
 
 ---
 
@@ -426,7 +426,7 @@ select account_id,sum(amount) from cash_movement where company_id=? group by acc
 
 A última soma o caixa inteiro da empresa. O teto é o tempo que a Tarefa 10 mede; se ele passar, entra um fechamento mensal, em plano próprio.
 
-- [ ] **Passo 1:** testes unitários, que falham, um por linha da tabela de regras e mais:
+- [x] **Passo 1:** testes unitários, que falham, um por linha da tabela de regras e mais:
 
 | Teste | Confere |
 |---|---|
@@ -436,8 +436,8 @@ A última soma o caixa inteiro da empresa. O teto é o tempo que a Tarefa 10 med
 | `FinancialAccountTest.theOpeningMayBeOverdrawn` | `"24.62"` com `overdrawn` dá `-24.62`; `"-1"` recusa; zero com `overdrawn` é zero |
 | `TransferTest.theReversalSwapsTheAccounts` | contas trocadas, mesmo valor, `reverses` do original |
 
-- [ ] **Passo 2:** implementar o domínio; `./gradlew :finance:treasury:pitest -PmutationThreshold=90` verde.
-- [ ] **Passo 3:** testes de banco, que falham:
+- [x] **Passo 2:** implementar o domínio; `./gradlew :finance:treasury:pitest -PmutationThreshold=90` verde.
+- [x] **Passo 3:** testes de banco, que falham:
 
 | Teste | Confere |
 |---|---|
@@ -454,10 +454,10 @@ A última soma o caixa inteiro da empresa. O teto é o tempo que a Tarefa 10 med
 | `PortContractTest.theCashRefusesWhatTheAccountCannotTake` | conta desconhecida, de outra empresa, inativa e data anterior ao inicial; o estorno em conta inativa passa |
 | `TreasuryRacesTest`, com `@Races` nas 4 rotas | a mesma chave transfere uma vez; dois estornos, 200 e 409; inativar correndo com uma transferência nunca deixa conta inativa com saldo; duas edições da mesma revisão, 200 e 409 |
 
-- [ ] **Passo 4:** implementar o resto. Amostras: conta `0401`, transferência `0431`, estorno com data `2026-11-28`.
-- [ ] **Passo 5:** demonstração. `matriz`: `0401` "Banco Modelo" (5.000,00 em 01/10/2026), `0402` "Caixa" (300,00 na mesma data) e `0403` "Conta Encerrada", inativa e zerada; transferência `0431` de 500,00 de `0401` para `0402` em 10/11/2026, com os movimentos `0441` e `0442`. `filial` e `outra`: uma conta cada. O perfil "Consulta" ganha `treasury.open` e `treasury.data.balances`, e a conta `0003`, uma regra pessoal que nega `treasury.data.balances`.
-- [ ] **Passo 6:** ADR 0023: saldo é soma, sem coluna de saldo na conta; o movimento tem sinal no banco e sentido no domínio; a porta `Cash` é `MANDATORY`; quem fez está no histórico. Glossário: Conta financeira, Saldo inicial, Movimento, Transferência, Estorno, Extrato. Mapa e cenários `tesouraria`, `saldos-protegidos` e `tesouraria-em-corrida`.
-- [ ] **Passo 7:** `Fast`, `Integration` e `Portraits -Update` verdes. Commit: `A tesouraria guarda o caixa em lançamentos que só se somam`.
+- [x] **Passo 4:** implementar o resto. Amostras: conta `0401`, transferência `0431`, estorno com data `2026-11-28`.
+- [x] **Passo 5:** demonstração. `matriz`: `0401` "Banco Modelo" (5.000,00 em 01/10/2026), `0402` "Caixa" (300,00 na mesma data) e `0403` "Conta Encerrada", inativa e zerada; transferência `0431` de 500,00 de `0401` para `0402` em 10/11/2026, com os movimentos `0441` e `0442`. `filial` e `outra`: uma conta cada. O perfil "Consulta" ganha `treasury.open` e `treasury.data.balances`, e a conta `0003`, uma regra pessoal que nega `treasury.data.balances`.
+- [x] **Passo 6:** ADR 0023: saldo é soma, sem coluna de saldo na conta; o movimento tem sinal no banco e sentido no domínio; a porta `Cash` é `MANDATORY`; quem fez está no histórico. Glossário: Conta financeira, Saldo inicial, Movimento, Transferência, Estorno, Extrato. Mapa e cenários `tesouraria`, `saldos-protegidos` e `tesouraria-em-corrida`.
+- [x] **Passo 7:** `Fast`, `Integration` e `Portraits -Update` verdes. Commit: `A tesouraria guarda o caixa em lançamentos que só se somam`.
 
 ---
 
@@ -480,10 +480,10 @@ export { TreasuryScreen };
 export function useFinancialAccountOptions(): { options: { value: string; label: string }[] | null; failed: boolean; reload: () => void };
 ```
 
-- [ ] **Passo 1:** testes que falham: `mostra o saldo de cada conta e o total`; `sem ver os saldos, a lista diz que falta a permissão e não abre o extrato`; `o saldo negativo tem o sinal, e não só a cor`; `a conta inativa com saldo aparece mesmo com os inativos escondidos`; `o extrato mostra saldo anterior, corrente e final, e a página seguinte continua a conta`; `o período recusado diz o motivo no filtro`; `a transferência para a mesma conta é recusada antes de enviar`; `o saldo inicial negativo vai com overdrawn`; `estornar pede a data e diz o efeito`; `a transferência estornada não oferece outro estorno`; `dois cliques mandam um pedido só`; cada recusa da Tarefa 4 no campo dela.
-- [ ] **Passo 2:** implementar. O saldo inicial são dois campos: "Saldo inicial" (`money`) e "Situação do saldo inicial" (opções "Positivo ou zero" e "Negativo (cheque especial)"). O `cited` da data (`/^A data|^Informe uma data|^O estorno/`) vem antes do da conta (`/^A conta|^Escolha/`): o nome da conta aparece na frase.
-- [ ] **Passo 3:** jornada `treasury.spec.ts`: cria duas contas, transfere, confere os dois saldos e o extrato, estorna, confere de novo; a conta "cadastro" vê os nomes sem os valores.
-- [ ] **Passo 4:** os portões do front, `E2E` e `Portraits -Update` verdes. Commit: `A tela mostra o saldo, o extrato e as transferências`. Fechamento e PR `Tesouraria` como no passo 5 da Tarefa 3.
+- [x] **Passo 1:** testes que falham: `mostra o saldo de cada conta e o total`; `sem ver os saldos, a lista diz que falta a permissão e não abre o extrato`; `o saldo negativo tem o sinal, e não só a cor`; `a conta inativa com saldo aparece mesmo com os inativos escondidos`; `o extrato mostra saldo anterior, corrente e final, e a página seguinte continua a conta`; `o período recusado diz o motivo no filtro`; `a transferência para a mesma conta é recusada antes de enviar`; `o saldo inicial negativo vai com overdrawn`; `estornar pede a data e diz o efeito`; `a transferência estornada não oferece outro estorno`; `dois cliques mandam um pedido só`; cada recusa da Tarefa 4 no campo dela.
+- [x] **Passo 2:** implementar. O saldo inicial são dois campos: "Saldo inicial" (`money`) e "Situação do saldo inicial" (opções "Positivo ou zero" e "Negativo (cheque especial)"). O `cited` da data (`/^A data|^Informe uma data|^O estorno/`) vem antes do da conta (`/^A conta|^Escolha/`): o nome da conta aparece na frase.
+- [x] **Passo 3:** jornada `treasury.spec.ts`: cria duas contas, transfere, confere os dois saldos e o extrato, estorna, confere de novo; a conta "cadastro" vê os nomes sem os valores.
+- [x] **Passo 4:** os portões do front, `E2E` e `Portraits -Update` verdes. Commit: `A tela mostra o saldo, o extrato e as transferências`. Fechamento e PR `Tesouraria` como no passo 5 da Tarefa 3.
 
 ---
 
@@ -597,7 +597,7 @@ create table title (
 
 O cursor da lista é `due_date~id`, com a condição `t.due_date>=? and (t.due_date>? or t.id>?)`. A situação vira condição sobre as colunas: em aberto, `cancellation_reason is null and balance>0`; liquidado, `cancellation_reason is null and balance=0`; cancelado, `cancellation_reason is not null`.
 
-- [ ] **Passo 1:** testes unitários, que falham, um por linha da tabela de regras e mais:
+- [x] **Passo 1:** testes unitários, que falham, um por linha da tabela de regras e mais:
 
 | Teste | Confere |
 |---|---|
@@ -607,8 +607,8 @@ O cursor da lista é `due_date~id`, com a condição `t.due_date>=? and (t.due_d
 | `TitleTest.dueTodayIsNotOverdueAndYesterdayIs` | hoje, não; ontem, sim; ontem liquidado ou cancelado, não |
 | `ClassificationTest.whatTheTitleAlreadyCitesStaysAccepted` | editar mantendo parceiro e conta inativos passa; trocar para um inativo recusa |
 
-- [ ] **Passo 2:** implementar o domínio; `./gradlew :finance:titles:pitest -PmutationThreshold=90` verde.
-- [ ] **Passo 3:** testes de banco, que falham:
+- [x] **Passo 2:** implementar o domínio; `./gradlew :finance:titles:pitest -PmutationThreshold=90` verde.
+- [x] **Passo 3:** testes de banco, que falham:
 
 | Teste | Confere |
 |---|---|
@@ -626,10 +626,10 @@ O cursor da lista é `due_date~id`, com a condição `t.due_date>=? and (t.due_d
 | `ValueJsonTest.aMonthTravelsAsYearAndMonth` | `YearMonth.of(2027, 1)` sai e entra como `"2027-01"` |
 | `TitleRacesTest`, com `@Races` nas 6 rotas de comando | a mesma chave lança uma vez; duas edições da revisão 1, 200 e 409; cancelar correndo com editar deixa um dos dois, nunca os dois |
 
-- [ ] **Passo 4:** implementar. As parcelas entram com `batchUpdate`; a página busca os nomes com uma chamada a `Parties` e uma a `ChartAccounts`.
-- [ ] **Passo 5:** demonstração em `matriz`: a pagar `0501` 250,00 da Papelaria, vencimento 30/11/2026; `0502` 120,00, vencimento 01/12/2026; `0506` 400,00, vencimento 20/12/2026; `0508` cancelado. A receber, do Cliente Exemplo: `0503`, `0504` e `0505`, 100,00 em 3 de 30/11/2026; `0507` 800,00, vencimento 15/11/2026. `outra`: um de cada natureza. `filial`: só um a pagar, porque não tem cliente. O perfil "Consulta" ganha `payables.open` e `receivables.open`. Amostras: `0501` e `0503`.
-- [ ] **Passo 6:** ADR 0024: um título com natureza, dois módulos de permissão e dois controllers, em vez de dois contextos iguais; o parcelamento é a chave do pedido. Glossário: Título, A pagar, A receber, Parcela, Competência, Vencimento, Vencido, Cancelado. Mapa e cenários `titulos` e `titulos-em-corrida`.
-- [ ] **Passo 7:** `Fast`, `Integration` e `Portraits -Update` verdes. No retrato de 01/12/2026, `0501` está vencido e `0502` não. Commit: `Contas a pagar e a receber são o mesmo título, com natureza e parcelas`.
+- [x] **Passo 4:** implementar. As parcelas entram com `batchUpdate`; a página busca os nomes com uma chamada a `Parties` e uma a `ChartAccounts`.
+- [x] **Passo 5:** demonstração em `matriz`: a pagar `0501` 250,00 da Papelaria, vencimento 30/11/2026; `0502` 120,00, vencimento 01/12/2026; `0506` 400,00, vencimento 20/12/2026; `0508` cancelado. A receber, do Cliente Exemplo: `0503`, `0504` e `0505`, 100,00 em 3 de 30/11/2026; `0507` 800,00, vencimento 15/11/2026. `outra`: um de cada natureza. `filial`: só um a pagar, porque não tem cliente. O perfil "Consulta" ganha `payables.open` e `receivables.open`. Amostras: `0501` e `0503`.
+- [x] **Passo 6:** ADR 0024: um título com natureza, dois módulos de permissão e dois controllers, em vez de dois contextos iguais; o parcelamento é a chave do pedido. Glossário: Título, A pagar, A receber, Parcela, Competência, Vencimento, Vencido, Cancelado. Mapa e cenários `titulos` e `titulos-em-corrida`.
+- [x] **Passo 7:** `Fast`, `Integration` e `Portraits -Update` verdes. No retrato de 01/12/2026, `0501` está vencido e `0502` não. Commit: `Contas a pagar e a receber são o mesmo título, com natureza e parcelas`.
 
 ---
 
@@ -729,9 +729,9 @@ db.update("update title set balance=balance-? where company_id=? and id=? and ba
 db.update("update title set balance=balance+? where company_id=? and id=? and balance+?<=amount", …) == 1
 ```
 
-- [ ] **Passo 1:** testes unitários, que falham, um por linha da tabela e mais `SettlementTest.theWholeCycle`: 100,00; liquida 40,00: em aberto, saldo 60,00; liquida 60,00 com juros 2,00, multa 1,00 e desconto 3,00: caixa 60,00, liquidado; estorna a segunda: em aberto, saldo 60,00. E `SettlementTest.aReplayComparesEveryField`, um campo por vez.
-- [ ] **Passo 2:** implementar o domínio; mutação de `titles` em 90%.
-- [ ] **Passo 3:** testes de banco, que falham:
+- [x] **Passo 1:** testes unitários, que falham, um por linha da tabela e mais `SettlementTest.theWholeCycle`: 100,00; liquida 40,00: em aberto, saldo 60,00; liquida 60,00 com juros 2,00, multa 1,00 e desconto 3,00: caixa 60,00, liquidado; estorna a segunda: em aberto, saldo 60,00. E `SettlementTest.aReplayComparesEveryField`, um campo por vez.
+- [x] **Passo 2:** implementar o domínio; mutação de `titles` em 90%.
+- [x] **Passo 3:** testes de banco, que falham:
 
 | Teste | Confere |
 |---|---|
@@ -744,10 +744,10 @@ db.update("update title set balance=balance+? where company_id=? and id=? and ba
 | `SettlementsTest.theBooksAgree` | depois de liquidar e estornar em títulos das duas naturezas: soma dos movimentos = soma das liquidações − estornos, com o sinal; `amount − balance` = principal de pé, em cada título |
 | `SettlementRacesTest`, com `@Races` nas 4 rotas | duas de 60,00 em 100,00: 200 e 400, saldo 40,00; a mesma chave, uma vez; liquidar correndo com cancelar: um vence; dois estornos: 200 e 409 |
 
-- [ ] **Passo 4:** implementar. Conferir que `debitsHaveACeiling` lê a baixa: tirar o `balance>=?` reprova.
-- [ ] **Passo 5:** demonstração: `0506` com 150,00 liquidados em 20/11/2026 pela conta `0401` (`0521`); `0507` liquidado inteiro em 16/11/2026 (`0522`), os dois com o movimento de mesmo id. Amostras: liquidar `0501` e `0503` em `2026-11-30`; estornar `0521` e `0522` em `2026-11-28`.
-- [ ] **Passo 6:** ADR 0025: chamada direta, e não evento; uma transação; o id em comum. Glossário: Liquidação, Principal, Juros, Multa (`fine`), Desconto, Meio de pagamento, Estorno. Mapa e cenários `liquidacao`, `liquidacao-em-corrida` e `livros-que-batem`.
-- [ ] **Passo 7:** `Fast`, `Integration` e `Portraits -Update` verdes. Commit: `A liquidação baixa o título e movimenta o caixa na mesma gravação`.
+- [x] **Passo 4:** implementar. Conferir que `debitsHaveACeiling` lê a baixa: tirar o `balance>=?` reprova.
+- [x] **Passo 5:** demonstração: `0506` com 150,00 liquidados em 20/11/2026 pela conta `0401` (`0521`); `0507` liquidado inteiro em 16/11/2026 (`0522`), os dois com o movimento de mesmo id. Amostras: liquidar `0501` e `0503` em `2026-11-30`; estornar `0521` e `0522` em `2026-11-28`.
+- [x] **Passo 6:** ADR 0025: chamada direta, e não evento; uma transação; o id em comum. Glossário: Liquidação, Principal, Juros, Multa (`fine`), Desconto, Meio de pagamento, Estorno. Mapa e cenários `liquidacao`, `liquidacao-em-corrida` e `livros-que-batem`.
+- [x] **Passo 7:** `Fast`, `Integration` e `Portraits -Update` verdes. Commit: `A liquidação baixa o título e movimenta o caixa na mesma gravação`.
 
 ---
 
@@ -777,12 +777,12 @@ export function formatMonth(month: string): string;                // "2027-01" 
 export function usePartyOptions(roles: readonly [PartyRole, PartyRole?], search: string): { options: { value: string; label: string }[] | null; more: boolean; failed: boolean; reload: () => void };
 ```
 
-- [ ] **Passo 1: o mês.** Testes que falham: `o mês vai no formato do contrato`; `num navegador sem campo de mês, o texto fora do formato diz como escrever`: com o tipo tratado como `text`, `1/2027` mostra `Competência: informe o mês como 2027-01.` no campo, com foco, e nada é enviado. Implementar com `type="month"` e `pattern="[0-9]{4}-[0-9]{2}"`; a recusa sai de `patternMismatch` em `boundsRefusal`.
-- [ ] **Passo 2: a busca.** Testes que falham: `a opção escolhida continua na lista, com o nome, quando a busca muda as opções`; `Enter na busca não envia o formulário`; `a busca não vai no envio`. O campo da busca não tem `name`, e o `EntrySelect` guarda a escolhida.
-- [ ] **Passo 3: a prévia.** Testes que falham: `a prévia acompanha o que se digita`; `com o envio pendente, a prévia é a do que foi enviado`.
-- [ ] **Passo 4: as parcelas.** `domain-installments.test.ts`, com os casos do `InstallmentPlanTest`: 100,00 em 3 de 31/01/2027; 0,59 em 60 dá `null`; 1 parcela; 31/08 em 2 dá 30/09; 29/02/2028 em 13 termina em 28/02/2029. A conta é em centavos `bigint`, por `minorUnits`.
-- [ ] **Passo 5:** `usePartyOptions`, com testes: um e dois papéis, o parceiro com os dois aparece uma vez, `more` com página seguinte em qualquer leitura, sem `parties.open` não lê nada.
-- [ ] **Passo 6:** portões do front verdes, com a mutação de `shared` e `parties`. Um commit por passo.
+- [x] **Passo 1: o mês.** Testes que falham: `o mês vai no formato do contrato`; `num navegador sem campo de mês, o texto fora do formato diz como escrever`: com o tipo tratado como `text`, `1/2027` mostra `Competência: informe o mês como 2027-01.` no campo, com foco, e nada é enviado. Implementar com `type="month"` e `pattern="[0-9]{4}-[0-9]{2}"`; a recusa sai de `patternMismatch` em `boundsRefusal`.
+- [x] **Passo 2: a busca.** Testes que falham: `a opção escolhida continua na lista, com o nome, quando a busca muda as opções`; `Enter na busca não envia o formulário`; `a busca não vai no envio`. O campo da busca não tem `name`, e o `EntrySelect` guarda a escolhida.
+- [x] **Passo 3: a prévia.** Testes que falham: `a prévia acompanha o que se digita`; `com o envio pendente, a prévia é a do que foi enviado`.
+- [x] **Passo 4: as parcelas.** `domain-installments.test.ts`, com os casos do `InstallmentPlanTest`: 100,00 em 3 de 31/01/2027; 0,59 em 60 dá `null`; 1 parcela; 31/08 em 2 dá 30/09; 29/02/2028 em 13 termina em 28/02/2029. A conta é em centavos `bigint`, por `minorUnits`.
+- [x] **Passo 5:** `usePartyOptions`, com testes: um e dois papéis, o parceiro com os dois aparece uma vez, `more` com página seguinte em qualquer leitura, sem `parties.open` não lê nada.
+- [x] **Passo 6:** portões do front verdes, com a mutação de `shared` e `parties`. Um commit por passo.
 
 ---
 
@@ -800,14 +800,14 @@ export function usePartyOptions(roles: readonly [PartyRole, PartyRole?], search:
 
 "Contas a pagar" e "Contas a receber" são o mesmo `TitlesScreen kind`, com os textos num `Record<TitleKind, …>` em `domain/title.ts`. A lista abre em "Em aberto"; "Vencidos" é uma opção do mesmo filtro e manda `status=open&overdue=true`. "Limpar filtros" volta a "Em aberto".
 
-- [ ] **Passo 1:** testes que falham, nas duas naturezas onde muda o texto:
+- [x] **Passo 1:** testes que falham, nas duas naturezas onde muda o texto:
   - lista: `abre nos títulos em aberto, com os totais do filtro`; `o vencido é dito por texto, e não só pela cor`; `os filtros vão ao servidor e continuam quando se volta da ficha`; os três estados sem dados;
   - lançar: `a prévia mostra cada parcela com a data e o valor`; `a pagar aceita sem parceiro, e a receber exige um cliente`; `quem não está entre os primeiros 100 é achado pela busca`; `sem consultar Parceiros ou o Plano de contas, a tela diz o que pedir ao administrador`; cada recusa no campo dela; `dois cliques lançam uma vez`; `a resposta perdida se confirma no reenvio, também depois de sair e voltar`;
   - ficha: `mostra as parcelas irmãs e leva a cada uma`; `o valor não se edita com liquidação de pé, e a tela diz por quê`; `a conta e o parceiro inativos continuam escolhidos na edição`; `cancelar pede o motivo e diz o efeito`;
   - liquidar: `o principal começa com o saldo, e a prévia mostra o que passa pelo caixa`; `a data anterior ao saldo inicial da conta é recusada no campo da data`; `quem não liquida não vê os botões`; `estornar pede data e motivo`; `a liquidação estornada continua no histórico, marcada`.
-- [ ] **Passo 2:** implementar. O texto da falta de permissão: `Para lançar, você precisa consultar também Parceiros e o Plano de contas. Fale com o administrador.`, só com o que falta; ao liquidar, o mesmo com a Tesouraria.
-- [ ] **Passo 3:** jornada `titles.spec.ts`: lança 100,00 em 3 vezes, confere as parcelas com a prévia, liquida 20,00 da primeira, confere a conta na Tesouraria, estorna, confere de novo, cancela a terceira; a conta "consulta" vê e não grava. As telas em `page-spacing.spec.ts`. Conferência visual como na Tarefa 3, com 100 títulos.
-- [ ] **Passo 4:** portões do front, `E2E` e `Portraits -Update` verdes. Commit: `A tela lança, parcela, liquida e estorna títulos`.
+- [x] **Passo 2:** implementar. O texto da falta de permissão: `Para lançar, você precisa consultar também Parceiros e o Plano de contas. Fale com o administrador.`, só com o que falta; ao liquidar, o mesmo com a Tesouraria.
+- [x] **Passo 3:** jornada `titles.spec.ts`: lança 100,00 em 3 vezes, confere as parcelas com a prévia, liquida 20,00 da primeira, confere a conta na Tesouraria, estorna, confere de novo, cancela a terceira; a conta "consulta" vê e não grava. As telas em `page-spacing.spec.ts`. Conferência visual como na Tarefa 3, com 100 títulos.
+- [x] **Passo 4:** portões do front, `E2E` e `Portraits -Update` verdes. Commit: `A tela lança, parcela, liquida e estorna títulos`.
 
 ---
 
@@ -815,9 +815,9 @@ export function usePartyOptions(roles: readonly [PartyRole, PartyRole?], search:
 
 **Arquivos:** criar `frontend/operations/titles.spec.ts` e `docs/qa/fase-1-sabotagens.md`; alterar `scripts/acceptance.py`, `docs/plano-mestre.md`, `docs/glossario.md`.
 
-- [ ] **Passo 1:** `titles.spec.ts`, no molde de `parties.spec.ts`: 5.000 movimentos na base; liquidações simultâneas com leitura da lista, do extrato e dos saldos (p95 até 2.000 ms); a API derrubada no meio; os pedidos sem resposta reenviados; o banco refeito com a cópia. No fim, pela API: nenhuma liquidação confirmada se perdeu nem dobrou, o saldo de cada conta é o inicial mais o caixa das liquidações de pé, e `amount − balance` é o principal de pé em cada título.
-- [ ] **Passo 2:** `./scripts/verify.ps1 -Stage Operations` verde, com os tempos anotados no PR. Se os saldos passarem do teto, parar e levar ao dono o fechamento mensal.
-- [ ] **Passo 3:** as sabotagens, uma por vez, numa cópia descartável, com quem reprovou e a mensagem:
+- [x] **Passo 1:** `titles.spec.ts`, no molde de `parties.spec.ts`: 5.000 movimentos na base; liquidações simultâneas com leitura da lista, do extrato e dos saldos (p95 até 2.000 ms); a API derrubada no meio; os pedidos sem resposta reenviados; o banco refeito com a cópia. No fim, pela API: nenhuma liquidação confirmada se perdeu nem dobrou, o saldo de cada conta é o inicial mais o caixa das liquidações de pé, e `amount − balance` é o principal de pé em cada título.
+- [x] **Passo 2:** `./scripts/verify.ps1 -Stage Operations` verde, com os tempos anotados no PR. Se os saldos passarem do teto, parar e levar ao dono o fechamento mensal.
+- [x] **Passo 3:** as sabotagens, uma por vez, numa cópia descartável, com quem reprovou e a mensagem:
 
 | Sabotagem | Quem deve reprovar |
 |---|---|
@@ -835,12 +835,12 @@ export function usePartyOptions(roles: readonly [PartyRole, PartyRole?], search:
 
 A que escapar ganha regra ou teste neste PR, e entra na segunda tabela do documento, como na fundação.
 
-- [ ] **Passo 4:** revisão do conjunto por quem não escreveu, com atenção à ordem do comando de liquidar e às recusas que atravessam contextos. Correções no mesmo PR.
-- [ ] **Passo 5:** `python -m graphify update .`; `verify.ps1 -Stage All`; `inventory.py --update`; situação da fase no plano mestre. PR `Títulos a pagar e a receber` (Tarefas 6 a 10), tudo verde, merge.
+- [x] **Passo 4:** revisão do conjunto por quem não escreveu, com atenção à ordem do comando de liquidar e às recusas que atravessam contextos. Correções no mesmo PR.
+- [x] **Passo 5:** `python -m graphify update .`; `verify.ps1 -Stage All`; `inventory.py --update`; situação da fase no plano mestre. PR `Títulos a pagar e a receber` (Tarefas 6 a 10), tudo verde, merge.
 
 ## Fim da fase
 
-- [ ] Lançar, parcelar, liquidar em parte, estornar e conferir o saldo funciona na tela, e todo comando tem teste de corrida.
-- [ ] Os livros batem depois da queda e da restauração (Tarefa 10).
-- [ ] Os portões da seção 4 do plano mestre estão verdes na `master`.
-- [ ] O [plano da fase 2](plano-fase-2.md) foi revisto contra o código que ficou.
+- [x] Lançar, parcelar, liquidar em parte, estornar e conferir o saldo funciona na tela, e todo comando tem teste de corrida.
+- [x] Os livros batem depois da queda e da restauração (Tarefa 10).
+- [x] Os portões da seção 4 do plano mestre estão verdes: a `master` só recebe o PR da fase com a "Verificação final" aprovada.
+- [x] O [plano da fase 2](plano-fase-2.md) foi revisto contra o código que ficou.

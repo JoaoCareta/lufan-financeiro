@@ -68,6 +68,9 @@ SCENARIOS = {
         "tesouraria-em-corrida": ("finance.TreasuryRacesTest", [
             "oneRequestSentTwiceMovesTheCashOnce", "twoReversalsLeaveOne", "anInactiveAccountNeverGetsATransfer",
             "twoEditsOfOneRevisionLeaveOne"]),
+        "telas-da-tesouraria": ("treasury.spec.ts", [
+            "cria duas contas, transfere com a resposta perdida no caminho, confere os saldos e o extrato, e estorna",
+            "quem não vê os saldos lê os nomes das contas sem os valores, e a tela diz por quê"]),
     },
     "titles": {
         "titulos": ("finance.TitlesTest", [
@@ -78,6 +81,9 @@ SCENARIOS = {
             "issuingAndEditingEnterTheHistoryOnce", "aRefusedIssueOrEditLeavesNoHistory", "thePagesCoverEveryTitleOnce"]),
         "titulos-em-corrida": ("finance.TitleRacesTest", [
             "oneRequestSentTwiceIssuesOnce", "twoEditsOfOneRevisionLeaveOne", "aCancellationAndAnEditNeverBothHold"]),
+        "telas-dos-titulos": ("titles.spec.ts", [
+            "lança em 3 vezes, liquida em parte, confere o caixa, estorna e cancela uma parcela",
+            "quem só consulta vê as contas a pagar e a receber sem nenhum comando"]),
         "liquidacao": ("finance.SettlementsTest", [
             "aPayableLeavesTheCashAndAReceivableEnters", "aRefusalOfTheTreasuryLeavesNothingBehind",
             "theReversalReopensTheTitleAndReturnsTheCash", "aRepeatedSettlementCountsOnce",
@@ -102,6 +108,10 @@ SCENARIOS = {
             "leituras e cadastros simultâneos respondem no prazo, e cada leitura traz todo cadastro já confirmado",
             "a parada forçada da API não perde cadastro confirmado, e o reenvio do que ficou sem resposta não duplica",
             "o banco refeito do zero com a cópia volta igual, e o reenvio de um pedido antigo não duplica"]),
+        "operacao-das-liquidacoes": ("operations/titles.spec.ts", [
+            "com 5.000 lançamentos e 5.000 títulos na base, liquidações e leituras simultâneas respondem no prazo, e os livros batem",
+            "a parada forçada da API não perde liquidação confirmada, e o reenvio das que ficaram sem resposta não dobra nenhuma",
+            "o banco refeito com a cópia tirada no meio das liquidações volta com os livros batendo, e o reenvio não dobra nenhuma"]),
     },
 }
 

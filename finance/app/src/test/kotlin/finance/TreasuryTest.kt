@@ -121,6 +121,14 @@ class TreasuryTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate
 
     private fun count(table: String) = db.one("select count(*) from $table where company_id=?", Int::class.java, company)
 
+    /** O que o histórico diz do [record], na ordem. */
+    private fun history(record: UUID) = db.queryForList(
+        "select concat(action,' ',reason) from access_audit where company_id=? and target=? order by id",
+        String::class.java,
+        company,
+        "$company/$record",
+    )
+
     private fun record(account: UUID, day: Int, amount: String, flow: Flow = Flow.INFLOW): MovementId {
         val id = MovementId(UUID.randomUUID())
         val date = LocalDate.of(2026, 1, day)
@@ -277,21 +285,33 @@ class TreasuryTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate
     @Test fun theOpeningChangeEntersTheHistoryOnce() {
         val account = id(post("/accounts", newAccount("Caixa")).body())
         put(account, edit("Cofre")).body()
-        fun audited() = db.queryForList(
-            "select concat(action,' ',reason) from access_audit where company_id=? and target=?",
-            String::class.java,
-            company,
-            "$company/$account",
-        )
-        assertEquals(emptyList<String>(), audited())
+        assertEquals(emptyList<String>(), history(account))
         val change = edit("Cofre", "opening" to "80", "revision" to 2)
         val changed = put(account, change).body()
         assertEquals("80.00", changed["balance"].stringValue())
         assertEquals(changed, put(account, change).body())
-        assertEquals(listOf("treasury.opening.change Revisão 3"), audited())
+        val lines = listOf("treasury.opening.change opening=100.00 → 80.00")
+        assertEquals(lines, history(account))
+        val overdrawn = arrayOf("opening" to "5", "overdrawn" to true, "openedOn" to "2026-01-09", "revision" to 3)
+        put(account, edit("Cofre", *overdrawn)).body()
+        assertEquals(lines + "treasury.opening.change opening=80.00 → -5.00;openedOn=2026-01-10 → 2026-01-09", history(account))
         record(account, 12, "1")
-        put(account, edit("Cofre", "openedOn" to "2026-01-13", "revision" to 3))
+        put(account, edit("Cofre", "openedOn" to "2026-01-13", "revision" to 4))
             .refuses(409, "O saldo inicial não pode ser depois do primeiro movimento.")
+    }
+
+    /** Reativar e editar não entram. A edição que também zera o saldo inicial diz as duas coisas, cada uma uma vez. */
+    @Test fun onlyTheDeactivationOfAnAccountEntersTheHistory() {
+        val empty = db.openFinancialAccount(company, "Caixa")
+        val opened = db.openFinancialAccount(company, "Cofre", "20.00")
+        val closed = edit("Caixa", "opening" to "0", "active" to false)
+        repeat(2) { put(empty, closed).body() }
+        put(empty, closed + mapOf("name" to "Caixa antigo", "revision" to 2)).body()
+        put(empty, closed + mapOf("name" to "Caixa antigo", "active" to true, "revision" to 3)).body()
+        assertEquals(listOf("treasury.account.deactivate Revisão 2"), history(empty))
+        repeat(2) { put(opened, edit("Cofre", "opening" to "0", "active" to false)).body() }
+        val both = listOf("treasury.opening.change opening=20.00 → 0.00", "treasury.account.deactivate Revisão 2")
+        assertEquals(both, history(opened))
     }
 
     @Test fun aRepeatedTransferMovesTheCashOnce(events: ApplicationEvents) {

@@ -131,6 +131,13 @@ class FinancialAccountTest {
         assertTrue(account.change(edit(opening = opening("100", opened.minusDays(1))), money("100"), first).openingChanged(account))
     }
 
+    /** Só a passagem de ativa para inativa é inativação; editar a que já está inativa não é outra. */
+    @Test fun onlyAnActiveAccountIsDeactivated() {
+        val inactive = FinancialAccount.stored(id, details, opening, active = false, 1)
+        assertTrue(account.deactivatedBy(inactive))
+        for ((from, to) in listOf(account to account, inactive to inactive, inactive to account)) assertFalse(from.deactivatedBy(to))
+    }
+
     @Test fun onlyAnEmptyAccountIsDeactivated() {
         for (balance in listOf("0.01", "-0.01", "100")) {
             assertEquals(NOT_EMPTY, conflict { account.change(edit(active = false), money(balance), null) }, balance)

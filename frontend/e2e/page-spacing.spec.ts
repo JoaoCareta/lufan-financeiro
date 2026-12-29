@@ -33,6 +33,9 @@ test("as telas de acesso separam o título do conteúdo e cabem no celular", asy
   }
 });
 
+/** A primeira parcela da "Venda parcelada", da demonstração. */
+const RECORD = "?page=receivables&titleId=00000000-0000-4000-8000-000000000503";
+
 test("as telas de cadastro separam o título do conteúdo e cabem no celular, com os campos na largura toda", async ({
   page,
 }) => {
@@ -44,6 +47,17 @@ test("as telas de cadastro separam o título do conteúdo e cabem no celular, co
     { address: "?page=chart", content: main.getByRole("button", { name: "Cadastrar grupo" }) },
     { address: "?page=chart&form=group", content: main.locator(".entry-form") },
     { address: "?page=chart&form=account", content: main.locator(".entry-form") },
+    { address: "?page=payables", content: main.getByRole("button", { name: "Lançar conta a pagar" }) },
+    { address: "?page=receivables&form=title", content: main.locator(".entry-form") },
+    { address: RECORD, content: main.getByRole("link", { name: "Voltar à lista" }) },
+    { address: RECORD + "&form=settlement", content: main.locator(".entry-form") },
+    { address: "?page=treasury", content: main.getByRole("button", { name: "Transferir" }) },
+    { address: "?page=treasury&form=account", content: main.locator(".entry-form") },
+    { address: "?page=treasury&form=transfer", content: main.locator(".entry-form") },
+    {
+      address: "?page=treasury&accountId=00000000-0000-4000-8000-000000000401",
+      content: main.getByRole("link", { name: "Voltar às contas" }),
+    },
     { address: "?page=parties&editing=true", content: main.locator(".entry-form") },
   ];
   for (const { address, content } of screens) {

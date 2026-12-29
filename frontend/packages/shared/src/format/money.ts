@@ -8,6 +8,9 @@ export function minorUnits(value: string): bigint {
   return value.startsWith("-") ? -units : units;
 }
 
+/** Os centavos, de zero para cima, como texto do contrato: `3334` → `33.34`. */
+export const decimalText = (cents: bigint) => cents / 100n + "." + String(cents % 100n).padStart(CENT_DIGITS, "0");
+
 /** O símbolo do real, com espaço que não quebra: o "R$" não fica no fim de uma linha e o valor no começo da outra. */
 const CURRENCY = "R$ ";
 

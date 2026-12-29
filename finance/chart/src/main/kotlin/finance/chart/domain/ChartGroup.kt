@@ -15,6 +15,9 @@ class ChartGroup private constructor(val id: UUID, val nature: Nature, val name:
         return ChartGroup(id, nature, edit.name, edit.active, revision + 1)
     }
 
+    /** A edição para [next] tira o grupo de uso. Só essa entra no histórico. */
+    fun deactivatedBy(next: ChartGroup) = active && !next.active
+
     /** Um pedido repetido com os mesmos dados devolve o grupo já criado, desde que ele ainda não tenha sido editado. */
     fun replays(nature: Nature, name: ChartName) = revision == FIRST_REVISION && this.nature == nature && this.name == name
 

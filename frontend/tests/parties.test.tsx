@@ -550,10 +550,11 @@ describe("situação", () => {
 describe("as opções de parceiro para outra tela", () => {
   type Roles = Parameters<typeof usePartyOptions>[0];
   const option = ({ id, name }: { id: string; name: string }) => ({ value: id, label: name });
-  const zelia = { ...angela, id: "p3", name: "Zélia Exemplo", roles: ["employee"] };
+  const ana = { ...angela, name: "Ana Exemplo", active: true };
+  const zelia = { ...ana, id: "p3", name: "Zélia Exemplo", roles: ["employee"] };
 
-  function Options({ roles, search = "" }: Readonly<{ roles: Roles; search?: string }>) {
-    const { reload, ...rest } = usePartyOptions(roles, search);
+  function Options({ roles, search = "", all }: Readonly<{ roles: Roles; search?: string; all?: boolean }>) {
+    const { reload, ...rest } = usePartyOptions(roles, search, all);
     return (
       <>
         <output>{JSON.stringify(rest)}</output>
@@ -585,10 +586,18 @@ describe("as opções de parceiro para outra tela", () => {
     expect(asked).toEqual(["parties?role=customer&active=true"]);
   });
 
+  test("para um filtro, lê também os inativos, marcados", async () => {
+    const { asked, api } = server(() => page(papelaria, { ...zelia, active: false }));
+    renderWithCompany(<Options roles={["customer"]} all />, { api, actions: ["parties.open"] });
+    const options = [option(papelaria), { value: "p3", label: "Zélia Exemplo (inativo)" }];
+    await waitFor(() => expect(shown()).toEqual({ ...reading, options }));
+    expect(asked).toEqual(["parties?role=customer"]);
+  });
+
   test("de dois papéis, junta em ordem alfabética, e quem tem os dois aparece uma vez", async () => {
-    const { asked, api } = server((role) => (role === "supplier" ? page(papelaria, zelia) : page(angela, zelia)));
+    const { asked, api } = server((role) => (role === "supplier" ? page(papelaria, zelia) : page(ana, zelia)));
     renderWithCompany(<Options roles={["supplier", "employee"]} />, { api, actions: ["parties.open"] });
-    await waitFor(() => expect(shown()).toEqual({ ...reading, options: [angela, papelaria, zelia].map(option) }));
+    await waitFor(() => expect(shown()).toEqual({ ...reading, options: [ana, papelaria, zelia].map(option) }));
     expect(asked).toEqual(["parties?role=supplier&active=true", "parties?role=employee&active=true"]);
   });
 

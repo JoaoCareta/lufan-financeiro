@@ -1,10 +1,10 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { RouteLink } from "@finance/shared/navigation/RouteLink";
 import { useRead } from "@finance/shared/reads/useRead";
 import { useApi, useCompanySession, usePermission } from "@finance/shared/session/CompanySession";
-import { EntryForm } from "@finance/shared/ui/EntryForm";
-import { revisionField } from "@finance/shared/ui/entryValues";
+import { Detail } from "@finance/shared/ui/Detail";
 import { ReadError } from "@finance/shared/ui/ReadError";
+import { SituationCommand } from "@finance/shared/ui/SituationCommand";
 import { StatusLine } from "@finance/shared/ui/StatusLine";
 import { editParty } from "../commands";
 import { documentText, rolesText, situationText, type Party } from "../domain/party";
@@ -45,21 +45,12 @@ export function PartyRecord({ partyId, editing, saved, cancel }: Readonly<Props>
   );
 }
 
-function Detail({ name, children }: Readonly<{ name: string; children: ReactNode }>) {
-  return (
-    <div>
-      <dt>{name}</dt>
-      <dd>{children ?? "Não informado"}</dd>
-    </div>
-  );
-}
-
 function PartyDetails({ read, saved, reload }: Readonly<{ read: Party; saved: Saved; reload: () => void }>) {
   const { navigate } = useCompanySession();
   const contacts = usePermission("parties.data.contacts");
   const writes = usePermission("parties.write");
   // A resposta do comando é o cadastro de agora: ela entra no lugar do que foi lido.
-  const [{ party, confirmed }, setCurrent] = useState({ party: read, confirmed: 0 });
+  const [party, setParty] = useState(read);
   return (
     <section>
       <h2>{party.name}</h2>
@@ -85,14 +76,11 @@ function PartyDetails({ read, saved, reload }: Readonly<{ read: Party; saved: Sa
           >
             Editar parceiro
           </button>
-          <SituationCommand
-            // Cada confirmação começa outro comando: a mensagem do anterior não fica nele. A revisão não serve de chave: no reenvio
-            // de quem saiu e voltou, a ficha já tem a que o comando gravou.
-            key={confirmed}
+          <PartySituation
             party={party}
             reload={reload}
             saved={(text, changed) => {
-              setCurrent({ party: changed, confirmed: confirmed + 1 });
+              setParty(changed);
               saved(text, changed);
             }}
           />
@@ -102,36 +90,25 @@ function PartyDetails({ read, saved, reload }: Readonly<{ read: Party; saved: Sa
   );
 }
 
-/** Inativa ou reativa. A situação pedida e a revisão lida vão no envio: o pendente não muda de sentido com outra leitura. */
-function SituationCommand({ party, saved, reload }: Readonly<{ party: Party; saved: Saved; reload: () => void }>) {
+function PartySituation({ party, ...outcome }: Readonly<{ party: Party; saved: Saved; reload: () => void }>) {
   const api = useApi();
   const { id, name, roles, document, email, phone, address } = party;
-  const [label, effect] = party.active
-    ? ["Inativar parceiro", "continua nos registros que já o citam, e você pode reativá-lo quando quiser."]
-    : ["Reativar parceiro", "volta a aparecer entre os parceiros ativos."];
   return (
-    <EntryForm
+    <SituationCommand
       command={"party-situation/" + id}
-      label={label}
-      fields={[
-        { name: "active", label: "Situação", hidden: true, defaultValue: String(!party.active) },
-        revisionField(party),
-      ]}
-      ask={{ title: label + "?", text: `${name} ${effect}` }}
-      submit={(_requestId, values) =>
-        editParty(api, id, {
-          name,
-          roles,
-          document,
-          email,
-          phone,
-          address,
-          active: values.active === "true",
-          revision: values.revision,
-        })
-      }
-      confirmed={(changed) => saved(changed.active ? "Parceiro reativado." : "Parceiro inativado.", changed)}
-      reload={reload}
+      record={party}
+      inactivate={{
+        label: "Inativar parceiro",
+        effect: `${name} continua nos registros que já o citam, e você pode reativá-lo quando quiser.`,
+        done: "Parceiro inativado.",
+      }}
+      reactivate={{
+        label: "Reativar parceiro",
+        effect: `${name} volta a aparecer entre os parceiros ativos.`,
+        done: "Parceiro reativado.",
+      }}
+      submit={(situation) => editParty(api, id, { name, roles, document, email, phone, address, ...situation })}
+      {...outcome}
     />
   );
 }

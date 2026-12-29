@@ -317,7 +317,7 @@ class TitlesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate, 
         put("payables/$title", edit("revision" to 2)).refuses(409, GONE)
     }
 
-    /** Uma linha por pedido: a do parcelamento fica na primeira parcela e diz quantas são. */
+    /** Uma linha por pedido: a do parcelamento fica na primeira parcela e diz quantas são, e a do valor mudado, o de antes e o novo. */
     @Test fun issuingAndEditingEnterTheHistoryOnce() {
         val (single, plan) = payable() to payable("installments" to 3)
         val title = issue(single)
@@ -325,7 +325,10 @@ class TitlesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTemplate, 
         for (request in listOf(single, plan)) post("payables", request).body()
         val change = edit("amount" to "90.00")
         repeat(2) { put("payables/$title", change).body() }
-        assertEquals(listOf("titles.issue Revisão 1", "titles.edit Revisão 2"), history(title))
+        val lines = listOf("titles.issue Revisão 1", "titles.edit amount=100.00 → 90.00")
+        assertEquals(lines, history(title))
+        put("payables/$title", change + mapOf("note" to "Sala 2", "revision" to 2)).body()
+        assertEquals(lines + "titles.edit Revisão 3", history(title))
         val installments = first["installments"].values().map { history(text(it, "id")) }
         assertEquals(listOf(listOf("titles.issue 3 parcelas"), emptyList(), emptyList()), installments)
     }

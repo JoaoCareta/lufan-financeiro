@@ -159,6 +159,30 @@ class ChartRoutesTest @Autowired constructor(val mvc: MockMvc, val db: JdbcTempl
         post("/accounts", newAccount).refuses(409, STALE)
     }
 
+    private fun history(record: JsonNode) = db.queryForList(
+        "select concat(action,' ',reason) from access_audit where company_id=? and target=? and actor=? order by id",
+        String::class.java,
+        company,
+        "$company/${id(record)}",
+        writer.toString(),
+    )
+
+    /** O histórico diz quem inativou o quê, uma vez só. Editar e reativar não entram, como nos parceiros. */
+    @Test fun onlyTheDeactivationEntersTheHistory() {
+        val group = post("/groups", group("Despesas")).body()
+        val account = post("/accounts", account(group, "Aluguel")).body()
+        fun change(route: String, body: Map<String, Any?>) {
+            put(route, body + ("revision" to 1)).body()
+            repeat(2) { put(route, body + mapOf("active" to false, "revision" to 2)).body() }
+            put(route, body + mapOf("name" to "Antigo", "active" to false, "revision" to 3)).body()
+            put(route, body + mapOf("name" to "Antigo", "revision" to 4)).body()
+        }
+        change("/accounts/${id(account)}", edited(group, "Aluguel da loja"))
+        change("/groups/${id(group)}", edited("Despesas fixas"))
+        assertEquals(listOf("chart.account.deactivate Revisão 3"), history(account))
+        assertEquals(listOf("chart.group.deactivate Revisão 3"), history(group))
+    }
+
     /** A chave é a empresa com o id: nem um id repetido em outra empresa mistura os dois planos. */
     @Test fun theSameIdInAnotherCompanyIsAnotherAccount() {
         val group = post("/groups", group("Despesas")).body()

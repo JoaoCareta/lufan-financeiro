@@ -1,5 +1,6 @@
 package finance
 
+import finance.access.api.RecordNames
 import finance.access.application.AccountRepository
 import finance.access.application.AdministrationGate
 import finance.access.application.AdministrationQuery
@@ -49,6 +50,9 @@ class AccessFixture {
 
     val issuer = "https://login.example/realms/grupo"
     val group = GroupId("grupo")
+
+    /** O único registro dos outros contextos, um parceiro. */
+    val recordId = UUID(0, 8)
     val matriz = CompanyId("matriz")
     val filial = CompanyId("filial")
 
@@ -212,11 +216,13 @@ class AccessFixture {
             AuditEntry(index + 1L, Instant.EPOCH, null, action, target, result, reason, null, 1, null)
         }.reversed().filter { it.id < (before ?: Long.MAX_VALUE) }.take(limit)
 
-        override fun removedProfiles(company: CompanyId, ids: Set<UUID>) = (ids - saved.keys).associateWith { "Perfil antigo" }
+        override fun removedProfiles(company: CompanyId, ids: Set<UUID>) = (ids - saved.keys - recordId).associateWith { "Perfil antigo" }
     }
 
+    private val records = RecordNames { _, ids -> (ids intersect setOf(recordId)).associateWith { "Papelaria" } }
+
     /** Os repositórios e o diretório, para um contexto do Spring montar os serviços sobre eles. */
-    val ports: List<Any> = listOf(authorities, companies, accounts, policies, profiles, directory, audit)
+    val ports: List<Any> = listOf(authorities, companies, accounts, policies, profiles, directory, audit, records)
 
     val denials = DenialAudit(audit)
     val authorization = AuthorizationService(authorities)
@@ -225,7 +231,7 @@ class AccessFixture {
     private val identity = PersonIdentity(accounts, policies, authorities, authorization, directory)
     val people = PersonAdministrationService(gate, identity, accounts, policies, profiles)
     val profileService = ProfileAdministrationService(gate, profiles)
-    val query = AdministrationQuery(gate, accounts, profiles, authorization, audit)
+    val query = AdministrationQuery(gate, accounts, profiles, authorization, audit, records)
 
     /** Põe uma pessoa em cada uma das [companies], como se já estivesse gravada, e devolve quem ela é. */
     fun person(id: UUID, login: String, companies: List<CompanyId>, administrator: Boolean = false): Actor {

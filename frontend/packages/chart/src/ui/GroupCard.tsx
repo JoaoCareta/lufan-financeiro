@@ -1,7 +1,5 @@
-import { useState } from "react";
 import { useApi, useCompanySession, usePermission } from "@finance/shared/session/CompanySession";
-import { EntryForm } from "@finance/shared/ui/EntryForm";
-import { revisionField } from "@finance/shared/ui/entryValues";
+import { SituationCommand } from "@finance/shared/ui/SituationCommand";
 import { editAccount, editGroup } from "../commands";
 import { accountText, type ChartAccount, type ChartBranch, type ChartGroup } from "../domain/chart";
 
@@ -97,68 +95,26 @@ function AccountSituation({
 }: Readonly<{ account: ChartAccount; group: ChartGroup } & Outcome>) {
   const api = useApi();
   const { id, groupId, code, name } = account;
+  // O mesmo nome cabe em dois grupos, e o código é opcional: só com o grupo a pergunta diz de qual conta fala.
+  const named = `${accountText(account)}, do grupo ${group.name},`;
   return (
     <SituationCommand
       command={"chart-account-situation/" + id}
       record={account}
       inactivate={{
         label: "Inativar conta",
-        effect: `${name} deixa de ser oferecida em novos registros. Os que já a usam não mudam, e você pode reativá-la quando quiser.`,
+        effect: `${named} deixa de ser oferecida em novos registros. Os que já a usam não mudam, e você pode reativá-la quando quiser.`,
         done: "Conta inativada.",
       }}
       reactivate={{
         label: "Reativar conta",
         effect: group.active
-          ? `${name} volta a ser oferecida em novos registros.`
-          : `${name} só volta a ser oferecida em novos registros quando o grupo dela também for reativado.`,
+          ? `${named} volta a ser oferecida em novos registros.`
+          : `${named} só volta a ser oferecida em novos registros quando o grupo dela também for reativado.`,
         done: "Conta reativada.",
       }}
       submit={(situation) => editAccount(api, id, { groupId, code, name, ...situation })}
       {...outcome}
-    />
-  );
-}
-
-/** O botão, o efeito que a pergunta diz e o aviso de quando termina. */
-type Change = { label: string; effect: string; done: string };
-
-type SituationProps = {
-  command: string;
-  record: { active: boolean; revision: number };
-  inactivate: Change;
-  reactivate: Change;
-  submit: (situation: { active: boolean; revision: number }) => Promise<{ active: boolean }>;
-} & Outcome;
-
-/** Inativa ou reativa. A situação pedida e a revisão lida vão no envio: o pendente não muda de sentido com outra leitura. */
-function SituationCommand({
-  command,
-  record,
-  inactivate,
-  reactivate,
-  submit,
-  saved,
-  reload,
-}: Readonly<SituationProps>) {
-  // Cada confirmação começa outro comando: a mensagem do anterior não fica nele.
-  const [confirmed, setConfirmed] = useState(0);
-  const { label, effect } = record.active ? inactivate : reactivate;
-  return (
-    <EntryForm
-      key={confirmed}
-      command={command}
-      label={label}
-      fields={[
-        { name: "active", label: "Situação", hidden: true, defaultValue: String(!record.active) },
-        revisionField(record),
-      ]}
-      ask={{ title: label + "?", text: effect }}
-      submit={(_requestId, { active, revision }) => submit({ active: active === "true", revision })}
-      confirmed={({ active }) => {
-        setConfirmed(confirmed + 1);
-        saved((active ? reactivate : inactivate).done);
-      }}
-      reload={reload}
     />
   );
 }

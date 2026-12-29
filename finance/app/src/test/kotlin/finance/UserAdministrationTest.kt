@@ -121,20 +121,24 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
         audit(Demo.OTHER_GROUP, null, "login alheio")
         val cited = db.createAccount(company, "Ana")
         audit(company, company, "$company/$cited")
+        val party = db.addParty(company, "Papelaria", "supplier")
+        audit(company, company, "$company/$party")
 
         val first = get("$path/history").andExpect {
             jsonPath("$.entries.length()") { value(50) }
-            jsonPath("$.entries[0].target") { value("$company/$cited") }
-            jsonPath("$.entries[0].actorName") { value("Administração") }
-            jsonPath("$.entries[0].ip") { value("203.0.113.7") }
-            jsonPath("$.entries[1].target") { value("login") }
-            jsonPath("$.entries[2].target") { value("$company/50") }
-            // O nome de quem o alvo cita pelo id vem junto, para a tela mostrar o nome.
+            jsonPath("$.entries[0].target") { value("$company/$party") }
+            jsonPath("$.entries[1].target") { value("$company/$cited") }
+            jsonPath("$.entries[1].actorName") { value("Administração") }
+            jsonPath("$.entries[1].ip") { value("203.0.113.7") }
+            jsonPath("$.entries[2].target") { value("login") }
+            jsonPath("$.entries[3].target") { value("$company/50") }
+            // O nome da pessoa e do registro que o alvo cita pelo id vem junto, para a tela mostrar o nome.
             jsonPath("$.names['$cited']") { value("Ana") }
+            jsonPath("$.names['$party']") { value("Papelaria") }
         }.body()
         assertFalse(first["entries"].any { "alhei" in it["target"].stringValue() })
         get("$path/history?before=${first["next"].longValue()}").andExpect {
-            jsonPath("$.entries[*].target") { value(contains("$company/2", "$company/1", "$company/0")) }
+            jsonPath("$.entries[*].target") { value(contains("$company/3", "$company/2", "$company/1", "$company/0")) }
             jsonPath("$.next") { value(null) }
         }
     }

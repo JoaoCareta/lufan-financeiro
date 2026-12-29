@@ -15,7 +15,7 @@ Os termos da tela, em português, e o nome no código, em inglês. Um termo novo
 | Permissão | `Permission` | Acesso | Ação de um módulo (`parties.write`) ou campo protegido (`parties.data.contacts`). |
 | Campo protegido | `Permission`, `RecordScope` | Acesso | Dado que só sai do servidor para quem tem a permissão dele. |
 | Administrador | `administrator` | Acesso | Pode tudo na empresa, e toda empresa tem ao menos um. |
-| Histórico | `access_audit`, `OperationAudit` | Acesso | O registro de quem fez ou tentou fazer o quê. Só recebe linhas novas. |
+| Histórico | `access_audit`, `OperationAudit`, `RecordNames` | Acesso | O registro de quem fez ou tentou fazer o quê. Só recebe linhas novas. Guarda o id do que foi tocado, e a tela mostra o nome de hoje (`RecordNames`). |
 | Revisão | `revision`, `requireRevision` | Todos | Quantas vezes o cadastro foi gravado. Quem edita manda a que leu; se já é outra, a edição é recusada em vez de desfazer a da outra pessoa. |
 | Chave do pedido | `requestId` | Todos | Identifica um envio da tela. O reenvio leva a mesma chave e devolve o primeiro resultado, sem criar outro registro. |
 | Fato | `CompanyEvent` | Todos | O que aconteceu numa empresa, avisado aos outros contextos depois que a gravação se confirma. |
@@ -23,7 +23,7 @@ Os termos da tela, em português, e o nome no código, em inglês. Um termo novo
 | Papel | `PartyRole` | Parceiros | O que o parceiro é para a empresa: cliente (`customer`), fornecedor (`supplier`) ou colaborador (`employee`). Pode ter mais de um, e tem ao menos um. |
 | Documento | `TaxDocument` | Parceiros | CPF ou CNPJ, com ou sem letras. Opcional, e de um parceiro só em cada empresa. |
 | Contatos | `Contacts` | Parceiros | E-mail, telefone e endereço. Com o documento, são os campos protegidos do parceiro. |
-| Inativo | `active`, `Party.deactivatedBy` | Parceiros | O parceiro que deixou de ser usado. Continua no cadastro e nos registros que já o citam; nenhum parceiro é excluído. |
+| Inativo | `active`, `deactivatedBy` | Parceiros, Plano de contas, Tesouraria | O parceiro, o grupo, a conta do plano ou a conta financeira que deixou de ser usada. Continua no cadastro e nos registros que já a citam: nenhum desses cadastros é excluído. A inativação entra no histórico; a reativação, não. |
 | Plano de contas | `Chart` | Plano de contas | Os grupos e as contas em que a empresa classifica o que recebe e o que gasta. Cada empresa tem o seu. |
 | Grupo de contas | `ChartGroup` | Plano de contas | Reúne contas da mesma natureza e é a linha do DRE em que elas se somam. Nenhum título aponta para ele. |
 | Conta do plano | `ChartAccount`, `ChartAccountId` | Plano de contas | Onde o título se classifica, como "Aluguel" ou "Vendas". Não é a conta de quem entra no sistema (`account`). |
@@ -37,7 +37,8 @@ Os termos da tela, em português, e o nome no código, em inglês. Um termo novo
 | Título | `Title`, `TitleId` | Títulos | Uma parcela a pagar ou a receber, com vencimento, valor e saldo. A natureza dela (`TitleKind`) não muda. |
 | A pagar | `PAYABLE`, `payables` | Títulos | O título que a empresa deve, a um fornecedor, a um colaborador ou a ninguém cadastrado. Entra numa conta de despesa. |
 | A receber | `RECEIVABLE`, `receivables` | Títulos | O título que um cliente deve à empresa. Entra numa conta de receita. |
-| Parcela | `Installment`, `InstallmentPlan` | Títulos | Um dos títulos de um mesmo lançamento, de 1 a 60, um por mês. As parcelas têm em comum o `plan_id`. |
+| Lançamento de título | `issue`, `InstallmentPlan.issue` | Títulos | O pedido que cria um título, ou as parcelas dele. Não move dinheiro: o lançamento do caixa é o movimento, da Tesouraria. |
+| Parcela | `Installment`, `InstallmentPlan` | Títulos | Um dos títulos de um mesmo lançamento de título, de 1 a 60, um por mês. As parcelas têm em comum o `plan_id`. |
 | Competência | `competence` | Títulos | O mês a que a receita ou a despesa pertence, mesmo que o dinheiro entre ou saia em outro. |
 | Vencimento | `dueDate` | Títulos | O dia em que o título deve ser liquidado. |
 | Vencido | `overdue`, `Title.isOverdue` | Títulos | O título em aberto com vencimento antes do dia corrente da empresa. Não é uma situação gravada. |

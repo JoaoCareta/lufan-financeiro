@@ -19,8 +19,8 @@ export type EntryField = {
   search?: { label: string; value: string; change: (text: string) => void; hint?: string };
   maxLength?: number;
   defaultValue?: string;
-  /** Campo que pode ficar vazio, e diz isso no nome: vazio segue como texto vazio. */
-  optional?: boolean;
+  /** Campo que pode ficar vazio, e diz isso no nome, ou quando se preenche: vazio segue como texto vazio. */
+  optional?: boolean | string;
   /** Vai com o envio sem aparecer: a revisão lida, que não pode mudar debaixo do que foi digitado. */
   hidden?: boolean;
   /** O teclado do celular. */

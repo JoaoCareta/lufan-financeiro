@@ -75,12 +75,10 @@ async function open(address = CHART, answer: Answer = () => undefined, actions =
 
 /** O servidor grava a primeira edição, mas a resposta se perde; o reenvio recebe o que ficou gravado. */
 function lostAnswer(): Answer {
-  let lost = false;
-  let saved: object | undefined;
+  let saved: Account | undefined;
   return ({ method, body }) => {
-    if (method === "GET") return lost ? tree([fixed], [{ ...rent, ...body, active: false, revision: 4 }]) : undefined;
-    if (lost) return saved;
-    lost = true;
+    if (method === "GET") return saved && tree([fixed], [saved]);
+    if (saved) return saved;
     saved = { ...rent, ...body, revision: 4 };
     throw new TypeError("Failed to fetch");
   };
@@ -351,6 +349,22 @@ describe("edição", () => {
     ]);
   });
 
+  test("a edição sem resposta se confirma no reenvio de quem saiu e voltou, com a revisão lida antes dela", async () => {
+    const { sent } = await open(CHART + "&form=account&id=a2", lostAnswer());
+    await type("Nome", "Aluguel do galpão");
+    await click("Salvar alterações");
+    expect(await screen.findByText(/Resultado pendente/)).toBeTruthy();
+    await click("Cancelar");
+    // A conta já foi gravada e está na revisão 4; o que se reenvia continua sendo a edição da 3.
+    await click("Editar conta", "2.02 · Aluguel do galpão");
+    expect((await field("Nome")).value).toBe("Aluguel do galpão");
+    await click("Reenviar");
+    expect(document.activeElement).toBe(await screen.findByText("Alterações salvas."));
+    const [first, second] = sent("PUT").map((call) => call.body);
+    expect(first).toEqual({ groupId: "g2", code: "2.02", name: "Aluguel do galpão", active: true, revision: 3 });
+    expect(second).toEqual(first);
+  });
+
   test("a conta de um grupo inativo é editada sem sair dele", async () => {
     const { sent } = await open(CHART + "&form=account&id=a4");
     expect((await field("Grupo")).value).toBe("g4");
@@ -425,7 +439,9 @@ describe("situação", () => {
     expect(document.activeElement).toBe(await screen.findByText("Conta inativada."));
     expect(await screen.findByText("2.02 · Aluguel · Inativa")).toBeTruthy();
     await click("Reativar conta", "2.02 · Aluguel");
-    expect(screen.getByRole("dialog").textContent).toContain("Aluguel volta a ser oferecida em novos registros.");
+    expect(screen.getByRole("dialog").textContent).toContain(
+      "2.02 · Aluguel, do grupo Despesas fixas, volta a ser oferecida em novos registros.",
+    );
     await act(
       async () =>
         void fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reativar conta" })),
@@ -487,8 +503,8 @@ describe("situação", () => {
 });
 
 describe("as opções de conta para outra tela", () => {
-  function Options() {
-    const { reload, ...rest } = useAccountOptions("expense");
+  function Options({ all }: Readonly<{ all?: boolean }>) {
+    const { reload, ...rest } = useAccountOptions("expense", all);
     return (
       <>
         <output>{JSON.stringify(rest)}</output>
@@ -507,6 +523,17 @@ describe("as opções de conta para outra tela", () => {
     expect(read()).toEqual({ options: null, failed: false });
     await waitFor(() => expect(read()).toEqual({ options, failed: false }));
     expect(api.mock.calls).toEqual([["chart", "GET", undefined, expect.any(AbortSignal)]]);
+  });
+
+  test("para um filtro, a inativa e a de grupo inativo também vêm, marcadas", async () => {
+    renderWithCompany(<Options all />, { api: async () => demo, actions: ["chart.open"] });
+    await waitFor(() => expect(read()).toMatchObject({ failed: false }));
+    const labels = (read() as { options: { label: string }[] }).options.map(({ label }) => label);
+    expect(labels).toEqual([
+      "9.01 · Despesas antigas · Frete (inativa)",
+      "2.02 · Despesas fixas · Aluguel",
+      "Despesas fixas · Conta Antiga (inativa)",
+    ]);
   });
 
   test("a leitura que falha diz isso, e a nova tentativa traz as opções", async () => {

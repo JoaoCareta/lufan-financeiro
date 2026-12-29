@@ -5,6 +5,7 @@ import finance.access.api.CompanyAccess
 import finance.access.api.CompanyDirectory
 import finance.access.api.CompanyLock
 import finance.access.api.OperationAudit
+import finance.access.api.changedFields
 import finance.shared.kernel.CompanyId
 import finance.shared.kernel.Money
 import finance.shared.kernel.notFound
@@ -52,7 +53,6 @@ class AccountCommands(
         return view(account, Money.ZERO)
     }
 
-    /** A mudança do saldo inicial entra no histórico: ela muda todo saldo da conta. */
     fun edit(access: CompanyAccess, id: FinancialAccountId, edit: (LocalDate) -> AccountEdit): FinancialAccountView {
         val company = access.company
         companies.lock(company)
@@ -64,12 +64,27 @@ class AccountCommands(
         val account = prior.change(asked, prior.balance(movements), cash.firstMovement(company, id))
         account.requireOwnName(all)
         accounts.update(company, account)
-        if (account.openingChanged(prior)) {
-            audit.record(access.actor, AuditedOperation.TREASURY_OPENING_CHANGE, company, id.value, "Revisão ${account.revision}")
-        }
+        record(access, prior, account)
         events.publishEvent(TreasuryChanged(company))
         return view(account, movements)
     }
+
+    /**
+     * A mudança do saldo inicial muda todo saldo da conta: o histórico guarda o de antes e o novo, porque a edição grava por cima. A
+     * inativação entra como a de um parceiro. A edição que faz as duas coisas deixa uma linha de cada.
+     */
+    private fun record(access: CompanyAccess, prior: FinancialAccount, account: FinancialAccount) {
+        val (actor, company, id) = Triple(access.actor, access.company, account.id.value)
+        if (account.openingChanged(prior)) {
+            audit.record(actor, AuditedOperation.TREASURY_OPENING_CHANGE, company, id, openingChange(prior.opening, account.opening))
+        }
+        if (prior.deactivatedBy(account)) {
+            audit.record(actor, AuditedOperation.TREASURY_ACCOUNT_DEACTIVATE, company, id, "Revisão ${account.revision}")
+        }
+    }
+
+    private fun openingChange(before: Opening, after: Opening) =
+        changedFields(listOf(Triple("opening", before.amount, after.amount), Triple("openedOn", before.date, after.date)))
 
     private fun movements(company: CompanyId, id: FinancialAccountId) = cash.sum(company, id, Position.LAST)
 

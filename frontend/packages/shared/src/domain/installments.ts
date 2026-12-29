@@ -1,4 +1,4 @@
-import { minorUnits } from "../format/money";
+import { decimalText, minorUnits } from "../format/money";
 import { parseDecimal } from "./decimal";
 
 /** Os limites do servidor, que é quem decide: fora deles o lançamento seria recusado. */
@@ -9,7 +9,6 @@ const FIRST_DUE = "2000-01-01";
 const LAST_DUE = "2100-12-31";
 
 const CIVIL = /^\d{4}-\d{2}-\d{2}$/;
-const CENT_DIGITS = 2;
 
 const civil = (year: number, month: number, day: number) =>
   new Date(Date.UTC(year, month, day)).toISOString().slice(0, FIRST_DUE.length);
@@ -21,9 +20,6 @@ function monthly(first: string, index: number): string {
   const lastDay = new Date(Date.UTC(year, month + index, 0)).getUTCDate();
   return civil(year, month - 1 + index, Math.min(day, lastDay));
 }
-
-/** Os centavos como texto do contrato: `3334` → `33.34`. */
-const decimalText = (cents: bigint) => cents / 100n + "." + String(cents % 100n).padStart(CENT_DIGITS, "0");
 
 /**
  * As parcelas mensais que o servidor vai gerar para [total], como se digita no campo de valor: partes iguais, com a diferença

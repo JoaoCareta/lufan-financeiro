@@ -49,6 +49,15 @@ test("só a conta ativa de grupo ativo da natureza é oferecida, na ordem do ser
   expect(accountOptions(branches, "revenue")).toEqual([{ value: "a0", label: "1.01 · Receita operacional · Vendas" }]);
 });
 
+test("para um filtro, a inativa e a de grupo inativo também são oferecidas, marcadas", () => {
+  expect(accountOptions(branches, "expense", true)).toEqual([
+    { value: "a1", label: "2.01 · Despesas fixas · Pessoal" },
+    { value: "a2", label: "Despesas fixas · Aluguel" },
+    { value: "a3", label: "2.03 · Despesas fixas · Antiga (inativa)" },
+    { value: "a4", label: "9.01 · Despesas antigas · Frete (inativa)" },
+  ]);
+});
+
 test("a conta nova entra em qualquer grupo ativo, com a natureza dita", () => {
   expect(groupOptions(branches)).toEqual([
     { value: "g0", label: "Receitas · Receita operacional" },

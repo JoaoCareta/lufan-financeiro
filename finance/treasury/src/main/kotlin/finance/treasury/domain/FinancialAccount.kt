@@ -57,6 +57,9 @@ class FinancialAccount private constructor(
     /** O saldo inicial não é mais o que era em [prior]: muda todo saldo da conta, e por isso entra no histórico. */
     fun openingChanged(prior: FinancialAccount) = opening != prior.opening
 
+    /** A edição para [next] tira a conta de uso. Entra no histórico, como a de um parceiro. */
+    fun deactivatedBy(next: FinancialAccount) = active && !next.active
+
     /** Um pedido repetido com os mesmos dados devolve a conta já criada, desde que ela ainda não tenha sido editada. */
     fun replays(details: AccountDetails, opening: Opening) =
         revision == FIRST_REVISION && this.details == details && this.opening == opening

@@ -249,6 +249,10 @@ legend + * {
 .entry-form label > :is(input, select):not([type="checkbox"]) {
   width: 100%;
 }
+/* O que há entre os campos e os botões, como a prévia, não encosta neles. */
+.entry-form > .row {
+  margin-top: 1.25rem;
+}
 /* As escolhas de um campo, lado a lado, com o nome dele em cima como o dos outros. */
 .checks {
   display: flex;
@@ -415,11 +419,14 @@ table {
 tbody tr:last-child td {
   border-bottom: 0;
 }
-/* A célula nunca parte palavra: a coluna fica com a largura da maior palavra. */
+/*
+ * A célula nunca parte palavra: a coluna fica com a largura da maior palavra. A primeira linha de cada célula fica na altura do
+ * texto dos botões da linha.
+ */
 td,
 th {
   text-align: left;
-  vertical-align: top;
+  vertical-align: baseline;
   padding: 0.65rem 0.85rem;
   border-bottom: 1px solid var(--edge);
   overflow-wrap: normal;
@@ -428,14 +435,38 @@ th {
   color: var(--muted);
   font-size: 0.85rem;
 }
+/* O texto já diz que venceu: a cor só o acha mais depressa. */
+td.overdue {
+  color: var(--refusal);
+}
 /* O documento ou a data numa linha só. */
 td.nowrap {
   white-space: nowrap;
+}
+/* O texto livre quebra em vez de empurrar as outras colunas para fora da tela. */
+td.text {
+  min-width: 8rem;
+  overflow-wrap: anywhere;
+}
+/* Os comandos de um registro ficam lado a lado, e a recusa de um deles, embaixo, com a largura dos dois. */
+td > .row {
+  align-items: flex-start;
+  min-width: 17rem;
+}
+/* Valores em reais: numa linha só, com as casas uma embaixo da outra. */
+:is(td, th).amount {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 /* O nome que abre o registro: a célula inteira responde ao toque, e o nome longo quebra em vez de esticar a tabela. */
 td > a {
   display: block;
   min-width: 12rem;
+  overflow-wrap: anywhere;
+}
+td > small {
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
@@ -449,8 +480,11 @@ td > a {
 .stack > * {
   margin: 0;
 }
-.stack > :is(section, form, div:not(.feedback)) {
+.stack > :is(section, form, dl, div:not(.feedback)) {
   width: 100%;
+}
+.stack > :is(h2, p) {
+  overflow-wrap: anywhere;
 }
 /* A busca e os filtros de uma lista. */
 .filters {
@@ -468,6 +502,22 @@ td > a {
   flex-basis: 20rem;
   max-width: 32rem;
 }
+/* As duas datas de um período cabem lado a lado, também no celular. */
+.filters label:has([type="date"]) {
+  flex-basis: 9rem;
+  max-width: 14rem;
+}
+.filters > button {
+  align-self: end;
+}
+/* Numa linha só dele: ao lado de um filtro, o aviso o esticaria. */
+.filters > .read-error {
+  flex-basis: 100%;
+}
+/* A região calada só espera o que anunciar: não abre um vão entre os outros blocos. */
+p[aria-live]:empty {
+  position: absolute;
+}
 /* Os dados de um registro: o nome em cima e o valor embaixo. */
 .details {
   display: grid;
@@ -477,6 +527,14 @@ td > a {
 }
 .details + * {
   margin-top: 1.25rem;
+}
+/* Os totais são curtos, e cabem dois numa linha do celular. */
+.totals {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+/* Por que um comando não está entre os da ficha. */
+section > .row + p {
+  margin-top: 0.75rem;
 }
 .details dt {
   color: var(--muted);
