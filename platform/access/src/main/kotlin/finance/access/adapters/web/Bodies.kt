@@ -11,12 +11,15 @@ import java.util.UUID
  * regras ou o papel. Os corpos da pessoa não são `data class`, para que a senha temporária não saia no `toString`.
  */
 
-/** Corpo do cadastro de pessoa. O [id] é a chave do envio: a repetição do mesmo pedido leva a mesma. */
+/**
+ * Corpo do cadastro de pessoa. O [id] é a chave do envio: a repetição do mesmo pedido leva a mesma. O nome, o e-mail e a senha só vão
+ * quando a pessoa é cadastrada aqui; quem confere a falta deles é a regra do cadastro.
+ */
 class NewPerson(
     val id: UUID?,
-    val name: String,
+    val name: String = "",
     val login: String,
-    val temporaryPassword: String,
+    val temporaryPassword: String? = null,
     val email: String = "",
     val administrator: Boolean = false,
     val profileId: UUID?,

@@ -26,11 +26,12 @@ class AdministrationQuery(
     private val authorization: AuthorizationService,
     private val audit: AuditLog,
     private val records: RecordNames,
+    private val tenants: TenantRepository,
 ) {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     fun view(actor: Actor, company: CompanyId): DirectoryView {
-        authorization.requireAdmin(actor, company)
-        return DirectoryView(PermissionCatalog.modules, profiles.profiles(company))
+        val group = authorization.requireAdmin(actor, company)
+        return DirectoryView(PermissionCatalog.modules, profiles.profiles(company), tenants.peopleSource(group))
     }
 
     @Transactional(readOnly = true)

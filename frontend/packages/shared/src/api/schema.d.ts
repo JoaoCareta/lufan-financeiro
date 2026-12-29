@@ -406,6 +406,15 @@ export interface paths {
                     };
                     content?: never;
                 };
+                /** @description Perfil não encontrado ou, com as pessoas no ERP, login sem ninguém ativo lá */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorBody"];
+                    };
+                };
                 /** @description Revisão desatualizada ou cadastro conflitante */
                 409: {
                     headers: {
@@ -3326,6 +3335,11 @@ export interface components {
         DirectoryView: {
             modules: components["schemas"]["PermissionModule"][];
             profiles: components["schemas"]["DirectoryProfile"][];
+            /**
+             * @description Onde as pessoas são cadastradas, com o login: `own`, aqui; `shared`, no ERP, e daqui só se muda o acesso.
+             * @enum {string}
+             */
+            peopleSource: "own" | "shared";
         };
         PermissionModule: {
             id: string;
@@ -3418,21 +3432,23 @@ export interface components {
             /** @enum {string} */
             decision: "allow" | "deny";
         };
+        /** @description Com as pessoas no ERP (`peopleSource` igual a `shared`), a pessoa vai só com o login e o acesso: o nome e o e-mail vêm de lá, e a senha é recusada. */
         CreateDirectoryPerson: {
             /**
              * Format: uuid
              * @description Chave do envio: a repetição dos mesmos dados devolve a pessoa já gravada. O id da pessoa é gerado no servidor.
              */
             id?: string | null;
-            name: string;
+            /** @description Obrigatório quando a pessoa é cadastrada aqui. */
+            name?: string;
             login: string;
             /** @description Opcional. Recebe o link de "Esqueceu sua senha?". */
             email?: string;
             /**
              * Format: password
-             * @description Senha temporária com troca no primeiro acesso.
+             * @description Senha temporária com troca no primeiro acesso. Obrigatória quando a pessoa é cadastrada aqui.
              */
-            temporaryPassword: string;
+            temporaryPassword?: string | null;
             administrator?: boolean;
             /**
              * Format: uuid

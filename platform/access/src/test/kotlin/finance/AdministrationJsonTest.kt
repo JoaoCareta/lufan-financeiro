@@ -10,6 +10,7 @@ import finance.access.domain.CompanyEntry
 import finance.access.domain.Decision
 import finance.access.domain.DirectoryView
 import finance.access.domain.EffectiveModule
+import finance.access.domain.PeopleSource
 import finance.access.domain.PermissionCatalog
 import finance.access.domain.PersonEntry
 import finance.access.domain.PersonRule
@@ -58,6 +59,7 @@ class AdministrationJsonTest {
         val view = DirectoryView(
             PermissionCatalog.modules,
             listOf(AdminProfile(uuid(3), "Líder", "Escritório", setOf("parties.open"), 2, members = 5)),
+            PeopleSource.SHARED,
         )
         assertEquals(
             """{"modules":[{"id":"parties","name":"Parceiros","actions":[""" +
@@ -78,7 +80,7 @@ class AdministrationJsonTest {
                 """"label":"Consultar os relatórios e os totais de contas a pagar e a receber","requires":[]}],"fields":[]},""" +
                 """{"id":"admin","name":"Permissões","actions":[{"key":"admin.open","label":"Administrar pessoas","requires":[]}],""" +
                 """"fields":[]}],"profiles":[{"id":"${uuid(3)}","name":"Líder","description":"Escritório","rights":["parties.open"],""" +
-                """"revision":2,"members":5}]}""",
+                """"revision":2,"members":5}],"peopleSource":"shared"}""",
             json.writeValueAsString(view),
         )
     }

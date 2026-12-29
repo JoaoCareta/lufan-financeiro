@@ -5,7 +5,9 @@ import finance.access.adapters.directory.KeycloakDirectory
 import finance.access.application.TenantRepository
 import finance.access.domain.AdminPerson
 import finance.access.domain.IdentityChange
+import finance.access.domain.PeopleSource
 import finance.access.domain.TenantAddress
+import finance.shared.kernel.GroupId
 import org.mockito.Mockito.doReturn
 import org.mockito.Mockito.mock
 import tools.jackson.databind.json.JsonMapper
@@ -82,6 +84,8 @@ class DirectoryFixture : AutoCloseable {
         override fun addresses() = emptyList<TenantAddress>()
 
         override fun count() = 1
+
+        override fun peopleSource(group: GroupId) = PeopleSource.OWN
     }
 
     val base = "$ORIGIN/auth"

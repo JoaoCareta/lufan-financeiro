@@ -10,6 +10,7 @@ Os termos da tela, em português, e o nome no código, em inglês. Um termo novo
 | Grupo | `business_group`, `GroupId` | Acesso | As empresas de um mesmo dono e as pessoas que trabalham nelas. |
 | Cliente (quem contrata) | `tenant` | Acesso | O grupo com o próprio emissor de login e, se tiver, o próprio endereço. Suspenso, ninguém dele entra. |
 | Pessoa, conta | `account`, `Actor` | Acesso | Quem entra no sistema. A conta é do grupo; o que ela pode é de cada empresa. |
+| Origem das pessoas | `people_source`, `PeopleSource` | Acesso | Onde as pessoas do cliente são cadastradas, com o login delas: no Financeiro (`own`) ou no ERP com que ele divide o login (`shared`). |
 | Perfil | `access_profile` | Acesso | Conjunto de permissões com nome, de uma empresa, que várias pessoas usam. |
 | Regra pessoal | `person_rule`, `PersonRule` | Acesso | Permissão dada ou negada a uma pessoa numa empresa. Vale mais que o perfil. |
 | Permissão | `Permission` | Acesso | Ação de um módulo (`parties.write`) ou campo protegido (`parties.data.contacts`). |

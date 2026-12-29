@@ -45,12 +45,17 @@ class PersonInput(
         // O diretório recusa a senha igual ao login sem dizer o motivo. A caixa não conta: o login é sempre minúsculo.
         ensure(!trimmedLogin.equals(temporaryPassword, ignoreCase = true)) { "Use uma senha temporária diferente do login" }
         ensure(trimmedName.length in 1..RECORD_NAME_MAX) { "Nome inválido" }
-        ensure(Login.valid(trimmedLogin)) {
-            "Use no login de ${Login.MIN} a ${Login.MAX} letras minúsculas sem acento, números, ponto, hífen ou sublinhado"
-        }
+        validateLogin()
         Text.optional(email)?.let(Email::of)
         validateRules(rules)
     }
+
+    fun validateLogin() = ensure(Login.valid(trimmedLogin)) {
+        "Use no login de ${Login.MIN} a ${Login.MAX} letras minúsculas sem acento, números, ponto, hífen ou sublinhado"
+    }
+
+    /** O mesmo cadastro com outro [name] e outro [email]: os de onde a pessoa é mantida, no lugar dos enviados. */
+    fun identified(name: String, email: String) = PersonInput(name, login, administrator, rules, temporaryPassword, profileId, email)
 
     /**
      * As regras, junto com as chaves do [profile] escolhido, vêm com o que exigem ([validateRequirements]); [before] é o que

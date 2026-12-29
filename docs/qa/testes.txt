@@ -164,6 +164,7 @@ integration|finance.AccessDecisionsTest#anUnknownAccountOrOneOutsideTheCompanyIs
 integration|finance.AccessDecisionsTest#theAdministratorReachesEverythingOnlyInTheirOwnCompany
 integration|finance.AccessDecisionsTest#theAdvertisedActionsFollowEachChangeWithTheSameToken
 integration|finance.AccessDecisionsTest#wholeRecordsNeedEveryProtectedFieldOfTheirOwnModule
+integration|finance.AccessSchemaTest#aClientHasOneOfTheKnownSourcesOfPeople
 integration|finance.AccessSchemaTest#aPersonEntersACompanyOnceWithOneRuleForEachPermission
 integration|finance.AccessSchemaTest#aPersonNeverEntersACompanyOfAnotherGroup
 integration|finance.AccessSchemaTest#aPersonNeverUsesAProfileOfAnotherCompany
@@ -372,6 +373,7 @@ integration|finance.UserAdministrationTest#nameLoginPasswordAndEmailGoToTheDirec
 integration|finance.UserAdministrationTest#onlyWhoRemovedIsAnsweredLikeTheFirstTime
 integration|finance.UserAdministrationTest#peopleAreAlphabeticalAcrossPagesWhateverTheAccent
 integration|finance.UserAdministrationTest#peopleListIsPagedSearchedAndEachPersonIsReadAlone
+integration|finance.UserAdministrationTest#peopleOfTheOtherSystemComeAndGoWithoutTouchingTheirLogin
 integration|finance.UserAdministrationTest#profilesGrantWhatTheyHoldAndFollowEveryEdit
 integration|finance.UserAdministrationTest#promotionRenunciationAndRemovalTakeEffectOnTheNextRequest
 integration|finance.UserAdministrationTest#refusedInputNeverReachesTheDirectory
@@ -976,6 +978,7 @@ ui|tests/user-administration.test.tsx#a exclusão recusada com 503 avisa e deixa
 ui|tests/user-administration.test.tsx#a lista de pessoas cresce por Mostrar mais
 ui|tests/user-administration.test.tsx#a lista diz o papel de cada um, e a pessoa escolhida aparece no detalhe
 ui|tests/user-administration.test.tsx#a lista que não pôde ser lida oferece nova tentativa, e nenhuma pessoa parece estar em consulta
+ui|tests/user-administration.test.tsx#a pessoa que já é do ERP se inclui só pelo login, e o que ela não achou lá marca o campo
 ui|tests/user-administration.test.tsx#a pessoa recém-salva só volta a ser editável com os valores e a revisão da leitura nova
 ui|tests/user-administration.test.tsx#a primeira pessoa da lista não toma o lugar de uma escolhida antes de o efeito rodar
 ui|tests/user-administration.test.tsx#a recusa 400 E-mail inválido marca o campo dela, sem Recarregar cadastros, até o campo mudar
@@ -1023,6 +1026,8 @@ ui|tests/user-administration.test.tsx#o perfil em uso avisa quantos o usam ao ed
 ui|tests/user-administration.test.tsx#o perfil escolhido já marca o que concede, e a pessoa grava só a diferença para ele
 ui|tests/user-administration.test.tsx#o perfil reaberto logo depois de salvar não leva valores de uma leitura com a revisão de outra
 ui|tests/user-administration.test.tsx#o perfil sem nome ou sem acesso nenhum é recusado na tela, e a recusa sai quando se corrige
+ui|tests/user-administration.test.tsx#os dados de login de outra pessoa que é do ERP aparecem travados, e o acesso se muda
+ui|tests/user-administration.test.tsx#os dados de login de outro administrador que é do ERP aparecem travados, e o acesso se muda
 ui|tests/user-administration.test.tsx#quem passa a administrador não leva as regras pessoais que a tela deixou de mostrar
 ui|tests/user-administration.test.tsx#sem ninguém cadastrado, a tela diz isso e oferece cadastrar
 ui|tests/user-administration.test.tsx#sem perfil nenhum, a tela diz isso
@@ -1120,12 +1125,14 @@ unit|finance.DenialConnectionsTest#aDenialThatCannotBeRecordedIsStillADenial
 unit|finance.DirectoryIdentityTest#aConflictSaysWhetherTheLoginOrTheEmailIsTaken
 unit|finance.DirectoryIdentityTest#aDisabledLoginFreesItsNameAndEmail
 unit|finance.DirectoryIdentityTest#aFailureIsLoggedWithoutTheSecretNorTheReply
+unit|finance.DirectoryIdentityTest#aLoginIsFoundByItsExactNameWithoutWriting
 unit|finance.DirectoryIdentityTest#aNewLoginIsCreatedInTheRealmOfTheClientAndAsksForAnotherPassword
 unit|finance.DirectoryIdentityTest#aRepeatedCreationResumesOnlyTheLoginOfTheSameAccount
 unit|finance.DirectoryIdentityTest#aResumedCreationWritesWhatWasSentNow
 unit|finance.DirectoryIdentityTest#anAddressThatIsNotHttpStopsTheStart
 unit|finance.DirectoryIdentityTest#anEditSendsTheWholeIdentity
 unit|finance.DirectoryIdentityTest#anUnreachableOrInterruptedDirectoryIsUnavailable
+unit|finance.DirectoryIdentityTest#onlyAnActiveLoginWithThatNameIsFound
 unit|finance.DirectoryIdentityTest#otherFailuresKeepTheirMeaning
 unit|finance.DirectoryIdentityTest#theConfigurationNeedsTheAddressAndTheSecrets
 unit|finance.DirectoryIdentityTest#withoutARealmOrASecretNothingIsSent
@@ -1275,6 +1282,17 @@ unit|finance.SettlementTest#theDayIsPastAndTheMethodIsKnown
 unit|finance.SettlementTest#theDiscountIsSmallerThanTheSum
 unit|finance.SettlementTest#thePrincipalIsPositiveAndUpToTheBalance
 unit|finance.SettlementTest#theWholeCycle
+unit|finance.SharedPeopleTest#aNewPersonIsLinkedToTheLoginTheyAlreadyHave
+unit|finance.SharedPeopleTest#aRefusedInclusionNeverReachesTheDirectory
+unit|finance.SharedPeopleTest#aRemovalLeavesTheLoginAlone
+unit|finance.SharedPeopleTest#aRepeatedInclusionReturnsThePersonWithoutAnotherSearch
+unit|finance.SharedPeopleTest#noWriteToTheDirectoryGoesAroundTheRule
+unit|finance.SharedPeopleTest#roleProfileAndRulesStayFree
+unit|finance.SharedPeopleTest#theLoginDataIsOnlyChangedInTheOtherSystem
+unit|finance.SharedPeopleTest#whatComesFromThereFollowsTheRulesOfTheRecord
+unit|finance.SharedPeopleTest#whoChangedTheirLoginThereIsNotIncludedTwice
+unit|finance.SharedPeopleTest#whoHasNoActiveLoginThereIsNotIncluded
+unit|finance.SharedPeopleTest#whoWasRemovedMayComeBack
 unit|finance.StatementTest#aMovementIsRefusedByItsAmountDateOrAccount
 unit|finance.StatementTest#aMovementKeepsWhatWasAsked
 unit|finance.StatementTest#aPositionPointsAtTheEntriesAlreadyCounted

@@ -106,7 +106,7 @@ export function PersonEditor({
     <form className="ua-form" onSubmit={submit}>
       <fieldset disabled={busy}>
         <legend>{person ? "Editar pessoa" : "Cadastrar pessoa"}</legend>
-        <Credentials person={person} locked={locked} refusal={refusal} />
+        <Credentials person={person} locked={locked} shared={directory.peopleSource === "shared"} refusal={refusal} />
         <section>
           <AccessType administrator={administrator} locked={locked} change={setAdministrator} />
           {!administrator && <ProfileSelect directory={directory} profileId={profileId} change={setProfileId} />}

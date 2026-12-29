@@ -44,11 +44,14 @@ const modules = [
   },
 ];
 
-type Data = { people?: object[]; profiles?: object[] };
+type Data = { people?: object[]; profiles?: object[]; peopleSource?: "own" | "shared" };
 type Answer = (path: string, method: string, body?: unknown) => unknown;
 
 /** O servidor de administração: lê de [data], confirma os comandos e deixa [answer] responder antes quando devolve algo. */
-function server({ people = [maria], profiles = [reader] }: Data = {}, answer: Answer = () => undefined) {
+function server(
+  { people = [maria], profiles = [reader], peopleSource = "own" }: Data = {},
+  answer: Answer = () => undefined,
+) {
   return vi.fn(async (path: string, method = "GET", body?: unknown): Promise<unknown> => {
     const answered = answer(path, method, body);
     if (answered !== undefined) return answered;
@@ -57,7 +60,7 @@ function server({ people = [maria], profiles = [reader] }: Data = {}, answer: An
     const person = /^administration\/people\/([^/?]+)$/.exec(path);
     if (person) return (people as { id: string }[]).find((p) => p.id === person[1]);
     if (path.startsWith("administration/people")) return { items: people, next: null };
-    return { modules, profiles };
+    return { modules, profiles, peopleSource };
   });
 }
 type Server = ReturnType<typeof server>;
@@ -437,6 +440,61 @@ test("o e-mail de recuperação se edita", async () => {
   click("Salvar alterações");
   await screen.findByText("Alterações confirmadas.");
   expect(sent(api, "PUT")[2]).toMatchObject({ email: "nova@exemplo.test" });
+});
+
+test("a pessoa que já é do ERP se inclui só pelo login, e o que ela não achou lá marca o campo", async () => {
+  let known = false;
+  const missing = refuse("POST", 404, "Login não encontrado no ERP.");
+  const api = server({ peopleSource: "shared" }, (path, method) => (known ? undefined : missing(path, method)));
+  open(api);
+  await clickWhenReady("Cadastrar pessoa");
+  for (const label of ["Nome", "E-mail", "Senha temporária"]) expect(screen.queryByLabelText(label)).toBeNull();
+  const description = "O login que a pessoa já usa no ERP. O nome e o e-mail vêm de lá.";
+  const login = screen.getByRole<HTMLInputElement>("textbox", { name: "Login", description });
+  expect([login.required, login.readOnly]).toEqual([true, false]);
+  fill("Login", " miguel ");
+  click("Salvar pessoa");
+  expect((await screen.findByRole("alert")).textContent).toContain("Login não encontrado no ERP.");
+  expect(login.getAttribute("aria-invalid")).toBe("true");
+  known = true;
+  click("Salvar pessoa");
+  await screen.findByText("Alterações confirmadas.");
+  expect(api.mock.calls.findLast(([, method]) => method === "POST")?.[2]).toEqual({
+    id: expect.stringMatching(/^[0-9a-f-]{36}$/),
+    name: "",
+    login: "miguel",
+    email: "",
+    temporaryPassword: null,
+    administrator: false,
+    profileId: null,
+    rules: [],
+  });
+});
+
+test.each([
+  ["outra pessoa", maria],
+  ["outro administrador", joao],
+])("os dados de login de %s que é do ERP aparecem travados, e o acesso se muda", async (_, person) => {
+  const api = server({ people: [person], peopleSource: "shared" });
+  open(api);
+  await clickWhenReady("Editar pessoa");
+  const description = "Mantido no ERP: só muda por lá.";
+  for (const [name, value] of [
+    ["Nome", person.name],
+    ["Login", person.login],
+    ["E-mail", person.email],
+  ]) {
+    const kept = screen.getByRole<HTMLInputElement>("textbox", { name, description });
+    expect([kept.value, kept.readOnly]).toEqual([value, true]);
+  }
+  expect(screen.queryByLabelText("Senha temporária")).toBeNull();
+  if (!person.administrator) fill("Perfil", reader.id);
+  click("Salvar alterações");
+  await screen.findByText("Alterações confirmadas.");
+  const { name, login, email, administrator } = person;
+  const profileId = administrator ? null : reader.id;
+  const kept = { name, login, email, administrator, temporaryPassword: null };
+  expect(sent(api, "PUT")[2]).toEqual({ ...kept, profileId, rules: [], revision: 1 });
 });
 
 test("a exclusão diz o nome que fica nos registros e só grava depois de confirmar, com a revisão", async () => {
