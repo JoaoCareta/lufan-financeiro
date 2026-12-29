@@ -504,6 +504,18 @@ describe("extrato", () => {
   });
 
   test.each([
+    ["De", "until=2026-11-30"],
+    ["Até", "from=2026-11-01"],
+  ])("a data %s apagada sai do endereço e da leitura: a que falta é o servidor que escolhe", async (name, rest) => {
+    const { read } = await open(LIST + "&accountId=c1");
+    await screen.findByRole("region", { name: "Movimentos" });
+    await type(name, "");
+    await click("Mostrar período");
+    expect(window.location.search).toBe(LIST + "&accountId=c1&" + rest);
+    await waitFor(() => expect(read().at(-1)).toBe("treasury/accounts/c1/statement?" + rest));
+  });
+
+  test.each([
     "A data inicial não pode ser posterior à data final.",
     "O período máximo é de 1 ano.",
     "Informe um período entre 2000 e 2100.",
