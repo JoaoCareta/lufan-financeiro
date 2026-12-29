@@ -82,17 +82,15 @@ class AccessSchemaTest @Autowired constructor(private val db: JdbcTemplate) {
         assertEquals(1, login("maria-$account"))
     }
 
-    /** O cliente nasce com as pessoas cadastradas aqui, e o banco só guarda uma origem que o código sabe ler. */
+    /** O cliente nasce com as pessoas cadastradas aqui. As chaves aceitas são as do enum, pelo `EnumColumnsTest`; o resto é recusado. */
     @Test fun aClientHasOneOfTheKnownSourcesOfPeople() {
         val group = "origem-${UUID.randomUUID()}".also(db::createGroup)
-        fun source() = db.one("select people_source from tenant where group_id=?", String::class.java, group)
-        assertEquals(PeopleSource.OWN.key, source())
-        for (source in PeopleSource.entries) {
-            db.update("update tenant set people_source=? where group_id=?", source.key, group)
-            assertEquals(source.key, source())
-        }
-        for (unknown in listOf("erp", "", "Shared", null)) assertThrows<DataIntegrityViolationException>("$unknown") {
-            db.update("update tenant set people_source=? where group_id=?", unknown, group)
+        val source = db.one("select people_source from tenant where group_id=?", String::class.java, group)
+        assertEquals(PeopleSource.OWN.key, source)
+        for (unknown in listOf("erp", "", "Shared", null)) {
+            assertThrows<DataIntegrityViolationException>("$unknown") {
+                db.update("update tenant set people_source=? where group_id=?", unknown, group)
+            }
         }
     }
 

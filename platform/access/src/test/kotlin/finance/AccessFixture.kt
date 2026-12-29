@@ -205,6 +205,7 @@ class AccessFixture {
 
         override fun find(issuer: String, login: String): DirectoryPerson? {
             note("procura $login no ERP")
+            directoryRefusal?.let { throw it }
             return signedUp[login]
         }
 

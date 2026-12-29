@@ -12,6 +12,7 @@ import finance.shared.kernel.DomainError
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -81,6 +82,16 @@ class SharedPeopleTest {
         assertEquals(setOf(bossId), access.saved.keys)
     }
 
+    /** Sem o diretório não se sabe quem é a pessoa: a falha sai como é, e nada fica gravado. */
+    @Test fun withoutTheDirectoryNobodyIsIncluded() {
+        signUp("ana")
+        val outage = DomainError.Unavailable("Diretório de identidades indisponível")
+        access.directoryRefusal = outage
+        assertSame(outage, assertThrows<DomainError.Unavailable> { create(only("ana")) })
+        assertEquals(setOf(bossId), access.saved.keys)
+        assertEquals(listOf(lock, "procura ana no ERP"), access.journal)
+    }
+
     /** A senha é recusada com o motivo, qualquer que seja o tamanho dela; o login e o acesso passam pelas regras de sempre. */
     @Test fun aRefusedInclusionNeverReachesTheDirectory() {
         signUp("ana")
@@ -127,9 +138,11 @@ class SharedPeopleTest {
             access.people.deletePerson(boss, matriz, ana.id, 1)
         }
         signUp("ana", name = "A".repeat(129))
-        assertEquals("Nome inválido", invalid { create(only("ana")) })
+        assertEquals("O nome deste login no ERP passa de 128 caracteres; corrija no ERP", invalid { create(only("ana")) })
         signUp("ana", email = "ana@")
-        assertEquals("E-mail inválido", invalid { create(only("ana")) })
+        assertEquals("O e-mail deste login no ERP não é válido; corrija no ERP", invalid { create(only("ana")) })
+        signUp("ana", name = "A".repeat(128))
+        assertEquals(128, create(only("ana")).name.length)
     }
 
     /** Nem o próprio administrador os muda por aqui. */

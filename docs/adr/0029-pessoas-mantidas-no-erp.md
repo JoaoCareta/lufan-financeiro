@@ -19,12 +19,13 @@ O Financeiro é separado do ERP ([0015](0015-sistema-separado-do-erp.md)), mas u
 - Quem muda de nome, login ou e-mail no ERP continua entrando, porque a conta se liga ao assunto e não ao login, mas o cadastro daqui mostra o dado antigo.
 - Quem é desligado no ERP perde o Financeiro em até 5 minutos, a validade do token já emitido.
 - O que a pessoa fez antes de ser excluída passa a ser lido pela conta nova, que é da mesma pessoa: o autor de um registro é o assunto do login, e não o id da conta.
-- Trocar a origem de um cliente que já tem pessoas não mexe nas contas: elas continuam ligadas ao mesmo login.
+- Se alguém troca de login no ERP e outra pessoa recebe o antigo, a inclusão da segunda é recusada até a primeira ser excluída daqui e incluída de novo: a conta guarda o login com que entrou, e ele não se repete.
+- De `own` para `shared`, as contas continuam ligadas ao mesmo login. O caminho de volta não vale: um cliente `shared` não volta para `own` enquanto tiver contas ligadas a logins do ERP, porque a partir daí a edição e a exclusão gravariam naqueles logins. O sistema não confere isso: quem troca a coluna confere antes.
 
-Quem mantém: `SharedPeopleTest`, com um diretório que reprova o teste a qualquer gravação; `DirectoryIdentityTest`, para a busca; `AccessSchemaTest`, para a coluna; e `frontend/tests/user-administration.test.tsx`, para a tela.
+Quem mantém: `SharedPeopleTest`, com um diretório que reprova o teste a qualquer gravação; `DirectoryIdentityTest`, para a busca; `EnumColumnsTest` e `AccessSchemaTest`, para a coluna; e `frontend/tests/user-administration.test.tsx`, para a tela.
 
 ## Documentação
 
 - [Keycloak: API de administração](https://www.keycloak.org/docs-api/latest/rest-api/index.html): em `GET /admin/realms/{realm}/users`, `exact=true` compara o usuário inteiro, e a resposta breve ainda traz `enabled`, o nome e o e-mail.
 - [Keycloak: permissões de administração](https://www.keycloak.org/docs/latest/server_admin/index.html): `query-users` e `view-users` dão a busca e a leitura; só `manage-users` grava.
-- [MariaDB: CONSTRAINT](https://mariadb.com/docs/server/reference/sql-statements/data-definition/constraint): a condição `check` é conferida em toda inclusão e alteração da linha.
+- [MariaDB: ENUM](https://mariadb.com/docs/server/reference/data-types/string-data-types/enum): a coluna só guarda um dos valores da lista; no modo estrito, outro valor é erro.

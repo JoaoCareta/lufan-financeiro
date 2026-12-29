@@ -141,6 +141,8 @@ O cliente que divide o login com o ERP pode manter as pessoas lá ([ADR 0029](..
 | Regra | Recusa | Prova |
 |---|---|---|
 | A pessoa entra pelo login exato e ativo que já tem no ERP, e o nome e o e-mail vêm de lá. Quem não tem nome lá aparece pelo login | 404 "Login não encontrado no ERP." | `SharedPeopleTest#aNewPersonIsLinkedToTheLoginTheyAlreadyHave()` `SharedPeopleTest#whoHasNoActiveLoginThereIsNotIncluded()` `SharedPeopleTest#whatComesFromThereFollowsTheRulesOfTheRecord()` `DirectoryIdentityTest#onlyAnActiveLoginWithThatNameIsFound()` |
+| O nome e o e-mail do ERP seguem as regras do cadastro daqui, e o que não vale se corrige lá. A tela diz isso junto do Login | 400 "O nome deste login no ERP passa de 128 caracteres; corrija no ERP." ou "O e-mail deste login no ERP não é válido; corrija no ERP." | `SharedPeopleTest#whatComesFromThereFollowsTheRulesOfTheRecord()` `user-administration.test.tsx › %s que não vale aqui se corrige no ERP, e a tela diz isso junto do Login` |
+| Sem o diretório no ar, ninguém é incluído | 503 "Diretório de identidades indisponível." | `SharedPeopleTest#withoutTheDirectoryNobodyIsIncluded()` |
 | A senha é a do ERP, e nenhuma se informa aqui | 400 "Esta pessoa é cadastrada no ERP; informe só o login." | `SharedPeopleTest#aRefusedInclusionNeverReachesTheDirectory()` |
 | Repetir a inclusão não duplica a pessoa, nem quando ela trocou de login no ERP | a mesma pessoa, ou 409 "Login já cadastrado." | `SharedPeopleTest#aRepeatedInclusionReturnsThePersonWithoutAnotherSearch()` `SharedPeopleTest#whoChangedTheirLoginThereIsNotIncludedTwice()` |
 | Nome, login, e-mail e senha só mudam no ERP, também os do próprio administrador | 409 "Os dados de login são mantidos no ERP." | `SharedPeopleTest#theLoginDataIsOnlyChangedInTheOtherSystem()` |
@@ -148,7 +150,12 @@ O cliente que divide o login com o ERP pode manter as pessoas lá ([ADR 0029](..
 | Excluir tira a pessoa só do Financeiro, e o login continua valendo no ERP. Incluída de novo, ela ganha uma conta nova | nenhuma | `SharedPeopleTest#aRemovalLeavesTheLoginAlone()` `SharedPeopleTest#whoWasRemovedMayComeBack()` `UserAdministrationTest#peopleOfTheOtherSystemComeAndGoWithoutTouchingTheirLogin()` |
 | Nada se grava no login a partir daqui, por nenhum caminho | 409 "Os dados de login são mantidos no ERP." | `SharedPeopleTest#noWriteToTheDirectoryGoesAroundTheRule()` |
 
-Dois limites conhecidos. Quem muda de nome, login ou e-mail no ERP continua entrando, mas o cadastro daqui mostra o dado antigo. E quem é desligado no ERP perde o Financeiro em até 5 minutos, que é a validade do token já emitido.
+Limites conhecidos:
+
+- Quem muda de nome, login ou e-mail no ERP continua entrando, mas o cadastro daqui mostra o dado antigo.
+- Se alguém troca de login no ERP e outra pessoa recebe o antigo, a inclusão da segunda é recusada com "Login já cadastrado." até a primeira ser excluída daqui e incluída de novo, com o login atual.
+- Quem é desligado no ERP perde o Financeiro em até 5 minutos, que é a validade do token já emitido.
+- Um cliente `shared` não volta para `own` enquanto tiver contas ligadas a logins do ERP: a partir daí, editar e excluir uma pessoa gravariam no login dela, que é o do ERP. O sistema não confere isso. De `own` para `shared`, as contas continuam ligadas ao mesmo login.
 
 ### Perfis e regras
 
@@ -183,7 +190,7 @@ Tabelas: `tenant`, `business_group`, `company`, `account`, `user_policy` (a pess
 
 A visão `account_display` é a que os outros contextos podem ler, para mostrar o nome de quem fez algo.
 
-A coluna `people_source` do `tenant` diz onde as pessoas são cadastradas; o banco só aceita `own` e `shared` (`AccessSchemaTest#aClientHasOneOfTheKnownSourcesOfPeople()`).
+A coluna `people_source` do `tenant` diz onde as pessoas são cadastradas; o banco só aceita `own` e `shared` (`EnumColumnsTest#everyEnumColumnHasTheKeysOfItsEnum()` `AccessSchemaTest#aClientHasOneOfTheKnownSourcesOfPeople()`).
 
 O `TableOwnershipTest` confere o dono de cada tabela e o `AccessSchemaTest`, as restrições.
 

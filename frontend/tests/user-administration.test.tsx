@@ -472,6 +472,22 @@ test("a pessoa que já é do ERP se inclui só pelo login, e o que ela não acho
 });
 
 test.each([
+  ["o nome", "O nome deste login no ERP passa de 128 caracteres; corrija no ERP"],
+  ["o e-mail", "O e-mail deste login no ERP não é válido; corrija no ERP"],
+])("%s que não vale aqui se corrige no ERP, e a tela diz isso junto do Login", async (_, refusal) => {
+  open(server({ peopleSource: "shared" }, refuse("POST", 400, refusal)));
+  await clickWhenReady("Cadastrar pessoa");
+  fill("Login", "miguel");
+  click("Salvar pessoa");
+  const login = await screen.findByRole("textbox", { name: "Login", description: refusal });
+  expect(login.getAttribute("aria-invalid")).toBe("true");
+  expect(screen.queryByRole("button", { name: "Recarregar cadastros" })).toBeNull();
+  fill("Login", "miguel.a");
+  const hint = "O login que a pessoa já usa no ERP. O nome e o e-mail vêm de lá.";
+  expect(screen.getByRole("textbox", { name: "Login", description: hint }).getAttribute("aria-invalid")).toBeNull();
+});
+
+test.each([
   ["outra pessoa", maria],
   ["outro administrador", joao],
 ])("os dados de login de %s que é do ERP aparecem travados, e o acesso se muda", async (_, person) => {

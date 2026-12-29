@@ -1,5 +1,6 @@
 package finance.access.domain
 
+import finance.shared.kernel.Email
 import finance.shared.kernel.Keyed
 import finance.shared.kernel.Text
 import finance.shared.kernel.ensure
@@ -39,6 +40,15 @@ data class DirectoryPerson(val subject: String, val login: String, val name: Str
 
 fun requireSignedUp(person: DirectoryPerson?): DirectoryPerson = person ?: notFound { "Login não encontrado no ERP" }
 
-/** O cadastro de quem já tem login no ERP, com o nome e o e-mail de lá; quem não tem nome lá aparece pelo login. */
-fun PersonInput.linkedTo(person: DirectoryPerson): PersonInput =
-    identified(Text.clean(person.name).ifEmpty { person.login }, person.email).also { it.validate() }
+/**
+ * O cadastro de quem já tem login no ERP, com o nome e o e-mail de lá; quem não tem nome lá aparece pelo login. O que não vale
+ * aqui só se corrige lá, e a recusa diz isso: quem inclui não digitou nenhum dos dois.
+ */
+fun PersonInput.linkedTo(person: DirectoryPerson): PersonInput {
+    val linked = identified(Text.clean(person.name).ifEmpty { person.login }, person.email)
+    ensure(linked.trimmedName.length <= RECORD_NAME_MAX) {
+        "O nome deste login no ERP passa de $RECORD_NAME_MAX caracteres; corrija no ERP"
+    }
+    ensure(linked.trimmedEmail.isEmpty() || Email.valid(linked.trimmedEmail)) { "O e-mail deste login no ERP não é válido; corrija no ERP" }
+    return linked
+}

@@ -26,8 +26,8 @@ export function EditorActions({
   );
 }
 
-/** Campos que o servidor recusou e como avisar que um deles mudou. */
-export type FieldRefusal = { fields: string[]; edited: (field: string) => void };
+/** Campos que o servidor recusou, o motivo e como avisar que um deles mudou. */
+export type FieldRefusal = { fields: string[]; reason: string; edited: (field: string) => void };
 
 /**
  * A validação do navegador com a mensagem anunciada quando ele recusa o valor. O campo que o servidor recusou também fica

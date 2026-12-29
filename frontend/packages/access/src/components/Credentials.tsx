@@ -56,7 +56,8 @@ export function Credentials({ person, locked, shared, refusal }: Readonly<Kind &
         autoComplete="off"
         defaultValue={person?.login}
         readOnly={locked || kept}
-        help={help.login}
+        // Quem inclui só digita o login: a recusa do nome ou do e-mail do ERP também aparece nele.
+        help={linking && refusal.fields.includes("login") ? refusal.reason : help.login}
         error="Use no login de 3 a 64 letras minúsculas sem acento, números, ponto, hífen ou sublinhado."
       />
       {!linking && (

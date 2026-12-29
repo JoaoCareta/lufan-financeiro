@@ -121,6 +121,7 @@ export function useAdministration(api: ApiClient, refresh: () => void) {
     const fields = refused?.kind === kind ? refused.fields : [];
     return {
       fields,
+      reason: message,
       edited: (field: string) => {
         if (fields.includes(field)) clear();
       },
