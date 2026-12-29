@@ -51,6 +51,7 @@ O [mapa de comportamento](comportamento/README.md) é conferido no fim da verifi
 | [Sabotagens da fase 1](qa/fase-1-sabotagens.md) | O mesmo, para títulos, liquidação e caixa |
 | [Sabotagens da fase 2](qa/fase-2-sabotagens.md) | O mesmo, para o painel, o DRE e o fluxo de caixa |
 | [Exemplo da fase 2](qa/fase-2-exemplo.md) | Que números o DRE, o fluxo de caixa e o painel têm de mostrar, com a conta de cada um |
+| [Como cadastrar um cliente do ERP](cadastrar-cliente.md) | Como um cliente que já usa o ERP entra no Financeiro com o mesmo login |
 | [Decisões de arquitetura](adr/README.md) | Por que é assim |
 | [Catálogo de versões](versoes.md) | Que bibliotecas usamos, em que versão, e o manual de cada uma |
 | [Contrato da API](openapi.json) | Rotas, campos e respostas. Um teste o confere contra a API, e a tela é compilada contra ele |

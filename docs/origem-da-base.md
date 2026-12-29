@@ -99,7 +99,7 @@ No ambiente e na verificação:
 - `check_test_results.py` reprova também o teste que falhou e o que foi pulado, a não ser que o ensaio de atualização o tenha aprovado. `advisories.py` reprova todo aviso que não seja sabidamente baixo ou médio, e a resposta cortada, e ganhou teste. `inventory.py` reprova também o teste novo que ainda não entrou no inventário, e `acceptance.py`, o contexto sem cenário;
 - `junit.py` lê os relatórios para todos os scripts, com uma regra só para o teste que rodou mais de uma vez.
 
-Ficaram no ERP os scripts de publicação, de segredos e de cadastro de cliente em produção, os da virada do banco antigo, os da planilha e o `ncloc.py`, que nada chamava.
+O `onboard_tenant.py` foi reescrito: o do ERP cria o realm e a primeira pessoa, e o daqui só usa os que já existem. Ficaram no ERP os scripts de publicação, de segredos e de saída de cliente, os da virada do banco antigo, os da planilha e o `ncloc.py`, que nada chamava.
 
 Nos testes de banco, as listas fixas viraram conferência: o isolamento entre clientes percorre todas as rotas de empresa, cada rota do contrato precisa de uma resposta conferida, cada porta publicada é exercida contra o provedor real, e toda rota com variável tem a amostra dela nos retratos. Entraram o pool de duas conexões sob negativas simultâneas, o custo de leitura da página do histórico e a prova de que as conferências de leitura e de corrida estão ligadas.
 
