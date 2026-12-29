@@ -7,13 +7,20 @@ import { BarTable } from "./BarTable";
 import { EvolutionChart } from "./EvolutionChart";
 import { EvolutionTable } from "./EvolutionTable";
 
+/** Como nos outros relatórios, a falta de dados é um estado da tela, e não um texto fixo dela. */
+const Empty = ({ children }: Readonly<{ children: string }>) => (
+  <p role="status" className="empty">
+    {children}
+  </p>
+);
+
 type BlockProps = { title: string; empty: string | false; children: ReactNode };
 
 /** Um bloco do painel: a lista dele ou o que falta nela. */
 const Block = ({ title, empty, children }: Readonly<BlockProps>) => (
   <section className="dashboard-block">
     <h3>{title}</h3>
-    {empty ? <p className="empty">{empty}</p> : children}
+    {empty ? <Empty>{empty}</Empty> : children}
   </section>
 );
 
@@ -34,7 +41,7 @@ export function DashboardLists({ dashboard }: Readonly<{ dashboard: Dashboard }>
           {hasMovement(evolution) ? (
             <EvolutionChart evolution={evolution} />
           ) : (
-            <p className="empty">Nenhum valor recebido nem pago nestes doze meses.</p>
+            <Empty>Nenhum valor recebido nem pago nestes doze meses.</Empty>
           )}
           <EvolutionTable evolution={evolution} />
         </div>

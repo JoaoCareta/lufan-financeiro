@@ -109,7 +109,8 @@ a:hover {
   white-space: nowrap;
 }
 .app-brand strong {
-  font-size: 1.35rem;
+  /* Na letra muito grande, o nome para de crescer antes de passar da tela estreita. */
+  font-size: min(1.35rem, 8vw);
   letter-spacing: -0.04em;
 }
 .app-nav,

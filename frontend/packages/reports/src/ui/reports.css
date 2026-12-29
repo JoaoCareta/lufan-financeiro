@@ -25,13 +25,18 @@
   text-align: end;
 }
 /* A régua das colunas de valor: só a largura dela conta. */
+.report-ruler,
+.report-box > .table-scroll {
+  /* Na letra muito grande com a tela estreita, a tabela para de crescer antes de o nome da linha ficar sem espaço. */
+  --letter: min(0.875rem, 8cqi);
+}
 .report-ruler {
   position: absolute;
   visibility: hidden;
   width: max-content;
   height: 0;
   overflow: hidden;
-  font-size: 0.875rem;
+  font-size: var(--letter);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   white-space: pre;
@@ -48,7 +53,7 @@
   /* Com a letra muito grande, o nome cede: cabe sempre ao menos uma coluna. */
   --columns: max(var(--column), round(down, calc(var(--room) - min(13rem, 29cqi)), var(--column)));
   --name: max(0px, calc(var(--room) - var(--columns)));
-  font-size: 0.875rem;
+  font-size: var(--letter);
   font-variant-numeric: tabular-nums;
   scroll-padding-inline-start: var(--name);
   scroll-snap-type: x mandatory;
@@ -58,6 +63,7 @@
 }
 .report-table :is(td, th) {
   padding-inline: var(--gap);
+  font-size: inherit;
 }
 .report-table .amount {
   width: var(--column);
@@ -87,7 +93,6 @@
 }
 .report-table tbody th {
   color: var(--text);
-  font-size: inherit;
   font-weight: 400;
 }
 .report-table tbody tr:last-child > th {
@@ -159,7 +164,7 @@
 .report-table tbody th > small {
   display: inline-block;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.93em;
   font-weight: 400;
 }
 .report-table tbody th > .report-note {
@@ -287,8 +292,13 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
   align-items: start;
 }
+/* Com a letra muito grande na tela estreita, a margem de dentro não cresce junto, e o número encolhe até caber. */
 .dashboard-figures > section {
-  padding: 1rem;
+  container-type: inline-size;
+  padding: min(1rem, 4.5vw);
+}
+.dashboard-block {
+  padding: min(clamp(1rem, 2vw, 1.75rem), 4.5vw);
 }
 /* Dois números por linha, também no celular; o que não cabe ao lado do outro desce inteiro. */
 .dashboard-figures dl {
@@ -305,7 +315,7 @@
 }
 .dashboard-figures dd {
   white-space: nowrap;
-  font-size: 1.25rem;
+  font-size: min(1.25rem, 8.5cqi);
   font-weight: 650;
   line-height: 1.35;
 }

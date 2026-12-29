@@ -46,20 +46,25 @@ test("quem não vê os saldos não encontra o bloco deles no painel, e o resto e
   await expect(page.getByRole("heading", { name: "Saldo das contas hoje" })).toHaveCount(0);
 });
 
-test("no celular, o painel cabe na largura, e nenhum valor grande das tabelas para cortado", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.route("**/reports/dashboard?*", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()).replace(/"-?\d+\.\d{2}"/g, '"-1234567.89"') });
+for (const [reader, width, letter] of [
+  ["no celular", 375, "16px"],
+  ["com a letra em dobro na tela mais estreita", 320, "32px"],
+] as const)
+  test(`${reader}, o painel cabe na largura, e nenhum valor grande das tabelas para cortado`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await page.route("**/reports/dashboard?*", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replace(/"-?\d+\.\d{2}"/g, '"-1234567.89"') });
+    });
+    await signIn(page, ACCOUNTS.viewer, "/?page=dashboard&month=2026-11");
+    await expect(page.getByText("-R$ 1.234.567,89").first()).toBeVisible();
+    await page.evaluate((size) => document.documentElement.style.setProperty("font-size", size), letter);
+    const tables = await page.locator(".table-scroll").all();
+    expect(tables.length).toBeGreaterThan(3);
+    for (const table of tables)
+      for (const left of [0, 61, 130, 100_000]) {
+        await table.evaluate((el, x) => el.scrollTo({ left: x }), left);
+        await expect(async () => expect(await cutValues(table)).toEqual([])).toPass({ timeout: 5_000 });
+      }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
-  await signIn(page, ACCOUNTS.viewer, "/?page=dashboard&month=2026-11");
-  await expect(page.getByText("-R$ 1.234.567,89").first()).toBeVisible();
-  const tables = await page.locator(".table-scroll").all();
-  expect(tables.length).toBeGreaterThan(3);
-  for (const table of tables)
-    for (const left of [0, 61, 130, 100_000]) {
-      await table.evaluate((el, x) => el.scrollTo({ left: x }), left);
-      await expect(async () => expect(await cutValues(table)).toEqual([])).toPass({ timeout: 5_000 });
-    }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
-});
