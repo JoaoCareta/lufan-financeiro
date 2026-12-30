@@ -17,8 +17,13 @@ class DatabaseStatus(migrations: Migrations, private val db: JdbcTemplate) {
     /** Quantas migrações foram aplicadas, em todos os módulos. */
     val applied: Int = modules.sumOf(::appliedIn)
 
-    /** Cada módulo precisa de migrações aplicadas e de nenhuma falhada. */
-    private val migrated = modules.all { module -> appliedIn(module) > 0 && module.none { it.isFailed } }
+    /**
+     * Cada módulo precisa de migrações aplicadas e de nenhuma falhada. A que falhou numa versão mais nova não conta: depois da
+     * volta, a versão no ar não a conhece nem depende dela, e contá-la impediria a própria volta de ficar pronta.
+     */
+    private val migrated = modules.all { module ->
+        appliedIn(module) > 0 && module.none { it.isFailed && it != MigrationState.FUTURE_FAILED }
+    }
 
     fun ready(): Boolean = migrated && answers()
 
