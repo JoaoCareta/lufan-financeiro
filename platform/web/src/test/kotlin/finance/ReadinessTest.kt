@@ -63,6 +63,12 @@ class ReadinessTest {
         assertEquals(mapOf("ready" to false), ready.body)
     }
 
+    @Test fun aFailedMigrationOfANewerVersionDoesNotCount() {
+        assertEquals(200, readiness(true, MigrationState.SUCCESS, MigrationState.FUTURE_FAILED).ready().statusCode.value())
+        assertEquals(503, readiness(true, MigrationState.FUTURE_FAILED).ready().statusCode.value())
+        assertEquals(503, readiness(true, MigrationState.SUCCESS, MigrationState.MISSING_FAILED).ready().statusCode.value())
+    }
+
     @Test fun notReadyWhileAnyModuleLacksMigrations() {
         val ready = readiness(true, module(MigrationState.SUCCESS), module(MigrationState.PENDING)).ready()
         assertEquals(503, ready.statusCode.value())

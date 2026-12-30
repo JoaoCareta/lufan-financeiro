@@ -1,0 +1,33 @@
+# ~/public_html/financeiro/.htaccess, instalado à mão antes da primeira versão. A pasta fica dentro da pública do ERP: o Apache soma o
+# .htaccess de lá, e as regras de reescrita daqui substituem as de lá. Os cabeçalhos são os do infra/nginx.conf.
+RewriteEngine On
+# Sem esta condição, a pasta também abriria no endereço do ERP.
+RewriteCond %{HTTP_HOST} !=financeiro.mundoeduk.lufan.com.br [NC]
+RewriteRule ^ - [R=404,L]
+# Quem chega sem HTTPS vai para ele. Quem diz como chegou é o nginx, neste cabeçalho: sem ele nada é redirecionado, para não haver laço.
+RewriteCond %{HTTP:X-Forwarded-Proto} =http [NC]
+RewriteRule ^ https://financeiro.mundoeduk.lufan.com.br%{REQUEST_URI} [R=301,L]
+# O nginx da hospedagem entrega sozinho o que termina em .html, sem passar por aqui. A página tem outro nome e sai sempre com os cabeçalhos.
+RewriteRule ^(index\.html)?$ index.page [L]
+# O login fica no endereço do ERP: /auth/ não é repassado.
+RewriteRule ^api/(.*)$ http://127.0.0.1:38082/api/$1 [P,L]
+# A API escolhe o cliente por este cabeçalho: vale o que o Apache põe, com o endereço pedido, e nunca o que veio do navegador.
+RequestHeader unset X-Forwarded-Host
+<Files "index.page">
+    ForceType "text/html; charset=utf-8"
+</Files>
+# O ERP manda estes dois em toda resposta, e a pasta daqui os herdaria: o primeiro acusaria o login no console, e o segundo se
+# somaria ao Cache-Control abaixo.
+Header always unset Content-Security-Policy-Report-Only
+Header always unset Cache-Control
+# Sem o `always`: a resposta de um arquivo que falta não pode ficar guardada por um ano.
+Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_URI} =~ m#^/assets/#"
+Header set Cache-Control "no-cache" "expr=%{REQUEST_URI} !~ m#^/(api|assets)/#"
+# A origem do login em connect-src é a mesma de LOGIN_ORIGIN, no api.env (docs/cadastrar-cliente.md).
+Header always set Content-Security-Policy "default-src 'self'; connect-src 'self' https://mundoeduk.lufan.com.br; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
+Header always set X-Frame-Options "DENY"
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+# Igual ao que o nginx da hospedagem soma a este: com dois diferentes, o navegador só leria um deles.
+Header always set Strict-Transport-Security "max-age=31536000"

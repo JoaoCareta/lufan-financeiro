@@ -1,0 +1,8 @@
+[Unit]
+Description=Buscar o pacote do Financeiro no GitHub Actions
+ConditionPathExists=%h/.config/lufan-financeiro/actions-token
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 %h/.local/lib/lufan-financeiro/pull_release.py production

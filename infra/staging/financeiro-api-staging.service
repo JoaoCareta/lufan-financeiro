@@ -1,0 +1,22 @@
+[Unit]
+Description=API do Financeiro no staging
+
+[Service]
+WorkingDirectory=%h/.local/share/lufan-financeiro-staging
+UMask=0077
+# O mesmo arquivo que o scripts/onboard_tenant.py lê em --env.
+EnvironmentFile=%h/.config/lufan-financeiro-staging/api.env
+# O endereço e a porta vão no comando, que vale mais que o api.env. O heap fica na metade do limite do serviço, ou abaixo: o resto é das
+# classes, do código compilado e das threads.
+ExecStart=%h/.local/lib/lufan-financeiro-staging/java/bin/java -Xmx160m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError -cp %h/.local/share/lufan-financeiro-staging/api/lib/* finance.ApplicationKt --server.address=127.0.0.1 --server.port=38182
+MemoryMax=384M
+# É como a JVM termina quando o systemd pede para parar.
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+# A conta não lê o journal. Com `file:`, cada partida escreve por cima do começo do arquivo; o `append:` pede o systemd 240.
+StandardOutput=file:%h/.local/share/lufan-financeiro-staging/api.log
+StandardError=inherit
+
+[Install]
+WantedBy=default.target

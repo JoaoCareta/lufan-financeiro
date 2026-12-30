@@ -210,7 +210,7 @@ Só na fase 4. É um PR pequeno. O item só aparece quando o endereço estiver p
 
 | # | Mudança | Onde |
 |---|---|---|
-| E1 | `finance_url`, opcional, na tabela `tenant` | `V10__access_add_finance_url.sql` em `db/platform` (a última é a V9); `onboard_tenant.py` |
+| E1 | `finance_url`, opcional, na tabela `tenant` | `V4__access_add_finance_url.sql` em `db/platform` (a última é a V3); `onboard_tenant.py` |
 | E2 | Permissão "Abrir o Financeiro" | `Permission.kt`, `PermissionCatalog.kt` |
 | E3 | `/api/me/context` devolve o endereço a quem tem a permissão | `WorkContextQuery.kt`, `openapi.json` |
 | E4 | Item que abre outro endereço, em nova aba | `menu.ts`, `PlantWorkspace.tsx` |
@@ -222,7 +222,7 @@ Só na fase 4. É um PR pequeno. O item só aparece quando o endereço estiver p
 
 ## 6. Hospedagem
 
-Fora deste repositório: o plano de publicação é próprio e só começa depois da fase 2.
+O plano de publicação é próprio. O que ele entregou está aqui: [como publicar](deploy.md) e o [ADR 0030](adr/0030-o-servidor-busca-a-versao-aprovada-no-staging.md).
 
 ---
 
