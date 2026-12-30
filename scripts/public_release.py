@@ -40,7 +40,7 @@ def links(markup):
 def expected_headers(name):
     """Os cabeçalhos que o .htaccess do ambiente [name] põe em toda resposta."""
     text = (ROOT / "infra" / name / "htaccess").read_text(encoding="utf-8")
-    return dict(re.findall(r'^Header always set ([\w-]+) "([^"]*)"$', text, re.MULTILINE))
+    return dict(re.findall(r'^ *Header always set ([\w-]+) "([^"]*)"$', text, re.MULTILINE))
 
 
 def confirmed(site, proof, seconds):
