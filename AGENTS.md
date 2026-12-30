@@ -10,7 +10,7 @@ Comece pelo [plano mestre](docs/plano-mestre.md) e pelo [plano da fundação](do
 - Use o PowerShell 7. `./scripts/setup.ps1` prepara a cópia. `./scripts/up.ps1` sobe o sistema com a demonstração em `http://localhost:18090`, e `./scripts/down.ps1` o desliga; com `-Volumes`, apaga também os dados.
 - `./scripts/verify.ps1` confere tudo o que o CI confere, menos o Sonar. Um estágio só: `-Stage Fast` (sem Docker; roda antes de cada push), `Integration`, `Portraits`, `E2E` ou `Operations`.
 - O [grafo do projeto](graphify-out/GRAPH_REPORT.md) mostra quem chama o quê: `python -m graphify query "<pergunta>"`. Ele é refeito uma vez por PR, com `python -m graphify update .`, na branch de integração e antes de pedir revisão, e não a cada commit. Nenhum teste cobra isso: na dúvida, vale o código.
-- Uma suíte só: `./gradlew test -PtestSuite=architecture` (ou `unit`). Mutação do domínio: `./gradlew pitest -PmutationThreshold=90` e, em `frontend/`, `npm run mutation`.
+- Uma suíte só: `./gradlew test -PtestSuite=architecture` (ou `unit`). Mutação do domínio: `./gradlew pitest --continue -PmutationThreshold=90` e, em `frontend/`, `npm run mutation`.
 
 ## Onde mora cada coisa
 
@@ -129,7 +129,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 ### Scripts e qualidade
 
 - `scripts/test_code_rules.py`: constante com um lar só, teto de mensagem vindo do kernel, versão de dependência só no catálogo do Gradle e nenhum comentário que cale o Sonar.
-- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o texto de um PR que nunca vira comando, a verificação final à espera de todos os jobs, que só perdoa o Sonar desligado, a mutação com todos os módulos de domínio e todos os pacotes do front, o Sonar com todos os módulos e os relatórios deles, o endereço da conexão no histórico, a página própria para o login fora do ar, a página que só fala com o próprio endereço e com o login declarado, a volta do login só para a raiz, o escopo do diretório no Keycloak, o login e o e-mail que só o sistema muda nele e nenhuma variável deixada no terminal.
+- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o texto de um PR que nunca vira comando, a verificação final à espera de todos os jobs, que só perdoa o Sonar desligado, a mutação com todos os módulos de domínio, medidos também depois de um abaixo do piso, e todos os pacotes do front, o Sonar com todos os módulos e os relatórios deles, o endereço da conexão no histórico, a página própria para o login fora do ar, a página que só fala com o próprio endereço e com o login declarado, a volta do login só para a raiz, o escopo do diretório no Keycloak, o login e o e-mail que só o sistema muda nele e nenhuma variável deixada no terminal.
 - `scripts/test_onboard_tenant.py`: o cadastro de um cliente do ERP dá ao diretório só papéis de leitura e à página um token sem papéis, recusa antes de gravar, só grava com `--apply`, não cria realm, pessoa nem senha, não toca nos clientes do ERP, não mostra segredo e, repetido, só cria o que falta.
 - `scripts/test_repository.py`: nada privado entra no git, e todo link entre os documentos leva a um arquivo ou pasta e a um título que existem.
 - `scripts/inventory.py`: nenhum teste some nem fica pulado, o novo entra em `docs/qa/testes.txt`, e toda rota de comando tem teste de concorrência.
