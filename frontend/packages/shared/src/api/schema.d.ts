@@ -4192,7 +4192,7 @@ export interface components {
         };
     };
     responses: {
-        /** @description Login fora de alcance: sem ele não dá para conferir o token nem gravar uma pessoa. Ou o banco não deu a trava: nada foi gravado nele, e repetir é seguro */
+        /** @description Login fora de alcance: sem ele não dá para conferir o token nem gravar uma pessoa. Ou o banco desfez a gravação por um impasse com outra: nada foi gravado nele, e repetir é seguro */
         LoginUnavailable: {
             headers: {
                 [name: string]: unknown;

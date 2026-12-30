@@ -42,7 +42,7 @@ class SpringHarnessTest @Autowired constructor(private val mvc: MockMvc) {
             return assertThrows<AssertionError> { checks.afterTestClass(TestContextManager(javaClass).testContext) }.message.orEmpty()
         }
         assertTrue("access_audit: select count(*)" in refusal(SCAN))
-        assertTrue("where company_id=0" in refusal(UNUSED_KEY))
+        assertTrue("access_audit: (sem usar ix_access_audit_company_id_id" in refusal(UNUSED_KEY))
         assertTrue("GET $PER_ROW repete select name from account" in refusal(PER_ROW))
     }
 
