@@ -1,7 +1,7 @@
-# Graph Report - publicacao  (2026-12-29)
+# Graph Report - primeira-publicacao  (2026-12-30)
 
 ## Corpus Check
-- 675 files · ~366,560 words
+- 675 files · ~366,743 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 47 file(s) not represented in the graph (top: .lockfile 17, (none) 8, .service 5)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9ed68936`
+- Built from commit: `67b49496`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -1113,7 +1113,7 @@ Nodes (3): LOGIN_SOURCE, refuse(), login-origin.sh script
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `CompanyId` connect `CompanyId` to `SettlementsTest`, `UserAdministrationTest`, `JdbcParties.kt`, `RecordNames`, `uuid`, `ChartAccountId`, `one`, `Actor`, `AdministrationController.kt`, `ReportSnapshotTest.kt`, `AdminPerson`, `TreasuryTest.kt`, `AdminProfile`, `O que foi sabotado`, `Bookkeeping`, `AccessFixture.kt`, `PartyController.kt`, `KernelValuesTest`, `ChartAccountSummary`, `JdbcChart.kt`, `ChartRoutesTest`, `FactDiscipline.kt`, `JdbcTitles`, `ResponseContractTest`, `CashFlowReportTest.kt`, `JdbcParties`, `.neutralVocabulary`, `.status`, `PersonPolicyRepository`, `GroupId`, `DashboardReportTest`, `RecentUpgradeTest.kt`, `PortContractTest`, `CompanyProjectionGuardTest.kt`, `ensure`, `Money`, `ReportsTest`, `3. Tudo o que muda`, `PartiesTest.kt`, `RouteFixture.kt`, `CompanyDirectory`, `PublishedTitles`, `PeopleSource`, `AccessDecisionsTest.kt`, `JdbcChart`, `CompanyProjectionGuard.kt`, `TitleSnapshotTest.kt`, `CompanyAccess`, `TitlesTest`?**
-  _High betweenness centrality (0.131) - this node is a cross-community bridge._
+  _High betweenness centrality (0.130) - this node is a cross-community bridge._
 - **Are the 9 inferred relationships involving `CompanyId` (e.g. with `Tipos e textos: `BoundariesTest`` and `0004: `CompanyId`, `GroupId` e `Actor` em todas as assinaturas; texto só na borda`) actually correct?**
   _`CompanyId` has 9 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `OPEN`, `ANONYMOUS`, `UNKNOWN` to the rest of the system?**
