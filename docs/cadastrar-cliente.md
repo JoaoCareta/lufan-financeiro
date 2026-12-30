@@ -1,10 +1,11 @@
 # Como cadastrar um cliente do ERP
 
-Um cliente que já usa o ERP entra no Financeiro com o login que tem lá ([ADR 0029](adr/0029-pessoas-mantidas-no-erp.md)). Quem o cadastra é o `scripts/onboard_tenant.py`, no servidor, na conta que roda os serviços. O script só serve para esse caso: não há cadastro pronto para o cliente com pessoas próprias.
+Um cliente que já usa o ERP entra no Financeiro com o login que tem lá ([ADR 0029](adr/0029-pessoas-mantidas-no-erp.md)). Quem o cadastra é o `scripts/onboard_tenant.py`, copiado para o servidor, na conta que roda os serviços. O script só serve para esse caso: não há cadastro pronto para o cliente com pessoas próprias.
 
 ## Antes
 
 - O Keycloak do ERP e o banco do Financeiro, com as migrações aplicadas, estão no ar.
+- **Na produção, os bancos do ERP e do login têm cópia de agora.** O cadastro mexe no realm do ERP. Rode `systemctl --user start erp-backup.service`, o serviço de backup do ERP, e confira em `~/erp-runtime/backup` os dois arquivos do dia, `erp-<data>.sql.gz` e `login-<data>.sql.gz`, e o `ultimo-erro.log` vazio. A cópia é o último recurso: para voltar atrás, use [Desfazer](#desfazer), que não perde o que os outros fizeram no login.
 - Os nomes e o e-mail não têm barra invertida.
 - Quem vai administrar a empresa já tem um login ativo no ERP.
 - O token do realm dura até 300 segundos: é o tempo que alguém desligado no ERP ainda fica no Financeiro.
@@ -67,10 +68,11 @@ O Keycloak precisa estar parado enquanto o comando roda, e o login do ERP para j
 
 ## O cadastro
 
-Rode na conta que roda os serviços, nunca como root, com o Python 3.6 ou mais novo. Sem `--apply`, o script só confere e mostra o que faria. Leia o plano e repita o comando com `--apply`.
+Rode na conta que roda os serviços, nunca como root, com o Python 3.6 ou mais novo. Sem `--apply`, o script só confere e mostra o que faria. Leia o plano e repita o comando com `--apply`. No staging, as pastas são as do [staging](deploy.md).
 
 ```bash
-python3 scripts/onboard_tenant.py --kcadm CAMINHO/kcadm.sh --config ~/kcadm-cadastro.config --env CAMINHO/api.env \
+python3 ~/.local/lib/lufan-financeiro/onboard_tenant.py --kcadm CAMINHO/kcadm.sh --config ~/kcadm-cadastro.config \
+    --env ~/.config/lufan-financeiro/api.env \
     --issuer https://erp.exemplo.com.br/auth/realms/REALM --web-origin https://financeiro.exemplo.com.br \
     --group exemplo --name "Grupo Exemplo" --company exemplo-matriz --company-name "Matriz" --admin-login LOGIN
 ```
@@ -110,3 +112,42 @@ Em `--admin-login`, use alguém que administre a empresa hoje.
 ## Suspender
 
 Preencha `suspended_at` na linha do cliente em `tenant`. O pedido seguinte já é recusado, e o login do ERP continua como está. Rodar o script não reativa o cliente: ele avisa, já no plano, que o cliente está suspenso.
+
+## O item no menu do ERP
+
+O ERP só mostra o item do Financeiro no cliente que tem o endereço gravado em `tenant.finance_url`, no banco **do ERP** do mesmo ambiente. Grave-o por último, com o Financeiro conferido:
+
+```sql
+update tenant set finance_url='https://financeiro.exemplo.com.br' where group_id='GRUPO_NO_ERP';
+```
+
+Com `finance_url=null`, o item some das telas abertas em até 10 segundos. O Financeiro continua no ar para quem tem o endereço.
+
+## Desfazer
+
+Tira o Financeiro de um cliente sem tocar no resto do ERP. Os comandos ainda não foram exercitados: ensaie no staging antes. Para cortar o acesso na hora, [suspenda](#suspender) primeiro.
+
+1. **Menu.** No banco do ERP, `finance_url=null`, [como acima](#o-item-no-menu-do-erp).
+2. **Realm.** Confira no banco do Financeiro se outro cliente entra pelo mesmo realm, com `select group_id from tenant where realm='REALM';`. Se houver, os dois clientes do login e o segredo também são dele: pule para o passo 4. Se não, apague no realm só o `financeiro-web` e o `financeiro-directory`, com a [sessão do kcadm](#a-sessão-do-kcadm) aberta. Os do ERP, como o `erp-web` e o `erp-directory`, ficam.
+
+   ```bash
+   kcadm.sh get clients --config ~/kcadm-cadastro.config -r REALM -q clientId=financeiro-web --fields id,clientId
+   kcadm.sh get clients --config ~/kcadm-cadastro.config -r REALM -q clientId=financeiro-directory --fields id,clientId
+   kcadm.sh delete clients/ID --config ~/kcadm-cadastro.config -r REALM
+   ```
+
+   Confira o `clientId` antes de cada `delete`. Para só desativar, use `kcadm.sh update clients/ID` com `-s enabled=false` e as mesmas opções. O cadastro recusa um cliente desativado, então reative-o antes de rodar de novo.
+3. **Segredo.** Apague `~/.config/lufan-financeiro/directory/<realm>.secret`.
+4. **Banco do Financeiro.** As linhas do cadastro só saem se ninguém usou o sistema. Se `select count(*) from access_audit where group_id='exemplo';` não der zero, [suspenda](#suspender) e pare aqui: o histórico fica, e ele precisa do cadastro. Se der zero, grave num arquivo:
+
+   ```sql
+   start transaction;
+   delete from user_policy where group_id='exemplo';
+   delete from account where group_id='exemplo';
+   delete from company where group_id='exemplo';
+   delete from tenant where group_id='exemplo';
+   delete from business_group where id='exemplo';
+   commit;
+   ```
+
+   Rode-o com `mariadb -h 127.0.0.1 -u CONTA -p BANCO < ARQUIVO`, com a conta da API. Pelo arquivo, o primeiro erro encerra tudo antes do `commit`, e nada muda. O banco recusa apagar a empresa que já tem perfil, pessoa, plano de contas, conta ou título: nesse caso, suspenda.

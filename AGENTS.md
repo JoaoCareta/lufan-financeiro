@@ -5,7 +5,7 @@ Comece pelo [plano mestre](docs/plano-mestre.md) e pelo [plano da fundação](do
 ## Como trabalhar
 
 - O código cumpre todas as regras abaixo. Mudança nova não abre exceção nem cala uma regra: se ela atrapalha, um ADR a revê.
-- Código em inglês. Tela, mensagens, documentos e commits em português. O repositório é público: nenhum segredo e nenhum dado de servidor, de cliente ou de pessoa real.
+- Código em inglês. Tela, mensagens, documentos e commits em português. O repositório é público: nenhum segredo e nenhum dado de servidor, de cliente ou de pessoa real. A exceção é do [ADR 0030](docs/adr/0030-o-servidor-busca-a-versao-aprovada-no-staging.md): o endereço público e os nomes de instalação (realm, portas locais, pastas, serviços) podem; senha, token, chave, IP e dado de cliente, nunca.
 - O teste vem antes do código. Uma regra nova traz, no `HarnessSelfTest`, o exemplo que ela reprova, e uma linha neste arquivo.
 - Use o PowerShell 7. `./scripts/setup.ps1` prepara a cópia. `./scripts/up.ps1` sobe o sistema com a demonstração em `http://localhost:18090`, e `./scripts/down.ps1` o desliga; com `-Volumes`, apaga também os dados.
 - `./scripts/verify.ps1` confere tudo o que o CI confere, menos o Sonar. Um estágio só: `-Stage Fast` (sem Docker; roda antes de cada push), `Integration`, `Portraits`, `E2E` ou `Operations`.
