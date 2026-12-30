@@ -26,6 +26,7 @@ O Financeiro vai ao ar na hospedagem do ERP, numa conta sem root e que os dois d
 - Mudança nos scripts do servidor, nas unidades ou no `.htaccess` é copiada à mão. O job reprova se os cabeçalhos servidos não forem os do repositório.
 - `SITES` e os arquivos de `infra/` repetem endereço, porta e pasta, porque o Apache e o systemd não leem Python.
 - O `Strict-Transport-Security` é o valor que o nginx da hospedagem já soma às respostas, sem `includeSubDomains`: com dois diferentes, o navegador só obedece ao primeiro.
+- Os cabeçalhos do `.htaccess` daqui ficam dentro de um `<If "true">`. Os do ERP, na pasta de cima, estão em `<If>`, e o Apache aplica esses blocos depois de tudo o que está fora de um, também na pasta de baixo. A ordem entre o `<If>` de cima e o de baixo não está no manual: quem a prova é o `test_server_files.py`, com a forma do arquivo do ERP, e em 30/12/2026 ela foi conferida no Apache da hospedagem.
 - As condições dos jobs de deploy são por extenso, sem o `success()` implícito: com o Sonar desligado, o job pulado pularia a publicação em cadeia.
 - Cada merge tem o próprio grupo de concorrência: uma execução que espera a aprovação não segura a verificação do merge seguinte.
 
@@ -38,6 +39,7 @@ Quem mantém: `test_deploy_release.py` e `test_pull_release.py`, com o ensaio de
 - [Actions: concorrência](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency): por padrão, quem chega cancela quem já esperava no grupo; `queue: max` guarda a fila.
 - [Actions: contextos](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts): `vars` pode ser lido no `if` de um job, e a variável que não existe é um texto vazio.
 - [Apache: mod_rewrite](https://httpd.apache.org/docs/2.4/mod/mod_rewrite.html): as regras da pasta de cima só valem na de baixo com `RewriteOptions Inherit`, e o `R=404` encerra o pedido ali.
+- [Apache: como as seções se juntam](https://httpd.apache.org/docs/2.4/sections.html#merging): o `<If>` vem por último, e o da pasta de cima vale depois do que a de baixo diz fora de um.
 - [Apache: mod_headers](https://httpd.apache.org/docs/2.4/mod/mod_headers.html): com `always`, o cabeçalho vai também nas respostas de erro.
 - [Apache: mod_proxy](https://httpd.apache.org/docs/2.4/mod/mod_proxy.html#x-headers): o proxy acrescenta o endereço pedido ao `X-Forwarded-Host` que já veio. A API lê o primeiro, então o do navegador é retirado antes.
 - [RFC 6797, seção 8.1](https://www.rfc-editor.org/rfc/rfc6797#section-8.1): com mais de um `Strict-Transport-Security`, o navegador só lê o primeiro, e o que vem sem HTTPS é ignorado.

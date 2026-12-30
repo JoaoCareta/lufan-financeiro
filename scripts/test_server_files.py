@@ -74,7 +74,7 @@ class SharedAccountTest(unittest.TestCase):
         # As pastas, os serviços e as portas do ERP na mesma conta; o endereço dele só aparece como o do login.
         taken = re.compile(r"\berp\b|erp-|3808[01]\b|3818[01]\b|keycloak", re.I)
         found = [f"{path.name}: {line}" for path in FILES for line in path.read_text(encoding="utf-8").splitlines()
-                 if not line.startswith("#") and taken.search(line)]
+                 if not line.lstrip().startswith("#") and taken.search(line)]
         self.assertEqual([], found)
 
     def test_every_unit_has_a_name_of_its_own(self):
@@ -108,7 +108,7 @@ class HeadersTest(unittest.TestCase):
             production = production.replace(str(getattr(SITES["production"], field)).split("//")[-1],
                                             str(getattr(SITES["staging"], field)).split("//")[-1])
         production = production.replace(login(SITES["production"]) + ";", login(SITES["staging"]) + ";")
-        self.assertEqual(production + '\nHeader always set X-Robots-Tag "noindex, nofollow"', staging)
+        self.assertEqual(production, staging.replace('    Header always set X-Robots-Tag "noindex, nofollow"\n', ""))
 
 
 APACHE = shutil.which("apache2")
@@ -131,14 +131,22 @@ DocumentRoot "{docroot}"
 """
 
 
-# A pasta de cima. A regra, se valesse aqui, recusaria tudo; os cabeçalhos são herdados, e estes são os que o ERP manda.
+# A pasta de cima, na forma do .htaccess do ERP. A regra, se valesse aqui, recusaria tudo; os cabeçalhos são herdados, e os de dentro do <If>
+# valem depois de tudo o que a pasta de baixo diz fora de um.
 ABOVE = """
 RewriteEngine On
 RewriteRule ^ - [F]
-Header always set X-Frame-Options "SAMEORIGIN"
-Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
-Header always set Content-Security-Policy-Report-Only "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
-Header always set Cache-Control "no-cache"
+<If "%{REQUEST_URI} !~ m#^/(api|auth)/#">
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Content-Security-Policy-Report-Only "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
+    Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+</If>
+<If "%{REQUEST_URI} =~ m#^/assets/#">
+    Header always set Cache-Control "public, max-age=31536000, immutable"
+</If>
+<ElseIf "%{REQUEST_URI} !~ m#^/(api|auth)/#">
+    Header always set Cache-Control "no-cache"
+</ElseIf>
 """
 
 
