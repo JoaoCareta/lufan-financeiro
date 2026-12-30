@@ -284,8 +284,9 @@ class MutationTest(unittest.TestCase):
     """O módulo ou o pacote que a mutação da noite não alcança não reprova nela: ninguém notaria a regra sem medida."""
 
     def test_the_nightly_run_leaves_nothing_out(self):
-        self.assertEqual(["mutation.yml: - run: ./gradlew pitest -PmutationThreshold=90", "mutation.yml: - run: npm run mutation"],
-                         lines(r"gradlew pitest|npm run mutation"))
+        # Sem o --continue, o primeiro módulo abaixo do piso deixaria os seguintes sem medida.
+        self.assertEqual(["mutation.yml: - run: ./gradlew pitest --continue -PmutationThreshold=90",
+                          "mutation.yml: - run: npm run mutation"], lines(r"gradlew pitest|npm run mutation"))
 
     def test_every_rule_of_the_back_end_is_mutated(self):
         targets = re.search(r'"pitTargets", listOf\((.*?)\)', (CONVENTIONS / "finance.kotlin.gradle.kts").read_text(encoding="utf-8"))[1]

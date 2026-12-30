@@ -5,6 +5,7 @@ import finance.shared.kernel.DomainError
 import finance.shared.kernel.Text
 import org.slf4j.LoggerFactory
 import org.springframework.dao.DuplicateKeyException
+import org.springframework.dao.PessimisticLockingFailureException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageNotReadableException
@@ -62,9 +63,21 @@ class ErrorHandler {
     @ExceptionHandler(DuplicateKeyException::class)
     fun duplicate(): ResponseEntity<ErrorBody> = ResponseEntity.status(HttpStatus.CONFLICT).body(refusal(DUPLICATE))
 
+    /**
+     * O impasse entre duas gravações: o banco desfez esta inteira, nada foi gravado nele, e repetir é seguro. O aviso no log mostra
+     * qual comando esperava, para uma ordem de travas nova não passar despercebida (ADR 0009). A espera esgotada por uma trava e o
+     * limite de 30 segundos por consulta não chegam aqui: continuam em 500.
+     */
+    @ExceptionHandler(PessimisticLockingFailureException::class)
+    fun locked(error: PessimisticLockingFailureException): ResponseEntity<ErrorBody> {
+        log.warn("O banco não deu a trava e desfez a transação", error)
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(refusal(LOCKED))
+    }
+
     private companion object {
         const val INVALID_INPUT = "Dados inválidos"
         const val DUPLICATE = "Já existe um cadastro com esses dados"
+        const val LOCKED = "Outra pessoa está gravando os mesmos dados; tente de novo"
     }
 }
 

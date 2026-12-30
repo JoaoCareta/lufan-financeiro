@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
 
 private const val SCAN = "/api/ensaio/varredura"
+private const val UNUSED_KEY = "/api/ensaio/chave-sem-uso"
 private const val PER_ROW = "/api/ensaio/linha-a-linha"
 
 /**
@@ -41,6 +42,7 @@ class SpringHarnessTest @Autowired constructor(private val mvc: MockMvc) {
             return assertThrows<AssertionError> { checks.afterTestClass(TestContextManager(javaClass).testContext) }.message.orEmpty()
         }
         assertTrue("access_audit: select count(*)" in refusal(SCAN))
+        assertTrue("access_audit: (sem usar ix_access_audit_company_id_id" in refusal(UNUSED_KEY))
         assertTrue("GET $PER_ROW repete select name from account" in refusal(PER_ROW))
     }
 
@@ -53,12 +55,17 @@ class SpringHarnessTest @Autowired constructor(private val mvc: MockMvc) {
         assertEquals(setOf("GET $route"), RaceRoutes.raced)
     }
 
-    /** As duas leituras que a integração reprova. Dentro da classe de teste, ficam fora dos outros contextos. */
+    /** As três leituras que a integração reprova. Dentro da classe de teste, ficam fora dos outros contextos. */
     @RestController
     class Probe(private val db: JdbcTemplate) {
         @SignedInRoute
         @GetMapping(SCAN)
         fun scan(): Int = db.one("select count(*) from access_audit where reason='ensaio'", Int::class.java)
+
+        /** O número comparado com a coluna de texto: a chave da empresa serviria, e o banco não consegue usá-la. */
+        @SignedInRoute
+        @GetMapping(UNUSED_KEY)
+        fun unusedKey(): Int = db.one("select count(*) from access_audit where company_id=0 and reason='ensaio'", Int::class.java)
 
         @SignedInRoute
         @GetMapping(PER_ROW)

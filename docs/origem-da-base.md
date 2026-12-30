@@ -119,3 +119,14 @@ Os scripts de publicação vieram depois, do commit `69abe72a`, de 29/12/2026, e
 2. Confira se o problema existe aqui: escreva o teste que falha.
 3. Aplique a correção à mão, com os nomes daqui. Não copie o arquivo inteiro: ele traria de volta o que saiu.
 4. Cite o commit do ERP na descrição do PR.
+
+## Proteções que os dois têm em comum
+
+O que um repositório ganha na parte copiada, e se vale no outro. Cada um tem a sua versão, escrita e testada nele.
+
+| Proteção | Nasceu | Vale no outro? |
+|---|---|---|
+| O impasse entre duas gravações vira 503 e vai ao log (`WebErrorsTest`, `aLockFailureAsksToTryAgain`) | no ERP | Veio, com a mesma frase. A ordem das travas não precisou mudar: aqui todo comando de um contexto do negócio trava primeiro a linha da empresa, e os da administração, a do grupo |
+| A mutação mede todos os módulos, com `--continue` | no ERP | Veio. Quem cobra aqui é o `test_infrastructure.py`, que já conferia o comando inteiro |
+| A leitura de tabela que cresce consegue usar uma chave: a que só aparece como possível não conta (`QueryChecks`, `readsUseAKey`) | aqui | Vale no ERP, e falta levar. Com ela vai o `EXPLAIN` com a varredura no custo máximo: sem isso, a tabela de poucas linhas reprova com a chave certa. A escolha do banco pelo custo, com o volume real, fica fora da regra, como a que pediu a `V7__treasury_index_movement_day.sql` |
+| A leitura sem chave é reconhecida também pelo apelido da tabela, e o cursor não se compara pela linha inteira (`QueryChecks`) | aqui | O apelido vale no ERP, e falta levar. O cursor, só nas listas de lá que se paginam por colunas com chave |

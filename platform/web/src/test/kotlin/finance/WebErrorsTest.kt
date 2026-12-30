@@ -15,7 +15,9 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.boot.test.system.CapturedOutput
 import org.springframework.boot.test.system.OutputCaptureExtension
+import org.springframework.dao.CannotAcquireLockException
 import org.springframework.format.annotation.DateTimeFormat
+import org.springframework.http.ResponseEntity
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
@@ -24,6 +26,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.ModelAttribute
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.method.annotation.ExceptionHandlerMethodResolver
 import java.net.URI
 import java.time.LocalDate
 
@@ -63,6 +66,16 @@ class WebErrorsTest {
         val response = ErrorHandler().duplicate()
         assertEquals(409, response.statusCode.value())
         assertEquals(ErrorBody("Já existe um cadastro com esses dados."), response.body)
+    }
+
+    /** A trava que o banco não deu, como a do impasse entre duas gravações, pede para tentar de novo; o erro do banco só vai ao log. */
+    @Test fun aLockFailureAsksToTryAgain(output: CapturedOutput) {
+        val error = CannotAcquireLockException("Deadlock found when trying to get lock")
+        val method = ExceptionHandlerMethodResolver(ErrorHandler::class.java).resolveMethod(error)
+        val response = checkNotNull(method) { "Falha de trava sem tratamento" }.invoke(ErrorHandler(), error) as ResponseEntity<*>
+        assertEquals(503, response.statusCode.value())
+        assertEquals(ErrorBody("Outra pessoa está gravando os mesmos dados; tente de novo."), response.body)
+        assertTrue("WARN" in output.out && "Deadlock found" in output.out, output.out)
     }
 
     /** A negativa vai sem corpo: não diz se a empresa, o recurso ou a ação existem. */
