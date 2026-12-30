@@ -14,6 +14,7 @@ O Financeiro vai ao ar na hospedagem do ERP, numa conta sem root e que os dois d
 - **Ativar é trocar um link e reiniciar.** A versão só fica se `/api/ready` responder em 120 segundos; senão a anterior volta. Um diário no disco desfaz também a ativação que foi interrompida. A prontidão é só a da API: a queda do login do ERP não devolve uma versão boa daqui.
 - **A primeira versão tem um comando próprio.** O `--bootstrap` só entra numa pasta pública vazia e, se falhar, a deixa vazia. O timer nunca faz a primeira instalação.
 - **A página se chama `index.page` no servidor.** O nginx da hospedagem entrega sozinho o que termina em `.html`, sem o `.htaccess` e, portanto, sem os cabeçalhos de segurança. Com outro nome, ela só sai pelo Apache, que também recusa o pedido feito por outro endereço. O job confere os cabeçalhos em `/` e em `/index.html`.
+- **Só com HTTPS.** Quem chega por `http://` é mandado para `https://`, pelo painel da hospedagem e pelo `.htaccess`, e o job reprova se isso não acontecer.
 - **Nada em comum com o ERP além da conta e do login.** Pastas, portas, serviços, bancos, contas de banco, Java e backup são próprios.
 - **Memória com teto.** 512 MB na produção e 384 MB no staging (`MemoryMax`), com o heap na metade ou menos. Passar do teto derruba e reinicia só o Financeiro, e não o ERP ao lado.
 
@@ -22,6 +23,7 @@ O Financeiro vai ao ar na hospedagem do ERP, numa conta sem root e que os dois d
 - Com o staging fora do ar, nada chega à produção pelo Actions; resta o comando manual do [deploy.md](../deploy.md).
 - Mudança nos scripts do servidor, nas unidades ou no `.htaccess` é copiada à mão. O job reprova se os cabeçalhos servidos não forem os do repositório.
 - `SITES` e os arquivos de `infra/` repetem endereço, porta e pasta, porque o Apache e o systemd não leem Python.
+- O `Strict-Transport-Security` é o valor que o nginx da hospedagem já soma às respostas, sem `includeSubDomains`: com dois diferentes, o navegador só obedece ao primeiro.
 - As condições dos jobs de deploy são por extenso, sem o `success()` implícito: com o Sonar desligado, o job pulado pularia a publicação em cadeia.
 - Cada merge tem o próprio grupo de concorrência: uma execução que espera a aprovação não segura a verificação do merge seguinte.
 
@@ -36,5 +38,6 @@ Quem mantém: `test_deploy_release.py` e `test_pull_release.py`, com o ensaio de
 - [Apache: mod_rewrite](https://httpd.apache.org/docs/2.4/mod/mod_rewrite.html): as regras da pasta de cima só valem na de baixo com `RewriteOptions Inherit`, e o `R=404` encerra o pedido ali.
 - [Apache: mod_headers](https://httpd.apache.org/docs/2.4/mod/mod_headers.html): com `always`, o cabeçalho vai também nas respostas de erro.
 - [Apache: mod_proxy](https://httpd.apache.org/docs/2.4/mod/mod_proxy.html#x-headers): o proxy acrescenta o endereço pedido ao `X-Forwarded-Host` que já veio. A API lê o primeiro, então o do navegador é retirado antes.
+- [RFC 6797, seção 8.1](https://www.rfc-editor.org/rfc/rfc6797#section-8.1): com mais de um `Strict-Transport-Security`, o navegador só lê o primeiro, e o que vem sem HTTPS é ignorado.
 - [systemd: controle de recursos](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html): `MemoryMax` só vale na hierarquia unificada; passar dele aciona o OOM killer dentro da unidade.
 - [MariaDB: mariadb-dump](https://mariadb.com/docs/server/clients-and-utilities/backup-restore-and-import-clients/mariadb-dump): `--single-transaction` copia um retrato só do banco, e a linha `Dump completed` fecha a cópia inteira.

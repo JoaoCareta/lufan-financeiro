@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from zipfile import ZipFile
 
-from deploy_release import SITES, host_lock, promote, publish_receipt, read_json
+from deploy_release import AGENT, SITES, host_lock, promote, publish_receipt, read_json, recover
 
 REPO = "JoaoCareta/lufan-financeiro"
 WORKFLOW = ".github/workflows/verify.yml"
@@ -36,7 +36,7 @@ class SecureRedirect(HTTPRedirectHandler):
 
 
 def api(path, token):
-    request = Request(API + path, headers={"User-Agent": "Lufan-Financeiro-Deployment/1.0", "X-GitHub-Api-Version": API_VERSION})
+    request = Request(API + path, headers={"User-Agent": AGENT, "X-GitHub-Api-Version": API_VERSION})
     # O download é redirecionado para o armazenamento, com o endereço assinado: o token só vai ao GitHub.
     request.add_unredirected_header("Authorization", "Bearer " + token)
     return build_opener(SecureRedirect()).open(request, timeout=60)
@@ -68,6 +68,8 @@ def install(site, run, artifact, token, bootstrap):
 
 
 def poll(site, bootstrap=False):
+    # Antes de perguntar ao GitHub: a versão que ficou no meio sai mesmo sem outro pacote à espera.
+    recover(site)
     active = read_json(site.store / "active.json")
     if not active and not bootstrap:
         raise SystemExit("Nenhuma versão instalada: a primeira entra com --bootstrap.")

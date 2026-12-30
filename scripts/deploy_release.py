@@ -34,6 +34,7 @@ RECEIPT = "financeiro-release.json"
 ROOT_FILES = ("favicon.svg",)
 READY_SECONDS, RETRY_SECONDS = 120, 2
 KEY_BYTES = 32
+AGENT = "Lufan-Financeiro-Deployment/1.0"
 
 
 class Site(NamedTuple):
@@ -195,7 +196,7 @@ def publish_receipt(site, receipt):
 
 def fetch(url):
     """Os cabeçalhos e o corpo, sem passar por cache."""
-    request = Request(url + "?check=" + uuid4().hex, headers={"Cache-Control": "no-cache", "User-Agent": "Lufan-Financeiro-Deployment/1.0"})
+    request = Request(url + "?check=" + uuid4().hex, headers={"Cache-Control": "no-cache", "User-Agent": AGENT})
     with urlopen(request, timeout=5) as response:
         return response.headers, response.read()
 
@@ -264,6 +265,18 @@ def restore(site, attempt):
     remove(site.store / "pending.json")
 
 
+def recover(site):
+    """Desfaz a ativação que foi interrompida; a que terminou só perde o diário."""
+    pending = site.store / "pending.json"
+    interrupted = read_json(pending)
+    if not interrupted:
+        return
+    if read_json(site.store / "active.json") == interrupted["release"]:
+        remove(pending)
+    else:
+        restore(site, interrupted)
+
+
 def activate(site, directory, attempt):
     if attempt["previous"] is None:
         publish_assets(directory / "web", site.web)
@@ -280,14 +293,9 @@ def promote(site, sha, run_number, bundle, bootstrap=False):
     if not re.fullmatch("[0-9a-f]{40}", sha) or run_number < 1:
         raise ValueError("O commit ou o número da execução não é válido.")
     proof_key(site)
-    active, pending = site.store / "active.json", site.store / "pending.json"
-    release, state = {"sha": sha, "run": run_number}, read_json(active)
-    interrupted = read_json(pending)
-    if interrupted:
-        if state == interrupted["release"]:
-            remove(pending)
-        else:
-            restore(site, interrupted)
+    recover(site)
+    pending = site.store / "pending.json"
+    release, state = {"sha": sha, "run": run_number}, read_json(site.store / "active.json")
     if state and state["run"] >= run_number:
         if state["run"] == run_number and state != release:
             raise ValueError("Esta execução já publicou outro commit.")

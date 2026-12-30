@@ -96,7 +96,8 @@ class HeadersTest(unittest.TestCase):
         policy = re.search(r'\$content_policy \{\s*"1" "([^"]+)"', conf)[1]
         for name, site in SITES.items():
             with self.subTest(site=name):
-                wanted = {**local, "Content-Security-Policy": policy.replace("${LOGIN_SOURCE}", " " + login(site))}
+                # O Strict-Transport-Security é o do nginx da hospedagem, que soma o dele a este: dois diferentes, e o navegador só leria um.
+                wanted = {**local, "Strict-Transport-Security": "max-age=31536000", "Content-Security-Policy": policy.replace("${LOGIN_SOURCE}", " " + login(site))}
                 robots = {"X-Robots-Tag": "noindex, nofollow"} if name == "staging" else {}
                 self.assertEqual({**wanted, **robots}, expected_headers(name))
         self.assertEqual(6, len(wanted))
@@ -130,10 +131,21 @@ DocumentRoot "{docroot}"
 """
 
 
+# A pasta de cima. A regra, se valesse aqui, recusaria tudo; os cabeçalhos são herdados, e estes são os que o ERP manda.
+ABOVE = """
+RewriteEngine On
+RewriteRule ^ - [F]
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+Header always set Content-Security-Policy-Report-Only "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'"
+Header always set Cache-Control "no-cache"
+"""
+
+
 # No CI o Apache vem na imagem: sem ele, este teste reprova em vez de se calar.
 @unittest.skipUnless(APACHE or os.environ.get("CI"), "sem o Apache nesta máquina")
 class ApacheTest(unittest.TestCase):
-    """O .htaccess de cada ambiente num Apache de verdade, com uma API de mentira na porta dele e as regras de outro sistema na pasta de cima."""
+    """O .htaccess de cada ambiente num Apache de verdade, com uma API de mentira na porta dele e o .htaccess de outro sistema na pasta de cima."""
 
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -165,8 +177,7 @@ class ApacheTest(unittest.TestCase):
         (docroot / PAGE).write_text("pagina", encoding="utf-8")
         (docroot / "assets/app.js").write_text("app", encoding="utf-8")
         shutil.copy(ROOT / "infra" / name / "htaccess", docroot / ".htaccess")
-        # As regras da pasta de cima, se valessem aqui, recusariam tudo.
-        (self.root / "public_html/.htaccess").write_text("RewriteEngine On\nRewriteRule ^ - [F]\n", encoding="utf-8")
+        (self.root / "public_html/.htaccess").write_text(ABOVE, encoding="utf-8")
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             self.port = probe.getsockname()[1]
@@ -186,11 +197,11 @@ class ApacheTest(unittest.TestCase):
         log = self.root / "error.log"
         return self.fail(log.read_text(encoding="utf-8") if log.exists() else "o Apache não subiu")
 
-    def get(self, host, path):
+    def get(self, host, path, **headers):
         connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         self.addCleanup(connection.close)
         # O endereço que o navegador inventa nunca chega à API: por ele a API escolhe o cliente.
-        connection.request("GET", path, headers={"Host": host, "X-Forwarded-Host": "outro.example"})
+        connection.request("GET", path, headers={"Host": host, "X-Forwarded-Host": "outro.example", **headers})
         response = connection.getresponse()
         return response.status, response.headers, response.read()
 
@@ -201,14 +212,22 @@ class ApacheTest(unittest.TestCase):
         for path in ("/", "/index.html", "/?tela=titulos"):
             status, headers, body = self.get(host, path)
             self.assertEqual((200, b"pagina", "text/html; charset=utf-8", "no-cache"),
-                             (status, body, headers["Content-Type"], headers["Cache-Control"]), path)
-            self.assertEqual(expected_headers(name), {header: headers[header] for header in expected_headers(name)}, path)
+                             (status, body, headers["Content-Type"], ", ".join(headers.get_all("Cache-Control"))), path)
+            self.assertEqual({header: [value] for header, value in expected_headers(name).items()},
+                             {header: headers.get_all(header) for header in expected_headers(name)}, path)
+            self.assertIsNone(headers["Content-Security-Policy-Report-Only"], path)
         self.assertEqual((200, b'{"ready":true}'), self.get(host, "/api/ready?a=1")[::2])
         self.assertEqual([("/api/ready?a=1", [host])], self.asked)
 
-        self.assertEqual("public, max-age=31536000, immutable", self.get(host, "/assets/app.js")[1]["Cache-Control"])
+        self.assertEqual("public, max-age=31536000, immutable", ", ".join(self.get(host, "/assets/app.js")[1].get_all("Cache-Control")))
         status, headers, _ = self.get(host, "/assets/ausente.js")
         self.assertEqual((404, None), (status, headers["Cache-Control"]))
+
+        # Quem chega sem HTTPS vai para ele, sem alcançar a API. O nginx diz como chegou; se não disser, como acima, não há laço.
+        for path in ("/", "/?tela=titulos", "/api/ready?a=1"):
+            status, headers, _ = self.get(host, path, **{"X-Forwarded-Proto": "http"})
+            self.assertEqual((301, site.origin + path), (status, headers["Location"]))
+        self.assertEqual(200, self.get(host, "/", **{"X-Forwarded-Proto": "https"})[0])
 
         # O login não passa por aqui, e a pasta não abre por outro endereço.
         self.assertEqual(404, self.get(host, "/auth/realms/industrial")[0])

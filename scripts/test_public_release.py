@@ -3,13 +3,16 @@ import os
 import tempfile
 import unittest
 from email.message import Message
+from http.client import IncompleteRead
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from threading import Thread
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
 import public_release
 from deploy_release import SITES, release_proof
-from public_release import confirmed, verify
+from public_release import confirmed, expected_headers, redirect_of, require_headers, verify
 
 SITE = SITES["production"]
 KEY = "k" * 64
@@ -19,7 +22,7 @@ class PublicReleaseTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.web = Path(temp.name)
+        self.web, self.plain = Path(temp.name), SITE.origin + "/"
         (self.web / "assets").mkdir()
         (self.web / "assets/app.js").write_bytes(b"app")
         (self.web / "favicon.svg").write_bytes(b"icone")
@@ -42,9 +45,13 @@ class PublicReleaseTest(unittest.TestCase):
                 headers[name] = value
         return headers, body.encode()
 
+    def redirect_of(self, url):
+        self.assertEqual(SITE.origin.replace("https:", "http:") + "/", url)
+        return self.plain
+
     def verify(self, **changes):
         with patch.dict(self.answers, {SITE.origin + path: answer for path, answer in changes.items()}), \
-                patch("public_release.fetch", side_effect=self.fetch):
+                patch("public_release.fetch", side_effect=self.fetch), patch("public_release.redirect_of", side_effect=self.redirect_of):
             verify(SITE, self.web, {"X-Frame-Options": "DENY"})
 
     def test_the_markup_of_the_cdn_is_accepted_and_another_version_is_not(self):
@@ -67,11 +74,40 @@ class PublicReleaseTest(unittest.TestCase):
         with self.assertRaises(HTTPError):
             self.verify(**{"/index.html": (HTTPError("", 500, "", Message(), None), {})})
 
+    def test_the_headers_that_the_hosting_repeats_do_not_stop_the_deploy(self):
+        # Medido em 29/12/2026: o nginx da hospedagem soma estes dois aos do .htaccess, e o Cloudflare não os junta.
+        for name in SITES:
+            headers = Message()
+            for header, value in [*expected_headers(name).items(), ("Strict-Transport-Security", "max-age=31536000"), ("X-Content-Type-Options", "nosniff")]:
+                headers[header] = value
+            require_headers("/", headers, expected_headers(name))
+
+    def test_the_address_without_https_only_leads_to_the_one_with_it(self):
+        for self.plain in (None, "http://financeiro.mundoeduk.lufan.com.br/", "https://financeiro.mundoeduk.lufan.com.br.outro.example/"):
+            with self.subTest(plain=self.plain), self.assertRaisesRegex(ValueError, "sem HTTPS.*docs/deploy.md"):
+                self.verify()
+
+        class Plain(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(301 if self.path == "/muda" else 200)
+                self.send_header("Location", "https://seguro.example/")
+                self.end_headers()
+
+            def log_message(self, *_):
+                """Sem o registro de cada pedido no meio do resultado."""
+
+        with HTTPServer(("127.0.0.1", 0), Plain) as server:
+            Thread(target=server.serve_forever, daemon=True).start()
+            address = f"http://127.0.0.1:{server.server_port}"
+            # O destino não é visitado: ele nem existe.
+            self.assertEqual(("https://seguro.example/", None), (redirect_of(address + "/muda"), redirect_of(address + "/")))
+            server.shutdown()
+
     def test_only_the_expected_receipt_confirms_and_the_wait_has_an_end(self):
-        answers = [URLError("reiniciando"), (None, b"<html>"), (None, b'{"proof":"antiga"}'), (None, b'{"proof":"esperada"}')]
+        answers = [URLError("reiniciando"), ConnectionResetError(), IncompleteRead(b""), (None, b"<html>"), (None, b'{"proof":"antiga"}'), (None, b'{"proof":"esperada"}')]
         with patch("public_release.time.sleep"), patch("public_release.fetch", side_effect=answers) as fetch:
             self.assertTrue(confirmed(SITE, "esperada", 60))
-        self.assertEqual(4, fetch.call_count)
+        self.assertEqual(6, fetch.call_count)
         with patch("public_release.fetch", return_value=(None, b'{"proof":"outra"}')):
             self.assertFalse(confirmed(SITE, "esperada", 0))
 

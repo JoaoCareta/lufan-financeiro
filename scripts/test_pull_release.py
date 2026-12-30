@@ -7,6 +7,7 @@ import unittest
 from contextlib import nullcontext
 from email.message import Message
 from unittest.mock import patch
+from urllib.error import URLError
 from zipfile import ZipFile
 
 import public_release
@@ -99,6 +100,19 @@ class PollTest(PullTest):
             poll(self.site, bootstrap=True)
         self.assertEqual(({".htaccess": b"Apache"}, []), (self.public(), self.commands))
 
+    def test_an_interrupted_update_is_undone_even_without_a_package_waiting(self):
+        self.offer("um", A, 1)
+        poll(self.site, bootstrap=True)
+        self.offer("quebrada", B, 2)
+        self.broken_by = KeyboardInterrupt()
+        with self.assertRaises(KeyboardInterrupt):
+            poll(self.site)
+        # O job terminou, e o GitHub nem responde: a versão que ficou no meio não espera por outro pacote para sair.
+        with patch("pull_release.api", side_effect=URLError("sem rede")), self.assertRaises(URLError):
+            poll(self.site)
+        self.assertEqual(({"lufan-financeiro.jar": b"um"}, {"sha": A, "run": 1}), (self.running, self.state()))
+        self.assertFalse((self.site.store / "pending.json").exists())
+
     def test_the_timer_never_does_the_first_installation(self):
         self.offer("um", A, 1)
         with self.assertRaisesRegex(SystemExit, "--bootstrap"):
@@ -126,7 +140,7 @@ class RehearsalTest(PullTest):
 
     def job(self, folder, receipt):
         """O que o job do deploy confere no GitHub depois de subir o pacote."""
-        with patch("public_release.fetch", side_effect=self.internet):
+        with patch("public_release.fetch", side_effect=self.internet), patch("public_release.redirect_of", return_value=self.site.origin + "/"):
             self.assertTrue(public_release.confirmed(self.site, release_proof(KEY, receipt), 0))
             public_release.verify(self.site, folder / "web", self.HEADERS)
 

@@ -10,10 +10,12 @@ import re
 import sys
 import time
 from html.parser import HTMLParser
+from http.client import HTTPException
 from pathlib import Path
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from deploy_release import BUILT_PAGE, RECEIPT, ROOT_FILES, SITES, fetch, release_proof, require_ready
+from deploy_release import AGENT, BUILT_PAGE, RECEIPT, ROOT_FILES, SITES, fetch, release_proof, require_ready
 
 ROOT = Path(__file__).resolve().parent.parent
 ACTIVATION_SECONDS, STILL_SECONDS, RETRY_SECONDS = 600, 60, 10
@@ -48,7 +50,7 @@ def confirmed(site, proof, seconds):
         try:
             if json.loads(fetch(f"{site.origin}/{RECEIPT}")[1]) == {"proof": proof}:
                 return True
-        except (URLError, ValueError, TimeoutError):
+        except (OSError, HTTPException, ValueError):
             pass
         if time.monotonic() >= deadline:
             return False
@@ -60,6 +62,21 @@ def require_headers(path, headers, expected):
     wrong = [name for name, value in expected.items() if set(headers.get_all(name, [])) != {value}]
     if wrong:
         raise ValueError(f"Em {path}, estes cabeçalhos não são os do .htaccess do repositório: {', '.join(wrong)}")
+
+
+class StayHere(HTTPRedirectHandler):
+    def redirect_request(self, *_):
+        """Nulo: o redirecionamento não é seguido e volta como um HTTPError."""
+
+
+def redirect_of(url):
+    """Para onde [url] redireciona, ou nulo se ele mesmo responde."""
+    try:
+        with build_opener(StayHere()).open(Request(url, headers={"User-Agent": AGENT}), timeout=5):
+            return None
+    except HTTPError as error:
+        with error:
+            return error.headers["Location"]
 
 
 def verify(site, web, expected):
@@ -74,6 +91,8 @@ def verify(site, web, expected):
         # O nginx da hospedagem pode responder ele mesmo que o arquivo não existe: também serve.
         if error.code != NOT_FOUND:
             raise
+    if not (redirect_of(site.origin.replace("https:", "http:") + "/") or "").startswith(site.origin + "/"):
+        raise ValueError("O endereço também abre sem HTTPS. Ligue o redirecionamento no painel da hospedagem (docs/deploy.md).")
     wanted = links((web / BUILT_PAGE).read_text(encoding="utf-8"))
     if not wanted or links(page.decode("utf-8")) != wanted:
         raise ValueError("A página pública é de outra versão.")

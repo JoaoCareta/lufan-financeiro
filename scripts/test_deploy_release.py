@@ -160,6 +160,9 @@ class UpdateTest(Host):
     def test_the_journal_left_after_the_end_does_not_undo_the_version(self):
         self.install()
         (self.site.store / "pending.json").write_text(json.dumps({"release": {"sha": A, "run": 1}, "directory": "x", "previous": None}))
+        promote(self.site, A, 1, self.bundle("um"))
+        self.assertEqual(([], False), (self.commands, (self.site.store / "pending.json").exists()))
+        (self.site.store / "pending.json").write_text(json.dumps({"release": {"sha": A, "run": 1}, "directory": "x", "previous": None}))
         promote(self.site, B, 2, self.bundle("dois"))
         self.assertEqual((["restart"], {"sha": B, "run": 2}), (self.commands, self.state()))
 
