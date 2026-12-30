@@ -95,9 +95,11 @@ object Email {
     private const val MAX = 254
     private val pattern = Regex("""[^\s@]+@[^\s@]+\.[^\s@]+""")
 
+    fun valid(email: String) = email.length <= MAX && pattern.matches(email)
+
     fun of(raw: String): String {
         val text = Text.clean(raw)
-        ensure(text.length <= MAX && pattern.matches(text)) { "E-mail inválido" }
+        ensure(valid(text)) { "E-mail inválido" }
         return text
     }
 }

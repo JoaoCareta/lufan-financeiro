@@ -75,6 +75,7 @@ test("o login abre no endereço que o cliente informa, e não no da página", as
     onLoad: "login-required",
     pkceMethod: "S256",
     checkLoginIframe: false,
+    redirectUri: window.location.origin + "/",
   });
   expect(await screen.findByRole("heading", { name: "Nenhuma empresa liberada" })).toBeTruthy();
   expect(identity.updateToken).toHaveBeenCalledWith(15);
@@ -86,7 +87,7 @@ test("sair esquece os comandos guardados e volta ao endereço da página", async
   sessionStorage.setItem("finance.command.x", "1");
   await openPage(vi.fn(async (path) => opened(path)) as unknown as typeof fetch);
   (await screen.findByRole("button", { name: "Sair" })).click();
-  expect(identity.logout).toHaveBeenCalledWith({ redirectUri: window.location.origin });
+  expect(identity.logout).toHaveBeenCalledWith({ redirectUri: window.location.origin + "/" });
   expect(sessionStorage.getItem("finance.command.x")).toBeNull();
 });
 

@@ -21,6 +21,8 @@ Você precisa de Git, Docker com o Compose, JDK 25, Node.js 24, Python 3.10 ou m
 
 A página abre em <http://localhost:18090>. As contas de demonstração e a senha delas estão em `infra/realm.json`, o arquivo que monta o servidor de login local (Keycloak), e só valem no ambiente local: `administrador` alcança tudo, `cadastro` e `consulta` têm menos acesso, e `sem-concessao` não tem nenhum.
 
+O login local guarda a configuração do dia em que foi criado. Quando o `infra/realm.json` ou a versão do Keycloak muda, `./scripts/down.ps1 -Volumes` seguido de `./scripts/up.ps1` o refaz, junto com o banco.
+
 ## Como verificar
 
 Um **retrato** é um arquivo versionado com o que o sistema faz hoje: as rotas, as permissões e as respostas. Um teste o compara com o sistema no ar, e qualquer diferença reprova.
@@ -29,7 +31,7 @@ Um **retrato** é um arquivo versionado com o que o sistema faz hoje: as rotas, 
 ./scripts/verify.ps1 -Stage Fast          # sem Docker: estilo, arquitetura, regras de domínio e front
 ./scripts/verify.ps1 -Stage Integration   # com banco: migrações, retratos da API e testes de banco
 ./scripts/verify.ps1 -Stage E2E           # as jornadas no navegador
-./scripts/verify.ps1 -Stage Operations    # carga, parada forçada da API, cópia e restauração do banco
+./scripts/verify.ps1 -Stage Operations    # cadastro de cliente do ERP, carga, parada forçada da API, cópia e restauração do banco
 ./scripts/verify.ps1                      # tudo o que o CI exige, menos o Sonar
 ```
 
@@ -49,6 +51,7 @@ O [mapa de comportamento](comportamento/README.md) é conferido no fim da verifi
 | [Sabotagens da fase 1](qa/fase-1-sabotagens.md) | O mesmo, para títulos, liquidação e caixa |
 | [Sabotagens da fase 2](qa/fase-2-sabotagens.md) | O mesmo, para o painel, o DRE e o fluxo de caixa |
 | [Exemplo da fase 2](qa/fase-2-exemplo.md) | Que números o DRE, o fluxo de caixa e o painel têm de mostrar, com a conta de cada um |
+| [Como cadastrar um cliente do ERP](cadastrar-cliente.md) | Como um cliente que já usa o ERP entra no Financeiro com o mesmo login |
 | [Decisões de arquitetura](adr/README.md) | Por que é assim |
 | [Catálogo de versões](versoes.md) | Que bibliotecas usamos, em que versão, e o manual de cada uma |
 | [Contrato da API](openapi.json) | Rotas, campos e respostas. Um teste o confere contra a API, e a tela é compilada contra ele |

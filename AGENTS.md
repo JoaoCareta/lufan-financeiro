@@ -10,7 +10,7 @@ Comece pelo [plano mestre](docs/plano-mestre.md) e pelo [plano da fundação](do
 - Use o PowerShell 7. `./scripts/setup.ps1` prepara a cópia. `./scripts/up.ps1` sobe o sistema com a demonstração em `http://localhost:18090`, e `./scripts/down.ps1` o desliga; com `-Volumes`, apaga também os dados.
 - `./scripts/verify.ps1` confere tudo o que o CI confere, menos o Sonar. Um estágio só: `-Stage Fast` (sem Docker; roda antes de cada push), `Integration`, `Portraits`, `E2E` ou `Operations`.
 - O [grafo do projeto](graphify-out/GRAPH_REPORT.md) mostra quem chama o quê: `python -m graphify query "<pergunta>"`. Ele é refeito uma vez por PR, com `python -m graphify update .`, na branch de integração e antes de pedir revisão, e não a cada commit. Nenhum teste cobra isso: na dúvida, vale o código.
-- Uma suíte só: `./gradlew test -PtestSuite=architecture` (ou `unit`). Mutação do domínio: `./gradlew pitest -PmutationThreshold=90` e, em `frontend/`, `npm run mutation`.
+- Uma suíte só: `./gradlew test -PtestSuite=architecture` (ou `unit`). Mutação do domínio: `./gradlew pitest --continue -PmutationThreshold=90` e, em `frontend/`, `npm run mutation`.
 
 ## Onde mora cada coisa
 
@@ -103,7 +103,7 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 
 - `ledgersAreAppendOnly`, no `LedgerTest`: toda tabela cresce com o uso, menos o cadastro pequeno marcado em `bounded`. A que cresce é lançamento, e o banco recusa alterar e apagar nela, menos a marcada como editável. A regra lê os gatilhos e as chaves do banco que as migrações deixaram, e confere que toda marca é de uma tabela dele e que as regras leram todas as dele nas migrações.
 - `everyProtectedFieldChangesTheAnswer`, no `ProtectedFieldsTest`: toda rota de um módulo responde diferente a quem só não tem a permissão de um campo protegido (`<módulo>.data.<campo>`). As rotas e as permissões são descobertas. Ela confere que a resposta muda, e não que todo o protegido sumiu: isso é do teste de campos de cada contexto.
-- `QueryChecks`: nenhuma requisição repete a mesma leitura (`noQueryPerRow`), e toda leitura de tabela que cresce usa índice (`readsUseAKey`).
+- `QueryChecks`: nenhuma requisição repete a mesma leitura (`noQueryPerRow`), e toda leitura de tabela que cresce consegue usar um índice: o que só aparece como possível não conta (`readsUseAKey`). A escolha do banco pelo custo, com o volume real, fica fora da regra: é o caso da `V7__treasury_index_movement_day.sql`.
 - `FactDiscipline`: o fato só sai depois da gravação, e a repetição de um comando não o publica de novo.
 - `RaceRoutes`: o teste que declara uma corrida com `@Races` faz mesmo correr as rotas dela.
 - `SpringHarnessTest`: as conferências de leitura e de corrida estão ligadas.
@@ -122,13 +122,15 @@ Cada linha diz o que a regra protege. O nome é o do teste que reprova.
 - `server-texts.test.ts`: a recusa que um teste de tela simula, e a que a tela reconhece, é uma frase que o servidor diz.
 - `page-spacing.spec.ts`: o estilo de cada tela vem depois do `base.css` também no sistema compilado.
 - `portrait.spec.ts`: os textos, botões, colunas e campos de cada tela só mudam com o retrato revisado. Data e contagem vão em `<time>` e `<data>`: fora deles, o número do dia entra no retrato.
+- `scripts/check_onboarding.py`, no estágio `Operations`: o cadastro de um cliente do ERP, rodado duas vezes num Keycloak e num MariaDB de verdade, não muda nada do ERP, e o Keycloak recusa com 403 o diretório que tenta mudar uma pessoa.
 - `operations/parties.spec.ts`, no estágio `Operations`: a API derrubada e o banco refeito com a cópia não perdem cadastro confirmado, e o pedido reenviado não duplica.
 - `package-graph.test.ts`: um contexto só usa outro pelo `index.ts` dele, e a dependência declarada é a importada.
 
 ### Scripts e qualidade
 
 - `scripts/test_code_rules.py`: constante com um lar só, teto de mensagem vindo do kernel, versão de dependência só no catálogo do Gradle e nenhum comentário que cale o Sonar.
-- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o texto de um PR que nunca vira comando, a verificação final à espera de todos os jobs, que só perdoa o Sonar desligado, a mutação com todos os módulos de domínio e todos os pacotes do front, o Sonar com todos os módulos e os relatórios deles, o endereço da conexão no histórico, a página própria para o login fora do ar, o login e o e-mail que só o sistema muda no Keycloak e nenhuma variável deixada no terminal.
+- `scripts/test_infrastructure.py`: ação do CI fixada pelo commit, nenhum pacote baixado fora do `package-lock.json`, o texto de um PR que nunca vira comando, a verificação final à espera de todos os jobs, que só perdoa o Sonar desligado, a mutação com todos os módulos de domínio, medidos também depois de um abaixo do piso, e todos os pacotes do front, o Sonar com todos os módulos e os relatórios deles, o endereço da conexão no histórico, a página própria para o login fora do ar, a página que só fala com o próprio endereço e com o login declarado, a volta do login só para a raiz, o escopo do diretório no Keycloak, o login e o e-mail que só o sistema muda nele e nenhuma variável deixada no terminal.
+- `scripts/test_onboard_tenant.py`: o cadastro de um cliente do ERP dá ao diretório só papéis de leitura e à página um token sem papéis, recusa antes de gravar, só grava com `--apply`, não cria realm, pessoa nem senha, não toca nos clientes do ERP, não mostra segredo e, repetido, só cria o que falta.
 - `scripts/test_repository.py`: nada privado entra no git, e todo link entre os documentos leva a um arquivo ou pasta e a um título que existem.
 - `scripts/inventory.py`: nenhum teste some nem fica pulado, o novo entra em `docs/qa/testes.txt`, e toda rota de comando tem teste de concorrência.
 - `scripts/acceptance.py`: todo contexto tem cenário de aceite, e todos passaram.

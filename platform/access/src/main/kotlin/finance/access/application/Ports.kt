@@ -4,7 +4,9 @@ import finance.access.domain.AdminProfile
 import finance.access.domain.AuditEntry
 import finance.access.domain.Authority
 import finance.access.domain.CompanyEntry
+import finance.access.domain.DirectoryPerson
 import finance.access.domain.IdentityChange
+import finance.access.domain.PeopleSource
 import finance.access.domain.PersonEntry
 import finance.access.domain.PersonInput
 import finance.access.domain.PersonRecord
@@ -31,6 +33,9 @@ interface TenantRepository {
 
     /** Clientes da instalação, inclusive os suspensos. */
     fun count(): Int
+
+    /** Onde as pessoas do cliente são cadastradas. */
+    fun peopleSource(group: GroupId): PeopleSource
 }
 
 /** Quem é a conta e o que ela alcança em cada empresa de que participa. */
@@ -75,6 +80,9 @@ interface AccountRepository {
     fun identity(account: UUID): Actor
 
     fun create(account: UUID, group: GroupId, identity: Actor, input: PersonInput)
+
+    /** Tira da conta já removida o assunto da [identity], que é um só por conta: a mesma pessoa pode entrar de novo, numa conta nova. */
+    fun releaseSubject(identity: Actor)
 
     fun rename(account: UUID, change: IdentityChange)
 
@@ -126,6 +134,9 @@ interface ProfileRepository {
 interface DirectoryIdentity {
     /** Cria o login com a senha temporária e devolve o assunto do token. Repetida, só retoma o usuário ligado à [account]. */
     fun provision(issuer: String, account: UUID, input: PersonInput): String
+
+    /** Quem tem exatamente este [login], ativo; nulo quando ninguém. Só lê. */
+    fun find(issuer: String, login: String): DirectoryPerson?
 
     fun update(identity: Actor, change: IdentityChange)
 

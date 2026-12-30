@@ -3,6 +3,7 @@ package finance
 import finance.access.domain.AUDIT_ALLOWED
 import finance.access.domain.AUDIT_DENIED
 import finance.access.domain.Decision
+import finance.access.domain.PeopleSource
 import finance.chart.api.Nature
 import finance.parties.api.PartyRole
 import finance.shared.kernel.Keyed
@@ -28,6 +29,7 @@ class EnumColumnsTest @Autowired constructor(private val db: JdbcTemplate) {
         "title.kind" to keys(TitleKind.entries),
         "title_settlement.method" to keys(PaymentMethod.entries),
         "party_role.role" to keys(PartyRole.entries),
+        "tenant.people_source" to keys(PeopleSource.entries),
         "person_rule.decision" to keys(Decision.entries),
         "access_audit.result" to setOf(AUDIT_ALLOWED, AUDIT_DENIED),
         "removed_record.kind" to setOf("account", "profile"),

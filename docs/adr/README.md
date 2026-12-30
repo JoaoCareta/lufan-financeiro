@@ -33,6 +33,8 @@ Uma decisão nova entra no mesmo PR que a aplica. Uma decisão revista ganha um 
 | [0025](0025-liquidacao-e-caixa-na-mesma-transacao.md) | A liquidação e o caixa mudam na mesma transação |
 | [0026](0026-relatorio-calculado-na-leitura-com-regime.md) | Relatório calculado na leitura, com regime |
 | [0027](0027-o-saldo-previsto-nao-conta-com-o-vencido-a-receber.md) | O saldo previsto não conta com o vencido a receber |
+| [0028](0028-o-login-volta-sempre-para-a-raiz.md) | O login volta sempre para a raiz, e a página só fala com o login declarado |
+| [0029](0029-pessoas-mantidas-no-erp.md) | O cliente que divide o login com o ERP mantém as pessoas lá, e o Financeiro só decide o acesso |
 
 ## Formato
 

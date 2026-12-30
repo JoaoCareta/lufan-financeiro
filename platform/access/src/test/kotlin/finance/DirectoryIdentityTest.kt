@@ -1,10 +1,12 @@
 package finance
 
+import finance.access.domain.DirectoryPerson
 import finance.shared.kernel.Actor
 import finance.shared.kernel.DomainError
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -106,6 +108,33 @@ class DirectoryIdentityTest {
         val found = """[{"id":"id-de-maria","username":"maria","attributes":{"financeiroAccountId":["${fixture.account}"]}}]"""
         reply("GET" to Triple(200, found, null), "POST" to Triple(409, "", null), "PUT" to taken)
         assertEquals("E-mail em uso", refusal<DomainError.Conflict> { provision("maria@x.example") })
+    }
+
+    private fun person(login: String, enabled: Boolean = true, id: String = "id-de-maria") =
+        """{"id":"$id","username":"$login","firstName":"Maria","lastName":"Silva","email":"maria@x.example","enabled":$enabled}"""
+
+    /** A pessoa que o ERP mantém é só lida, pelo login inteiro. */
+    @Test fun aLoginIsFoundByItsExactNameWithoutWriting() {
+        reply("GET" to Triple(200, "[${person("maria.s")}]", null))
+        assertEquals(DirectoryPerson("id-de-maria", "maria.s", "Maria Silva", "maria@x.example"), directory.find(issuer, "maria.s"))
+        val search = "GET $users?exact=true&briefRepresentation=true&username=maria.s"
+        assertEquals(listOf("POST /auth/realms/grupo/protocol/openid-connect/token", search), fixture.calls.map { it.line })
+        reply("GET" to Triple(200, """[{"id":"x","username":"maria.s","enabled":true}]""", null))
+        assertEquals(DirectoryPerson("x", "maria.s", "", ""), directory.find(issuer, "maria.s"))
+    }
+
+    /** O login desativado no ERP não entra aqui, e a resposta com outro login não é a da pessoa procurada. */
+    @Test fun onlyAnActiveLoginWithThatNameIsFound() {
+        val active = person("maria")
+        val replies = listOf("[]", "[${person("maria", enabled = false)}]", "[${person("maria.s")}]", "[$active,$active]")
+        for (found in replies + """[{"id":"x","username":"maria"}]""") {
+            reply("GET" to Triple(200, found, null))
+            assertNull(directory.find(issuer, "maria"), found)
+        }
+        reply("GET" to Triple(200, "[${person("maria", id = "")}]", null))
+        unavailable { directory.find(issuer, "maria") }
+        reply("GET" to Triple(403, "", null))
+        unavailable { directory.find(issuer, "maria") }
     }
 
     /** O login, o nome e o e-mail vão juntos: uma edição que se perdeu no caminho é corrigida pela seguinte. */

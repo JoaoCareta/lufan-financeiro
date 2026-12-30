@@ -1,8 +1,11 @@
 package finance.access.adapters.persistence
 
 import finance.access.application.TenantRepository
+import finance.access.domain.PeopleSource
 import finance.access.domain.TenantAddress
 import finance.shared.adapters.persistence.one
+import finance.shared.kernel.GroupId
+import finance.shared.kernel.stored
 import finance.shared.web.TrustedIssuers
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
@@ -28,4 +31,7 @@ class JdbcTenants(private val db: JdbcTemplate) :
     ) { row, _ -> TenantAddress(row.getString(1), row.getString(2), row.getString(3), row.getString(4)) }
 
     override fun count(): Int = db.one("select count(*) from tenant", Int::class.java)
+
+    override fun peopleSource(group: GroupId): PeopleSource =
+        stored(db.one("select people_source from tenant where group_id=?", String::class.java, group.value))
 }

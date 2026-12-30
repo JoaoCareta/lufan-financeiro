@@ -53,5 +53,8 @@ fun profileHistory(prior: AdminProfile?, input: ProfileInput): List<AccessChange
 /** Os direitos de um perfil como regras, para o histórico registrar cada chave que muda ([ruleChanges]). */
 private fun asRules(rights: Set<String>) = rights.map { PersonRule(it, Decision.ALLOW) }
 
-/** O que a tela de administração lê de uma vez; as pessoas vêm à parte, numa lista paginada. */
-data class DirectoryView(val modules: List<PermissionModule>, val profiles: List<AdminProfile>)
+/**
+ * O que a tela de administração lê de uma vez; as pessoas vêm à parte, numa lista paginada. O [peopleSource] diz se os dados de
+ * login se cadastram aqui.
+ */
+data class DirectoryView(val modules: List<PermissionModule>, val profiles: List<AdminProfile>, val peopleSource: PeopleSource)

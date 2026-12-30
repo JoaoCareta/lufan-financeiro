@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useCompanySession } from "@finance/shared/session/CompanySession";
 import { formText } from "@finance/shared/ui/forms";
 import type { Directory, Person, PersonInput } from "../domain/administration";
-import { Credentials } from "./Credentials";
+import { Credentials, SharedCredentials } from "./Credentials";
 import { EditorActions, type EditorProps, type FieldRefusal } from "./EditorParts";
 import { Rules } from "./Rules";
 
@@ -106,7 +106,11 @@ export function PersonEditor({
     <form className="ua-form" onSubmit={submit}>
       <fieldset disabled={busy}>
         <legend>{person ? "Editar pessoa" : "Cadastrar pessoa"}</legend>
-        <Credentials person={person} locked={locked} refusal={refusal} />
+        {directory.peopleSource === "shared" ? (
+          <SharedCredentials person={person} refusal={refusal} />
+        ) : (
+          <Credentials person={person} locked={locked} refusal={refusal} />
+        )}
         <section>
           <AccessType administrator={administrator} locked={locked} change={setAdministrator} />
           {!administrator && <ProfileSelect directory={directory} profileId={profileId} change={setProfileId} />}

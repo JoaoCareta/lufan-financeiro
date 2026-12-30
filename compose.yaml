@@ -1,4 +1,5 @@
 # O ambiente local: banco, login (Keycloak), API e página. Suba com scripts/up.ps1, que gera o segredo do diretório.
+# O login sai do endereço da página. LOGIN_ORIGIN o põe em outro, e a página passa a poder falar com ele.
 services:
   db:
     image: mariadb:11.8.10@sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
@@ -22,13 +23,13 @@ services:
       start_period: 180s
       retries: 60
   identity:
-    image: quay.io/keycloak/keycloak:26.6.1@sha256:dea26401d06341095cc4ea9d66896200b55de5ca1daa1d2fcbe58493afa6e0ad
+    image: quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
     command: ["start-dev", "--import-realm"]
     environment:
       FINANCE_DIRECTORY_SECRET: ${FINANCE_DIRECTORY_SECRET:-}
       WEB_ORIGIN: http://localhost:${WEB_PORT:-18090}
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx768m
-      KC_HOSTNAME: http://localhost:${WEB_PORT:-18090}/auth
+      KC_HOSTNAME: ${LOGIN_ORIGIN:-http://localhost:${WEB_PORT:-18090}}/auth
       KC_HTTP_RELATIVE_PATH: /auth
     volumes:
       - ./infra/realm.json:/opt/keycloak/data/import/demonstracao-realm.json:ro
@@ -46,7 +47,7 @@ services:
       DB_MIGRATE_USER: finance
       DB_MIGRATE_PASSWORD: local-demo
       FINANCE_DEMO: ${FINANCE_DEMO:-false}
-      FINANCE_DEMO_ISSUER: http://localhost:${WEB_PORT:-18090}/auth/realms/demonstracao
+      FINANCE_DEMO_ISSUER: ${LOGIN_ORIGIN:-http://localhost:${WEB_PORT:-18090}}/auth/realms/demonstracao
       FINANCE_DEMO_JWKS: http://identity:8080/auth/realms/demonstracao/protocol/openid-connect/certs
       FINANCE_DIRECTORY_BASE: http://identity:8080/auth
       FINANCE_DIRECTORY_SECRETS: /run/secrets
@@ -59,7 +60,13 @@ services:
     ports: ["127.0.0.1:${WEB_PORT:-18090}:80"]
     volumes:
       - ./frontend/dist:/usr/share/nginx/html:ro
-      - ./infra/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infra/nginx.conf:/etc/nginx/templates/default.conf.template:ro
+      - ./infra/login-origin.sh:/login-origin.sh:ro
+    # Trocar o entrypoint descarta o comando da imagem: os dois são os dela, com a conferência antes.
+    entrypoint: ["sh", "/login-origin.sh", "/docker-entrypoint.sh"]
+    command: ["nginx", "-g", "daemon off;"]
+    environment:
+      LOGIN_ORIGIN: ${LOGIN_ORIGIN:-}
     depends_on: [api, identity]
 secrets:
   demonstracao.secret:

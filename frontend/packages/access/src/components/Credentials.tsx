@@ -1,5 +1,54 @@
+import type { ComponentProps } from "react";
 import type { Person } from "../domain/administration";
 import { PersonField, type FieldRefusal } from "./EditorParts";
+
+type FieldProps = Readonly<Pick<ComponentProps<typeof PersonField>, "refusal" | "defaultValue" | "readOnly" | "help">>;
+
+function NameField(props: FieldProps) {
+  return (
+    <PersonField
+      {...props}
+      label="Nome"
+      name="name"
+      required
+      pattern="\s*\S(.{0,126}\S)?\s*"
+      error="Informe o nome da pessoa. Use até 128 caracteres."
+    />
+  );
+}
+
+function LoginField(props: FieldProps) {
+  return (
+    <PersonField
+      {...props}
+      label="Login"
+      name="login"
+      required
+      pattern="\s*[a-z0-9._\-]{3,64}\s*"
+      maxLength={64}
+      autoCapitalize="none"
+      spellCheck={false}
+      autoComplete="off"
+      error="Use no login de 3 a 64 letras minúsculas sem acento, números, ponto, hífen ou sublinhado."
+    />
+  );
+}
+
+function EmailField(props: FieldProps) {
+  return (
+    <PersonField
+      {...props}
+      label="E-mail"
+      name="email"
+      type="email"
+      maxLength={254}
+      autoCapitalize="none"
+      spellCheck={false}
+      autoComplete="off"
+      error="Informe um e-mail válido ou deixe em branco."
+    />
+  );
+}
 
 /**
  * Nome, login, e-mail e senha temporária do cadastro; o campo que o servidor recusou fica marcado até mudar. Com [locked], a
@@ -12,39 +61,15 @@ export function Credentials({
 }: Readonly<{ person?: Person; locked: boolean; refusal: FieldRefusal }>) {
   return (
     <div className="ua-grid">
-      <PersonField
+      <NameField refusal={refusal} defaultValue={person?.name} />
+      <LoginField
         refusal={refusal}
-        label="Nome"
-        name="name"
-        required
-        pattern="\s*\S(.{0,126}\S)?\s*"
-        defaultValue={person?.name}
-        error="Informe o nome da pessoa. Use até 128 caracteres."
-      />
-      <PersonField
-        refusal={refusal}
-        label="Login"
-        name="login"
-        required
-        pattern="\s*[a-z0-9._\-]{3,64}\s*"
-        maxLength={64}
-        autoCapitalize="none"
-        spellCheck={false}
-        autoComplete="off"
         defaultValue={person?.login}
         readOnly={locked}
         help={locked ? "Só o próprio administrador altera o login e a senha dele." : undefined}
-        error="Use no login de 3 a 64 letras minúsculas sem acento, números, ponto, hífen ou sublinhado."
       />
-      <PersonField
+      <EmailField
         refusal={refusal}
-        label="E-mail"
-        name="email"
-        type="email"
-        maxLength={254}
-        autoCapitalize="none"
-        spellCheck={false}
-        autoComplete="off"
         defaultValue={person?.email}
         readOnly={locked}
         help={
@@ -52,7 +77,6 @@ export function Credentials({
             ? "Só o próprio administrador altera o e-mail dele."
             : "Opcional. É para ele que vai o link de “Esqueceu sua senha?”; sem e-mail, só um administrador redefine a senha."
         }
-        error="Informe um e-mail válido ou deixe em branco."
       />
       {!locked && (
         <PersonField
@@ -71,6 +95,25 @@ export function Credentials({
           error="Informe uma senha temporária de 12 a 128 caracteres."
         />
       )}
+    </div>
+  );
+}
+
+/** A pessoa mantida no ERP: incluir pede só o login dela, e nada disso se edita aqui. */
+export function SharedCredentials({ person, refusal }: Readonly<{ person?: Person; refusal: FieldRefusal }>) {
+  if (!person) {
+    return (
+      <div className="ua-grid">
+        <LoginField refusal={refusal} help="O login que a pessoa já usa no ERP. O nome e o e-mail vêm de lá." />
+      </div>
+    );
+  }
+  const kept = { refusal, readOnly: true, help: "Mantido no ERP: só muda por lá." };
+  return (
+    <div className="ua-grid">
+      <NameField {...kept} defaultValue={person.name} />
+      <LoginField {...kept} defaultValue={person.login} />
+      <EmailField {...kept} defaultValue={person.email} />
     </div>
   );
 }

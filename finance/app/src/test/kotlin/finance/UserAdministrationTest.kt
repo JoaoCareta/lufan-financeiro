@@ -3,6 +3,7 @@ package finance
 import finance.access.api.AdministrationChanged
 import finance.access.api.Permission
 import finance.access.application.DirectoryIdentity
+import finance.access.domain.DirectoryPerson
 import finance.access.domain.personId
 import finance.shared.adapters.persistence.one
 import finance.shared.kernel.DomainError
@@ -54,6 +55,7 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
 
     @BeforeEach fun company() {
         directory.calls.clear()
+        directory.people.clear()
         directory.refusal = null
         db.createGroup(company)
         db.createCompany(company, company)
@@ -359,13 +361,36 @@ class UserAdministrationTest @Autowired constructor(val mvc: MockMvc, val db: Jd
             assertEquals(400, post("$path/people", person(key, "maria", change)).andReturn().response.status, change.toString())
         }
         for ((password, refusal) in listOf(
-            null to "Dados inválidos.",
+            null to "Informe uma senha temporária entre 12 e 128 caracteres.",
             "curta" to "Use de 12 a 128 caracteres na senha temporária.",
             "x".repeat(129) to "Use de 12 a 128 caracteres na senha temporária.",
         )) {
             post("$path/people", person(key, "maria", "temporaryPassword" to password)).answers(400, refusal)
         }
         post("$path/people", person(key, "maria", "profileId" to UUID.randomUUID())).answers(404, "Perfil não encontrado.")
+        assertEquals(emptyList<String>(), directory.calls)
+    }
+
+    /** Com as pessoas no ERP, elas entram e saem daqui sem nada se gravar no login; quem saiu volta numa conta nova. */
+    @Test fun peopleOfTheOtherSystemComeAndGoWithoutTouchingTheirLogin() {
+        db.update("update tenant set people_source='shared' where group_id=?", company)
+        directory.people["maria"] = DirectoryPerson("assunto-$company", "maria", "Maria do ERP", "maria@erp.example")
+        get(path).andExpect { jsonPath("$.peopleSource") { value("shared") } }
+        fun include(login: String) = post("$path/people", mapOf("id" to UUID.randomUUID(), "login" to login))
+        include("joana").answers(404, "Login não encontrado no ERP.")
+        val first = include("maria").body()
+        assertEquals("Maria do ERP" to "maria@erp.example", first["name"].stringValue() to first["email"].stringValue())
+        val old = first["id"].stringValue()
+        val access = "rules" to listOf(rule(Permission.PARTIES_OPEN))
+        fun edit(name: String) = personEdit(name, "maria", 1, "email" to "maria@erp.example", access)
+        put("$path/people/$old", edit("Outra")).answers(409, "Os dados de login são mantidos no ERP.")
+        put("$path/people/$old", edit("Maria do ERP")).answers(200)
+        include("maria").answers(409, "Login já cadastrado.")
+        delete("$path/people/$old?revision=2").answers(204)
+        val back = include("maria").body()["id"].stringValue()
+        assertNotEquals(old, back)
+        val holder = db.one("select id from account where issuer=? and subject=?", String::class.java, Demo.issuer, "assunto-$company")
+        assertEquals(back, holder)
         assertEquals(emptyList<String>(), directory.calls)
     }
 

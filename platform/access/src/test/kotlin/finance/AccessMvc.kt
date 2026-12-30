@@ -13,9 +13,7 @@ import finance.access.application.PersonAdministrationService
 import finance.access.application.PersonIdentity
 import finance.access.application.ProfileAdministrationService
 import finance.access.application.TenantLoginQuery
-import finance.access.application.TenantRepository
 import finance.access.application.WorkContextQuery
-import finance.access.domain.TenantAddress
 import finance.shared.kernel.Actor
 import finance.shared.web.ErrorHandler
 import finance.shared.web.ValueJson
@@ -52,7 +50,7 @@ class AccessMvc(access: AccessFixture, vararg controllers: Class<*>) {
 
     private val mvc = GenericWebApplicationContext(MockServletContext()).apply {
         AnnotatedBeanDefinitionReader(this).register(Module::class.java, *controllers)
-        (access.ports + Tenants() + Json(json) + transactions).forEach { beanFactory.registerSingleton(it.javaClass.name, it) }
+        (access.ports + Json(json) + transactions).forEach { beanFactory.registerSingleton(it.javaClass.name, it) }
         refresh()
     }.let { MockMvcBuilders.webAppContextSetup(it).build() }
 
@@ -71,14 +69,6 @@ class AccessMvc(access: AccessFixture, vararg controllers: Class<*>) {
         override fun configureMessageConverters(builder: HttpMessageConverters.ServerBuilder) {
             builder.withJsonConverter(JacksonJsonHttpMessageConverter(mapper))
         }
-    }
-
-    private class Tenants : TenantRepository {
-        override fun realm(issuer: String) = null
-
-        override fun addresses() = listOf(TenantAddress("acme.example", "Acme", "acme", "https://login.example/realms/acme"))
-
-        override fun count() = 2
     }
 
     fun signIn(actor: Actor) {

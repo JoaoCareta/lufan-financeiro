@@ -45,6 +45,7 @@ const directory: Directory = {
     { id: "leitor", name: "Consulta", description: "", rights: [OPEN], revision: 1, members: 0 },
     { id: "cadastro", name: "Cadastro", description: "", rights: [OPEN, WRITE, CONTACTS], revision: 1, members: 0 },
   ],
+  peopleSource: "own",
 };
 
 describe("papel da pessoa", () => {

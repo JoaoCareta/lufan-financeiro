@@ -1,6 +1,7 @@
 package finance
 
 import finance.access.api.Permission
+import finance.access.domain.PeopleSource
 import finance.shared.adapters.persistence.one
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
@@ -79,6 +80,18 @@ class AccessSchemaTest @Autowired constructor(private val db: JdbcTemplate) {
         fun login(login: String) = db.update("update account set directory_login=? where id=?", login, account)
         assertThrows<DataIntegrityViolationException> { login("Maria-$account") }
         assertEquals(1, login("maria-$account"))
+    }
+
+    /** O cliente nasce com as pessoas cadastradas aqui. As chaves aceitas são as do enum, pelo `EnumColumnsTest`; o resto é recusado. */
+    @Test fun aClientHasOneOfTheKnownSourcesOfPeople() {
+        val group = "origem-${UUID.randomUUID()}".also(db::createGroup)
+        val source = db.one("select people_source from tenant where group_id=?", String::class.java, group)
+        assertEquals(PeopleSource.OWN.key, source)
+        for (unknown in listOf("erp", "", "Shared", null)) {
+            assertThrows<DataIntegrityViolationException>("$unknown") {
+                db.update("update tenant set people_source=? where group_id=?", unknown, group)
+            }
+        }
     }
 
     @Test fun oidcIdentityUsesExactStringComparison() {

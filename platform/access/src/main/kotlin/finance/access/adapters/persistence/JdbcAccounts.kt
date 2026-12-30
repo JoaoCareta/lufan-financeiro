@@ -97,6 +97,14 @@ class JdbcAccounts(private val db: JdbcTemplate) : AccountRepository {
         )
     }
 
+    override fun releaseSubject(identity: Actor) {
+        db.update(
+            "update account set subject=concat('removido.',id) where issuer=? and subject=? and removed_at is not null",
+            identity.issuer,
+            identity.subject,
+        )
+    }
+
     override fun rename(account: UUID, change: IdentityChange) {
         db.update(
             "update account set name=?,directory_login=?,email=nullif(?,'') where id=?",

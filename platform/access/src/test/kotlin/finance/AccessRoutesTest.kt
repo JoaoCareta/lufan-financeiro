@@ -89,7 +89,7 @@ class AccessRoutesTest {
         val profile = ok("POST", "$administration/profiles", """{"name":"Consulta","rights":["parties.open"]}""")
         assertEquals(setOf("id", "name", "description", "rights", "revision", "members"), profile.fields())
         val view = ok("GET", administration)
-        assertEquals(setOf("modules", "profiles"), view.fields())
+        assertEquals(setOf("modules", "profiles", "peopleSource"), view.fields())
         assertEquals(setOf("id", "name", "actions", "fields"), view["modules"][0].fields())
         assertEquals(setOf("key", "label", "requires"), view["modules"][0]["actions"][0].fields())
         assertEquals(profile, view["profiles"][0])

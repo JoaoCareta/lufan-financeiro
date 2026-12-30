@@ -58,13 +58,49 @@ test("o endereço antigo abre o sistema, com a política de segurança da págin
   });
   const response = await page.request.get("/lancamentos");
   expect(response.status()).toBe(200);
+  const reached = ["'self'", process.env.LOGIN_ORIGIN].filter(Boolean).join(" ");
   expect(response.headers()["content-security-policy"]).toBe(
-    "default-src 'self'; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+    `default-src 'self'; connect-src ${reached}; frame-ancestors 'none'; object-src 'none'; base-uri 'none'`,
   );
   await signIn(page, ACCOUNTS.otherGroup, "/lancamentos");
   await expect(page.getByRole("heading", { level: 1, name: "Painel" })).toBeVisible();
   await expect(page).toHaveURL("/");
   expect(blocked).toEqual([]);
+});
+
+test("com o login em outro endereço, o link direto volta à tela pedida, a sessão se renova e o Sair encerra", async ({
+  page,
+  baseURL,
+}) => {
+  test.slow(); // Dois logins no mesmo teste.
+  const login = checkNotNull(process.env.LOGIN_ORIGIN, "LOGIN_ORIGIN, que o verify.ps1 define");
+  const home = checkNotNull(baseURL, "endereço da página");
+  expect(login).not.toBe(home);
+  // O relógio da página: adiantado, o acesso de 5 minutos vence sem ninguém esperar por ele.
+  await page.clock.install();
+  await page.goto("/?page=parties", { waitUntil: "domcontentloaded" });
+  await page.waitForURL((url) => url.origin === login);
+  expect(new URL(page.url()).searchParams.get("redirect_uri")).toBe(home + "/");
+  await fillLogin(page, ACCOUNTS.otherGroup);
+  const parties = page.getByRole("heading", { level: 1, name: "Parceiros" });
+  await expect(parties).toBeVisible();
+  await expect(page).toHaveURL("/?page=parties");
+
+  const renewal = page.waitForResponse(
+    (response) =>
+      response.url() === login + "/auth/realms/demonstracao/protocol/openid-connect/token" &&
+      (response.request().postData() ?? "").includes("grant_type=refresh_token"),
+  );
+  await page.clock.fastForward("04:55");
+  expect((await renewal).status()).toBe(200);
+  await expect(parties).toBeVisible();
+
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page.locator("#username")).toBeVisible();
+  // O Sair voltou à raiz, que pediu o login de novo, sem a tela de quem saiu.
+  await fillLogin(page, ACCOUNTS.otherGroup);
+  await expect(page.getByRole("heading", { level: 1, name: "Painel" })).toBeVisible();
+  await expect(page).toHaveURL("/");
 });
 
 test("o cabeçalho cabe do celular ao monitor largo", async ({ page }) => {

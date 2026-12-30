@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -93,7 +94,45 @@ class WorkflowTest(unittest.TestCase):
                     self.assertEqual((1, f"{job}: {result}"), (refused.returncode, refused.stderr.strip()))
 
 
+def posix_shell():
+    """O `sh` do sistema ou, no Windows, o que vem com o Git, que nem sempre está no PATH."""
+    git = subprocess.run(["git", "--exec-path"], capture_output=True, encoding="utf-8", check=True).stdout.strip()
+    return shutil.which("sh") or str(Path(git).parents[2] / "bin/sh.exe")
+
+
+def login_source(origin):
+    """O que o infra/login-origin.sh entrega ao nginx com [origin] no LOGIN_ORIGIN; sem ela, a variável nem existe."""
+    environment = {name: value for name, value in os.environ.items() if name != "LOGIN_ORIGIN"}
+    return subprocess.run([posix_shell(), "infra/login-origin.sh", "printenv", "LOGIN_SOURCE"], cwd=ROOT, capture_output=True,
+                          encoding="utf-8", check=False, env=environment | ({} if origin is None else {"LOGIN_ORIGIN": origin}))
+
+
 class ProxyTest(unittest.TestCase):
+    def test_the_page_only_talks_to_itself_and_to_the_declared_login(self):
+        # A prova com a página no ar é a da jornada do login em outro endereço (frontend/e2e/access.spec.ts).
+        conf = (ROOT / "infra/nginx.conf").read_text(encoding="utf-8")
+        self.assertIn("connect-src 'self'${LOGIN_SOURCE};", conf)
+        for origin, source in ((None, ""), ("", ""), ("https://login.exemplo.com", " https://login.exemplo.com"),
+                               ("http://127.0.0.1:18091", " http://127.0.0.1:18091"), ("http://localhost:18090", " http://localhost:18090"),
+                               ("https://127.0.0.1", " https://127.0.0.1")):
+            with self.subTest(origin=origin):
+                ran = login_source(origin)
+                self.assertEqual((0, source), (ran.returncode, ran.stdout.rstrip("\r\n")), ran.stderr)
+
+    def test_the_page_does_not_start_with_a_login_that_is_not_an_origin(self):
+        for origin in ("*", "https:", "https://*", "https://*.exemplo.com", "login.exemplo.com", "https://login.exemplo.com/",
+                       "https://login.exemplo.com/auth", "https://login.exemplo.com https://outro.exemplo", "https://login.exemplo.com; script-src *",
+                       "https://login.exemplo.com\nhttps://outro.exemplo", "https://login.exemplo.com\n", 'https://login.exemplo.com"',
+                       "https://pessoa@login.exemplo.com", "https://login.exemplo.com:porta", "https://login..exemplo.com", "https://-login.exemplo.com",
+                       "ftp://login.exemplo.com", "'unsafe-inline'", " ",
+                       # Sem o TLS, só a própria máquina: em qualquer outro endereço o login passaria aberto pela rede.
+                       "http://login.exemplo.com", "http://192.168.0.10:8080", "http://localhost.exemplo.com", "http://127.0.0.1.exemplo.com",
+                       "http://127.0.0.10", "http://127a0b0c1"):
+            with self.subTest(origin=origin):
+                ran = login_source(origin)
+                self.assertEqual((1, ""), (ran.returncode, ran.stdout))
+                self.assertIn("LOGIN_ORIGIN", ran.stderr)
+
     def test_the_api_receives_the_address_of_the_connection(self):
         # A prova com o proxy no ar é a da jornada do histórico (frontend/e2e/history.spec.ts).
         conf = (ROOT / "infra/nginx.conf").read_text(encoding="utf-8")
@@ -112,6 +151,16 @@ class ProxyTest(unittest.TestCase):
 
 
 class RealmTest(unittest.TestCase):
+    def test_the_login_only_comes_back_to_the_root_and_the_directory_reaches_the_admin_api(self):
+        # A tela guarda a rota e volta sempre à raiz: um curinga aqui aceitaria um retorno que ela nunca pede.
+        realm = json.loads((ROOT / "infra/realm.json").read_text(encoding="utf-8"))
+        web, directory = realm["clients"]
+        # Só a página fala com o login pelo navegador: um "+" ou um curinga aqui abriria o CORS a outra origem.
+        self.assertEqual(["${WEB_ORIGIN}"], web["webOrigins"])
+        self.assertEqual((["${WEB_ORIGIN}/"], "${WEB_ORIGIN}/"), (web["redirectUris"], web["attributes"]["post.logout.redirect.uris"]))
+        # Sem o escopo, o Keycloak recusa com 401 o cadastro de pessoas. A lista troca a de fábrica: os outros dois dão ao token quem ele é e os papéis.
+        self.assertEqual(["basic", "roles", "kc-admin-api"], directory["defaultClientScopes"])
+
     def test_only_the_system_changes_the_login_and_the_email(self):
         # O que a pessoa trocasse no Keycloak o sistema não saberia, e a próxima edição do cadastro devolveria o valor antigo.
         realm = json.loads((ROOT / "infra/realm.json").read_text(encoding="utf-8"))
@@ -175,8 +224,9 @@ class MutationTest(unittest.TestCase):
     """O módulo ou o pacote que a mutação da noite não alcança não reprova nela: ninguém notaria a regra sem medida."""
 
     def test_the_nightly_run_leaves_nothing_out(self):
-        self.assertEqual(["mutation.yml: - run: ./gradlew pitest -PmutationThreshold=90", "mutation.yml: - run: npm run mutation"],
-                         lines(r"gradlew pitest|npm run mutation"))
+        # Sem o --continue, o primeiro módulo abaixo do piso deixaria os seguintes sem medida.
+        self.assertEqual(["mutation.yml: - run: ./gradlew pitest --continue -PmutationThreshold=90",
+                          "mutation.yml: - run: npm run mutation"], lines(r"gradlew pitest|npm run mutation"))
 
     def test_every_rule_of_the_back_end_is_mutated(self):
         targets = re.search(r'"pitTargets", listOf\((.*?)\)', (CONVENTIONS / "finance.kotlin.gradle.kts").read_text(encoding="utf-8"))[1]
@@ -221,6 +271,16 @@ class EnvironmentTest(unittest.TestCase):
                 self.assertNotRegex(before, r"\$env:\w+\s*(=|,)", "variável de ambiente fora do Invoke-Isolated")
                 if re.search(r"docker compose|Start-Finance", text):
                     self.assertRegex(text, r"\$env:COMPOSE_FILE = \$(Local|Verify)Compose")
+
+    def test_the_registration_of_a_client_is_proven_with_the_real_login_and_database(self):
+        text = (ROOT / "scripts/verify.ps1").read_text(encoding="utf-8")
+        stage = re.search(r"if \(\$Stage -in 'All','Operations'\) \{\n(?: {12}.*\n)*? {12}Invoke-Browser 'operations'", text)
+        steps = [line.strip() for line in stage[0].splitlines()] if stage else []
+        # Depois do ambiente no ar e antes do Playwright, que refaz o banco.
+        self.assertIn("python scripts/check_onboarding.py", steps)
+        self.assertGreater(steps.index("python scripts/check_onboarding.py"), steps.index("if ($Stage -eq 'Operations') { Start-Screens }"))
+        # A porta do login é fixa: nos outros estágios, impediria duas verificações na mesma máquina.
+        self.assertNotIn("ports:", (ROOT / "infra/compose.verify.yaml").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

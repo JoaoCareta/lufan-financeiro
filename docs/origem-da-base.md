@@ -76,7 +76,7 @@ Entraram:
 
 No front:
 
-- o endereço do login vem do `authUrl` do cliente, e não da página;
+- o endereço do login vem do `authUrl` do cliente, e não da página, e a origem dele entra na política de segurança por `LOGIN_ORIGIN`;
 - saiu `EntryArea`, que guardava a confirmação do formulário que some da tela: nenhuma tela daqui a usa;
 - o armazenamento do navegador, bloqueado ou cheio, não derruba a tela nem trava o formulário. O envio sem resposta fica então na memória da página e volta com a tela; só recarregar ou fechar a página o perde, e ela avisa e pergunta antes. A empresa escolhida é esquecida na recarga;
 - sem o servidor, a página avisa e abre sozinha quando ele responde; sem o login, o proxy mostra uma página própria (`login-indisponivel.html`);
@@ -99,7 +99,7 @@ No ambiente e na verificação:
 - `check_test_results.py` reprova também o teste que falhou e o que foi pulado, a não ser que o ensaio de atualização o tenha aprovado. `advisories.py` reprova todo aviso que não seja sabidamente baixo ou médio, e a resposta cortada, e ganhou teste. `inventory.py` reprova também o teste novo que ainda não entrou no inventário, e `acceptance.py`, o contexto sem cenário;
 - `junit.py` lê os relatórios para todos os scripts, com uma regra só para o teste que rodou mais de uma vez.
 
-Ficaram no ERP os scripts de publicação, de segredos e de cadastro de cliente em produção, os da virada do banco antigo, os da planilha e o `ncloc.py`, que nada chamava.
+O `onboard_tenant.py` foi reescrito: o do ERP cria o realm e a primeira pessoa, e o daqui só usa os que já existem. Ficaram no ERP os scripts de publicação, de segredos e de saída de cliente, os da virada do banco antigo, os da planilha e o `ncloc.py`, que nada chamava.
 
 Nos testes de banco, as listas fixas viraram conferência: o isolamento entre clientes percorre todas as rotas de empresa, cada rota do contrato precisa de uma resposta conferida, cada porta publicada é exercida contra o provedor real, e toda rota com variável tem a amostra dela nos retratos. Entraram o pool de duas conexões sob negativas simultâneas, o custo de leitura da página do histórico e a prova de que as conferências de leitura e de corrida estão ligadas.
 
@@ -109,3 +109,14 @@ Nos testes de banco, as listas fixas viraram conferência: o isolamento entre cl
 2. Confira se o problema existe aqui: escreva o teste que falha.
 3. Aplique a correção à mão, com os nomes daqui. Não copie o arquivo inteiro: ele traria de volta o que saiu.
 4. Cite o commit do ERP na descrição do PR.
+
+## Proteções que os dois têm em comum
+
+O que um repositório ganha na parte copiada, e se vale no outro. Cada um tem a sua versão, escrita e testada nele.
+
+| Proteção | Nasceu | Vale no outro? |
+|---|---|---|
+| O impasse entre duas gravações vira 503 e vai ao log (`WebErrorsTest`, `aLockFailureAsksToTryAgain`) | no ERP | Veio, com a mesma frase. A ordem das travas não precisou mudar: aqui todo comando de um contexto do negócio trava primeiro a linha da empresa, e os da administração, a do grupo |
+| A mutação mede todos os módulos, com `--continue` | no ERP | Veio. Quem cobra aqui é o `test_infrastructure.py`, que já conferia o comando inteiro |
+| A leitura de tabela que cresce consegue usar uma chave: a que só aparece como possível não conta (`QueryChecks`, `readsUseAKey`) | aqui | Vale no ERP, e falta levar. Com ela vai o `EXPLAIN` com a varredura no custo máximo: sem isso, a tabela de poucas linhas reprova com a chave certa. A escolha do banco pelo custo, com o volume real, fica fora da regra, como a que pediu a `V7__treasury_index_movement_day.sql` |
+| A leitura sem chave é reconhecida também pelo apelido da tabela, e o cursor não se compara pela linha inteira (`QueryChecks`) | aqui | O apelido vale no ERP, e falta levar. O cursor, só nas listas de lá que se paginam por colunas com chave |

@@ -3,7 +3,8 @@
 # - Integration: ensaio de atualização do banco, retratos da API e testes de banco;
 # - Portraits: só os retratos, da API e das telas; com -Update, grava os atuais por cima, para revisar a diferença no git;
 # - E2E: as jornadas no navegador, com o ambiente inteiro no ar; com -Built, que só o CI usa, sobre o que outro job já compilou;
-# - Operations: carga, parada forçada da API, cópia e restauração do banco, com o ambiente inteiro no ar; aceita -Built, como o E2E;
+# - Operations: cadastro de um cliente do ERP, carga, parada forçada da API, cópia e restauração do banco, com o ambiente inteiro no
+#   ar; aceita -Built, como o E2E;
 # - All: tudo o que o CI exige, menos o Sonar.
 # Cada execução usa um projeto do Compose só dela, com banco em memória, e o remove no fim. O All cobra a cobertura também das linhas
 # que mudaram desde -Base.
@@ -42,19 +43,23 @@ if ($Stage -eq 'All') {
 Invoke-Isolated {
     $project = 'finance-check-' + [guid]::NewGuid().ToString('N')
     $env:COMPOSE_FILE = $VerifyCompose
+    if ($Stage -in 'All','Operations') { $env:COMPOSE_FILE += "$([IO.Path]::PathSeparator)infra/compose.operations.yaml" }
     $env:DB_PORT = "$DatabasePort"
     $env:WEB_PORT = "$WebPort"
     $env:WEB_ORIGIN = "http://localhost:$WebPort"
+    # O login fica em outro endereço que não o da página, como na instalação de quem já tem um: para o navegador são duas origens.
+    $env:LOGIN_ORIGIN = "http://127.0.0.1:$WebPort"
     $env:DB_URL = "jdbc:mariadb://localhost:$DatabasePort/finance"
     $env:DB_USER = 'finance'
     $env:DB_PASSWORD = New-Secret
     $env:FINANCE_VERIFY_ROOT_PASSWORD = New-Secret
     $env:FINANCE_APP_PASSWORD = New-Secret
     $env:FINANCE_DIRECTORY_SECRET = New-Secret
+    $env:FINANCE_IDENTITY_ADMIN_PASSWORD = New-Secret
     # A verificação usa os dados inventados (seed/demo). O emissor e o endereço das chaves são os que o compose.yaml dá à API: ela
     # pode subir depois sobre o banco que os testes migraram. Os testes não contatam o diretório; só conferem que está configurado.
     $env:FINANCE_DEMO = 'true'
-    $env:FINANCE_DEMO_ISSUER = "$env:WEB_ORIGIN/auth/realms/demonstracao"
+    $env:FINANCE_DEMO_ISSUER = "$env:LOGIN_ORIGIN/auth/realms/demonstracao"
     $env:FINANCE_DEMO_JWKS = 'http://identity:8080/auth/realms/demonstracao/protocol/openid-connect/certs'
     $env:FINANCE_DIRECTORY_BASE = 'http://identity:8080/auth'
     $env:FINANCE_DIRECTORY_SECRETS = '/run/secrets'
@@ -121,8 +126,11 @@ Invoke-Isolated {
         }
         if ($Stage -in 'All','Operations') {
             if ($Stage -eq 'Operations') { Start-Screens }
-            # O teste derruba a API e troca o banco por um vazio: é por aqui que os comandos dele só alcançam este projeto.
+            # O Playwright derruba a API e troca o banco por um vazio, e o cadastro cria um realm: é por aqui que os comandos dos dois
+            # só alcançam este projeto.
             $env:COMPOSE_PROJECT_NAME = $project
+            # O cadastro de um cliente do ERP, no Keycloak e no banco de verdade.
+            python scripts/check_onboarding.py
             $env:FINANCE_COMPARE_PYTHON = Initialize-Python 'migration-python' 'scripts/migration-requirements.txt'
             $env:FINANCE_COMPARE_PASSWORD = $env:DB_PASSWORD
             Invoke-Browser 'operations' '--config', 'operations.config.ts'

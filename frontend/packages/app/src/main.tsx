@@ -6,6 +6,7 @@ import "@finance/shared/ui/base.css";
 import "@finance/shared/ui/motion.css";
 import { AppShell } from "./AppShell";
 import { AppHeader } from "./CompanyWorkspace";
+import { rememberRoute, resumeRoute } from "./loginReturn";
 import { LOADING, Notice, OFFLINE, type NoticeText } from "./Notice";
 import { CONTEXT_CHECK_MS } from "./useAccountContext";
 
@@ -39,12 +40,16 @@ function start({ authUrl, realm, clientId }: Tenant) {
     if (!renewed) throw new Error("Login fora do ar");
     return identity.token;
   }
+  // Um endereço fixo de volta, na entrada e no Sair: é o único que o cliente do Keycloak aceita.
+  const redirectUri = window.location.origin + "/";
+  rememberRoute();
   identity
-    .init({ onLoad: "login-required", pkceMethod: "S256", checkLoginIframe: false })
+    .init({ onLoad: "login-required", pkceMethod: "S256", checkLoginIframe: false, redirectUri })
     .then(() => {
+      resumeRoute();
       const logout = () => {
         forgetAllCommands();
-        void identity.logout({ redirectUri: window.location.origin });
+        void identity.logout({ redirectUri });
       };
       root.render(<AppShell token={token} logout={logout} />);
     })

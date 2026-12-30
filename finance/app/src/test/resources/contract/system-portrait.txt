@@ -156,6 +156,7 @@ error|finance.shared.kernel.DomainError.Unavailable|503
 flyway|1|platform|classpath:db/callback,classpath:db/platform|flyway_history_platform|1|V1__platform_tables.sql|961036955
 flyway|1|platform|classpath:db/callback,classpath:db/platform|flyway_history_platform|2|V2__platform_views.sql|-318741996
 flyway|1|platform|classpath:db/callback,classpath:db/platform|flyway_history_platform|3|V3__platform_triggers.sql|-35734264
+flyway|1|platform|classpath:db/callback,classpath:db/platform|flyway_history_platform|4|V4__access_add_people_source.sql|-2129838255
 flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finance|0|<< Flyway Baseline >>|null
 flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finance|1|V1__parties_create_party.sql|1309849888
 flyway|2|finance|classpath:db/callback,classpath:db/finance|flyway_history_finance|2|V2__chart_create_groups_and_accounts.sql|1995322211
@@ -274,10 +275,13 @@ class|finance.access.domain.AuditPage$Companion
 class|finance.access.domain.Authority
 class|finance.access.domain.CompanyEntry
 class|finance.access.domain.Decision
+class|finance.access.domain.DirectoryPerson
 class|finance.access.domain.DirectoryView
 class|finance.access.domain.EffectiveModule
 class|finance.access.domain.IdentityChange
 class|finance.access.domain.IdentityChangeKt
+class|finance.access.domain.PeopleSource
+class|finance.access.domain.PeopleSourceKt
 class|finance.access.domain.PermissionCatalog
 class|finance.access.domain.PermissionModule
 class|finance.access.domain.PermissionOption
@@ -631,6 +635,7 @@ resource|db/finance/V7__treasury_index_movement_day.sql|0fbb562e5d69feb71f049c78
 resource|db/platform/V1__platform_tables.sql|c2afdfb16a9df721e459c94fa92c0e9fbc59d61e205939f11ab7c66928da2dd8
 resource|db/platform/V2__platform_views.sql|8a69d31b5bac5085cbc5b33c421b3d5a4b2f9ee06d73393baec73f4c52d42246
 resource|db/platform/V3__platform_triggers.sql|02fa37f78a6cf353dc7721df6822fd6eb358e7aa3913d50b6a367558c7f098c5
+resource|db/platform/V4__access_add_people_source.sql|72ddeafc9206054321f20f65cebed742265faf0356b56491cb666a2b32155410
 resource|seed/demo/V1__demo.sql|4287b1ffbcab1b85cb4a8a582a58bf11e5f0a6ae2eb9210abf6fed0ba9bea45e
 resource|seed/demo/V2__demo_parties.sql|64e8d798548f7a158074144aff67dbbc419e9a551938b2b9cc81cb3c982b37e8
 resource|seed/demo/V3__demo_chart.sql|62e9ff97ebdcaf3fbd3ae3a2738f4a8c24da357bdf1026b687f8dbdfbb1ae3ec

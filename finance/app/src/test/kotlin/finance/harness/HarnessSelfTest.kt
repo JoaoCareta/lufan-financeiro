@@ -799,7 +799,11 @@ class HarnessSelfTest {
         assertTrue(QueryChecks.scans(QueryChecks.Plan("access_audit", "ALL", null), sql))
         assertTrue(QueryChecks.scans(QueryChecks.Plan("access_audit", "index", null), sql))
         assertFalse(QueryChecks.scans(QueryChecks.Plan("access_audit", "index", null), "$sql order by id limit 50"))
-        assertFalse(QueryChecks.scans(QueryChecks.Plan("access_audit", "ALL", "company_id"), sql))
+        // A chave que serviria e não foi usada não livra a leitura: ela varre a tabela do mesmo jeito.
+        assertTrue(QueryChecks.scans(QueryChecks.Plan("access_audit", "ALL", "company_id"), sql))
+        assertTrue(QueryChecks.scans(QueryChecks.Plan("access_audit", "index", "company_id"), sql))
+        assertFalse(QueryChecks.scans(QueryChecks.Plan("access_audit", "index", "company_id"), "$sql order by id limit 50"))
+        assertFalse(QueryChecks.scans(QueryChecks.Plan("access_audit", "ref", "company_id"), sql))
         assertFalse(QueryChecks.scans(QueryChecks.Plan("account", "ALL", null), "select * from account"))
         assertTrue(QueryChecks.scans(QueryChecks.Plan("h", "ALL", null), "select h.id from access_audit h where h.reason=?"))
         assertFalse(QueryChecks.scans(QueryChecks.Plan("a", "ALL", null), "select a.id from account a"))

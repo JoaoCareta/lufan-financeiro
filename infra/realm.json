@@ -26,14 +26,14 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": [
-        "${WEB_ORIGIN}/*"
+        "${WEB_ORIGIN}/"
       ],
       "webOrigins": [
         "${WEB_ORIGIN}"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "${WEB_ORIGIN}/*"
+        "post.logout.redirect.uris": "${WEB_ORIGIN}/"
       },
       "protocolMappers": [
         {
@@ -55,7 +55,8 @@
       "publicClient": false,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
-      "serviceAccountsEnabled": true
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": ["basic", "roles", "kc-admin-api"]
     }
   ],
   "users": [

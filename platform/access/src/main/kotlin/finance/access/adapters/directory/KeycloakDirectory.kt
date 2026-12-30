@@ -2,6 +2,7 @@ package finance.access.adapters.directory
 
 import finance.access.application.DirectoryIdentity
 import finance.access.application.TenantRepository
+import finance.access.domain.DirectoryPerson
 import finance.access.domain.IdentityChange
 import finance.access.domain.PersonInput
 import finance.access.domain.emailInUse
@@ -61,17 +62,24 @@ class KeycloakDirectory(
         return result.headers().firstValue("Location").orElse("").substringAfterLast("/").ifBlank { realm.unavailable("no id") }
     }
 
+    /** A busca exata só compara o usuário; o login desativado também vem nela, e aqui não vale. */
+    override fun find(issuer: String, login: String): DirectoryPerson? {
+        val realm = Realm(issuer)
+        val match = realm.named(login, brief = true).singleOrNull()?.takeIf { it.isActive(login) } ?: return null
+        val name = listOf("firstName", "lastName").map(match::text).filter(String::isNotBlank).joinToString(" ")
+        return DirectoryPerson(realm.id(match), match.text("username"), name, match.text("email"))
+    }
+
     /**
      * O diretório já tem o login ou o e-mail: retoma a criação só quando o login traz o atributo desta conta. O [user] enviado
      * agora é gravado por cima: a tentativa que criou o login pode ter levado outro e-mail, e a recuperação de senha iria para ele.
      */
     private fun resumed(realm: Realm, login: String, account: UUID, user: Map<String, Any>): String {
-        val query = "?exact=true&briefRepresentation=false&username=" + segment(login)
-        val found = json.readTree(realm.send(query, setOf(HTTP_OK)) { GET() }.body())
+        val found = realm.named(login, brief = false)
         // Nenhum usuário com o login: o conflito da criação veio do e-mail.
         if (found.isEmpty) throw emailInUse()
         val match = found.singleOrNull()?.takeIf { it.belongsTo(login, account) } ?: throw loginInUse()
-        val id = match.path("id").asString("").ifBlank { realm.unavailable("no id") }
+        val id = realm.id(match)
         realm.put(id, user, setOf(HTTP_NO_CONTENT))
         return id
     }
@@ -126,6 +134,14 @@ class KeycloakDirectory(
             return response
         }
 
+        /** Quem tem exatamente este [login], ativo ou não; a resposta [brief] vem sem os atributos. */
+        fun named(login: String, brief: Boolean): JsonNode {
+            val query = "?exact=true&briefRepresentation=$brief&username=" + segment(login)
+            return json.readTree(send(query, setOf(HTTP_OK)) { GET() }.body())
+        }
+
+        fun id(user: JsonNode): String = user.text("id").ifBlank { unavailable("no id") }
+
         fun put(id: String, user: Map<String, Any>, accepted: Set<Int>) {
             send("/" + segment(id), accepted) { PUT(body(user)) }
         }
@@ -177,6 +193,12 @@ private val REFUSALS: Map<Int, (String) -> DomainError> = mapOf(
     HTTP_CONFLICT to { reasons -> identityTaken(reasons) },
 )
 
+private fun JsonNode.text(field: String) = path(field).asString("")
+
+private fun JsonNode.isNamed(login: String) = text("username").equals(login, ignoreCase = true)
+
+private fun JsonNode.isActive(login: String) = isNamed(login) && path("enabled").asBoolean(false)
+
 /** O login achado é o desta conta: o mesmo usuário e o atributo com o id dela. */
-private fun JsonNode.belongsTo(login: String, account: UUID): Boolean = path("username").asString("").equals(login, ignoreCase = true) &&
+private fun JsonNode.belongsTo(login: String, account: UUID): Boolean = isNamed(login) &&
     path("attributes").path(ACCOUNT_ATTRIBUTE).singleOrNull()?.asString("") == account.toString()
